@@ -78,6 +78,179 @@ final class JapaneseV6GenerationTests: XCTestCase {
         XCTAssertTrue(v6.modelVersion.hasPrefix("vimeml-ja-v6-20m-kvbatch-v4-"))
     }
 
+    func testPausePolicyAndContinuityAntiJumpRules() throws {
+        typealias Policy = JapaneseLanguageModelV6.PausePolicy
+        typealias Stability = JapaneseLanguageModelV6.RerankStability
+
+        // Short readings (< 4 kana) never trigger pause generation.
+        XCTAssertFalse(Policy.wants("はし"))
+        XCTAssertFalse(Policy.wants("あした"))
+        XCTAssertTrue(Policy.wants("きょうは"))
+
+        // Protected lead is never displaced even on a massive +15 margin; winner goes to rank 2.
+        let protectedDecision = try XCTUnwrap(Policy.decide(
+            generated: [("お、快活クラブって", -10.0, -4.0)],
+            currentLead: "お、快活CLUBって",
+            currentFinalScore: -25.0,
+            currentLMScore: -10.0,
+            displayedTop: ["お、快活CLUBって"],
+            leadProtected: true
+        ))
+        XCTAssertFalse(protectedDecision.leads)
+        XCTAssertEqual(protectedDecision.candidates, ["お、快活クラブって"])
+
+        // Unprotected lead with strong final (+5.5) and LM (+3.5) margin replaces rank 1.
+        let strongDecision = try XCTUnwrap(Policy.decide(
+            generated: [("お、快活クラブって", -10.0, -4.0), ("お、快活くらぶって", -12.0, -5.0)],
+            currentLead: "お、快活CLUBって",
+            currentFinalScore: -15.5,
+            currentLMScore: -7.5,
+            displayedTop: ["お、快活CLUBって"],
+            leadProtected: false
+        ))
+        XCTAssertTrue(strongDecision.leads)
+        XCTAssertEqual(strongDecision.candidates, ["お、快活クラブって", "お、快活くらぶって"])
+
+        // Modest margin (+1.5) does NOT replace rank 1; placed calmly at rank 2.
+        let modestDecision = try XCTUnwrap(Policy.decide(
+            generated: [("トパーズの新植可愛い", -10.0, -4.0)],
+            currentLead: "トパーズの新職かわいい",
+            currentFinalScore: -11.5,
+            currentLMScore: -4.8,
+            displayedTop: ["トパーズの新職かわいい"],
+            leadProtected: false
+        ))
+        XCTAssertFalse(modestDecision.leads)
+        XCTAssertEqual(modestDecision.candidates, ["トパーズの新植可愛い"])
+
+        // If generated candidates are already in top-3 displayed slots and don't clear leadMargin,
+        // pause generation returns nil (zero UI churn).
+        XCTAssertNil(Policy.decide(
+            generated: [("候補A", -10.0, -4.0), ("候補B", -10.5, -4.2)],
+            currentLead: "候補A",
+            currentFinalScore: -10.0,
+            currentLMScore: -4.0,
+            displayedTop: ["候補A", "候補B", "候補C"],
+            leadProtected: false
+        ))
+
+        // Key-to-key continuity bonus resists a small 0.5 edge when extending a reading,
+        // while a clear +3.0 edge still wins.
+        let sticky = Stability.order(
+            candidates: ["今日天気", "協典機"],
+            genScores: [-5.5, -5.0],
+            lmScores: [-3.0, -3.0],
+            settledPrefix: "今日天"
+        )
+        XCTAssertEqual(sticky.first, "今日天気")
+        let clearWin = Stability.order(
+            candidates: ["今日天気", "協典機"],
+            genScores: [-8.5, -5.0],
+            lmScores: [-3.0, -3.0],
+            settledPrefix: "今日天"
+        )
+        XCTAssertEqual(clearWin.first, "協典機")
+    }
+
+    /// Quantifies the two jump metrics (post-pause list churn / lead flip rate on the 120 dev
+    /// cases, and key-to-key lead prefix flip rate across 8 real typing sentences) comparing
+    /// the previous full-reshuffle behavior against the Chinese-aligned anti-jump policy.
+    func testAntiJumpMetricsImprovement() throws {
+        let fixtures = try loadFixtures()
+        let dev = fixtures.cases.filter { !$0.azookey.isEmpty }
+        var oldPauseLeadFlips = 0
+        var newPauseLeadFlips = 0
+        var oldPauseListChurn = 0
+        var newPauseListChurn = 0
+
+        for item in dev {
+            let byText = Dictionary(uniqueKeysWithValues: item.merged.map { ($0.text, $0) })
+            let azooRanked = item.merged
+                .filter { $0.azookey_rank != nil && $0.final_score != nil }
+                .sorted { ($0.final_score ?? -.infinity) > ($1.final_score ?? -.infinity) }
+            guard let lead = azooRanked.first, let leadFinal = lead.final_score, let leadLM = lead.lm_score else { continue }
+            let displayed = azooRanked.map(\.text)
+            let displayedTop5 = Array(displayed.prefix(5))
+
+            // Old behavior: full reshuffle with `item.shown`.
+            if item.shown.first != lead.text { oldPauseLeadFlips += 1 }
+            if Array(item.shown.prefix(5)) != displayedTop5 { oldPauseListChurn += 1 }
+
+            // New behavior: PausePolicy.decide with frozen existing order.
+            let genCandidates: [(text: String, finalScore: Double, lmScore: Double)] = item.top.compactMap { t in
+                guard let m = byText[t.text], let f = m.final_score, let l = m.lm_score else { return nil }
+                return (t.text, f, l)
+            }
+            if JapaneseLanguageModelV6.PausePolicy.wants(JapaneseLanguageModelV6.toHiragana(item.reading)),
+               let decision = JapaneseLanguageModelV6.PausePolicy.decide(
+                   generated: genCandidates, currentLead: lead.text,
+                   currentFinalScore: leadFinal, currentLMScore: leadLM,
+                   displayedTop: Set(displayed.prefix(3)), leadProtected: false
+               ) {
+                if decision.leads { newPauseLeadFlips += 1 }
+                newPauseListChurn += 1
+            }
+        }
+
+        // Key-to-key lead prefix flip rate on 8 real Japanese typing sentences.
+        let model = try setupV6()
+        let engine = JapaneseCandidateEngine(memoryDirectoryURL: nil, learningEnabled: false)
+        let sentences: [(context: String, reading: String)] = [
+            ("", "きょうはいいてんきですね"),
+            ("さっき", "えきまであるいていきました"),
+            ("あしたの", "かいぎはじゅうじからです"),
+            ("", "おつかれさまでしたまたあした"),
+            ("それ", "ほんとうにおもしろいよね"),
+            ("らいしゅう", "ともだちとえいがをみにいきます"),
+            ("このしりょうを", "かくにんしていただけますか"),
+            ("ごごから", "あめがふるかもしれません"),
+        ]
+        var transitions = 0
+        var oldKeyFlips = 0
+        var newKeyFlips = 0
+        for (si, item) in sentences.enumerated() {
+            let chars = Array(item.reading)
+            var prevOldLead: String?
+            var prevNewLead: String?
+            for len in 2...chars.count {
+                let sub = String(chars[0..<len])
+                var composing = ComposingText()
+                composing.insertAtCursorPosition(sub, inputStyle: .direct)
+                engine.reconcileContext(item.context)
+                let snaps = engine.candidates(for: composing, katakana: false, revision: si * 100 + len,
+                                              includeCorrections: false, conversionLength: nil)
+                var texts: [String] = []
+                var seen: Set<String> = []
+                for s in snaps where s.fullConsumption && !s.text.isEmpty && seen.insert(s.text).inserted {
+                    texts.append(s.text)
+                    if texts.count == JapaneseLanguageModelV6.azookeyLimit { break }
+                }
+                guard texts.count > 1 else { continue }
+                let raw = try model.rerankAzooKey(reading: sub, context: item.context, candidates: texts)
+                let oldLead = raw.ordered.first ?? texts[0]
+                let settled = prevNewLead.map { $0.dropLast() } ?? ""
+                let stableOrdered = JapaneseLanguageModelV6.RerankStability.order(
+                    candidates: texts, genScores: raw.genScores, lmScores: raw.lmScores, settledPrefix: settled
+                )
+                let newLead = stableOrdered.first ?? texts[0]
+                if let prevOld = prevOldLead, let prevNew = prevNewLead {
+                    transitions += 1
+                    let oldPrefix = String(prevOld.dropLast())
+                    let newPrefix = String(prevNew.dropLast())
+                    if !oldPrefix.isEmpty && !oldLead.hasPrefix(oldPrefix) { oldKeyFlips += 1 }
+                    if !newPrefix.isEmpty && !newLead.hasPrefix(newPrefix) { newKeyFlips += 1 }
+                }
+                prevOldLead = oldLead
+                prevNewLead = newLead
+            }
+        }
+
+        print("VIME_JA_V6_ANTIJUMP dev=\(dev.count) old_pause_lead_flips=\(oldPauseLeadFlips) new_pause_lead_flips=\(newPauseLeadFlips) old_pause_churn=\(oldPauseListChurn) new_pause_churn=\(newPauseListChurn) key_transitions=\(transitions) old_key_flips=\(oldKeyFlips) new_key_flips=\(newKeyFlips)")
+        XCTAssertLessThan(newPauseLeadFlips, oldPauseLeadFlips)
+        XCTAssertLessThan(newPauseListChurn, oldPauseListChurn)
+        XCTAssertLessThanOrEqual(newKeyFlips, oldKeyFlips)
+    }
+
     /// Full 125-case fixture parity gate from `mac-ja-v6-20m.md`:
     /// - `prompt_ids` 125/125 exact
     /// - `merged` `gen_prompt_ids`, `gen_output_ids`, `lm_ids`, `lm_from` 100% exact

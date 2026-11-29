@@ -229,5 +229,36 @@ final class ChinesePauseGenerationTests: XCTestCase {
         RunLoop.main.run(until: Date().addingTimeInterval(0.4))
         XCTAssertEqual(session.candidatePresentations.first?.text, "自定义词",
                        "User dictionary phrase at rank 1 must never be displaced by pause generation")
+        XCTAssertEqual(session.shownSentenceAnchorText, "自定义词",
+                       "Continuity anchor must align with the displayed user phrase lead")
+    }
+
+    /// Regression test for anchor mismatch (A -> B -> A flicker):
+    /// When pause generation replaces rank 1, `shownSentence` must immediately update
+    /// to the displayed generated lead instead of staying on the old Rime lead, and
+    /// typing the next syllable must continue from the generated lead's prefix.
+    func testPauseGeneratedLeadUpdatesContinuityAnchorAndAvoidsSnapBack() throws {
+        try injectV2Model()
+        let session = try makeSession()
+        defer { session.reset(preservingContext: false) }
+
+        // Pause generation produces "我们下个月底打算去杭州玩" over Rime's "我们下个月底打算去杭州湾".
+        _ = session.type("womenxiageyuedidasuanquhangzhouwan")
+        waitUntil { session.candidatesAreCurrent && session.hasGeneratedCandidate }
+        let displayedLead = try XCTUnwrap(session.candidatePresentations.first?.text)
+        XCTAssertEqual(session.shownSentenceAnchorText, displayedLead,
+                       "Continuity anchor must match the actual displayed rank-1 lead")
+
+        // Continue typing the next syllable ("ba"): the anchor must have followed the
+        // displayed lead rather than snapping back to an outdated Rime candidate.
+        _ = session.type("ba")
+        waitUntil { session.candidatesAreCurrent }
+        let nextLead = try XCTUnwrap(session.candidatePresentations.first?.text)
+        XCTAssertEqual(session.shownSentenceAnchorText, nextLead,
+                       "Continuity anchor must stay aligned with displayed lead after continuing input")
+        if displayedLead == "我们下个月底打算去杭州玩" {
+            XCTAssertTrue(nextLead.hasPrefix("我们下个月底打算去杭州玩"),
+                          "Expected continuation to keep generated prefix, got \(nextLead)")
+        }
     }
 }

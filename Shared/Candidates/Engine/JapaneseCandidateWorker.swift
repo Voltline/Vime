@@ -324,6 +324,8 @@ final class JapaneseCandidateWorker {
         }
         /// The first display already holds a complete correction search.
         var correctionsSettled: Bool { lock.lock(); defer { lock.unlock() }; return initiallyPublished && correctionSettled }
+        private var published: [CandidateSnapshot]?
+        var publishedSnapshots: [CandidateSnapshot]? { lock.lock(); defer { lock.unlock() }; return published }
         func claimInitialPublication(fallback: [CandidateSnapshot], deadline: TimeInterval) -> [CandidateSnapshot]? {
             lock.lock(); defer { lock.unlock() }
             guard !cancelled, !initiallyPublished else { return nil }
@@ -340,6 +342,7 @@ final class JapaneseCandidateWorker {
             if let correction { result = CandidateCorrectionPolicy.inserting(correction, into: result) }
             if refinement == nil, ProcessInfo.processInfo.systemUptime >= deadline { trace?.expireModelWindow() }
             trace?.published(result, modelUsed: refinement != nil)
+            published = result
             return result
         }
     }
@@ -546,7 +549,8 @@ final class JapaneseCandidateWorker {
                           ProcessInfo.processInfo.systemUptime < initialDeadline else { return }
                     KeyboardPerformance.record(.candidateModelScoringStarted, since: requestStartedAt)
                     if let v6Model, conversionLength == nil, !katakana, !reading.isEmpty {
-                        let reordered = Self.rerankWithV6(values, reading: reading, context: sentence, model: v6Model,
+                        let reordered = Self.rerankWithV6(values, reading: reading, context: sentence,
+                                                          continuity: continuity, model: v6Model,
                                                           cancelled: {
                             request.isCancelled || LanguageModelStorage.shared.isSuspended
                                 || ProcessInfo.processInfo.systemUptime >= initialDeadline
@@ -562,19 +566,21 @@ final class JapaneseCandidateWorker {
                         }
                         let rankedReadyAt = KeyboardPerformance.start()
                         if request.finishModel() { DispatchQueue.main.async { publishInitial(rankedReadyAt) } }
-                        if let onPauseMerge, !request.isCancelled {
+                        if let onPauseMerge, !request.isCancelled,
+                           JapaneseLanguageModelV6.PausePolicy.wants(reading) {
                             DispatchQueue.main.asyncAfter(deadline: .now() + Self.generationPauseDelay) {
-                                guard !request.isCancelled, !LanguageModelStorage.shared.isSuspended else { return }
+                                guard !request.isCancelled, !LanguageModelStorage.shared.isSuspended,
+                                      let displayed = request.publishedSnapshots, !displayed.isEmpty else { return }
                                 Self.modelQueue.async {
                                     guard !request.isCancelled, !LanguageModelStorage.shared.isSuspended,
                                           let activeV6 = LanguageModelStorage.shared.japaneseV6Model else { return }
-                                    guard let merged = Self.generateAndMergeWithV6(
-                                        values, reading: reading, context: sentence, revision: revision,
+                                    guard let updated = Self.applyPauseGenerationWithV6(
+                                        displayed, reading: reading, context: sentence, revision: revision,
                                         originalInputCount: originalInputCount, model: activeV6,
                                         cancelled: { request.isCancelled || LanguageModelStorage.shared.isSuspended }
-                                    ), !request.isCancelled, prepare(merged) else { return }
+                                    ), !request.isCancelled, prepare(updated) else { return }
                                     DispatchQueue.main.async {
-                                        if !request.isCancelled { onPauseMerge(merged) }
+                                        if !request.isCancelled { onPauseMerge(updated) }
                                     }
                                 }
                             }
@@ -778,16 +784,35 @@ final class JapaneseCandidateWorker {
         queue.async { storage.engine.clearLearning() }
     }
 
+    private nonisolated static let lateMarkLock = NSLock()
+    private nonisolated(unsafe) static var lateMarkCounter = 0
+    private nonisolated static func nextLateMarkID() -> Int {
+        lateMarkLock.lock(); defer { lateMarkLock.unlock() }
+        lateMarkCounter += 1
+        return lateMarkCounter
+    }
+
+    private nonisolated static func isProtectedLead(_ snapshot: CandidateSnapshot) -> Bool {
+        snapshot.personalPreferenceProtectsOrder
+            || snapshot.source == .userDictionary
+            || snapshot.source == .rememberedConversion
+    }
+
     /// V6 Step 1: reranks AzooKey's full-consumption top 20 candidates using
-    /// `gen_score + 1.6 * lm_score` while preserving remaining candidates after them.
+    /// `gen_score + 1.6 * lm_score` with key-to-key continuity hysteresis (`keepBonus`)
+    /// and personal-leader protection.
     private nonisolated static func rerankWithV6(
         _ values: [CandidateSnapshot], reading: String, context: String,
-        model: JapaneseLanguageModelV6, cancelled: () -> Bool
+        continuity: CandidateContinuity?, model: JapaneseLanguageModelV6, cancelled: () -> Bool
     ) -> [CandidateSnapshot]? {
+        let protectLead = values.first.map(isProtectedLead) ?? false
+        let startIndex = protectLead ? 1 : 0
         var topSlots: [Int] = []
         var topTexts: [String] = []
-        var seen: Set<String> = []
-        for (idx, snap) in values.enumerated() where snap.fullConsumption && !snap.text.isEmpty {
+        var seen: Set<String> = protectLead ? [values[0].text] : []
+        for idx in startIndex..<values.count {
+            let snap = values[idx]
+            guard snap.fullConsumption && !snap.text.isEmpty else { continue }
             if seen.insert(snap.text).inserted {
                 topSlots.append(idx)
                 topTexts.append(snap.text)
@@ -795,64 +820,98 @@ final class JapaneseCandidateWorker {
             }
         }
         guard topSlots.count > 1 else { return nil }
-        guard let result = try? model.rerankAzooKey(reading: reading, context: context, candidates: topTexts, cancelled: cancelled)
-        else { return nil }
+        let settledPrefix: Substring
+        if let continuity {
+            let prevReading = JapaneseLanguageModelV6.toHiragana(continuity.reading)
+            if !prevReading.isEmpty, reading.count > prevReading.count, reading.hasPrefix(prevReading) {
+                settledPrefix = continuity.surface.dropLast()
+            } else {
+                settledPrefix = ""
+            }
+        } else {
+            settledPrefix = ""
+        }
+        guard let ordered = try? model.rerankAzooKeyWithStability(
+            reading: reading, context: context, candidates: topTexts,
+            settledPrefix: settledPrefix, cancelled: cancelled
+        ) else { return nil }
         var byText: [String: CandidateSnapshot] = [:]
         for idx in topSlots { byText[values[idx].text] = values[idx] }
-        let orderedTop = result.ordered.compactMap { byText[$0] }
+        let orderedTop = ordered.compactMap { byText[$0] }
         guard orderedTop.count == topSlots.count else { return nil }
         var reordered = values
         for (slot, snap) in zip(topSlots, orderedTop) { reordered[slot] = snap }
         return reordered
     }
 
-    /// V6 Step 2 (pause-triggered): runs constrained beam-16 generation, merges
-    /// generated top 10 with AzooKey top 20, scores the union, and returns the
-    /// newly ranked list with synthesized snapshots for generated-only candidates.
-    private nonisolated static func generateAndMergeWithV6(
-        _ values: [CandidateSnapshot], reading: String, context: String,
+    /// V6 Step 2 (pause-triggered, Chinese-aligned anti-jump policy): never reshuffles
+    /// existing displayed candidates. Inserts at most 2 generated candidates at rank 2,
+    /// and replaces rank 1 only when the generated candidate beats the displayed lead by
+    /// both `leadFinalMargin` and `leadLMMargin` (and the lead is not personally protected).
+    private nonisolated static func applyPauseGenerationWithV6(
+        _ displayed: [CandidateSnapshot], reading: String, context: String,
         revision: Int, originalInputCount: Int, model: JapaneseLanguageModelV6,
         cancelled: () -> Bool
     ) -> [CandidateSnapshot]? {
-        var azookeyTexts: [String] = []
-        var existingByText: [String: CandidateSnapshot] = [:]
-        var topSlotSet: Set<Int> = []
-        for (idx, snap) in values.enumerated() where snap.fullConsumption && !snap.text.isEmpty {
-            if existingByText[snap.text] == nil {
-                existingByText[snap.text] = snap
-                azookeyTexts.append(snap.text)
-                topSlotSet.insert(idx)
-                if azookeyTexts.count == JapaneseLanguageModelV6.azookeyLimit { break }
-            }
-        }
-        guard let result = try? model.generateAndMerge(
-            reading: reading, context: context, azookey: azookeyTexts, cancelled: cancelled
-        ), !result.shown.isEmpty else { return nil }
+        guard let currentLead = displayed.first else { return nil }
+        let leadProtected = isProtectedLead(currentLead) || currentLead.hasPersonalLearning
+        let displayedTop = Set(displayed.prefix(3).map(\.text))
+        guard let decision = try? model.generatePauseDecision(
+            reading: reading, context: context, currentLead: currentLead.text,
+            displayedTop: displayedTop, leadProtected: leadProtected, cancelled: cancelled
+        ), !decision.candidates.isEmpty else { return nil }
 
-        var merged: [CandidateSnapshot] = []
-        merged.reserveCapacity(result.shown.count + values.count)
-        var emitted: Set<String> = []
-        for (rank, text) in result.shown.enumerated() where emitted.insert(text).inserted {
+        var existingByText: [String: CandidateSnapshot] = [:]
+        for snap in displayed where snap.fullConsumption && existingByText[snap.text] == nil {
+            existingByText[snap.text] = snap
+        }
+        func makeSnapshot(for text: String, rankOffset: Int, mark: LateCorrectionMark? = nil) -> CandidateSnapshot {
+            var snap: CandidateSnapshot
             if let existing = existingByText[text] {
-                merged.append(existing)
+                snap = existing
             } else {
                 let candidate = Candidate(text: text, value: 0, composingCount: .inputCount(originalInputCount),
                                           lastMid: 0, data: [])
-                merged.append(CandidateSnapshot(
+                snap = CandidateSnapshot(
                     candidate: candidate, revision: revision, source: .conversion,
                     remainingComposition: ComposingText(), originalInputCount: originalInputCount,
                     consumedInputCount: originalInputCount, queryReading: reading,
-                    engineRank: values.count + rank, engineFullConsumption: true,
+                    engineRank: displayed.count + rankOffset, engineFullConsumption: true,
                     readingOverride: reading, predictionStatus: false
-                ))
+                )
             }
+            snap.lateCorrection = mark
+            return snap
         }
-        for (idx, snap) in values.enumerated() where !topSlotSet.contains(idx) {
-            if !snap.fullConsumption || emitted.insert(snap.text).inserted {
-                merged.append(snap)
+
+        let insertedSet = Set(decision.candidates)
+        // Preserve every existing candidate's exact relative order; remove only duplicates of inserted items
+        // below rank 0 (rank 0 is never removed — if `decision.leads` is true it shifts down to rank 1).
+        var base: [CandidateSnapshot] = [currentLead]
+        base.reserveCapacity(displayed.count + decision.candidates.count)
+        for snap in displayed.dropFirst() where !insertedSet.contains(snap.text) {
+            base.append(snap)
+        }
+
+        if decision.leads {
+            let leadText = decision.candidates[0]
+            let changed = LateCorrectionMark.changedCharacters(from: currentLead.text, to: leadText)
+            let mark = changed.count >= LateCorrectionMark.minimumChanges
+                ? LateCorrectionMark(id: nextLateMarkID(), changed: changed) : nil
+            base.insert(makeSnapshot(for: leadText, rankOffset: 0, mark: mark), at: 0)
+            if decision.candidates.count > 1 {
+                let extras = decision.candidates.dropFirst().enumerated().map { idx, text in
+                    makeSnapshot(for: text, rankOffset: idx + 1)
+                }
+                base.insert(contentsOf: extras, at: min(2, base.count))
             }
+        } else {
+            let extras = decision.candidates.enumerated().map { idx, text in
+                makeSnapshot(for: text, rankOffset: idx)
+            }
+            base.insert(contentsOf: extras, at: min(1, base.count))
         }
-        return merged
+        return base
     }
 
     deinit {
