@@ -334,6 +334,185 @@ nonisolated final class JapaneseLanguageModelV6 {
         return (ordered, gen, lm)
     }
 
+    // MARK: - Anti-Jump Stability & Pause-Generation Policy (aligned with Chinese)
+
+    /// Key-to-key reranking stability parameters (aligned with `ChineseCandidateRanking.keepBonus`
+    /// and `sentencePlacePenalty`, scaled to `gen_score + 1.6 * lm_score`).
+    enum RerankStability {
+        /// Bonus for keeping the prefix settled by the previous key's lead while extending the reading.
+        static let keepBonus: Double = 2.0
+        /// Gentle rank prior favoring AzooKey's existing order on near-tied scores.
+        static let placePenalty: Double = 0.05
+
+        /// Computes `[index: fraction]` in `0...1` for how much of `settled` each candidate keeps.
+        static func keptPrefixShare(_ settled: Substring, by candidates: [String]) -> [Double] {
+            guard !settled.isEmpty else { return Array(repeating: 0.0, count: candidates.count) }
+            let total = Double(settled.count)
+            return candidates.map { text in
+                let shared = zip(text, settled).prefix { $0 == $1 }.count
+                return shared > 0 ? Double(shared) / total : 0.0
+            }
+        }
+
+        /// Orders AzooKey candidates by `gen + lambda * lm + keepBonus * share - placePenalty * rank`.
+        static func order(candidates: [String], genScores: [Double?], lmScores: [Double?],
+                          settledPrefix: Substring = "", lambda: Double = rescoreWeight) -> [String] {
+            guard !candidates.isEmpty else { return [] }
+            let shares = keptPrefixShare(settledPrefix, by: candidates)
+            struct Key {
+                let valid: Int
+                let total: Double
+                let index: Int
+                let text: String
+            }
+            let keys: [Key] = candidates.enumerated().map { i, text in
+                let gs = i < genScores.count ? genScores[i] : nil
+                let ls = i < lmScores.count ? lmScores[i] : nil
+                let stability = keepBonus * shares[i] - placePenalty * Double(i)
+                if let gs, let ls {
+                    return Key(valid: 0, total: gs + lambda * ls + stability, index: i, text: text)
+                } else if let ls {
+                    return Key(valid: 1, total: lambda * ls + stability, index: i, text: text)
+                } else if let gs {
+                    return Key(valid: 1, total: gs + stability, index: i, text: text)
+                } else {
+                    return Key(valid: 2, total: -.infinity, index: i, text: text)
+                }
+            }
+            return keys.sorted { a, b in
+                if a.valid != b.valid { return a.valid < b.valid }
+                if a.total != b.total { return a.total > b.total }
+                return a.index < b.index
+            }.map(\.text)
+        }
+    }
+
+    /// Post-pause generation placement policy (aligned with `ChineseSentenceGeneration.decide`
+    /// and `ChineseCandidateList.slots`): never reshuffles existing AzooKey candidates; inserts
+    /// at most `maxShown` generated candidates at rank 2, and replaces rank 1 only on a strong
+    /// margin when the current lead is not personally protected.
+    enum PausePolicy {
+        static let readingLength = 4...48
+        /// Minimum `gen + 1.6 * lm` margin over the displayed lead to replace rank 1.
+        static let leadFinalMargin: Double = 5.0
+        /// Minimum `lm_score` margin over the displayed lead to replace rank 1 (matches Chinese `leadMargin = 3.0`).
+        static let leadLMMargin: Double = 3.0
+        /// Minimum `gen + 1.6 * lm` margin over the displayed lead to surface at rank 2.
+        static let showFinalMargin: Double = 0.0
+        /// Minimum gap vs `max(currentFinal, topGenFinal)` for a 2nd generated alternative.
+        static let secondaryFinalMargin: Double = -3.5
+        /// Maximum number of pause-generated candidates inserted into the bar.
+        static let maxShown = 2
+
+        static func wants(_ hiraganaReading: String) -> Bool {
+            readingLength.contains(hiraganaReading.count)
+        }
+
+        struct Decision: Equatable, Sendable {
+            let candidates: [String]
+            /// True when `candidates[0]` should replace rank 1; false when inserted at rank 2.
+            let leads: Bool
+        }
+
+        /// Pure decision function: weighs scored generated candidates against the actual displayed
+        /// lead (`currentLead`) and top visible slots (`displayedTop`).
+        static func decide(
+            generated: [(text: String, finalScore: Double, lmScore: Double)],
+            currentLead: String,
+            currentFinalScore: Double,
+            currentLMScore: Double,
+            displayedTop: Set<String>,
+            leadProtected: Bool
+        ) -> Decision? {
+            guard !currentLead.isEmpty, currentFinalScore.isFinite, currentLMScore.isFinite else { return nil }
+            let ranked = generated
+                .filter { !$0.text.isEmpty && $0.finalScore.isFinite && $0.lmScore.isFinite }
+                .enumerated()
+                .sorted { a, b in
+                    if a.element.finalScore != b.element.finalScore { return a.element.finalScore > b.element.finalScore }
+                    return a.offset < b.offset
+                }
+                .map(\.element)
+            guard let top = ranked.first else { return nil }
+
+            var leads = false
+            var picked: [String] = []
+            var seen: Set<String> = [currentLead]
+
+            if top.text != currentLead {
+                let finalMargin = top.finalScore - currentFinalScore
+                let lmMargin = top.lmScore - currentLMScore
+                if !leadProtected && finalMargin >= leadFinalMargin && lmMargin >= leadLMMargin {
+                    leads = true
+                    picked.append(top.text)
+                    seen.insert(top.text)
+                } else if finalMargin >= showFinalMargin && !displayedTop.contains(top.text) {
+                    picked.append(top.text)
+                    seen.insert(top.text)
+                }
+            }
+
+            let referenceScore = max(currentFinalScore, top.finalScore)
+            for cand in ranked where picked.count < maxShown {
+                guard seen.insert(cand.text).inserted,
+                      !displayedTop.contains(cand.text),
+                      cand.finalScore - referenceScore >= secondaryFinalMargin else { continue }
+                picked.append(cand.text)
+            }
+            guard !picked.isEmpty else { return nil }
+            return Decision(candidates: picked, leads: leads)
+        }
+    }
+
+    /// Reranks AzooKey candidates with key-to-key continuity hysteresis (`keepBonus`) and rank prior.
+    func rerankAzooKeyWithStability(reading: String, context: String, candidates: [String],
+                                    settledPrefix: Substring = "",
+                                    cancelled: () -> Bool = { false }) throws -> [String] {
+        let hira = Self.toHiragana(reading)
+        let gen = try scoreTask(reading: hira, context: context, candidates: candidates, cancelled: cancelled)
+        let lm = try scoreLM(context: context, candidates: candidates, cancelled: cancelled)
+        return RerankStability.order(candidates: candidates, genScores: gen, lmScores: lm, settledPrefix: settledPrefix)
+    }
+
+    /// Runs pause-triggered constrained generation, scores the generated candidates + `currentLead`
+    /// together, and returns a Chinese-aligned anti-jump placement decision (or nil if no update).
+    func generatePauseDecision(reading: String, context: String, currentLead: String,
+                               displayedTop: Set<String>, leadProtected: Bool,
+                               beam: Int = defaultBeam, topk: Int = defaultTopK,
+                               cancelled: () -> Bool = { false }) throws -> PausePolicy.Decision? {
+        let hira = Self.toHiragana(reading)
+        guard PausePolicy.wants(hira) else { return nil }
+        let generated = try generate(reading: hira, context: context, beam: beam, topk: topk, cancelled: cancelled)
+        guard !generated.isEmpty else { return nil }
+
+        var texts = generated.map(\.text)
+        let existingLeadIdx = texts.firstIndex(of: currentLead)
+        let leadIdx: Int
+        if let existingLeadIdx {
+            leadIdx = existingLeadIdx
+        } else {
+            leadIdx = texts.count
+            texts.append(currentLead)
+        }
+        let genScores = try scoreTask(reading: hira, context: context, candidates: texts, cancelled: cancelled)
+        let lmScores = try scoreLM(context: context, candidates: texts, cancelled: cancelled)
+        guard let leadGen = genScores[leadIdx], let leadLM = lmScores[leadIdx] else { return nil }
+        let currentFinal = leadGen + Self.rescoreWeight * leadLM
+
+        var scoredGen: [(text: String, finalScore: Double, lmScore: Double)] = []
+        scoredGen.reserveCapacity(generated.count)
+        for i in 0..<generated.count {
+            if let g = genScores[i], let l = lmScores[i] {
+                scoredGen.append((texts[i], g + Self.rescoreWeight * l, l))
+            }
+        }
+        return PausePolicy.decide(
+            generated: scoredGen, currentLead: currentLead,
+            currentFinalScore: currentFinal, currentLMScore: leadLM,
+            displayedTop: displayedTop, leadProtected: leadProtected
+        )
+    }
+
     // MARK: - Constrained Kana Beam Search
 
     /// Kana-position-bucketed constrained beam search in task mode, ending with `log P(EOS)`,

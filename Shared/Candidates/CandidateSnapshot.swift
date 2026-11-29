@@ -43,6 +43,8 @@ nonisolated struct CandidateSnapshot: Sendable {
     var widthVariant: CandidateWidthVariant? = nil
     /// Looked-up words only: a false friend's meaning, or its Japanese equivalent.
     var lookupNote: PinyinLookupNote? = nil
+    /// Set on a lead the model replaced after a pause.
+    var lateCorrection: LateCorrectionMark? = nil
     var scopeFullConsumption: Bool { scopeReading.isEmpty ? fullConsumption : reading == scopeReading }
     var orthographyScore = 0.0
     var features = CandidateScoreFeatures()
@@ -84,7 +86,8 @@ nonisolated struct CandidateSnapshot: Sendable {
                 : source == .userDictionary ? "用户词典"
                 : source == .rememberedConversion ? String(localized: "个人记忆")
                 : !fullConsumption ? String(localized: "\(Self.hiraganaAnnotation(reading)) · 部分转换") : nil),
-            rubyReading: source == .pinyinLookup && lookupNote == nil ? Self.hiraganaAnnotation(reading) : nil)
+            rubyReading: source == .pinyinLookup && lookupNote == nil ? Self.hiraganaAnnotation(reading) : nil,
+            lateCorrection: lateCorrection)
     }
 
     /// A noted word shows its reading in the note line instead of as ruby.

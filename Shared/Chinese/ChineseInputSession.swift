@@ -980,6 +980,8 @@ final class ChineseInputSession: KeyboardInputSession {
     /// The first sentence shown, the input it was shown for and that
     /// input's syllables.
     private var shownSentence: (input: String, text: String, preedit: String)?
+    /// The text currently held as the continuity/stitch anchor, for tests.
+    var shownSentenceAnchorText: String? { shownSentence?.text }
 
     /// How much of what the shown first sentence settled (all of it but its
     /// last character, the syllable being typed) each of Rime's sentences
@@ -1238,9 +1240,6 @@ final class ChineseInputSession: KeyboardInputSession {
         generation += 1
         self.order = order
         shownCandidates = candidates
-        shownSentence = order.first.flatMap {
-            candidates[$0].sentence ? (state.input, candidates[$0].genuine, state.preedit) : nil
-        }
         phrases = userPhrases()
         specials = specialConversionCandidates()
         contactCandidates = systemContactCandidates()
@@ -1250,8 +1249,23 @@ final class ChineseInputSession: KeyboardInputSession {
             phrases: phrases.map(\.text), specials: specials.map(\.text), contacts: contactCandidates,
             generated: generatedCandidates, generatedLeads: generatedLeads)
         self.slots = slots
-        if stitchedLead, case .mixed(0)? = slots.first, let lead = mixed.first {
-            shownSentence = (state.input, lead.genuine, state.preedit)
+        // Keep the continuity/stitch anchor aligned with the actual displayed lead
+        // so pause-generated, corrected, or phrase leads do not snap back to the old Rime lead on the next key.
+        shownSentence = slots.first.flatMap { slot -> (input: String, text: String, preedit: String)? in
+            switch slot {
+            case .rime(let source):
+                return candidates[source].sentence ? (state.input, candidates[source].genuine, state.preedit) : nil
+            case .generated(let source):
+                return (state.input, generatedCandidates[source], state.preedit)
+            case .correction(let source):
+                return (state.input, corrections[source].candidate.genuine, state.preedit)
+            case .phrase(let source):
+                return (state.input, phrases[source].text, state.preedit)
+            case .mixed(let source) where stitchedLead && source == 0:
+                return (state.input, mixed[source].genuine, state.preedit)
+            default:
+                return nil
+            }
         }
         presentations = slots.enumerated().map { index, slot in
             let token = CandidateSelectionToken(sessionID: sessionID, generation: generation, index: index, kind: .composition)
