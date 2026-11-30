@@ -10,3 +10,6 @@ Tencent AI Lab Embedding Corpus v0.2.0 vocabulary https://huggingface.co/conanyu
 Tatoeba https://downloads.tatoeba.org/exports/per_language/cmn/cmn_sentences.tsv.bz2 export 2026-11-07 sha256 262a48cacb7693f6e47a2c4c42f216a5c45dd28b9b62014b159628cc908e8fcc via Scripts/rime_collocations.txt (CC BY 2.0 FR)
 Newer words collected for Vime: Scripts/rime_words.txt
 Bangumi wiki names: Scripts/rime_bangumi.txt (CC BY-SA 3.0)
+rime/rime-cangjie fcb3d7dd94ac1304663d575727d24d8107f6b082 2026-10-30 (LGPL-3.0; base table GPL (chinesecj.com))
+rime/rime-quick 207d1efcc0dc9574510b61be861544edcf993736 2026-11-10 (LGPL-3.0)
+rime/rime-essay d95eeae056df429ecf993038c325a216f0b28c5b 2026-11-12 (LGPL-3.0)
