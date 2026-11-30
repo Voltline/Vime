@@ -386,7 +386,11 @@ struct KeyboardPreferences {
     /// How Chinese is typed: full pinyin on QWERTY, or pinyin on nine keys.
     var chineseLayout: ChineseKeyboardLayout {
         get { defaults.string(forKey: "vime.chineseLayout").flatMap(ChineseKeyboardLayout.init(rawValue:)) ?? .fullPinyin }
-        nonmutating set { defaults.set(newValue.rawValue, forKey: "vime.chineseLayout") }
+        nonmutating set {
+            defaults.set(newValue.rawValue, forKey: "vime.chineseLayout")
+            // 注音 is written in traditional characters; switching to it turns them on.
+            if newValue == .bopomofo { traditionalChinese = true }
+        }
     }
     var shuangpinScheme: ShuangpinScheme {
         get { defaults.string(forKey: "vime.shuangpinScheme").flatMap(ShuangpinScheme.init(rawValue:)) ?? .flypy }
@@ -396,7 +400,30 @@ struct KeyboardPreferences {
 
 /// The Chinese key plane: full pinyin on QWERTY, pinyin on a phone keypad,
 /// or 双拼 on QWERTY.
-nonisolated enum ChineseKeyboardLayout: String, CaseIterable, Sendable { case fullPinyin, nineKey, shuangpin }
+nonisolated enum ChineseKeyboardLayout: String, CaseIterable, Sendable {
+    case fullPinyin, nineKey, shuangpin, bopomofo
+    /// 仓颉 and 速成 (shape codes); their schemas come with their own data.
+    case cangjie, quick
+
+    /// The layouts the data in this build can type.
+    static var available: [ChineseKeyboardLayout] {
+        allCases.filter { layout in
+            guard let schema = layout.shapeSchema else { return true }
+            return RimeEngine.bundledData.map {
+                FileManager.default.fileExists(atPath: $0.appendingPathComponent(schema + ".schema.yaml").path)
+            } ?? false
+        }
+    }
+
+    /// The schema of a shape code layout.
+    var shapeSchema: String? {
+        switch self {
+        case .cangjie: "vime_cangjie5"
+        case .quick: "vime_quick5"
+        default: nil
+        }
+    }
+}
 
 nonisolated enum KeyboardOneHandedSide: String, CaseIterable, Sendable { case off, left, right }
 

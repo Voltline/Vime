@@ -89,9 +89,11 @@ final class ChineseShuangpinSessionTests: XCTestCase {
     func testVTypesZhNotNumbers() throws {
         let session = try session()
         _ = session.type("v")
-        _ = session.type("1")
         waitUntilCurrent(session)
-        XCTAssertFalse(session.acceptsCompositionSymbol("1"))
+        _ = session.type("1")
+        // v is zh here, so a digit joins the literal tail instead of opening the 人民币 buffer.
+        XCTAssertEqual(session.markedText?.text, "zh1")
+        session.reset(preservingContext: false)
         _ = session.type("vsgo")
         waitUntilCurrent(session)
         XCTAssertTrue(session.candidatePresentations.prefix(3).contains { $0.text == "中国" })

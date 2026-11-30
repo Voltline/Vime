@@ -87,7 +87,7 @@ struct KeyboardMetrics {
 
     /// Stretching the phone plan across an iPad would also stretch its gaps.
     /// Widen each key around its center instead, so gaps stay near 11 pt.
-    private func stretched(_ frame: CGRect) -> CGRect {
+    func stretched(_ frame: CGRect) -> CGRect {
         let xScale = width / 440
         guard regular, xScale > 1.6 else { return frame }
         let grow = 7 * (xScale - 1.6)

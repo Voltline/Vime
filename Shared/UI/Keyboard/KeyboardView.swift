@@ -505,6 +505,10 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     /// The layout the current rows were built for.
     var kanaLayoutActive = false
     /// Korean 2-beolsik letter plane active on the letters page.
+    var usesBopomofo: Bool {
+        page == .letters && preferences.chineseLayout == .bopomofo && session.inputTraits.language == .chinese
+    }
+    var bopomofoActive = false
     var usesKoreanLayout: Bool { page == .letters && session.inputTraits.language == .korean }
     var koreanLayoutActive = false
     /// The last toggle-input tap: key row in KeyboardKanaLayout.keys, what it entered, and when.

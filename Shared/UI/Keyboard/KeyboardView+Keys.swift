@@ -25,6 +25,8 @@ extension KeyboardView {
             for (column, pair) in row.enumerated() {
                 if kanaLayoutActive {
                     pair.0.frame = metrics.kanaFrame(row: rowIndex, column: column, rows: pair.0 === returnKey ? 2 : 1)
+                } else if bopomofoActive {
+                    pair.0.frame = metrics.bopomofoFrame(row: rowIndex, column: column, count: row.count)
                 } else if padGridActive {
                     pair.0.frame = metrics.numberPadFrame(row: rowIndex, column: column + (rowIndex < 3 ? 1 : 0), equalColumns: usesNumberPad)
                 } else {
@@ -36,8 +38,10 @@ extension KeyboardView {
                 // Compact phone keys are shorter despite the wider viewport.
                 // Typography follows their height rather than landscape width.
                 let textScale = compact ? scale : min(scale, metrics.keyHeight / 46.5)
-                var fontSize: CGFloat = compact ? (rowIndex == 3 ? 13 : 18)
-                    : (rowIndex == 3 ? 15 : 21) * textScale
+                let bottomRow = rowIndex == rows.count - 1
+                var fontSize: CGFloat = compact ? (bottomRow ? 13 : 18)
+                    : (bottomRow ? 15 : 21) * textScale
+                if bopomofoActive && !bottomRow { fontSize = compact ? 16 : 19 * textScale }
                 if padGridActive {
                     let isDigit = Int(pair.0.title(for: .normal) ?? "") != nil
                         || (chineseNineKeyActive && letterKeys.contains { $0 === pair.0 })
@@ -171,6 +175,7 @@ extension KeyboardView {
         chineseNineKeyActive = usesChineseNineKey
         koreanLayoutActive = usesKoreanLayout
         shuangpinActive = wantedShuangpin
+        bopomofoActive = usesBopomofo
         shuangpinHints = shuangpinActive?.keyHints
         kanaToggle = nil
         if kanaLayoutActive {
@@ -181,7 +186,9 @@ extension KeyboardView {
             buildChineseNineKeys()
             applyKeySkins(); updateKeyLabels(); refresh(); setNeedsLayout(); return
         }
-        if page == .letters {
+        if page == .letters && bopomofoActive {
+            buildBopomofoRows()
+        } else if page == .letters {
             let isKorean = koreanLayoutActive
             for letters in ["qwertyuiop", "asdfghjkl", "zxcvbnm"] {
                 var row: [(KeyboardKey, CGFloat)] = []

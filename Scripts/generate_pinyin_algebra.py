@@ -352,6 +352,92 @@ def render_shuangpin(text, scheme):
     return schema[:english].rstrip() + "\n"
 
 
+# 注音 (大千 layout): each syllable as its 注音 symbols, then as the keys
+# that type them on a standard 大千 keyboard. The rules follow rime-bopomofo's
+# zhuyin.yaml (pinyin_to_zhuyin, keymap_bopomofo; LGPL-3.0) without tones:
+# Vime's words carry none, so the tone keys only end a syllable.
+ZHUYIN_RULES = [
+    (r"iu", "iou"), (r"ui", "uei"), (r"ong", "ung"), (r"^yi?", "i"), (r"^wu?", "u"),
+    (r"iu", "v"), (r"^([jqx])u", r"\1v"), (r"([iuv])n", r"\1en"),
+    (r"^zhi?", "Z"), (r"^chi?", "C"), (r"^shi?", "S"), (r"^([zcsr])i", r"\1"),
+    (r"ai", "A"), (r"ei", "I"), (r"ao", "O"), (r"ou", "U"), (r"ang", "K"), (r"eng", "G"),
+    (r"an", "M"), (r"en", "N"), (r"er", "R"), (r"eh", "E"), (r"([iv])e", r"\1E"),
+]
+ZHUYIN_LETTERS = "bpmfdtnlgkhjqxZCSrzcsiuvaoeEAIOUMNKGR"
+ZHUYIN_SYMBOLS = "ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙㄧㄨㄩㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦ"
+DAQIAN_KEYS = "1qaz2wsxedcrfv5tgbyhnujm8ik,9ol.0p;/-"
+# ˊ ˇ ˋ ˙ on 6 3 4 7; the first tone (space) is never typed.
+DAQIAN_TONES = "6347"
+assert len(ZHUYIN_LETTERS) == len(ZHUYIN_SYMBOLS) == len(DAQIAN_KEYS) == 37
+
+
+def zhuyin(syllable):
+    """The 注音 symbols of a toneless pinyin syllable."""
+    s = syllable
+    for pattern, repl in ZHUYIN_RULES:
+        s = re.sub(pattern, repl, s)
+    assert all(c in ZHUYIN_LETTERS for c in s), (syllable, s)
+    return "".join(ZHUYIN_SYMBOLS[ZHUYIN_LETTERS.index(c)] for c in s)
+
+
+def daqian_code(syllable):
+    return "".join(DAQIAN_KEYS[ZHUYIN_SYMBOLS.index(c)] for c in zhuyin(syllable))
+
+
+def bopomofo_rules():
+    out = ["# Not syllables on their own in Vime's dictionaries."]
+    out += [f"erase/^{s}$/" for s in ("hm", "m", "n", "ng")]
+    out.append("# Each syllable becomes its 大千 keys, marked with > so no later rule reads it again.")
+    codes = {}
+    for syllable in SYLLABLES:
+        if syllable in ("hm", "m", "n", "ng"):
+            continue
+        code = daqian_code(syllable)
+        assert code not in codes, (syllable, code, codes.get(code))
+        codes[code] = syllable
+        # | delimits: the keys include / and the other punctuation of the layout.
+        out.append(f"xform|^{syllable}$|{code}>|")
+    out.append("# Spellings 注音 does not type.")
+    out.append("erase/^[a-z]+$/")
+    out.append("xform/>$//")
+    initials = DAQIAN_KEYS[:21]
+    medials = DAQIAN_KEYS[21:24]
+    out.append("# The initial alone, or with its medial, abbreviates the syllable.")
+    out.append(f"abbrev/^([{initials}][{medials}]).+$/$1/")
+    out.append(f"abbrev/^([{initials}]).+$/$1/")
+    return out
+
+
+def render_bopomofo(text):
+    """The 注音 schema, from the pinyin schema's text."""
+    name = "vime_bopomofo"
+    start, end = text.index(BEGIN), text.index(END) + len(END)
+    lines = [BEGIN] + [f"    {r}" if r.startswith("#") else f"    - {r}" for r in bopomofo_rules()] + [END]
+    schema = text[:start] + "\n".join(lines) + text[end:]
+    keys = DAQIAN_KEYS + DAQIAN_TONES
+    replacements = [
+        ("# Simplified Chinese full pinyin for Vime, with English words mixed in.\n",
+         "# 注音 (大千) for Vime, generated from vime_pinyin by\n"
+         "# Scripts/generate_pinyin_algebra.py --variants; do not edit.\n"),
+        ("  schema_id: vime_pinyin\n", f"  schema_id: {name}\n"),
+        ("  name: Vime 拼音\n", "  name: Vime 注音\n"),
+        ("  dependencies:\n    - vime_english\n", ""),
+        ("    - table_translator@english\n", ""),
+        ("  dictionary: vime_pinyin\n", f"  dictionary: vime_pinyin\n  prism: {name}\n"),
+        ("  alphabet: zyxwvutsrqponmlkjihgfedcba\n", f"  alphabet: \"{keys}'\"\n"),
+        ("  initials: zyxwvutsrqponmlkjihgfedcba\n", f"  initials: \"{DAQIAN_KEYS}\"\n"),
+        ("  delimiter: \" '\"\n", f"  delimiter: \" '{DAQIAN_TONES}\"\n"),
+        ("  opencc_config: s2t.json\n", "  opencc_config: s2tw.json\n"),
+        # The preedit is keys, which the pinyin ü rules would rewrite.
+        ("  preedit_format:\n    - xform/([jqxy])v/$1u/\n    - xform/([nl])ue/$1ve/\n", ""),
+    ]
+    for old, new in replacements:
+        assert old in schema, old
+        schema = schema.replace(old, new, 1)
+    english = schema.index("# English words typed in the same composition.")
+    return schema[:english].rstrip() + "\n"
+
+
 def render(mask=0):
     lines = [BEGIN]
     for rule in rules() + (fuzzy_rules(mask) if mask else []):
@@ -383,6 +469,7 @@ def main():
         (args.variants / "vime_t9.schema.yaml").write_text(render_t9(updated))
         for scheme in SHUANGPIN:
             (args.variants / f"vime_shuangpin_{scheme}.schema.yaml").write_text(render_shuangpin(updated, scheme))
+        (args.variants / "vime_bopomofo.schema.yaml").write_text(render_bopomofo(updated))
         return
     if args.check:
         if updated != text:

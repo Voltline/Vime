@@ -23,8 +23,8 @@ final class KeyboardSettingsPanel: UIScrollView {
     }
     private let inputLanguage = UISegmentedControl(items: [String(localized: "日语"), String(localized: "简体中文")])
     private var inputLanguageGroup: UIView?
-    private static let chineseLayouts = ChineseKeyboardLayout.allCases
-    private let chineseLayout = UISegmentedControl(items: [String(localized: "全键盘"), String(localized: "九宫格"), String(localized: "双拼")])
+    private static let chineseLayouts: [ChineseKeyboardLayout] = [.fullPinyin, .nineKey, .shuangpin, .bopomofo]
+    private let chineseLayout = UISegmentedControl(items: [String(localized: "全键盘"), String(localized: "九宫格"), String(localized: "双拼"), String(localized: "注音")])
     private var chineseLayoutGroup: UIView?
     private var numberChoices: [UIButton] = []
     private let notice = UILabel()
