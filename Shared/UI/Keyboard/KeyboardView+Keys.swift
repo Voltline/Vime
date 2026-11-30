@@ -61,6 +61,9 @@ extension KeyboardView {
                 pair.0.titleLabel?.font = pair.0 === numberBackKey
                     ? Self.backKeyFont(compact: compact, scale: textScale) : .systemFont(ofSize: fontSize)
                 pair.0.applySkinMetrics(size: fontSize, scale: textScale)
+                if cangjieActive {
+                    CangjieKeycapView.updateMetrics(on: pair.0, scale: textScale, compact: compact)
+                }
             }
         }
         if padGridActive, let rail = usesNumberPad ? numberSymbolRail : syllableRail {
@@ -176,6 +179,7 @@ extension KeyboardView {
         koreanLayoutActive = usesKoreanLayout
         shuangpinActive = wantedShuangpin
         bopomofoActive = usesBopomofo
+        cangjieActive = usesCangjie
         shuangpinHints = shuangpinActive?.keyHints
         kanaToggle = nil
         if kanaLayoutActive {
@@ -229,12 +233,14 @@ extension KeyboardView {
                        let activeJamo = KoreanLayout.jamo(forQWERTY: character, shifted: shifted) {
                         item.0.correctionLetter = baseJamo
                         item.0.accessibilityLabel = KoreanLayout.voiceOverLabel(for: activeJamo)
+                    } else if cangjieActive {
+                        CangjieKeycapView.configureKey(item.0, letter: character)
                     } else {
                         item.0.correctionLetter = character
                     }
                     let swipeSymbol = swipeSymbol(for: value)
                     item.0.hint = swipeSymbol
-                    item.0.footnote = shuangpinHints?[character]
+                    item.0.footnote = cangjieActive ? nil : shuangpinHints?[character]
                     item.0.alternateTitle = swipeSymbol
                     item.0.alternateAction = { [weak self] in
                         guard let self, let swipeSymbol else { return }

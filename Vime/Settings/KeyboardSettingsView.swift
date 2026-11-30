@@ -500,12 +500,16 @@ struct KeyboardInputSettingsView: View {
                 } header: { LanguageHeader(glyph: "あ", title: "日语") }
             }
             if chinese {
+                let isShapeLayout = chineseLayout == ChineseKeyboardLayout.cangjie.rawValue
+                    || chineseLayout == ChineseKeyboardLayout.quick.rawValue
                 Section {
-                    Toggle(isOn: Binding(get: { chineseModel }, set: { value in
-                        chineseModel = value
-                        if value { KeyboardPreferences().requestNeuralRetry() }
-                    })) { Text("智能排序"); Text("用本地模型调整候选顺序") }
-                        .accessibilityIdentifier("vime.settings.chineseLanguageModel")
+                    if !isShapeLayout {
+                        Toggle(isOn: Binding(get: { chineseModel }, set: { value in
+                            chineseModel = value
+                            if value { KeyboardPreferences().requestNeuralRetry() }
+                        })) { Text("智能排序"); Text("用本地模型调整候选顺序") }
+                            .accessibilityIdentifier("vime.settings.chineseLanguageModel")
+                    }
                     Picker(selection: Binding(get: { chineseLayout }, set: { value in
                         chineseLayout = value
                         if value == ChineseKeyboardLayout.bopomofo.rawValue { KeyboardPreferences().traditionalChinese = true }
@@ -514,6 +518,8 @@ struct KeyboardInputSettingsView: View {
                         Text("九宫格").tag(ChineseKeyboardLayout.nineKey.rawValue)
                         Text("双拼").tag(ChineseKeyboardLayout.shuangpin.rawValue)
                         Text("注音").tag(ChineseKeyboardLayout.bopomofo.rawValue)
+                        Text("仓颉").tag(ChineseKeyboardLayout.cangjie.rawValue)
+                        Text("速成").tag(ChineseKeyboardLayout.quick.rawValue)
                     } label: { Text("键盘布局"); Text("九宫格用数字键输入拼音，双拼每字两键") }
                     .accessibilityIdentifier("vime.settings.chineseLayout")
                     if chineseLayout == ChineseKeyboardLayout.shuangpin.rawValue {
@@ -523,16 +529,18 @@ struct KeyboardInputSettingsView: View {
                         } label: { Text("双拼方案"); Text("键面标出各键的韵母") }
                         .accessibilityIdentifier("vime.settings.shuangpinScheme")
                     }
-                    NavigationLink {
-                        FuzzyPinyinSettingsView(retroflex: $fuzzyRetroflex, nasal: $fuzzyNasal, initials: $fuzzyInitials)
-                    } label: {
-                        LabeledContent {
-                            Text(fuzzyCount == 0 ? String(localized: "关闭") : String(localized: "\(fuzzyCount) 项"))
-                        } label: { Text("模糊音"); Text("平翘舌、前后鼻音、n/l 等") }
-                    }.accessibilityIdentifier("vime.settings.fuzzyPinyin")
-                    Toggle(isOn: $correctionSpellingHints) {
-                        Text("纠错时显示正确拼音"); Text("在纠错候选上方标出改正后的拼音")
-                    }.accessibilityIdentifier("vime.settings.correctionSpellingHints")
+                    if !isShapeLayout {
+                        NavigationLink {
+                            FuzzyPinyinSettingsView(retroflex: $fuzzyRetroflex, nasal: $fuzzyNasal, initials: $fuzzyInitials)
+                        } label: {
+                            LabeledContent {
+                                Text(fuzzyCount == 0 ? String(localized: "关闭") : String(localized: "\(fuzzyCount) 项"))
+                            } label: { Text("模糊音"); Text("平翘舌、前后鼻音、n/l 等") }
+                        }.accessibilityIdentifier("vime.settings.fuzzyPinyin")
+                        Toggle(isOn: $correctionSpellingHints) {
+                            Text("纠错时显示正确拼音"); Text("在纠错候选上方标出改正后的拼音")
+                        }.accessibilityIdentifier("vime.settings.correctionSpellingHints")
+                    }
                     Toggle(isOn: $chinesePunctuation) {
                         Text("上滑输入中文标点"); Text(verbatim: "！？（）：；")
                     }.accessibilityIdentifier("vime.settings.chinesePunctuation")

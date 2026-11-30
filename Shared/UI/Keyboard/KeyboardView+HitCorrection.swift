@@ -22,6 +22,7 @@ extension KeyboardView {
     /// English is typed in Chinese mode too ("hi", "ok"), so such a letter is
     /// never treated as a slip.
     func chinesePrior(after raw: String) -> KeyHitCorrection.Prior? {
+        guard !cangjieActive else { return nil }
         guard let pinyin = KeyHitCorrection.pinyinPrior(after: raw) else { return nil }
         guard raw.allSatisfy({ $0.isASCII && $0.isLetter }) else { return pinyin }
         return { [weak self] letter in

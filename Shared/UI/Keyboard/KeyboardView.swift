@@ -509,6 +509,10 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         page == .letters && preferences.chineseLayout == .bopomofo && session.inputTraits.language == .chinese
     }
     var bopomofoActive = false
+    var usesCangjie: Bool {
+        page == .letters && preferences.chineseLayout.shapeSchema != nil && session.inputTraits.language == .chinese
+    }
+    var cangjieActive = false
     var usesKoreanLayout: Bool { page == .letters && session.inputTraits.language == .korean }
     var koreanLayoutActive = false
     /// The last toggle-input tap: key row in KeyboardKanaLayout.keys, what it entered, and when.

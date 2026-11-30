@@ -31,7 +31,7 @@ nonisolated struct ChineseShapeLayout: ChineseKeyedLayout, Equatable {
     }
 
     func readings(ofPreedit preedit: String) -> [String] {
-        preedit.split(whereSeparator: { $0 == " " || $0 == "'" }).map(String.init)
+        preedit.split(whereSeparator: { $0 == " " || $0 == "'" }).map { CangjieRadicals.radicals(forCode: String($0)) }
     }
 
     func pinyin(ofKeys keys: String) -> String? { nil }
