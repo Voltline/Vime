@@ -197,7 +197,7 @@ final class ChineseInputSession: KeyboardInputSession {
     var inputTraits: KeyboardInputTraits {
         KeyboardInputTraits(language: english ? .english : .chinese, modeLabel: traditional ? "繁" : "简",
             alternateLanguage: english ? .chinese : .english,
-            supportsPrimaryVariant: !english, traditionalChinese: traditional,
+            supportsPrimaryVariant: !english && !isShapeCode, traditionalChinese: traditional,
             primaryVariantAccessibilityLabel: String(localized: "切换简体和繁体"), compositionInputSymbols: ["'"],
             comma: english ? "," : "，", period: english ? "." : "。")
     }
@@ -224,7 +224,8 @@ final class ChineseInputSession: KeyboardInputSession {
         if let keyed {
             let (chosen, rest) = Self.unchosen(state).map { ($0.chosen, String(state.preedit.dropFirst($0.chosen.count))) }
                 ?? ("", state.preedit.isEmpty ? state.input : state.preedit)
-            return KeyboardPreedit(text: chosen + keyed.readings(ofPreedit: rest).joined(separator: Self.syllableGap) + echo)
+            let displayedEcho = isShapeCode ? CangjieRadicals.radicals(forCode: echo) : echo
+            return KeyboardPreedit(text: chosen + keyed.readings(ofPreedit: rest).joined(separator: Self.syllableGap) + displayedEcho)
         }
         let text = Self.recased(state.preedit.isEmpty ? state.input : state.preedit, as: casedInput)
         return KeyboardPreedit(text: text.replacingOccurrences(of: " ", with: Self.syllableGap) + echo)
@@ -577,6 +578,9 @@ final class ChineseInputSession: KeyboardInputSession {
     /// with capitals and no reading keeping them, the letters as typed.
     private func takeLead() -> [KeyboardEdit] {
         spaceWaits = false
+        // In shape-code mode (Cangjie/Quick), Space with no candidates matches
+        // iOS system Cangjie: do not commit the raw ASCII letters.
+        if isShapeCode && slots.isEmpty { return [] }
         pendingCommitInput = fullInputCandidateText(at: 0) != nil ? negativeFeedbackInputKey : ""
         switch slots.first {
         case .phrase(let index)?: return choosePhrase(index)
@@ -656,9 +660,13 @@ final class ChineseInputSession: KeyboardInputSession {
         modelRankingChanged(from: wasRanking)
     }
 
+    /// Whether the active Chinese layout is a shape code (仓颉 or 速成).
+    private var isShapeCode: Bool { keyed is ChineseShapeLayout }
+
     /// The model reorders candidates: Chinese smart ranking is on (Japanese
-    /// ranking is a separate setting), and memory pressure has not paused it.
-    private var usesModel: Bool { chineseModelEnabled }
+    /// ranking is a separate setting), not in shape-code mode, and memory
+    /// pressure has not paused it.
+    private var usesModel: Bool { chineseModelEnabled && !isShapeCode }
     var neuralModeSuspendedForMemoryPressure: Bool {
         usesModel && JapaneseCandidateWorker.LanguageModelStorage.shared.isSuspended
     }
@@ -826,7 +834,8 @@ final class ChineseInputSession: KeyboardInputSession {
     private func requestSuggestions() {
         guard let (word, code) = pendingContinuation, received == sent else { return }
         pendingContinuation = nil
-        guard suggestionsEnabled, !english, !isComposing else { return }
+        // Rime's continuation lookup indexes multi-character phrases by pinyin syllables.
+        guard suggestionsEnabled, !english, !isComposing, !isShapeCode else { return }
         lookUpContinuations(of: word, code: code)
     }
 
@@ -1284,8 +1293,12 @@ final class ChineseInputSession: KeyboardInputSession {
             switch slot {
             case .rime(let source):
                 let candidate = candidates[source]
+                let comment = candidate.comment.flatMap { text -> String? in
+                    guard !text.isEmpty else { return nil }
+                    return isShapeCode ? CangjieRadicals.radicals(forCode: text) : text
+                }
                 return CandidatePresentation(text: candidate.text, source: .conversion, consumedInputCount: 0, correction: nil,
-                    selectionToken: token, detailAnnotation: nineKey ? nil : candidate.comment.flatMap { $0.isEmpty ? nil : $0 })
+                    selectionToken: token, detailAnnotation: nineKey ? nil : comment)
             case .phrase(let source):
                 return CandidatePresentation(text: phrases[source].text, source: .conversion, consumedInputCount: 0,
                     correction: nil, selectionToken: token)
@@ -1552,6 +1565,8 @@ final class ChineseInputSession: KeyboardInputSession {
         if let keyed {
             let chosen = Self.unchosen(state)?.chosen ?? ""
             let rest = String((state.preedit.isEmpty ? state.input : state.preedit).dropFirst(chosen.count))
+            // Return commits the raw ASCII codes in Cangjie/Quick, not radical glyphs.
+            if isShapeCode { return chosen + rest.filter { $0 != " " && $0 != "'" } }
             return chosen + keyed.readings(ofPreedit: rest).joined()
         }
         return (Self.unchosen(state)?.chosen ?? "") + (casedUnchosen?.rest ?? Self.recased(state.input, as: casedInput))

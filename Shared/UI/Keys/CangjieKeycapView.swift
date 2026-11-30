@@ -27,12 +27,16 @@ final class CangjieKeycapView: UIView {
         letterLabel.textColor = Self.cornerLetterColor(for: traitCollection)
         letterLabel.font = .systemFont(ofSize: 9, weight: .medium)
         addSubview(letterLabel)
+
+        registerForTraitChanges([UITraitUserInterfaceStyle.self, UITraitAccessibilityContrast.self]) { (view: CangjieKeycapView, _) in
+            view.radicalLabel.textColor = KeyboardPalette.text
+            view.letterLabel.textColor = Self.cornerLetterColor(for: view.traitCollection)
+        }
     }
 
     private static func cornerLetterColor(for traitCollection: UITraitCollection) -> UIColor {
-        traitCollection.accessibilityContrast == .high
-            ? KeyboardPalette.text.withAlphaComponent(0.75)
-            : UIColor(white: 0.63, alpha: 1)
+        let alpha: CGFloat = traitCollection.accessibilityContrast == .high ? 0.8 : 0.55
+        return KeyboardPalette.text.withAlphaComponent(alpha)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }

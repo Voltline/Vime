@@ -23,8 +23,11 @@ final class KeyboardSettingsPanel: UIScrollView {
     }
     private let inputLanguage = UISegmentedControl(items: [String(localized: "日语"), String(localized: "简体中文")])
     private var inputLanguageGroup: UIView?
-    private static let chineseLayouts: [ChineseKeyboardLayout] = [.fullPinyin, .nineKey, .shuangpin, .bopomofo]
-    private let chineseLayout = UISegmentedControl(items: [String(localized: "全键盘"), String(localized: "九宫格"), String(localized: "双拼"), String(localized: "注音")])
+    private static let chineseLayouts: [ChineseKeyboardLayout] = [.fullPinyin, .nineKey, .shuangpin, .bopomofo, .cangjie, .quick]
+    private let chineseLayout = UISegmentedControl(items: [
+        String(localized: "全键盘"), String(localized: "九宫格"), String(localized: "双拼"),
+        String(localized: "注音"), String(localized: "仓颉"), String(localized: "速成"),
+    ])
     private var chineseLayoutGroup: UIView?
     private var numberChoices: [UIButton] = []
     private let notice = UILabel()
@@ -202,14 +205,13 @@ final class KeyboardSettingsPanel: UIScrollView {
         self.oneHandedGroup = oneHandedGroup
         chineseLayout.accessibilityLabel = String(localized: "键盘布局")
         chineseLayout.accessibilityIdentifier = "vime.setting.chineseLayout"
-        chineseLayout.setContentHuggingPriority(.required, for: .horizontal)
+        chineseLayout.apportionsSegmentWidthsByContent = true
         chineseLayout.addAction(UIAction { [weak self] _ in
             guard let self, Self.chineseLayouts.indices.contains(self.chineseLayout.selectedSegmentIndex) else { return }
             self.preferences.chineseLayout = Self.chineseLayouts[self.chineseLayout.selectedSegmentIndex]
             self.onChineseLayoutChange?()
         }, for: .valueChanged)
-        let chineseLayoutGroup = group(row(symbol: "keyboard", content: [label(String(localized: "键盘布局")), chineseLayout],
-            height: 48, adaptive: true))
+        let chineseLayoutGroup = group(tile(symbol: "keyboard", title: String(localized: "键盘布局"), control: chineseLayout))
         chineseLayoutGroup.isHidden = !showsChineseLayout
         self.chineseLayoutGroup = chineseLayoutGroup
         stack.addArrangedSubview(chineseLayoutGroup)
