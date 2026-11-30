@@ -228,6 +228,23 @@ nonisolated extension JapaneseCandidateEngine {
         reset(preservingContext: true)
     }
 
+    /// Forgets words removed in the app, as [reading, surface] with a katakana
+    /// reading. azooKey matches its memory by reading and surface, so a bare
+    /// dictionary element stands in for the candidate that was once chosen.
+    func forgetLearned(_ pairs: [[String]]) {
+        let pairs = pairs.filter { $0.count == 2 && !$0[0].isEmpty && !$0[1].isEmpty }
+        guard !pairs.isEmpty else { return }
+        for pair in pairs {
+            let element = DicdataElement(word: pair[1], ruby: pair[0], cid: 0, mid: 0, value: 0)
+            converter.forgetMemory(Candidate(text: pair[1], value: 0, composingCount: .surfaceCount(pair[0].count),
+                                             lastMid: 0, data: [element]))
+        }
+        learningDirty = true
+        preferenceMemory?.forget(pairs.map { ($0[0], $0[1]) })
+        flushLearning()
+        invalidateNativeResults()
+    }
+
     @discardableResult func clearLearning() -> Bool {
         // This pinned version exposes LearningConfig without a public initializer.
         // A nonempty request applies our existing public request configuration.

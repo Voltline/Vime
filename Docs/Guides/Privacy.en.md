@@ -1,6 +1,6 @@
 # Vime Privacy Policy
 
-Updated: 2026-11-28
+Updated: 2026-11-30
 
 Effective: 2026-11-28
 
@@ -94,13 +94,13 @@ Vime is a multilingual keyboard for Japanese, Chinese, Korean and English provid
 
 ## 6. Your Rights
 
-6.1 **Access and correction**. You can view and change settings, the Japanese and Chinese user dictionaries, learned Chinese words and custom skins in the app; the Settings page shows how many words have been learned and how many dictionary entries you have.
+6.1 **Access and correction**. You can view and change settings, the Japanese and Chinese user dictionaries, the words learned in each language and custom skins in the app; the Settings page shows how many words have been learned and how many dictionary entries you have.
 
 6.2 **Deletion**. You can delete local data as follows:
 
 | Data | How to delete |
 | --- | --- |
-| Learning data | App: Settings › Learning & Privacy › Clear Learning Data; it is cleared the next time the keyboard opens. To clear only Chinese, choose Clear Chinese Learning; learned Chinese words can also be deleted one by one in Settings › User Dictionary › Chinese › Learned Words |
+| Learning data | App: Settings › Learning & Privacy › Clear All Learning; it is cleared the next time the keyboard opens. In Settings › Learning & Privacy › Learned Words you can also delete words one by one or clear a single language |
 | User dictionary | App: Settings › User Dictionary, entry by entry on the Japanese or Chinese page |
 | Clipboard history | App: Settings › Clipboard › Clear Clipboard History, or clear it from the keyboard's clipboard history; turning off the clipboard feature also deletes it |
 | Custom skins | Delete them on the app's Customize page |

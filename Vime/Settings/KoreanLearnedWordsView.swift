@@ -1,52 +1,31 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Learned Korean words on a page of their own, from 学习与隐私.
-struct KoreanLearnedWordsView: View {
-    @State private var search = ""
-
-    var body: some View {
-        KoreanLearnedWordsList(search: search)
-            .navigationTitle("韩语学到的词").navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $search, prompt: "搜索韩语词语")
-    }
-}
-
-/// Learned Korean words stored locally in `KoreanPersonalLearningStore`, also
-/// the Korean page of the user dictionary (Korean has no dictionary of its own).
-/// Supports browsing by frequency, swipe-to-delete, clearing all, and exporting as `word\tcount` text.
+/// Learned Korean words stored locally in `KoreanPersonalLearningStore`: the
+/// Korean page of 学到的词.
+/// The full list sits one level down (by frequency, swipe to delete); this page
+/// exports as `word\tcount` text and clears all.
 struct KoreanLearnedWordsList: View {
     private let store: KoreanPersonalLearningStore
-    private let search: String
     @State private var words: [KoreanPersonalLearningStore.WordRecord] = []
     @State private var confirmClearAll = false
     @State private var exporting = false
     @State private var exportDocument = UserDictionaryDocument()
     @State private var errorMessage: String?
 
-    init(search: String, store: KoreanPersonalLearningStore = .shared) {
-        self.search = search
+    init(store: KoreanPersonalLearningStore = .shared) {
         self.store = store
-    }
-
-    private var visibleWords: [KoreanPersonalLearningStore.WordRecord] {
-        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return words }
-        return words.filter { $0.surface.localizedCaseInsensitiveContains(query) }
     }
 
     var body: some View {
         List {
-            Section {
-                if visibleWords.isEmpty {
-                    ContentUnavailableView(
-                        words.isEmpty ? "还没有学到的词" : "没有匹配的词语",
-                        systemImage: "brain",
-                        description: Text(words.isEmpty ? "用韩语输入选过或提交的词语会出现在这里。" : "试试其他词语。")
-                    )
-                    .listRowBackground(Color.clear)
-                }
-                ForEach(visibleWords, id: \.surface) { word in
+            LearnedWordsEntry(count: words.count, loading: false,
+                              note: words.isEmpty ? "用韩语输入选过或提交的词语会出现在这里。" : nil,
+                              identifier: "vime.koreanLearned.all") {
+                LearnedWordsBrowser(words: $words, prompt: "搜索韩语词语", hint: "试试其他词语。",
+                                    matcher: { query in { $0.surface.localizedCaseInsensitiveContains(query) } },
+                                    delete: { removed in removed.forEach { store.forgetAndPersist(word: $0.surface) } },
+                                    footer: { Text("共 \($0) 个。删除后键盘会在下次输入时同步更新。") }) { word in
                     HStack {
                         Text(word.surface)
                         Spacer(minLength: 8)
@@ -54,17 +33,6 @@ struct KoreanLearnedWordsList: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
-                }
-                .onDelete { offsets in
-                    let removed = offsets.map { visibleWords[$0].surface }
-                    for surface in removed {
-                        store.forgetAndPersist(word: surface)
-                    }
-                    words.removeAll { removed.contains($0.surface) }
-                }
-            } footer: {
-                if !words.isEmpty {
-                    Text("共 \(words.count) 个。删除后键盘会在下次输入时同步更新。")
                 }
             }
 
@@ -75,21 +43,22 @@ struct KoreanLearnedWordsList: View {
                 }
                 .disabled(words.isEmpty)
                 .accessibilityIdentifier("vime.koreanLearned.export")
-
-                Button("全部清空", systemImage: "trash", role: .destructive) {
+            } footer: {
+                Text("文本每行为“词语 + Tab + 次数”，只保存在本机。")
+            }
+            Section {
+                Button("清空韩语学习记录", systemImage: "trash", role: .destructive) {
                     confirmClearAll = true
                 }
                 .disabled(words.isEmpty)
                 .accessibilityIdentifier("vime.koreanLearned.clearAll")
-            } footer: {
-                Text("文本每行为“词语 + Tab + 次数”，只保存在本机。")
             }
         }
         .listStyle(.insetGrouped)
         .appReadableList()
         .onAppear { reload() }
-        .confirmationDialog("清空韩语学到的词？", isPresented: $confirmClearAll, titleVisibility: .visible) {
-            Button("全部清空", role: .destructive) {
+        .confirmationDialog("清空韩语学习记录？", isPresented: $confirmClearAll, titleVisibility: .visible) {
+            Button("清空韩语学习记录", role: .destructive) {
                 store.clearAllAndPersist()
                 words = []
             }
@@ -117,4 +86,8 @@ struct KoreanLearnedWordsList: View {
     private func reload() {
         words = store.allWords()
     }
+}
+
+extension KoreanPersonalLearningStore.WordRecord: Identifiable {
+    var id: String { surface }
 }

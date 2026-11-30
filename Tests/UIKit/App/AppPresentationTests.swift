@@ -93,6 +93,41 @@ final class AppPresentationTests: XCTestCase {
         XCTAssertEqual(Vime.CandidatePreferenceMemory(directory: directory).learnedConversionCount, 2)
     }
 
+    func testLearnedConversionsListOnceEachAndForgetRemovesEveryScope() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let memory = Vime.CandidatePreferenceMemory(directory: directory)
+        let now = Date()
+        for _ in 0..<3 { memory.record(reading: "ハシ", surface: "橋", scope: "conversion", now: now) }
+        memory.record(reading: "ハシ", surface: "橋", context: "川を", scope: "conversion", now: now)
+        memory.record(reading: "ハシ", surface: "箸", scope: "conversion", now: now)
+        memory.record(reading: "ハシ", surface: "箸", context: "", scope: "wordChoice", now: now)
+        memory.flush()
+        let listed = Vime.CandidatePreferenceMemory(directory: directory).learnedConversions
+        XCTAssertEqual(listed.map(\.surface), ["橋", "箸"])
+        // Every record also counts toward the context-free entry, so 4 is the total;
+        // adding the context entry on top would double count it as 5.
+        XCTAssertEqual(listed.map(\.count), [4, 1], "Contexts of one word are not added up")
+        // The app forgets through its own instance; the shared file changes at once.
+        Vime.CandidatePreferenceMemory(directory: directory).forget([("ハシ", "箸")])
+        let reloaded = Vime.CandidatePreferenceMemory(directory: directory)
+        XCTAssertEqual(reloaded.learnedConversions.map(\.surface), ["橋"])
+        let data = try Data(contentsOf: directory.appendingPathComponent("VimeSelectionFrequency.json"))
+        XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("箸"))
+    }
+
+    func testJapaneseForgetQueueKeepsWordsQueuedMeanwhile() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "AppPresentationTests-\(UUID().uuidString)"))
+        let requests = Vime.KeyboardLearningResetRequests(defaults: defaults)
+        requests.queueJapaneseForgets([("ハシ", "橋"), ("ハシ", "橋")])
+        let applied = requests.japaneseForgets
+        XCTAssertEqual(applied, [["ハシ", "橋"]])
+        requests.queueJapaneseForgets([("ネコ", "猫")])
+        requests.removeJapaneseForgets(applied)
+        XCTAssertEqual(requests.japaneseForgets, [["ネコ", "猫"]])
+    }
+
     func testEveryLanguageBundleResolvesAppAndKeyboardStrings() throws {
         let expected: [String: [String: String]] = [
             "zh-Hant": ["设置": "設定", "剪贴板": "剪貼簿", "符号与括号": "符號與括號"],

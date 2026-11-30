@@ -215,7 +215,7 @@ final class JapaneseCandidateWorker {
         private let resetRequests: KeyboardLearningResetRequests?
         private var observedResetID: String?
         private func discardStaleLearning() {
-            let requested = resetRequests?.requestID
+            let requested = resetRequests.map { [$0.requestID, $0.japanese.requestID].map { $0 ?? "" }.joined(separator: "|") }
             if requested != observedResetID {
                 // Do not flush a converter holding pre-reset native memory.
                 cachedEngine = nil
@@ -236,20 +236,32 @@ final class JapaneseCandidateWorker {
         init(memoryDirectoryURL: URL?, resetRequests: KeyboardLearningResetRequests?) {
             self.memoryDirectoryURL = memoryDirectoryURL
             self.resetRequests = resetRequests
-            observedResetID = resetRequests?.requestID
+            observedResetID = resetRequests.map { [$0.requestID, $0.japanese.requestID].map { $0 ?? "" }.joined(separator: "|") }
         }
         var engine: JapaneseCandidateEngine {
             discardStaleLearning()
-            if let resetRequests, let id = resetRequests.requestID, id != resetRequests.completedID {
-                let fresh = JapaneseCandidateEngine(memoryDirectoryURL: memoryDirectoryURL, learningEnabled: true)
-                // Clear both native conversion memory and Vime's preferences.
-                // Failed persistence leaves the request pending for a later retry.
-                if fresh.clearLearning() { resetRequests.complete(id) }
-                cachedEngine = fresh
+            if let resetRequests {
+                // Everything, or Japanese alone: either clears the same stores.
+                let pending = [resetRequests, resetRequests.japanese].compactMap { requests in
+                    requests.requestID.flatMap { $0 != requests.completedID ? (requests, $0) : nil }
+                }
+                if !pending.isEmpty {
+                    let fresh = JapaneseCandidateEngine(memoryDirectoryURL: memoryDirectoryURL, learningEnabled: true)
+                    // Clear both native conversion memory and Vime's preferences.
+                    // Failed persistence leaves the request pending for a later retry.
+                    if fresh.clearLearning() {
+                        for (requests, id) in pending { requests.complete(id) }
+                        resetRequests.removeJapaneseForgets(resetRequests.japaneseForgets)
+                    }
+                    cachedEngine = fresh
+                }
             }
-            if let cachedEngine { return cachedEngine }
-            let engine = JapaneseCandidateEngine(memoryDirectoryURL: memoryDirectoryURL, learningEnabled: true)
+            let engine = cachedEngine ?? JapaneseCandidateEngine(memoryDirectoryURL: memoryDirectoryURL, learningEnabled: true)
             cachedEngine = engine
+            if let resetRequests {
+                let forgets = resetRequests.japaneseForgets
+                if !forgets.isEmpty { engine.forgetLearned(forgets); resetRequests.removeJapaneseForgets(forgets) }
+            }
             return engine
         }
         // Reset/teardown of an unused keyboard must not initialize dictionaries

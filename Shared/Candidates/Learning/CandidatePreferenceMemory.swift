@@ -115,6 +115,28 @@ nonisolated final class CandidatePreferenceMemory {
         Set(entries.values.lazy.filter { $0.scope == "conversion" }.map { $0.reading + "\0" + $0.surface }).count
     }
 
+    struct LearnedConversion: Identifiable, Hashable, Sendable {
+        let reading: String // katakana, as the converter stores it
+        let surface: String
+        let count: Int
+        let lastSelected: Date
+        var id: String { reading + "\0" + surface }
+    }
+
+    /// The accepted conversions behind `learnedConversionCount`, one per
+    /// reading + surface, most chosen first. `count` is the most confirmations
+    /// in any one context, so a word chosen in several sentences is not double counted.
+    var learnedConversions: [LearnedConversion] {
+        var best: [String: LearnedConversion] = [:]
+        for e in entries.values where e.scope == "conversion" {
+            let id = e.reading + "\0" + e.surface
+            let last = max(best[id]?.lastSelected.timeIntervalSince1970 ?? 0, e.selectedAt)
+            best[id] = LearnedConversion(reading: e.reading, surface: e.surface,
+                count: max(best[id]?.count ?? 0, e.confirmations), lastSelected: Date(timeIntervalSince1970: last))
+        }
+        return best.values.sorted { ($0.count, $0.lastSelected) > ($1.count, $1.lastSelected) }
+    }
+
     /// The keyboard's shared learning directory; nil without an App Group,
     /// where each process keeps a private store the app cannot summarize.
     static var sharedDirectory: URL? {
