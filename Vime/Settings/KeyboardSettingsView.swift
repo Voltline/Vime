@@ -506,10 +506,14 @@ struct KeyboardInputSettingsView: View {
                         if value { KeyboardPreferences().requestNeuralRetry() }
                     })) { Text("智能排序"); Text("用本地模型调整候选顺序") }
                         .accessibilityIdentifier("vime.settings.chineseLanguageModel")
-                    Picker(selection: $chineseLayout) {
+                    Picker(selection: Binding(get: { chineseLayout }, set: { value in
+                        chineseLayout = value
+                        if value == ChineseKeyboardLayout.bopomofo.rawValue { KeyboardPreferences().traditionalChinese = true }
+                    })) {
                         Text("全键盘").tag(ChineseKeyboardLayout.fullPinyin.rawValue)
                         Text("九宫格").tag(ChineseKeyboardLayout.nineKey.rawValue)
                         Text("双拼").tag(ChineseKeyboardLayout.shuangpin.rawValue)
+                        Text("注音").tag(ChineseKeyboardLayout.bopomofo.rawValue)
                     } label: { Text("键盘布局"); Text("九宫格用数字键输入拼音，双拼每字两键") }
                     .accessibilityIdentifier("vime.settings.chineseLayout")
                     if chineseLayout == ChineseKeyboardLayout.shuangpin.rawValue {

@@ -1,7 +1,7 @@
 __build_info:
   rime_version: vime
   timestamps:
-    default: 1795680098
+    default: 1796005759
     default.custom: 0
 config_version: 1
 menu:
@@ -18,3 +18,4 @@ schema_list:
   - schema: vime_t9
   - schema: vime_shuangpin_flypy
   - schema: vime_shuangpin_ziranma
+  - schema: vime_bopomofo

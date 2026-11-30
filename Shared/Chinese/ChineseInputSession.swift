@@ -102,8 +102,9 @@ final class ChineseInputSession: KeyboardInputSession {
     /// Digits 2–9 spell pinyin (vime_t9); the reading shown comes from the
     /// lead candidate's spelling, and syllables are picked from the rail.
     private var nineKey = false
-    /// The 双拼 scheme in use; Rime's preedit then shows the keys.
-    private var shuangpin: ShuangpinScheme?
+    /// The 双拼, 注音 or shape code layout in use; Rime's preedit then shows
+    /// its keys, read back by the layout.
+    private var keyed: (any ChineseKeyedLayout)?
     /// Whether a correction shows the pinyin it was found by. Off by default.
     private var spellingHints = false
     /// Special conversion candidates (date/time/weekday/lunar) placed right after the lead candidate.
@@ -220,10 +221,10 @@ final class ChineseInputSession: KeyboardInputSession {
             let reading = NineKeyPinyin.reading(of: input, hint: state.candidates.first?.comment)
             return KeyboardPreedit(text: chosen + reading.joined(separator: Self.syllableGap) + echo)
         }
-        if let shuangpin {
+        if let keyed {
             let (chosen, rest) = Self.unchosen(state).map { ($0.chosen, String(state.preedit.dropFirst($0.chosen.count))) }
                 ?? ("", state.preedit.isEmpty ? state.input : state.preedit)
-            return KeyboardPreedit(text: chosen + shuangpin.readings(ofPreedit: rest).joined(separator: Self.syllableGap) + echo)
+            return KeyboardPreedit(text: chosen + keyed.readings(ofPreedit: rest).joined(separator: Self.syllableGap) + echo)
         }
         let text = Self.recased(state.preedit.isEmpty ? state.input : state.preedit, as: casedInput)
         return KeyboardPreedit(text: text.replacingOccurrences(of: " ", with: Self.syllableGap) + echo)
@@ -255,8 +256,8 @@ final class ChineseInputSession: KeyboardInputSession {
 
     func acceptsCompositionSymbol(_ text: String) -> Bool {
         guard !english else { return false }
-        // In 双拼 v types zh.
-        let candidateBuffer = !vBuffer.isEmpty ? vBuffer : (raw == "v" && shuangpin == nil ? "v" : "")
+        // In 双拼 v types zh, and in 注音 ㄒ.
+        let candidateBuffer = !vBuffer.isEmpty ? vBuffer : (raw == "v" && keyed == nil ? "v" : "")
         if ChineseSpecialConversions.canAppendToVBuffer(candidateBuffer, text: text) { return true }
         if literalBuffer != nil {
             return Self.isAlphanumericLiteralInput(text)
@@ -295,7 +296,7 @@ final class ChineseInputSession: KeyboardInputSession {
             let committed = commitVBuffer(lead: false)
             return committed + type(text)
         }
-        if raw == "v", shuangpin == nil, ChineseSpecialConversions.canAppendToVBuffer("v", text: text) {
+        if raw == "v", keyed == nil, ChineseSpecialConversions.canAppendToVBuffer("v", text: text) {
             let edits = run(.clear)
             vBuffer = "v" + ChineseSpecialConversions.normalizedVCharacter(text)
             refreshVBufferCandidates()
@@ -327,12 +328,18 @@ final class ChineseInputSession: KeyboardInputSession {
             return edits
         }
         // A capital composes too, never as pinyin: it stays as typed (ChineseMixedInput).
-        // 双拼 keys are lower case only.
-        let pinyin = text.unicodeScalars.allSatisfy {
-            ("a"..."z").contains($0) || (("A"..."Z").contains($0) && shuangpin == nil) || ($0 == "'" && isComposing)
-                || (nineKey && ("2"..."9").contains($0))
+        // A keyed layout (双拼, 注音) types its own codes only.
+        let rimeText: String?
+        if let keyed {
+            rimeText = text == "'" && isComposing ? text : keyed.rimeKeys(for: text)
+        } else {
+            let pinyin = text.unicodeScalars.allSatisfy {
+                ("a"..."z").contains($0) || ("A"..."Z").contains($0) || ($0 == "'" && isComposing)
+                    || (nineKey && ("2"..."9").contains($0))
+            }
+            rimeText = pinyin ? text.lowercased() : nil
         }
-        guard pinyin, !text.isEmpty else { return insertLiteral(text) }
+        guard let rimeText, !text.isEmpty else { return insertLiteral(text) }
         let edits = spaceWaits ? commitWaitingSpace() : []
         commitIsForgettable = false
         pendingCommitInput = ""
@@ -341,7 +348,7 @@ final class ChineseInputSession: KeyboardInputSession {
         typedAt = inputStartedAt
         echo += text
         cased += text.filter { $0 != "'" }
-        enqueue(.type(text.lowercased()), echo: text.count)
+        enqueue(.type(rimeText), echo: text.count)
         return edits
     }
 
@@ -412,7 +419,7 @@ final class ChineseInputSession: KeyboardInputSession {
         spaceWaits = false
         if literalBuffer != nil { return commitLiteralBuffer() }
         if !vBuffer.isEmpty { return commitVBuffer(lead: false) }
-        if isComposing, hasCapitals || nineKey || shuangpin != nil { return commitTyped() }
+        if isComposing, hasCapitals || nineKey || keyed != nil { return commitTyped() }
         if isComposing { enqueue(.commitInput); return [] }
         commitIsForgettable = false
         pendingCommitInput = ""
@@ -702,12 +709,17 @@ final class ChineseInputSession: KeyboardInputSession {
 
     func setChineseLayout(_ layout: ChineseKeyboardLayout, shuangpin scheme: ShuangpinScheme = .flypy) {
         let nextNineKey = layout == .nineKey
-        let nextShuangpin = layout == .shuangpin ? scheme : nil
-        guard nextNineKey != nineKey || nextShuangpin != shuangpin else { return }
+        let nextKeyed: (any ChineseKeyedLayout)? = switch layout {
+        case .shuangpin: scheme
+        case .bopomofo: Bopomofo.shared
+        case .cangjie, .quick: layout.shapeSchema.map(ChineseShapeLayout.init(schema:))
+        case .fullPinyin, .nineKey: nil
+        }
+        guard nextNineKey != nineKey || nextKeyed?.schema != keyed?.schema else { return }
         nineKey = nextNineKey
-        shuangpin = nextShuangpin
+        keyed = nextKeyed
         leadingPick = nil
-        enqueue(.setLayoutSchema(nineKey ? RimeEngine.nineKeySchema : shuangpin?.schema))
+        enqueue(.setLayoutSchema(nineKey ? RimeEngine.nineKeySchema : keyed?.schema))
     }
 
     func setSpecialConversionFormats(date: ChineseSpecialConversions.DateFormat, time: ChineseSpecialConversions.TimeFormat) {
@@ -995,7 +1007,7 @@ final class ChineseInputSession: KeyboardInputSession {
     /// What the shown first sentence settled and the letters typed after
     /// it, when none of Rime's sentences keeps all of it.
     private func stitch(_ next: RimeState, run: Range<Int>, kept: [Int: Double]) -> (settled: String, spelling: String)? {
-        guard !nineKey, shuangpin == nil, !traditional, !run.isEmpty, kept.values.allSatisfy({ $0 < 1 }),
+        guard !nineKey, keyed == nil, !traditional, !run.isEmpty, kept.values.allSatisfy({ $0 < 1 }),
               let shown = shownSentence, next.input.count > shown.input.count, next.input.hasPrefix(shown.input),
               next.input.allSatisfy({ ("a"..."z").contains($0) }) else { return nil }
         let settled = shown.text.dropLast()
@@ -1025,7 +1037,7 @@ final class ChineseInputSession: KeyboardInputSession {
         ) {
             LearningExclusionPolicy.allowsLearning($0, active: active, list: list)
         } : ChineseCandidateRanking.Slots()
-        let splits = next.isComposing && !nineKey && shuangpin == nil ? casedUnchosen.map { ChineseMixedInput.splits(for: $0.rest) } ?? [] : []
+        let splits = next.isComposing && !nineKey && keyed == nil ? casedUnchosen.map { ChineseMixedInput.splits(for: $0.rest) } ?? [] : []
         let context = modelContext
         let storage = JapaneseCandidateWorker.LanguageModelStorage.shared
         let warm = usesModel && storage.isReady(for: .chinese) && !storage.isSuspended
@@ -1380,10 +1392,10 @@ final class ChineseInputSession: KeyboardInputSession {
     private var openPinyin: String? {
         guard !hasCapitals else { return nil }
         let input = open.input
+        if let keyed { return keyed.pinyin(ofKeys: input).flatMap { $0.isEmpty ? nil : $0 } }
         let letters = input.lowercased().filter { ("a"..."z").contains($0) }
         guard !letters.isEmpty, letters.count == input.filter({ $0 != "'" }).count else { return nil }
-        guard let shuangpin else { return letters }
-        return shuangpin.pinyin(ofKeys: input).flatMap { $0.isEmpty ? nil : $0 }
+        return letters
     }
 
     private func chooseContact(_ index: Int) -> [KeyboardEdit] {
@@ -1400,7 +1412,7 @@ final class ChineseInputSession: KeyboardInputSession {
 
     private func specialConversionCandidates() -> [ChineseSpecialConversions.Candidate] {
         // 双拼 keys spell no conversion keywords.
-        guard !hasCapitals, shuangpin == nil else { return [] }
+        guard !hasCapitals, keyed == nil else { return [] }
         let options = ChineseSpecialConversions.Options(
             dateFormat: specialDateFormat,
             timeFormat: specialTimeFormat,
@@ -1537,10 +1549,10 @@ final class ChineseInputSession: KeyboardInputSession {
     }
 
     private var typedLiteralBase: String {
-        if let shuangpin {
+        if let keyed {
             let chosen = Self.unchosen(state)?.chosen ?? ""
             let rest = String((state.preedit.isEmpty ? state.input : state.preedit).dropFirst(chosen.count))
-            return chosen + shuangpin.readings(ofPreedit: rest).joined()
+            return chosen + keyed.readings(ofPreedit: rest).joined()
         }
         return (Self.unchosen(state)?.chosen ?? "") + (casedUnchosen?.rest ?? Self.recased(state.input, as: casedInput))
     }
@@ -1608,7 +1620,7 @@ final class ChineseInputSession: KeyboardInputSession {
             let options = NineKeyPinyin.options(for: digits, preferring: nineKeyNatural)
             return (options, [], options.first)
         }
-        guard isComposing, echo.isEmpty, !hasCapitals, shuangpin == nil else { return ([], [], nil) }
+        guard isComposing, echo.isEmpty, !hasCapitals, keyed == nil else { return ([], [], nil) }
         let base = leadingBase
         // A single option still shows, so the column stays put while the
         // input is chosen piece by piece.
@@ -1635,7 +1647,7 @@ final class ChineseInputSession: KeyboardInputSession {
     var currentLeadingSyllable: String? {
         guard isComposing else { return nil }
         if nineKey { return nineKeyNatural }
-        if shuangpin != nil { return nil }
+        if keyed != nil { return nil }
         if let picked = pickedSyllables(state).first { return picked }
         let chosen = Self.unchosen(state)?.chosen ?? ""
         return PinyinLeadingSyllable.first(ofPreedit: String(state.preedit.dropFirst(chosen.count)))
@@ -1702,7 +1714,7 @@ final class ChineseInputSession: KeyboardInputSession {
             guard NineKeyPinyin.segments(input).first.map({ if case .letters = $0 { false } else { true } }) ?? false else { return nil }
             return NineKeyPinyin.reading(of: input, hint: next.candidates.first?.comment).first
         }
-        guard shuangpin == nil, !next.input.contains(where: \.isUppercase) else { return nil }
+        guard keyed == nil, !next.input.contains(where: \.isUppercase) else { return nil }
         let chosen = Self.unchosen(next)?.chosen ?? ""
         return PinyinLeadingSyllable.first(ofPreedit: String(next.preedit.dropFirst(chosen.count)))
     }
@@ -1809,7 +1821,7 @@ final class ChineseInputSession: KeyboardInputSession {
     /// Rime reads it poorly; a key typed meanwhile cancels it.
     private func scheduleCorrections() {
         let input = open.input, key = openKey
-        guard !nineKey, shuangpin == nil, correctionInput != key, isComposing, echo.isEmpty, !hasCapitals,
+        guard !nineKey, keyed == nil, correctionInput != key, isComposing, echo.isEmpty, !hasCapitals,
               PinyinSpellingCorrection.wantsCorrection(input, top: state.candidates.first) else { return }
         let request = ChineseCandidateRanking.Request(deadline: .infinity)
         correctionRequest = request
@@ -1872,7 +1884,7 @@ final class ChineseInputSession: KeyboardInputSession {
     private func scheduleSentenceCorrection() {
         let input = open.input, key = openKey
         let storage = JapaneseCandidateWorker.LanguageModelStorage.shared
-        guard !nineKey, shuangpin == nil, sentenceInput != key, isComposing, echo.isEmpty, round == nil, usesModel, !hasCapitals,
+        guard !nineKey, keyed == nil, sentenceInput != key, isComposing, echo.isEmpty, round == nil, usesModel, !hasCapitals,
               ChineseSentenceCorrection.isEnabled, ChineseSentenceCorrection.wants(input),
               storage.isReady(for: .chinese), !storage.isSuspended,
               let first = order.first, shownCandidates.indices.contains(first) else { return }
@@ -2035,7 +2047,7 @@ final class ChineseInputSession: KeyboardInputSession {
     private func scheduleSentenceGeneration() {
         let input = open.input, key = openKey
         let storage = JapaneseCandidateWorker.LanguageModelStorage.shared
-        guard !nineKey, shuangpin == nil, !traditional, generationInput != key,
+        guard !nineKey, keyed == nil, !traditional, generationInput != key,
               isComposing, echo.isEmpty, round == nil, usesModel, !hasCapitals,
               ChineseSentenceGeneration.isEnabled, ChineseSentenceGeneration.wants(input),
               storage.isReady(for: .chinese), !storage.isSuspended,

@@ -54,7 +54,8 @@ extension KeyboardView {
         // host keyboard type) swaps the flick pad and QWERTY.
         if !rebuildingKeys && page == .letters
             && (kanaLayoutActive != usesKanaLayout || chineseNineKeyActive != usesChineseNineKey
-                || koreanLayoutActive != usesKoreanLayout || shuangpinActive != wantedShuangpin) { rebuildKeys(); return }
+                || koreanLayoutActive != usesKoreanLayout || shuangpinActive != wantedShuangpin
+                || bopomofoActive != usesBopomofo) { rebuildKeys(); return }
         let traits = session.inputTraits
         let composing = session.isComposing
         refreshLanguageKey(traits)

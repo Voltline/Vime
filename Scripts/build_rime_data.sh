@@ -32,7 +32,7 @@ python3 - "$work" <<'PY'
 import pathlib, sys
 work = pathlib.Path(sys.argv[1])
 names = sorted(p.name.removesuffix(".schema.yaml") for p in work.glob("vime_pinyin_fuzzy*.schema.yaml"))
-names += ["vime_t9", "vime_shuangpin_flypy", "vime_shuangpin_ziranma"]
+names += ["vime_t9", "vime_shuangpin_flypy", "vime_shuangpin_ziranma", "vime_bopomofo"]
 default = work / "default.yaml"
 anchor = "  - schema: vime_pinyin\n"
 assert anchor in default.read_text() and names
@@ -43,15 +43,16 @@ swift build -c release --package-path Dependencies/VimeRime --product vime-rime-
 "$(swift build -c release --package-path Dependencies/VimeRime --show-bin-path)/vime-rime-build" "$work" "$work/build"
 out=Shared/Resources/RimeData.bundle
 rm -rf "$out"; mkdir -p "$out"
-cp "$work"/build/{default.yaml,vime_pinyin.schema.yaml,vime_t9.schema.yaml} "$work"/build/vime_pinyin_fuzzy*.schema.yaml "$work"/build/vime_shuangpin_*.schema.yaml "$out/"
-cp "$work"/build/vime_pinyin.{prism,table,reverse}.bin "$work"/build/vime_pinyin_fuzzy*.prism.bin "$work"/build/vime_t9.prism.bin "$work"/build/vime_shuangpin_*.prism.bin \
+cp "$work"/build/{default.yaml,vime_pinyin.schema.yaml,vime_t9.schema.yaml} "$work"/build/vime_pinyin_fuzzy*.schema.yaml "$work"/build/vime_shuangpin_*.schema.yaml "$work"/build/vime_bopomofo.schema.yaml "$out/"
+cp "$work"/build/vime_pinyin.{prism,table,reverse}.bin "$work"/build/vime_pinyin_fuzzy*.prism.bin "$work"/build/vime_t9.prism.bin "$work"/build/vime_shuangpin_*.prism.bin "$work"/build/vime_bopomofo.prism.bin \
   "$work"/build/vime_english.{prism,table}.bin "$out/"
 cp "$work/SOURCE.txt" "$out/"
 # Simplified to traditional conversion for the traditional option, from the
 # OpenCC data in Dependencies/VimeRime/OpenCC (same commit as the vendored code).
 mkdir -p "$out/opencc"
-cp Dependencies/VimeRime/OpenCC/s2t.json "$out/opencc/"
-for dict in STPhrases STCharacters; do
+# s2tw adds Taiwan character forms after s2t, for 注音.
+cp Dependencies/VimeRime/OpenCC/s2t.json Dependencies/VimeRime/OpenCC/s2tw.json "$out/opencc/"
+for dict in STPhrases STCharacters TWVariants; do
   "$(swift build -c release --package-path Dependencies/VimeRime --show-bin-path)/vime-rime-build" \
     --opencc "Dependencies/VimeRime/OpenCC/$dict.txt" "$out/opencc/$dict.ocd2"
 done

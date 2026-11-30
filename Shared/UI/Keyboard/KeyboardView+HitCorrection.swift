@@ -84,7 +84,7 @@ extension KeyboardView {
     }
 
     func hitCalibrationModel(for letter: Character) -> KeyHitCalibration.EffectiveModel {
-        guard panel == .keyboard, page == .letters, !kanaLayoutActive, !chineseNineKeyActive else {
+        guard panel == .keyboard, page == .letters, !kanaLayoutActive, !chineseNineKeyActive, !bopomofoActive else {
             return .init(dx: 0, dy: 0, varX: KeyHitCalibration.defaultVarX, varY: KeyHitCalibration.defaultVarY, weight: 0, count: 0)
         }
         return hitCalibration.effectiveModel(for: letter, in: hitCalibrationBucket,
@@ -93,7 +93,7 @@ extension KeyboardView {
     }
 
     func recordCalibratedLetterTap(_ outcome: KeyboardTouchSurface.LetterTapOutcome) {
-        guard panel == .keyboard, page == .letters, !kanaLayoutActive, !chineseNineKeyActive else { return }
+        guard panel == .keyboard, page == .letters, !kanaLayoutActive, !chineseNineKeyActive, !bopomofoActive else { return }
         let now = Date().timeIntervalSince1970
         let bucket = hitCalibrationBucket
         let prolongedRow = lettersRowHasProlongedKey
