@@ -5241,86 +5241,86 @@
         }
       }
     },
-    "大千排列，输出繁体" : {
+    "大千排列，默认繁体" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dachen layout, Traditional Chinese output"
+            "value" : "Dachen layout, Traditional by default"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "大千配列、繁体字で出力"
+            "value" : "大千配列、初期設定は繁体字"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "대천 배열, 번체자 출력"
+            "value" : "대천 배열, 기본값 번체"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "大千排列，輸出繁體"
+            "value" : "大千排列，預設繁體"
           }
         }
       }
     },
-    "仓颉五代，按字形取码，输出繁体" : {
+    "仓颉五代，按字形取码，默认繁体" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cangjie 5, coded by shape, Traditional Chinese output"
+            "value" : "Cangjie 5, coded by shape, Traditional by default"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "倉頡第5世代、字形でコード化、繁体字で出力"
+            "value" : "倉頡第5世代、字形でコード化、初期設定は繁体字"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "창힐 5세대, 자형으로 코드 입력, 번체자 출력"
+            "value" : "창힐 5세대, 자형으로 코드 입력, 기본값 번체"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "倉頡五代，按字形取碼，輸出繁體"
+            "value" : "倉頡五代，按字形取碼，預設繁體"
           }
         }
       }
     },
-    "取仓颉首尾两码，输出繁体" : {
+    "取仓颉首尾两码，默认繁体" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "First and last Cangjie codes, Traditional Chinese output"
+            "value" : "First and last Cangjie codes, Traditional by default"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "倉頡の最初と最後のコード、繁体字で出力"
+            "value" : "倉頡の最初と最後のコード、初期設定は繁体字"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "창힐 첫 코드와 마지막 코드, 번체자 출력"
+            "value" : "창힐 첫 코드와 마지막 코드, 기본값 번체"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "取倉頡首尾兩碼，輸出繁體"
+            "value" : "取倉頡首尾兩碼，預設繁體"
           }
         }
       }
