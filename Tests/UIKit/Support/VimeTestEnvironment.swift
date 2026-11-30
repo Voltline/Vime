@@ -14,7 +14,8 @@ func requireBundledV42Model() throws -> VimeLanguageModel {
 
 @objc(VimeTestEnvironment)
 final class VimeTestEnvironment: NSObject, XCTestObservation {
-    private static let pinnedKeys = ["vime.inputLanguage", "vime.chineseInputEnabled", "vime.liveConversion", "vime.traditionalChinese"]
+    private static let pinnedKeys = ["vime.inputLanguage", "vime.chineseInputEnabled", "vime.liveConversion", "vime.traditionalChinese",
+                                     "vime.traditionalChineseTraditionalLayouts"]
     private static let orphanedMarkSuite = "VimeTestEnvironment.orphanedMark"
     private var stored: [String: Any] = [:]
 
@@ -35,7 +36,8 @@ final class VimeTestEnvironment: NSObject, XCTestObservation {
             preferences.inputLanguage = .japanese
             preferences.chineseInputEnabled = true
             preferences.liveConversion = false
-            preferences.traditionalChinese = false
+            preferences.setTraditionalChinese(false, for: .fullPinyin)
+            preferences.store.removeObject(forKey: "vime.traditionalChineseTraditionalLayouts")
         }
     }
 

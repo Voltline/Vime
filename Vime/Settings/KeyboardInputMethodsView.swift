@@ -82,11 +82,7 @@ struct KeyboardInputMethodsView: View {
         }
     }
 
-    private func chooseChineseLayout(_ layout: ChineseKeyboardLayout) {
-        chineseLayout = layout.rawValue
-        // 注音 is for Taiwan: its words come out in traditional characters.
-        if layout == .bopomofo { KeyboardPreferences().traditionalChinese = true }
-    }
+    private func chooseChineseLayout(_ layout: ChineseKeyboardLayout) { chineseLayout = layout.rawValue }
 
     var body: some View {
         Form {

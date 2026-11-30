@@ -18,7 +18,12 @@ engine:
   translators:
     - table_translator
   filters:
+    - simplifier
     - uniquifier
+# The table is traditional; the simplification option turns it simplified.
+simplifier:
+  opencc_config: t2s.json
+  option_name: simplification
 speller:
   alphabet: zyxwvutsrqponmlkjihgfedcba
   delimiter: " ;"

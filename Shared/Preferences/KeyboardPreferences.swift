@@ -57,7 +57,7 @@ struct KeyboardPreferences {
     }
     private static let sharedKeys = ["vime.sound", "vime.hapticLevel", "vime.hapticIntensity", "vime.nineKeyNumbers", "vime.kanaLayout",
         "vime.prolongedKey", "vime.previews", "vime.previewHold", "vime.theme", "vime.candidateRanking", "vime.phraseSuggestions", "vime.clipboardSuggestions", "vime.autoPairBrackets", "vime.autoCapitalize", "vime.doubleSpacePeriod", "vime.undoConversionOnBackspace", "vime.fullWidthSpace", "vime.liveConversion", "vime.textReplacements", "vime.englishCompletion", "vime.oneHanded", "vime.customSkinID", "vime.skinRevision", "vime.numberSymbols", "vime.inputLanguage",
-        "vime.chineseInputEnabled", "vime.japaneseInputEnabled", "vime.koreanInputEnabled", "vime.pinyinLookupInJapanese", "vime.traditionalChinese", "vime.chineseLanguageModel", "vime.chineseModelVersion", "vime.japaneseModelVersion",
+        "vime.chineseInputEnabled", "vime.japaneseInputEnabled", "vime.koreanInputEnabled", "vime.pinyinLookupInJapanese", "vime.traditionalChinese", "vime.traditionalChineseTraditionalLayouts", "vime.chineseLanguageModel", "vime.chineseModelVersion", "vime.japaneseModelVersion",
         "vime.fuzzyRetroflex", "vime.fuzzyNasal", "vime.fuzzyInitials", "vime.chinesePunctuation", "vime.japaneseFullWidthSymbols", "vime.correctionSpellingHints",
         "vime.chineseDateFormat", "vime.chineseTimeFormat", "vime.chineseLayout", "vime.shuangpinScheme"]
     var store: UserDefaults { defaults }
@@ -210,11 +210,23 @@ struct KeyboardPreferences {
         get { chineseInputEnabled && (defaults.object(forKey: "vime.pinyinLookupInJapanese") as? Bool ?? true) }
         nonmutating set { defaults.set(newValue, forKey: "vime.pinyinLookupInJapanese") }
     }
-    /// Chinese input shows traditional characters (OpenCC s2t), toggled by
-    /// the 简/繁 button where Japanese has the kana toggle.
+    /// Chinese input shows traditional characters, toggled by the 简/繁
+    /// button where Japanese has the kana toggle. The pinyin layouts and the
+    /// traditional ones (注音, 仓颉, 速成) keep a choice each: the pinyin one
+    /// starts simplified, the other traditional, and switching layouts never
+    /// changes either.
     var traditionalChinese: Bool {
-        get { defaults.object(forKey: "vime.traditionalChinese") as? Bool ?? false }
-        nonmutating set { defaults.set(newValue, forKey: "vime.traditionalChinese") }
+        get { traditionalChinese(for: chineseLayout) }
+        nonmutating set { setTraditionalChinese(newValue, for: chineseLayout) }
+    }
+    func traditionalChinese(for layout: ChineseKeyboardLayout) -> Bool {
+        defaults.object(forKey: Self.traditionalChineseKey(for: layout)) as? Bool ?? layout.traditionalByDefault
+    }
+    func setTraditionalChinese(_ value: Bool, for layout: ChineseKeyboardLayout) {
+        defaults.set(value, forKey: Self.traditionalChineseKey(for: layout))
+    }
+    static func traditionalChineseKey(for layout: ChineseKeyboardLayout) -> String {
+        layout.traditionalByDefault ? "vime.traditionalChineseTraditionalLayouts" : "vime.traditionalChinese"
     }
     /// Chinese input lets the local Chinese model reorder Rime's candidates.
     /// Separate from candidateRanking, which is Japanese's.
@@ -386,11 +398,7 @@ struct KeyboardPreferences {
     /// How Chinese is typed: full pinyin on QWERTY, or pinyin on nine keys.
     var chineseLayout: ChineseKeyboardLayout {
         get { defaults.string(forKey: "vime.chineseLayout").flatMap(ChineseKeyboardLayout.init(rawValue:)) ?? .fullPinyin }
-        nonmutating set {
-            defaults.set(newValue.rawValue, forKey: "vime.chineseLayout")
-            // 注音 is written in traditional characters; switching to it turns them on.
-            if newValue == .bopomofo { traditionalChinese = true }
-        }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: "vime.chineseLayout") }
     }
     var shuangpinScheme: ShuangpinScheme {
         get { defaults.string(forKey: "vime.shuangpinScheme").flatMap(ShuangpinScheme.init(rawValue:)) ?? .flypy }
@@ -436,6 +444,15 @@ nonisolated enum ChineseKeyboardLayout: String, CaseIterable, Sendable {
         case .bopomofo: String(localized: "大千排列，输出繁体")
         case .cangjie: String(localized: "仓颉五代，按字形取码，输出繁体")
         case .quick: String(localized: "取仓颉首尾两码，输出繁体")
+        }
+    }
+
+    /// 注音, 仓颉 and 速成 are used in Taiwan and Hong Kong, so they start in
+    /// traditional characters; the pinyin layouts start simplified.
+    var traditionalByDefault: Bool {
+        switch self {
+        case .bopomofo, .cangjie, .quick: true
+        case .fullPinyin, .nineKey, .shuangpin: false
         }
     }
 

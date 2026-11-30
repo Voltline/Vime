@@ -197,7 +197,7 @@ final class ChineseInputSession: KeyboardInputSession {
     var inputTraits: KeyboardInputTraits {
         KeyboardInputTraits(language: english ? .english : .chinese, modeLabel: traditional ? "繁" : "简",
             alternateLanguage: english ? .chinese : .english,
-            supportsPrimaryVariant: !english && !isShapeCode, traditionalChinese: traditional,
+            supportsPrimaryVariant: !english, traditionalChinese: traditional,
             primaryVariantAccessibilityLabel: String(localized: "切换简体和繁体"), compositionInputSymbols: ["'"],
             comma: english ? "," : "，", period: english ? "." : "。")
     }
