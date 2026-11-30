@@ -100,6 +100,7 @@ struct KeyboardSettingsSummary: Equatable {
     var chinese = true
     var korean = false
     var chineseModel = true
+    var chineseLayout = ChineseKeyboardLayout.fullPinyin
 
     static func load(preferences: KeyboardPreferences = KeyboardPreferences(),
                      status: KeyboardExtensionStatus? = KeyboardExtensionStatus.load()) -> Self {
@@ -112,7 +113,7 @@ struct KeyboardSettingsSummary: Equatable {
              japanese: preferences.japaneseInputEnabled, kanaLayout: preferences.kanaLayout,
              chinese: preferences.chineseInputEnabled && RimeEngine.bundledData != nil,
              korean: preferences.koreanInputEnabled,
-             chineseModel: preferences.chineseLanguageModel)
+             chineseModel: preferences.chineseLanguageModel, chineseLayout: preferences.chineseLayout)
     }
 
     var feelDetail: String {
@@ -412,7 +413,6 @@ struct KeyboardInputSettingsView: View {
     @AppStorage private var chineseDateFormat: String
     @AppStorage private var chineseTimeFormat: String
     @AppStorage private var chineseLayout: String
-    @AppStorage private var shuangpinScheme: String
     init() {
         let prefs = KeyboardPreferences()
         // The stored choices, not the effective values, which follow the other input method.
@@ -438,7 +438,6 @@ struct KeyboardInputSettingsView: View {
         _chineseDateFormat = AppStorage(wrappedValue: prefs.chineseDateFormat.rawValue, "vime.chineseDateFormat", store: prefs.store)
         _chineseTimeFormat = AppStorage(wrappedValue: prefs.chineseTimeFormat.rawValue, "vime.chineseTimeFormat", store: prefs.store)
         _chineseLayout = AppStorage(wrappedValue: prefs.chineseLayout.rawValue, "vime.chineseLayout", store: prefs.store)
-        _shuangpinScheme = AppStorage(wrappedValue: prefs.shuangpinScheme.rawValue, "vime.shuangpinScheme", store: prefs.store)
     }
 
     /// As KeyboardPreferences reads them: one input method always stays on.
@@ -510,25 +509,6 @@ struct KeyboardInputSettingsView: View {
                         })) { Text("智能排序"); Text("用本地模型调整候选顺序") }
                             .accessibilityIdentifier("vime.settings.chineseLanguageModel")
                     }
-                    Picker(selection: Binding(get: { chineseLayout }, set: { value in
-                        chineseLayout = value
-                        if value == ChineseKeyboardLayout.bopomofo.rawValue { KeyboardPreferences().traditionalChinese = true }
-                    })) {
-                        Text("全键盘").tag(ChineseKeyboardLayout.fullPinyin.rawValue)
-                        Text("九宫格").tag(ChineseKeyboardLayout.nineKey.rawValue)
-                        Text("双拼").tag(ChineseKeyboardLayout.shuangpin.rawValue)
-                        Text("注音").tag(ChineseKeyboardLayout.bopomofo.rawValue)
-                        Text("仓颉").tag(ChineseKeyboardLayout.cangjie.rawValue)
-                        Text("速成").tag(ChineseKeyboardLayout.quick.rawValue)
-                    } label: { Text("键盘布局"); Text("九宫格用数字键输入拼音，双拼每字两键") }
-                    .accessibilityIdentifier("vime.settings.chineseLayout")
-                    if chineseLayout == ChineseKeyboardLayout.shuangpin.rawValue {
-                        Picker(selection: $shuangpinScheme) {
-                            Text("小鹤双拼").tag(ShuangpinScheme.flypy.rawValue)
-                            Text("自然码").tag(ShuangpinScheme.ziranma.rawValue)
-                        } label: { Text("双拼方案"); Text("键面标出各键的韵母") }
-                        .accessibilityIdentifier("vime.settings.shuangpinScheme")
-                    }
                     if !isShapeLayout {
                         NavigationLink {
                             FuzzyPinyinSettingsView(retroflex: $fuzzyRetroflex, nasal: $fuzzyNasal, initials: $fuzzyInitials)
@@ -553,7 +533,7 @@ struct KeyboardInputSettingsView: View {
                         Text(verbatim: "14:05").tag(ChineseSpecialConversions.TimeFormat.colon.rawValue)
                         Text(verbatim: "14时05分").tag(ChineseSpecialConversions.TimeFormat.chinese.rawValue)
                     }.accessibilityIdentifier("vime.settings.chineseTimeFormat")
-                } header: { LanguageHeader(glyph: "拼", title: "中文") }
+                } header: { LanguageHeader(glyph: "中", title: "中文") }
             }
             Section {
                 Toggle(isOn: $englishCompletion) { Text("单词补全"); Text("点按候选替换当前单词") }

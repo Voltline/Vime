@@ -135,8 +135,8 @@ extension KeyboardView {
         view.enabledLanguages = enabledPrimaryLanguages
         view.showsInputLanguage = enabledPrimaryLanguages.count > 1 && followsInputLanguage
         view.onInputLanguageChange = { [weak self] in self?.switchInputLanguage(to: $0) }
-        view.showsChineseLayout = session is ChineseInputSession
-        view.onChineseLayoutChange = { [weak self] in self?.reloadPreferences() }
+        view.layoutLanguage = layoutLanguage
+        view.onLayoutChange = { [weak self] in self?.reloadPreferences() }
         view.onRetryNeural = { [weak self] in
             guard let self else { return }
             self.preferences.requestNeuralRetry()

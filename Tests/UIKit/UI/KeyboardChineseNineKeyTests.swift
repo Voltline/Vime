@@ -224,15 +224,16 @@ final class KeyboardShuangpinTests: XCTestCase {
         keyboard.layoutIfNeeded()
         keyboard.toggleSettings()
         keyboard.layoutIfNeeded()
-        let control = try XCTUnwrap(descendants(keyboard).first { $0.accessibilityIdentifier == "vime.setting.chineseLayout" } as? UISegmentedControl)
-        XCTAssertEqual(control.selectedSegmentIndex, 0)
-        control.selectedSegmentIndex = 2
-        control.sendActions(for: .valueChanged)
+        let control = try XCTUnwrap(descendants(keyboard).first { $0.accessibilityIdentifier == "vime.setting.layout" } as? UIButton)
+        let panel = try XCTUnwrap(control.superview(of: KeyboardSettingsPanel.self))
+        XCTAssertEqual(panel.layoutMenuTitles.first?.0, ChineseKeyboardLayout.fullPinyin.title)
+        XCTAssertEqual(panel.layoutMenuTitles.filter(\.1).map(\.0), [ChineseKeyboardLayout.fullPinyin.title])
+        XCTAssertEqual(control.accessibilityValue, ChineseKeyboardLayout.fullPinyin.title)
+        panel.chooseLayout(at: 2)
         XCTAssertEqual(preferences.chineseLayout, .shuangpin)
+        XCTAssertEqual(control.accessibilityValue, ChineseKeyboardLayout.shuangpin.title)
         keyboard.layoutIfNeeded()
-        if let panel = control.superview(of: UIScrollView.self) {
-            panel.scrollRectToVisible(control.convert(control.bounds, to: panel), animated: false)
-        }
+        panel.scrollRectToVisible(control.convert(control.bounds, to: panel), animated: false)
         if let directory = ProcessInfo.processInfo.environment["VIME_SNAPSHOT_DIR"] {
             let image = UIGraphicsImageRenderer(bounds: keyboard.bounds).image { keyboard.layer.render(in: $0.cgContext) }
             try? image.pngData()?.write(to: URL(fileURLWithPath: directory).appendingPathComponent("settings-panel.png"))
@@ -241,8 +242,7 @@ final class KeyboardShuangpinTests: XCTestCase {
         keyboard.layoutIfNeeded()
         XCTAssertEqual(try key("vime.key.c", in: keyboard).footnote, "ao")
         keyboard.toggleSettings()
-        control.selectedSegmentIndex = 1
-        control.sendActions(for: .valueChanged)
+        panel.chooseLayout(at: 1)
         keyboard.toggleSettings()
         keyboard.layoutIfNeeded()
         XCTAssertTrue(keyboard.chineseNineKeyActive)

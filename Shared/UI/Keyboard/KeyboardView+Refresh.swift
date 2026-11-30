@@ -100,7 +100,7 @@ extension KeyboardView {
         if panel == .settings {
             settingsPanel?.showsOneHanded = !pad && !compact
             settingsPanel?.showsLiveConversion = !(session is ChineseInputSession) && !(session is KoreanInputSession)
-            settingsPanel?.showsChineseLayout = session is ChineseInputSession
+            settingsPanel?.layoutLanguage = layoutLanguage
             settingsPanel?.enabledLanguages = enabledPrimaryLanguages
             settingsPanel?.showsInputLanguage = enabledPrimaryLanguages.count > 1 && followsInputLanguage
             settingsPanel?.update(hasFullAccess: hasFullAccess, neuralPaused: neuralPaused)

@@ -21,14 +21,11 @@ final class KeyboardSettingsPanel: UIScrollView {
             rebuildLanguageSegments()
         }
     }
-    private let inputLanguage = UISegmentedControl(items: [String(localized: "日语"), String(localized: "简体中文")])
+    private let inputLanguage = UISegmentedControl(items: [String(localized: "日语"), String(localized: "中文")])
     private var inputLanguageGroup: UIView?
-    private static let chineseLayouts: [ChineseKeyboardLayout] = [.fullPinyin, .nineKey, .shuangpin, .bopomofo, .cangjie, .quick]
-    private let chineseLayout = UISegmentedControl(items: [
-        String(localized: "全键盘"), String(localized: "九宫格"), String(localized: "双拼"),
-        String(localized: "注音"), String(localized: "仓颉"), String(localized: "速成"),
-    ])
-    private var chineseLayoutGroup: UIView?
+    /// The current language's layouts, one chosen from a menu.
+    private let layoutButton = UIButton(type: .system)
+    private var layoutGroup: UIView?
     private var numberChoices: [UIButton] = []
     private let notice = UILabel()
     private let neuralStatus = UILabel()
@@ -56,9 +53,12 @@ final class KeyboardSettingsPanel: UIScrollView {
     var onOneHandedChange: (() -> Void)?
     var onLiveConversionChange: (() -> Void)?
     var onInputLanguageChange: ((KeyboardInputLanguage) -> Void)?
-    var onChineseLayoutChange: (() -> Void)?
-    /// The Chinese key plane, for the Chinese keyboard only.
-    var showsChineseLayout = false { didSet { chineseLayoutGroup?.isHidden = !showsChineseLayout } }
+    var onLayoutChange: (() -> Void)?
+    /// The language whose layout the panel offers: Japanese or Chinese; nil
+    /// for a language with one layout (Korean), which hides the row.
+    var layoutLanguage: KeyboardInputLanguage? {
+        didSet { guard layoutLanguage != oldValue else { return }; updateLayoutChoice() }
+    }
     /// Only a keyboard that follows the stored language with Rime data bundled.
     var showsInputLanguage = false { didSet { inputLanguageGroup?.isHidden = !showsInputLanguage } }
     /// One-handed mode applies to an upright iPhone only.
@@ -203,18 +203,14 @@ final class KeyboardSettingsPanel: UIScrollView {
         }, for: .valueChanged)
         let oneHandedGroup = group(tile(symbol: "keyboard.onehanded.left", title: String(localized: "单手模式"), control: oneHanded))
         self.oneHandedGroup = oneHandedGroup
-        chineseLayout.accessibilityLabel = String(localized: "键盘布局")
-        chineseLayout.accessibilityIdentifier = "vime.setting.chineseLayout"
-        chineseLayout.apportionsSegmentWidthsByContent = true
-        chineseLayout.addAction(UIAction { [weak self] _ in
-            guard let self, Self.chineseLayouts.indices.contains(self.chineseLayout.selectedSegmentIndex) else { return }
-            self.preferences.chineseLayout = Self.chineseLayouts[self.chineseLayout.selectedSegmentIndex]
-            self.onChineseLayoutChange?()
-        }, for: .valueChanged)
-        let chineseLayoutGroup = group(tile(symbol: "keyboard", title: String(localized: "键盘布局"), control: chineseLayout))
-        chineseLayoutGroup.isHidden = !showsChineseLayout
-        self.chineseLayoutGroup = chineseLayoutGroup
-        stack.addArrangedSubview(chineseLayoutGroup)
+        layoutButton.accessibilityLabel = String(localized: "键盘布局")
+        layoutButton.accessibilityIdentifier = "vime.setting.layout"
+        layoutButton.showsMenuAsPrimaryAction = true
+        layoutButton.contentHorizontalAlignment = .trailing
+        layoutButton.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        let layoutGroup = group(tile(symbol: "keyboard", title: String(localized: "键盘布局"), control: layoutButton))
+        self.layoutGroup = layoutGroup
+        stack.addArrangedSubview(layoutGroup)
         stack.addArrangedSubview(pair(numbersGroup, oneHandedGroup))
 
         inputLanguage.accessibilityLabel = String(localized: "输入语言"); inputLanguage.accessibilityIdentifier = "vime.setting.inputLanguage"
@@ -272,7 +268,7 @@ final class KeyboardSettingsPanel: UIScrollView {
         updateNumberSelection()
         oneHanded.selectedSegmentIndex = KeyboardOneHandedSide.allCases.firstIndex(of: preferences.oneHanded) ?? 0
         inputLanguage.selectedSegmentIndex = enabledLanguages.firstIndex(of: preferences.inputLanguage) ?? 0
-        chineseLayout.selectedSegmentIndex = Self.chineseLayouts.firstIndex(of: preferences.chineseLayout) ?? 0
+        updateLayoutChoice()
         if !haptics.isAdjusting {
             haptics.setIntensity(preferences.hapticIntensity)
             hapticValue.text = HapticIntensity.description(preferences.hapticIntensity)
@@ -285,11 +281,64 @@ final class KeyboardSettingsPanel: UIScrollView {
     private static func segmentTitle(for language: KeyboardInputLanguage) -> String {
         switch language {
         case .japanese: String(localized: "日语")
-        case .chinese: String(localized: "简体中文")
+        case .chinese: String(localized: "中文")
         case .korean: String(localized: "韩语")
         case .english: String(localized: "英文")
         }
     }
+
+    /// The layouts of `layoutLanguage`: each name, whether it is the one in
+    /// use, and what choosing it stores.
+    private var layoutChoices: [(title: String, chosen: Bool, choose: () -> Void)] {
+        let preferences = preferences
+        switch layoutLanguage {
+        case .japanese?:
+            return [(String(localized: "罗马字"), !preferences.kanaLayout, { preferences.kanaLayout = false }),
+                    (String(localized: "假名九宫格"), preferences.kanaLayout, { preferences.kanaLayout = true })]
+        case .chinese?:
+            return ChineseKeyboardLayout.available.map { layout in
+                (layout.title, preferences.chineseLayout == layout, { preferences.chineseLayout = layout })
+            }
+        default:
+            return []
+        }
+    }
+
+    private func updateLayoutChoice() {
+        let choices = layoutChoices
+        layoutGroup?.isHidden = choices.count < 2
+        guard choices.count >= 2 else { return }
+        let current = choices.first(where: \.chosen)?.title ?? choices[0].title
+        var configuration = UIButton.Configuration.plain()
+        configuration.title = current
+        configuration.image = UIImage(systemName: "chevron.up.chevron.down",
+                                      withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .semibold))
+        configuration.imagePlacement = .trailing
+        configuration.imagePadding = 4
+        configuration.contentInsets = NSDirectionalEdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 0)
+        configuration.baseForegroundColor = KeyboardPalette.accent
+        configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { [weak self] attributes in
+            var attributes = attributes
+            attributes.font = self?.scaledFont(size: 15, weight: .medium)
+            return attributes
+        }
+        layoutButton.configuration = configuration
+        layoutButton.accessibilityValue = current
+        layoutButton.menu = UIMenu(children: choices.enumerated().map { index, choice in
+            UIAction(title: choice.title, state: choice.chosen ? .on : .off) { [weak self] _ in self?.chooseLayout(at: index) }
+        })
+    }
+
+    /// Picks the layout at `index` in the menu.
+    func chooseLayout(at index: Int) {
+        let choices = layoutChoices
+        guard choices.indices.contains(index) else { return }
+        choices[index].choose()
+        updateLayoutChoice()
+        onLayoutChange?()
+    }
+    /// The layout names in the menu, the one in use marked.
+    var layoutMenuTitles: [(String, Bool)] { layoutChoices.map { ($0.title, $0.chosen) } }
 
     private func rebuildLanguageSegments() {
         inputLanguage.removeAllSegments()
@@ -321,9 +370,7 @@ final class KeyboardSettingsPanel: UIScrollView {
         inputLanguage.selectedSegmentTintColor = numbers.selectedSegmentTintColor
         inputLanguage.setTitleTextAttributes(numbers.titleTextAttributes(for: .normal), for: .normal)
         inputLanguage.setTitleTextAttributes(numbers.titleTextAttributes(for: .selected), for: .selected)
-        chineseLayout.selectedSegmentTintColor = numbers.selectedSegmentTintColor
-        chineseLayout.setTitleTextAttributes(numbers.titleTextAttributes(for: .normal), for: .normal)
-        chineseLayout.setTitleTextAttributes(numbers.titleTextAttributes(for: .selected), for: .selected)
+        updateLayoutChoice()
         updateNumberSelection()
     }
     private func updateNumberSelection() {

@@ -12,21 +12,43 @@ struct UserDictionaryDocument: FileDocument {
 /// Japanese and Chinese keep separate dictionaries, a swipe apart; the page
 /// always opens on the first one, Japanese.
 struct KeyboardUserDictionaryView: View {
-    enum Language: Hashable { case japanese, chinese }
+    enum Language: Hashable { case japanese, chinese, korean }
     @State private var language: Language = .japanese
     @State private var progress: CGFloat = 0
     @State private var search = ""
     @State private var addRequests: [Language: Int] = [:]
-    private let showsChinese: Bool
+    /// Japanese always; Chinese and Korean while they are on, or Korean while
+    /// it still holds learned words.
+    private let pages: [Language]
 
     init() {
-        showsChinese = KeyboardPreferences().chineseInputEnabled
+        let preferences = KeyboardPreferences()
+        var pages: [Language] = [.japanese]
+        if preferences.chineseInputEnabled { pages.append(.chinese) }
+        if preferences.koreanInputEnabled || KoreanPersonalLearningStore.shared.hasStoredRecords { pages.append(.korean) }
+        self.pages = pages
+    }
+
+    private static func title(_ page: Language) -> LocalizedStringKey {
+        switch page {
+        case .japanese: "日语"
+        case .chinese: "中文"
+        case .korean: "韩语"
+        }
+    }
+
+    private var searchPrompt: LocalizedStringKey {
+        switch language {
+        case .japanese: "搜索词语或读音"
+        case .chinese: "搜索词语或拼音"
+        case .korean: "搜索韩语词语"
+        }
     }
 
     var body: some View {
         Group {
-            if showsChinese {
-                VimePager(pages: [Language.japanese, .chinese], selection: $language, progress: $progress) { page in
+            if pages.count > 1 {
+                VimePager(pages: pages, selection: $language, progress: $progress) { page in
                     list(page)
                 }
             } else {
@@ -34,17 +56,20 @@ struct KeyboardUserDictionaryView: View {
             }
         }
         .navigationTitle("用户词典").navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $search, prompt: language == .chinese ? "搜索词语或拼音" : "搜索词语或读音")
+        .searchable(text: $search, prompt: searchPrompt)
         .toolbar {
-            if showsChinese {
+            if pages.count > 1 {
                 ToolbarItem(placement: .principal) {
-                    VimePageSlider(pages: [(Language.japanese, "日语"), (.chinese, "中文")],
+                    VimePageSlider(pages: pages.map { ($0, Self.title($0)) },
                                    selection: $language, position: progress, identifier: "vime.dictionary.language")
                 }
             }
-            ToolbarItem(placement: .primaryAction) {
-                Button { addRequests[language, default: 0] += 1 } label: { Image(systemName: "plus") }
-                    .accessibilityLabel("添加词条")
+            // Korean keeps only what it learned; there is nothing to add.
+            if language != .korean {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { addRequests[language, default: 0] += 1 } label: { Image(systemName: "plus") }
+                        .accessibilityLabel("添加词条")
+                }
             }
         }
     }
@@ -53,6 +78,7 @@ struct KeyboardUserDictionaryView: View {
         switch page {
         case .japanese: JapaneseUserDictionaryList(search: search, addRequest: addRequests[.japanese, default: 0])
         case .chinese: ChineseUserDictionaryList(search: search, addRequest: addRequests[.chinese, default: 0])
+        case .korean: KoreanLearnedWordsList(search: search)
         }
     }
 }
