@@ -11,8 +11,27 @@ final class ChineseCangjieSchemaTests: XCTestCase {
             userDirectory: Self.userDirectory
         )
         _ = engine.sendAndWait(.setLayoutSchema(schema))
+        // 仓颉 and 速成 start in traditional characters, as the keyboard sets them.
+        _ = engine.sendAndWait(.setTraditional(true))
         _ = engine.sendAndWait(.clear)
         return engine
+    }
+
+    func testSimplifiedOutputConvertsTheTraditionalTables() throws {
+        for schema in ["vime_cangjie5", "vime_quick5"] {
+            let engine = try engine(schema: schema)
+            _ = engine.sendAndWait(.setTraditional(false))
+            // 國 = wirm in 仓颉, wm in 速成.
+            let state = engine.sendAndWait(.type(schema == "vime_cangjie5" ? "wirm" : "wm"))
+            let texts = state.candidates.map(\.text)
+            XCTAssertTrue(texts.contains("国"), "\(schema) simplified should offer 国, got \(texts.prefix(10))")
+            XCTAssertFalse(texts.contains("國"), "\(schema) simplified should not offer 國")
+            _ = engine.sendAndWait(.clear)
+            _ = engine.sendAndWait(.setTraditional(true))
+            let traditional = engine.sendAndWait(.type(schema == "vime_cangjie5" ? "wirm" : "wm")).candidates.map(\.text)
+            XCTAssertTrue(traditional.contains("國"), "\(schema) traditional should offer 國, got \(traditional.prefix(10))")
+            _ = engine.sendAndWait(.clear)
+        }
     }
 
     func testCangjie5CommonCharacters() throws {

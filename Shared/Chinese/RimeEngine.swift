@@ -360,7 +360,7 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         case .setCandidateLimit(let value): limit = max(1, value)
         case .setTraditional(let value):
             traditional = value
-            vime_rime_set_option(session, "traditionalization", value)
+            setScriptOptions(session)
             lookUpAgain(currentInput())
         case .selectSpelling(let input, let text):
             let original = currentInput()
@@ -425,13 +425,20 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         // A missing layout schema (older data) leaves pinyin.
         if let layoutSchema, !vime_rime_select_schema(session, layoutSchema) { self.layoutSchema = nil }
         if layoutSchema != nil {
-            vime_rime_set_option(session, "traditionalization", traditional)
+            setScriptOptions(session)
             return
         }
         // A missing fuzzy schema (older data) leaves the plain one.
         if !fuzzy.isEmpty, !vime_rime_select_schema(session, fuzzy.schema) { fuzzy = [] }
         if fuzzy.isEmpty { _ = vime_rime_select_schema(session, FuzzyPinyin().schema) }
+        setScriptOptions(session)
+    }
+
+    /// Simplified schemas turn traditional through `traditionalization`; the
+    /// traditional 仓颉 and 速成 tables turn simplified through `simplification`.
+    private func setScriptOptions(_ session: VimeRimeSession) {
         vime_rime_set_option(session, "traditionalization", traditional)
+        vime_rime_set_option(session, "simplification", !traditional)
     }
 
     private func currentInput() -> String? {

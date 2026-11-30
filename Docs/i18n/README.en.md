@@ -12,7 +12,7 @@
 
 </div>
 
-Vime is a fully offline multilingual keyboard for iOS that types Japanese, Chinese (pinyin, Simplified or Traditional) and English. Japanese offers a romaji QWERTY layout and a 12-key kana pad, and switches between hiragana, katakana and English at any time. Kana-kanji conversion is built on the [azooKey](https://github.com/azooKey/AzooKeyKanaKanjiConverter) dictionary engine, and Chinese pinyin input on [librime](https://github.com/rime/librime). Japanese and Chinese each have a small on-device Core ML language model that reranks candidates by what you wrote before and suggests the next word after you commit text. Conversion, correction, learning and suggestions all run on your device, and nothing you type is uploaded.
+Vime is a fully offline multilingual keyboard for iOS that types Japanese, Chinese, Korean and English. Japanese offers a romaji QWERTY layout and a 12-key kana pad, and switches between hiragana, katakana and English at any time. Chinese can be typed with full pinyin, Shuangpin, 9-key pinyin, Zhuyin, Cangjie or Quick, in Simplified or Traditional characters; Korean uses the 2-Set layout. Kana-kanji conversion is built on the [azooKey](https://github.com/azooKey/AzooKeyKanaKanjiConverter) dictionary engine, and Chinese input on [librime](https://github.com/rime/librime). Japanese and Chinese each have a small on-device Core ML language model that reranks candidates by what you wrote before and suggests the next word after you commit text. Conversion, correction, learning and suggestions all run on your device, and nothing you type is uploaded.
 
 The companion app handles setup, typing practice, appearance and settings. The keyboard extension works in any app that allows third-party keyboards.
 
@@ -36,12 +36,13 @@ The companion app handles setup, typing practice, appearance and settings. The k
 
 ### Chinese input
 
-- **Pinyin input**: full pinyin built on librime, with whole-sentence input, initials-only abbreviations and completion of unfinished syllables.
+- **Pinyin input**: full pinyin, Shuangpin (Xiaohe, Ziranma) or 9-key, with whole-sentence input, initials-only abbreviations and completion of unfinished syllables.
+- **Zhuyin, Cangjie and Quick**: Zhuyin on the Dachen layout, Cangjie 5, and Quick (the first and last Cangjie codes), in Traditional characters by default.
 - **Chinese smart ordering**: an on-device Chinese model (INT8, CPU only) reranks candidates by context, picks the most natural of the sentences Rime offers and swaps awkward words in long ones. It can be turned off in Settings.
 - **Pinyin typo correction**: neighbouring-key slips, swapped letters, and a missing or extra letter still find the word; typos across syllables and in a whole sentence get corrected candidates after a short pause.
 - **Fuzzy pinyin**: z/zh, c/ch, s/sh, front and back nasals, and n/l, f/h, r/l can each be turned on.
 - **Mixed Chinese and English**: type English words in the same input; a word starting with a capital (Vime, GPT) stays as typed in the sentence.
-- **Simplified or Traditional**: tap the 简 / 繁 button on the toolbar to switch; Traditional Chinese is converted with OpenCC.
+- **Simplified or Traditional**: tap the 简 / 繁 button on the toolbar to switch, converted with OpenCC. Pinyin and Zhuyin, Cangjie and Quick each keep their own choice; the latter three start in Traditional.
 - **On-device learning**: words you choose rank higher. If you delete a word with Backspace right after committing it, that learning is undone too. Learned words can be reviewed and deleted one by one, imported or exported as Rime text, or cleared at once.
 - The lexicon is generated from several open-source word lists and frequency data, plus newer brands, internet terms and game names; sources are listed in the third-party notices.
 
@@ -90,7 +91,7 @@ Basic offline typing works without Allow Full Access. Key sounds and haptics, se
 | Return / 確定 | Commit the selected candidate or the kana as typed; with nothing composed, perform the host app's return action |
 | Delete / hold Delete | Delete one character / keep deleting |
 | `あ` / `ア`, language key | Switch hiragana/katakana, or Japanese/English |
-| Swipe up on the language key | Switch between Japanese and Chinese |
+| Swipe up on the language key | Switch between the languages turned on |
 | `简` / `繁` | Switch Simplified/Traditional in Chinese mode |
 | Swipe up on a letter, swipe across keys, drag on space | Enter a symbol, move the cursor |
 | Number key, emoji key | Open the number page, symbols or emoji |

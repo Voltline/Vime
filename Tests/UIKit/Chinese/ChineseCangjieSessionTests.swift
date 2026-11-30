@@ -10,6 +10,7 @@ final class ChineseCangjieSessionTests: XCTestCase {
         let data = try XCTUnwrap(RimeEngine.bundledData, "RimeData.bundle is not bundled")
         let session = ChineseInputSession(engine: RimeEngine(data: data, userDirectory: Self.user))
         session.setChineseLanguageModel(true)
+        session.setTraditionalChinese(true)
         session.setChineseLayout(layout)
         return session
     }
@@ -37,7 +38,7 @@ final class ChineseCangjieSessionTests: XCTestCase {
         XCTAssertEqual(session.markedText?.text, "水廿金山")
         XCTAssertEqual(session.candidatePresentations.first?.text, "港")
         XCTAssertTrue(session.leadingSyllables.isEmpty, "Shape-code mode hides the syllable rail")
-        XCTAssertFalse(session.inputTraits.supportsPrimaryVariant)
+        XCTAssertTrue(session.inputTraits.supportsPrimaryVariant, "仓颉 has the 简/繁 toggle too")
 
         // Backspace peels one radical at a time.
         _ = session.backspace()
@@ -153,5 +154,59 @@ final class ChineseCangjieSessionTests: XCTestCase {
         XCTAssertEqual(aKey?.title(for: .normal), "日")
         XCTAssertEqual(aKey?.accessibilityLabel, "日，A")
         XCTAssertNil(aKey?.footnote)
+    }
+    func testScriptToggleTurnsCangjieSimplified() throws {
+        let session = try makeSession(layout: .cangjie)
+        XCTAssertTrue(session.inputTraits.traditionalChinese)
+        _ = session.togglePrimaryVariant()
+        XCTAssertFalse(session.inputTraits.traditionalChinese)
+        type(session, "wirm")
+        XCTAssertEqual(session.candidatePresentations.first?.text, "国")
+        session.reset(preservingContext: false)
+    }
+
+    func testTraditionalLayoutsAndPinyinKeepTheirOwnScriptChoice() throws {
+        let suite = "ChineseCangjieScriptPreferenceTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = KeyboardPreferences(defaults: defaults, heightDefaults: defaults)
+
+        // Defaults: pinyin simplified, 注音 / 仓颉 / 速成 traditional.
+        XCTAssertFalse(preferences.traditionalChinese)
+        preferences.chineseLayout = .cangjie
+        XCTAssertTrue(preferences.traditionalChinese)
+
+        // Turning 仓颉 simplified is remembered for all three, and leaves pinyin alone.
+        preferences.traditionalChinese = false
+        preferences.chineseLayout = .fullPinyin
+        XCTAssertFalse(preferences.traditionalChinese)
+        preferences.traditionalChinese = true
+        preferences.chineseLayout = .bopomofo
+        XCTAssertFalse(preferences.traditionalChinese)
+        preferences.chineseLayout = .quick
+        XCTAssertFalse(preferences.traditionalChinese)
+        preferences.chineseLayout = .nineKey
+        XCTAssertTrue(preferences.traditionalChinese)
+    }
+
+    func testModeButtonOnCangjieSavesOnlyItsOwnChoice() throws {
+        let suite = "ChineseCangjieModeButtonTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = KeyboardPreferences(defaults: defaults, heightDefaults: defaults)
+        preferences.inputLanguage = .chinese
+        preferences.chineseLayout = .cangjie
+
+        let session = try makeSession(layout: .cangjie)
+        let view = KeyboardView(frame: CGRect(x: 0, y: 0, width: 390, height: 260), session: session, preferences: preferences)
+        view.layoutIfNeeded()
+        XCTAssertFalse(view.modeButton.isHidden)
+        XCTAssertEqual(view.modeButton.title(for: .normal), "繁")
+
+        view.modeButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(view.modeButton.title(for: .normal), "简")
+        XCTAssertFalse(preferences.traditionalChinese(for: .cangjie))
+        XCTAssertFalse(preferences.traditionalChinese(for: .fullPinyin))
+        XCTAssertNil(defaults.object(forKey: "vime.traditionalChinese"), "pinyin's choice stays untouched")
     }
 }

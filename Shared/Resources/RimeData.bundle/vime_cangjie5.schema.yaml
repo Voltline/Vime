@@ -1,12 +1,13 @@
 __build_info:
   rime_version: vime
   timestamps:
-    default: 1796006525
+    default: 1796026508
     default.custom: 0
     vime_cangjie5.custom: 0
-    vime_cangjie5.schema: 1796006524
+    vime_cangjie5.schema: 1796026508
 engine:
   filters:
+    - simplifier
     - uniquifier
   processors:
     - speller
@@ -24,6 +25,9 @@ schema:
   name: "倉頡五代"
   schema_id: vime_cangjie5
   version: 1
+simplifier:
+  opencc_config: t2s.json
+  option_name: simplification
 speller:
   alphabet: zyxwvutsrqponmlkjihgfedcba
   auto_select: true

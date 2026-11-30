@@ -9,9 +9,9 @@
   },
   "home": {
     "title": "Vime: an offline multilingual keyboard",
-    "description": "Vime is a fully offline multilingual keyboard for iOS that types Japanese, Chinese and English. Conversion, correction, learning and suggestions all run on your device.",
+    "description": "Vime is a fully offline multilingual keyboard for iOS that types Japanese, Chinese, Korean and English. Conversion, correction, learning and suggestions all run on your device.",
     "tagline": "A fully offline multilingual keyboard for iOS",
-    "intro": "Japanese, Chinese and English in one keyboard. On-device models rank candidates, fix typos and suggest the next word, so what you type never leaves your phone.",
+    "intro": "Japanese, Chinese, Korean and English in one keyboard. On-device models rank candidates, fix typos and suggest the next word, so what you type never leaves your phone.",
     "appstore": "Download on the App Store",
     "source": "View the source",
     "versions": "Version status",
@@ -21,8 +21,8 @@
         "text": "Conversion, correction, learning and suggestions run on your phone. Vime contains no networking code."
       },
       {
-        "title": "Japanese, Chinese, English",
-        "text": "Type Japanese in romaji or on the kana pad and Chinese in pinyin, Simplified or Traditional. Swipe up on the language key to switch."
+        "title": "Japanese, Chinese, Korean, English",
+        "text": "Type Japanese in romaji or on the kana pad, Chinese in pinyin, Zhuyin, Cangjie or Quick, Simplified or Traditional, and Korean on the 2-Set layout. Swipe up on the language key to switch."
       },
       {
         "title": "On-device language models",
@@ -50,14 +50,15 @@
       {
         "shot": "zh-next",
         "kicker": "Chinese",
-        "title": "Pinyin that reads the context",
-        "text": "Full pinyin built on librime, with an on-device Chinese model that picks the most natural of several sentences.",
+        "title": "Chinese that reads the context",
+        "text": "Full pinyin, Shuangpin, 9-key, Zhuyin, Cangjie and Quick; with pinyin, an on-device Chinese model picks the most natural of several sentences.",
         "items": [
           "Whole sentences, initials-only abbreviations and unfinished syllables",
           "Typo correction for neighbouring keys, swapped letters, and a missing or extra letter",
           "After a short pause, checks the whole sentence for mistyped pinyin",
-          "Fuzzy pinyin, next-word suggestions, Simplified or Traditional",
-          "English words starting with a capital stay as typed in the sentence"
+          "Fuzzy pinyin and next-word suggestions",
+          "English words starting with a capital stay as typed in the sentence",
+          "Simplified or Traditional in one tap; Zhuyin, Cangjie and Quick start in Traditional"
         ]
       },
       {
@@ -90,7 +91,7 @@
         "title": "Clear settings, learning you control",
         "text": "Setup takes three steps, and the typing page offers Japanese or Chinese practice to match the input language.",
         "items": [
-          "Choose Japanese romaji, the kana pad and Simplified Chinese on the Input Methods page",
+          "Turn Japanese, Chinese and Korean on or off and pick a layout for each on the Input Methods page",
           "Separate Japanese and Chinese user dictionaries, with import and export",
           "Review and delete words learned from pinyin, or clear all learning at once",
           "Interface in Simplified Chinese, Traditional Chinese, Japanese, English and Korean"

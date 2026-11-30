@@ -1,0 +1,8 @@
+{
+  "name": "Traditional Chinese to Simplified Chinese (OpenCC characters only)",
+  "conversion_chain": [
+    {
+      "dict": { "type": "ocd2", "file": "TSCharacters.ocd2" }
+    }
+  ]
+}
