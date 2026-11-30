@@ -178,7 +178,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     private static func switchAccessibilityLabel(for target: KeyboardInputLanguage) -> String {
         switch target {
         case .japanese: String(localized: "切换到日语")
-        case .chinese: String(localized: "切换到简体中文")
+        case .chinese: String(localized: "切换到中文")
         case .korean: String(localized: "切换到韩语")
         case .english: String(localized: "切换到英文")
         }
@@ -509,6 +509,14 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         page == .letters && preferences.chineseLayout == .bopomofo && session.inputTraits.language == .chinese
     }
     var bopomofoActive = false
+    /// The language whose layout the settings panel offers.
+    var layoutLanguage: KeyboardInputLanguage? {
+        switch session {
+        case is ChineseInputSession: .chinese
+        case is KoreanInputSession: nil
+        default: .japanese
+        }
+    }
     var usesCangjie: Bool {
         page == .letters && preferences.chineseLayout.shapeSchema != nil && session.inputTraits.language == .chinese
     }

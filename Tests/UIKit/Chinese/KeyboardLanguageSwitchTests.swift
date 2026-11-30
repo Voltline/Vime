@@ -100,7 +100,7 @@ final class KeyboardLanguageSwitchTests: XCTestCase {
         let (keyboard, preferences) = try keyboard()
         var key = try languageKey(in: keyboard)
         XCTAssertEqual(key.hint, "中")
-        XCTAssertEqual(key.accessibilityCustomActions?.map(\.name), [String(localized: "切换到简体中文")])
+        XCTAssertEqual(key.accessibilityCustomActions?.map(\.name), [String(localized: "切换到中文")])
         keyboard.apply(keyboard.session.type("ka"))
         var edits: [KeyboardEdit] = []
         keyboard.onEdit = { edits += $0 }
@@ -158,7 +158,7 @@ final class KeyboardLanguageSwitchTests: XCTestCase {
             let key = try languageKey(in: keyboard)
             XCTAssertEqual(key.hint, "中", moment)
             XCTAssertNotNil(key.alternateAction, "\(moment): a swipe up has somewhere to go")
-            XCTAssertEqual(key.accessibilityCustomActions?.map(\.name), [String(localized: "切换到简体中文")], moment)
+            XCTAssertEqual(key.accessibilityCustomActions?.map(\.name), [String(localized: "切换到中文")], moment)
         }
         for showing in 1...3 {
             let controller = KeyboardViewController()

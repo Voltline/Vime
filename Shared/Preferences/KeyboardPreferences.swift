@@ -415,6 +415,30 @@ nonisolated enum ChineseKeyboardLayout: String, CaseIterable, Sendable {
         }
     }
 
+    /// Its name in settings.
+    var title: String {
+        switch self {
+        case .fullPinyin: String(localized: "全拼")
+        case .nineKey: String(localized: "九宫格")
+        case .shuangpin: String(localized: "双拼")
+        case .bopomofo: String(localized: "注音")
+        case .cangjie: String(localized: "仓颉")
+        case .quick: String(localized: "速成")
+        }
+    }
+
+    /// One line on how it types, under its name in settings.
+    var detail: String {
+        switch self {
+        case .fullPinyin: String(localized: "按字母拼出完整拼音")
+        case .nineKey: String(localized: "用数字键输入拼音")
+        case .shuangpin: String(localized: "每字两键，声母一键、韵母一键")
+        case .bopomofo: String(localized: "大千排列，输出繁体")
+        case .cangjie: String(localized: "仓颉五代，按字形取码，输出繁体")
+        case .quick: String(localized: "取仓颉首尾两码，输出繁体")
+        }
+    }
+
     /// The schema of a shape code layout.
     var shapeSchema: String? {
         switch self {

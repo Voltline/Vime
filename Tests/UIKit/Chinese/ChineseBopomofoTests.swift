@@ -106,6 +106,68 @@ final class ChineseBopomofoSessionTests: XCTestCase {
         XCTAssertEqual(session.markedText?.text, "ㄒ1")
     }
 
+    func testTraditionalCharacters() throws {
+        let session = try session()
+        session.setTraditionalChinese(true)
+        defer { session.setTraditionalChinese(false) }
+        var committed: [KeyboardEdit] = []
+        session.onCommittedEdits = { committed += $0.edits }
+        type(session, "ㄊㄡˊㄈㄚˇ")
+        XCTAssertEqual(session.candidatePresentations.first?.text, "頭髮")
+        let token = try XCTUnwrap(session.candidatePresentations.first?.selectionToken)
+        committed += session.chooseCandidate(token)
+        waitUntilCurrent(session)
+        XCTAssertEqual(committed, [.insert("頭髮")])
+        XCTAssertFalse(session.isComposing)
+    }
+
+    func testBackspaceTakesOneSymbol() throws {
+        let session = try session()
+        type(session, "ㄋㄧˇㄏㄠ")
+        _ = session.backspace()
+        waitUntilCurrent(session)
+        XCTAssertEqual(session.markedText?.text, "ㄋㄧˇ" + ChineseInputSession.syllableGap + "ㄏ")
+        _ = session.backspace()
+        waitUntilCurrent(session)
+        XCTAssertEqual(session.markedText?.text, "ㄋㄧˇ")
+        _ = session.backspace()
+        waitUntilCurrent(session)
+        XCTAssertEqual(session.markedText?.text, "ㄋㄧ", "the tone goes on its own")
+        _ = session.backspace()
+        _ = session.backspace()
+        waitUntilCurrent(session)
+        XCTAssertFalse(session.isComposing)
+    }
+
+    func testSpaceTakesTheLead() throws {
+        let session = try session()
+        var committed: [KeyboardEdit] = []
+        session.onCommittedEdits = { committed += $0.edits }
+        type(session, "ㄋㄧˇㄏㄠˇ")
+        committed += session.space()
+        waitUntilCurrent(session)
+        XCTAssertEqual(committed, [.insert("你好")])
+        XCTAssertFalse(session.isComposing)
+    }
+
+    func testChoosingTheFirstWordLeavesTheRest() throws {
+        let session = try session()
+        var committed: [KeyboardEdit] = []
+        session.onCommittedEdits = { committed += $0.edits }
+        type(session, "ㄓㄨㄥㄍㄨㄛˊㄖㄣˊ")
+        let index = try XCTUnwrap(session.candidatePresentations.firstIndex { $0.text == "中国" })
+        let token = try XCTUnwrap(session.candidatePresentations[index].selectionToken)
+        committed += session.chooseCandidate(token)
+        waitUntilCurrent(session)
+        XCTAssertTrue(session.isComposing, "人 is still to choose")
+        XCTAssertTrue(session.candidatePresentations.prefix(3).contains { $0.text == "人" })
+        let rest = try XCTUnwrap(session.candidatePresentations.first { $0.text == "人" }?.selectionToken)
+        committed += session.chooseCandidate(rest)
+        waitUntilCurrent(session)
+        XCTAssertEqual(committed.map { if case .insert(let text) = $0 { text } else { "" } }.joined(), "中国人")
+        XCTAssertFalse(session.isComposing)
+    }
+
     func testFullPinyinAgain() throws {
         let session = try session()
         session.setChineseLayout(.fullPinyin)

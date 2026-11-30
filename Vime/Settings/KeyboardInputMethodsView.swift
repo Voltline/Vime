@@ -1,19 +1,24 @@
 import SwiftUI
 
-/// The input methods the keyboard offers, chosen from one list. Japanese has
-/// two layouts, of which one is used; one input method always stays on.
+/// The input languages the keyboard offers and the one layout each types
+/// with. Every language is listed once; one always stays on.
 struct KeyboardInputMethodsView: View {
-    enum Method: CaseIterable, Identifiable {
-        case romaji, kana, pinyin, korean
+    enum Language: CaseIterable, Identifiable {
+        case japanese, chinese, korean
         var id: Self { self }
         var title: LocalizedStringResource {
-            switch self { case .romaji, .kana: "日语"; case .pinyin: "简体中文"; case .korean: "韩语" }
+            switch self { case .japanese: "日语"; case .chinese: "中文"; case .korean: "韩语" }
         }
-        var layout: LocalizedStringResource {
-            switch self { case .romaji: "罗马字"; case .kana: "假名九宫格"; case .pinyin: "全拼"; case .korean: "两套式" }
+        /// The layouts it offers, for the line under its name.
+        var layouts: String {
+            switch self {
+            case .japanese: [String(localized: "罗马字"), String(localized: "假名九宫格")].joined(separator: " · ")
+            case .chinese: ChineseKeyboardLayout.available.map(\.title).joined(separator: " · ")
+            case .korean: String(localized: "两套式")
+            }
         }
         var glyph: String {
-            switch self { case .romaji: "A"; case .kana: "あ"; case .pinyin: "中"; case .korean: "한" }
+            switch self { case .japanese: "あ"; case .chinese: "中"; case .korean: "한" }
         }
         var identifier: String { "vime.settings.inputMethod.\(self)" }
     }
@@ -22,6 +27,8 @@ struct KeyboardInputMethodsView: View {
     @AppStorage private var chinese: Bool
     @AppStorage private var korean: Bool
     @AppStorage private var kanaLayout: Bool
+    @AppStorage private var chineseLayout: String
+    @AppStorage private var shuangpinScheme: String
     @AppStorage private var inputLanguage: KeyboardInputLanguage
     private let chineseAvailable: Bool
 
@@ -31,45 +38,34 @@ struct KeyboardInputMethodsView: View {
         _chinese = AppStorage(wrappedValue: prefs.chineseInputEnabled, "vime.chineseInputEnabled", store: store)
         _korean = AppStorage(wrappedValue: prefs.koreanInputEnabled, "vime.koreanInputEnabled", store: store)
         _kanaLayout = AppStorage(wrappedValue: prefs.kanaLayout, "vime.kanaLayout", store: store)
+        _chineseLayout = AppStorage(wrappedValue: prefs.chineseLayout.rawValue, "vime.chineseLayout", store: store)
+        _shuangpinScheme = AppStorage(wrappedValue: prefs.shuangpinScheme.rawValue, "vime.shuangpinScheme", store: store)
         _inputLanguage = AppStorage(wrappedValue: prefs.inputLanguage, "vime.inputLanguage", store: store)
         self.chineseAvailable = chineseAvailable
     }
 
-    private var methods: [Method] { chineseAvailable ? Method.allCases : [.romaji, .kana, .korean] }
-    /// As KeyboardPreferences reads them: Japanese is on whenever no other primary method is on.
+    private var languages: [Language] { chineseAvailable ? Language.allCases : [.japanese, .korean] }
+    /// As KeyboardPreferences reads them: Japanese is on whenever no other language is on.
     private var japaneseOn: Bool { japanese || (!chineseOn && !korean) }
     private var chineseOn: Bool { chinese && chineseAvailable }
-    private var enabledPrimaryCount: Int {
-        (japaneseOn ? 1 : 0) + (chineseOn ? 1 : 0) + (korean ? 1 : 0)
-    }
+    private var enabledCount: Int { languages.filter(isOn).count }
 
-    private func isOn(_ method: Method) -> Bool {
-        switch method {
-        case .romaji: japaneseOn && !kanaLayout
-        case .kana: japaneseOn && kanaLayout
-        case .pinyin: chineseOn
+    private func isOn(_ language: Language) -> Bool {
+        switch language {
+        case .japanese: japaneseOn
+        case .chinese: chineseOn
         case .korean: korean
         }
     }
 
-    /// The last input method on cannot be turned off.
-    private func canToggle(_ method: Method) -> Bool {
-        !isOn(method) || methods.filter(isOn).count > 1
-    }
+    /// The last language on cannot be turned off.
+    private func canToggle(_ language: Language) -> Bool { !isOn(language) || enabledCount > 1 }
 
-    private func toggle(_ method: Method) {
-        guard canToggle(method) else { return }
-        switch method {
-        case .romaji, .kana:
-            let kana = method == .kana
-            if japaneseOn && kanaLayout == kana {
-                japanese = false
-            } else {
-                // The two layouts take turns: choosing one leaves the other.
-                kanaLayout = kana
-                japanese = true
-            }
-        case .pinyin:
+    private func toggle(_ language: Language) {
+        guard canToggle(language) else { return }
+        switch language {
+        case .japanese: japanese = !japaneseOn
+        case .chinese:
             if chineseOn {
                 if !korean { japanese = true }
                 chinese = false
@@ -86,27 +82,60 @@ struct KeyboardInputMethodsView: View {
         }
     }
 
+    private func chooseChineseLayout(_ layout: ChineseKeyboardLayout) {
+        chineseLayout = layout.rawValue
+        // 注音 is for Taiwan: its words come out in traditional characters.
+        if layout == .bopomofo { KeyboardPreferences().traditionalChinese = true }
+    }
+
     var body: some View {
         Form {
             Section {
-                ForEach(methods) { method in
-                    Button { toggle(method) } label: { row(method) }
-                        .disabled(!canToggle(method))
-                        .accessibilityIdentifier(method.identifier)
-                        .accessibilityAddTraits(isOn(method) ? .isSelected : [])
+                ForEach(languages) { language in
+                    Button { toggle(language) } label: {
+                        row(glyph: language.glyph, title: Text(language.title), detail: language.layouts, selected: isOn(language))
+                    }
+                    .disabled(!canToggle(language))
+                    .accessibilityIdentifier(language.identifier)
+                    .accessibilityAddTraits(isOn(language) ? .isSelected : [])
                 }
+            } header: {
+                Text("语言")
             } footer: {
-                Text("日语的罗马字与假名九宫格二选一，至少保留一种输入法\n假名九宫格：点按输入あ段，上下左右滑动输入其他段；连续点按同一键依次切换\n切换后，下次打开键盘时生效")
+                Text("至少保留一种语言；切换后，下次打开键盘时生效")
             }
-            if enabledPrimaryCount >= 2 {
+            if japaneseOn {
+                Section {
+                    layoutRow(title: String(localized: "罗马字"), detail: String(localized: "用字母拼写假名"),
+                              selected: !kanaLayout, identifier: "vime.settings.japaneseLayout.romaji") { kanaLayout = false }
+                    layoutRow(title: String(localized: "假名九宫格"), detail: String(localized: "点按输入あ段，上下左右滑动输入其他段"),
+                              selected: kanaLayout, identifier: "vime.settings.japaneseLayout.kana") { kanaLayout = true }
+                } header: { Text("日语键盘") }
+            }
+            if chineseOn {
+                Section {
+                    ForEach(ChineseKeyboardLayout.available, id: \.self) { layout in
+                        layoutRow(title: layout.title, detail: layout.detail, selected: chineseLayout == layout.rawValue,
+                                  identifier: "vime.settings.chineseLayout.\(layout.rawValue)") { chooseChineseLayout(layout) }
+                    }
+                    if chineseLayout == ChineseKeyboardLayout.shuangpin.rawValue {
+                        Picker(selection: $shuangpinScheme) {
+                            Text("小鹤双拼").tag(ShuangpinScheme.flypy.rawValue)
+                            Text("自然码").tag(ShuangpinScheme.ziranma.rawValue)
+                        } label: { Text("双拼方案"); Text("键面标出各键的韵母") }
+                        .accessibilityIdentifier("vime.settings.shuangpinScheme")
+                    }
+                } header: { Text("中文键盘") }
+            }
+            if enabledCount >= 2 {
                 Section {
                     Picker("输入语言", selection: $inputLanguage) {
                         if japaneseOn { Text("日语").tag(KeyboardInputLanguage.japanese) }
-                        if chineseOn { Text("简体中文").tag(KeyboardInputLanguage.chinese) }
+                        if chineseOn { Text("中文").tag(KeyboardInputLanguage.chinese) }
                         if korean { Text("韩语").tag(KeyboardInputLanguage.korean) }
                     }.accessibilityIdentifier("vime.settings.inputLanguage")
                 } footer: {
-                    if enabledPrimaryCount == 3 {
+                    if enabledCount == 3 {
                         Text("打开键盘时使用的语言；在键盘上，向上斜滑语言键可在已启用的语言间切换")
                     } else {
                         Text("打开键盘时使用的语言；在键盘上，向上滑动语言键即可在已启用的语言之间切换")
@@ -118,18 +147,29 @@ struct KeyboardInputMethodsView: View {
         .navigationTitle("输入法").navigationBarTitleDisplayMode(.inline)
     }
 
-    private func row(_ method: Method) -> some View {
+    private func layoutRow(title: String, detail: String, selected: Bool, identifier: String,
+                           action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            row(glyph: nil, title: Text(title), detail: detail, selected: selected)
+        }
+        .accessibilityIdentifier(identifier)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func row(glyph: String?, title: Text, detail: String, selected: Bool) -> some View {
         HStack(spacing: 12) {
-            Text(method.glyph)
-                .font(.body.weight(.semibold)).foregroundStyle(.tint)
-                .frame(width: 28)
-                .accessibilityHidden(true)
+            if let glyph {
+                Text(glyph)
+                    .font(.body.weight(.semibold)).foregroundStyle(.tint)
+                    .frame(width: 28)
+                    .accessibilityHidden(true)
+            }
             VStack(alignment: .leading, spacing: 2) {
-                Text(method.title).foregroundStyle(Color.primary)
-                Text(method.layout).font(.footnote).foregroundStyle(Color.secondary)
+                title.foregroundStyle(Color.primary)
+                Text(detail).font(.footnote).foregroundStyle(Color.secondary)
             }
             Spacer(minLength: 8)
-            if isOn(method) {
+            if selected {
                 Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(.tint)
                     .accessibilityHidden(true)
             }
@@ -140,11 +180,11 @@ struct KeyboardInputMethodsView: View {
 }
 
 extension KeyboardSettingsSummary {
-    /// The input methods on, for the home page tile.
+    /// The layout of each language on, for the home page tile.
     var inputMethodsDetail: String {
         var names: [String] = []
         if japanese { names.append(kanaLayout ? String(localized: "假名九宫格") : String(localized: "罗马字")) }
-        if chinese { names.append(String(localized: "全拼")) }
+        if chinese { names.append(chineseLayout.title) }
         if korean { names.append(String(localized: "两套式")) }
         return names.joined(separator: " · ")
     }

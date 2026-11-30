@@ -1,18 +1,31 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Learned Korean words stored locally in `KoreanPersonalLearningStore`.
-/// Supports browsing by frequency, swipe-to-delete, clearing all, and exporting as `word\tcount` text.
+/// Learned Korean words on a page of their own, from 学习与隐私.
 struct KoreanLearnedWordsView: View {
-    private let store: KoreanPersonalLearningStore
-    @State private var words: [KoreanPersonalLearningStore.WordRecord] = []
     @State private var search = ""
+
+    var body: some View {
+        KoreanLearnedWordsList(search: search)
+            .navigationTitle("韩语学到的词").navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $search, prompt: "搜索韩语词语")
+    }
+}
+
+/// Learned Korean words stored locally in `KoreanPersonalLearningStore`, also
+/// the Korean page of the user dictionary (Korean has no dictionary of its own).
+/// Supports browsing by frequency, swipe-to-delete, clearing all, and exporting as `word\tcount` text.
+struct KoreanLearnedWordsList: View {
+    private let store: KoreanPersonalLearningStore
+    private let search: String
+    @State private var words: [KoreanPersonalLearningStore.WordRecord] = []
     @State private var confirmClearAll = false
     @State private var exporting = false
     @State private var exportDocument = UserDictionaryDocument()
     @State private var errorMessage: String?
 
-    init(store: KoreanPersonalLearningStore = .shared) {
+    init(search: String, store: KoreanPersonalLearningStore = .shared) {
+        self.search = search
         self.store = store
     }
 
@@ -74,8 +87,6 @@ struct KoreanLearnedWordsView: View {
         }
         .listStyle(.insetGrouped)
         .appReadableList()
-        .navigationTitle("韩语学到的词").navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $search, prompt: "搜索韩语词语")
         .onAppear { reload() }
         .confirmationDialog("清空韩语学到的词？", isPresented: $confirmClearAll, titleVisibility: .visible) {
             Button("全部清空", role: .destructive) {
