@@ -1,0 +1,41 @@
+__build_info:
+  rime_version: vime
+  timestamps:
+    default: 1796006525
+    default.custom: 0
+    vime_quick5.custom: 0
+    vime_quick5.schema: 1796006524
+engine:
+  filters:
+    - uniquifier
+  processors:
+    - speller
+    - selector
+    - navigator
+    - express_editor
+  segmentors:
+    - abc_segmentor
+    - fallback_segmentor
+  translators:
+    - table_translator
+menu:
+  page_size: 9
+schema:
+  name: "速成"
+  schema_id: vime_quick5
+  version: 1
+speller:
+  algebra:
+    - "derive/^([^z])\\w+(\\w)$/$1$2/"
+  alphabet: zyxwvutsrqponmlkjihgfedcba
+  delimiter: " ;'"
+translator:
+  dictionary: vime_quick5
+  disable_user_dict_for_patterns:
+    - "^z.*$"
+    - "^yyy.*$"
+  enable_charset_filter: true
+  enable_completion: false
+  enable_encoder: false
+  enable_sentence: false
+  enable_user_dict: true

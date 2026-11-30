@@ -17,7 +17,7 @@ python3 - "$work" <<'PY'
 import pathlib, sys
 work = pathlib.Path(sys.argv[1])
 names = sorted(p.name.removesuffix(".schema.yaml") for p in work.glob("vime_pinyin_fuzzy*.schema.yaml"))
-names += ["vime_t9", "vime_shuangpin_flypy", "vime_shuangpin_ziranma", "vime_bopomofo"]
+names += ["vime_t9", "vime_shuangpin_flypy", "vime_shuangpin_ziranma", "vime_bopomofo", "vime_cangjie5", "vime_quick5"]
 default = work / "default.yaml"
 anchor = "  - schema: vime_pinyin\n"
 default.write_text(default.read_text().replace(anchor, anchor + "".join(f"  - schema: {n}\n" for n in names), 1))
@@ -25,6 +25,16 @@ PY
 # Rime takes the compiled dictionaries from build/ when it has no source for them.
 mkdir -p "$work/build"
 cp "$out"/vime_pinyin.{table,reverse}.bin "$out"/vime_english.{prism,table}.bin "$work/build/"
+for bin in "$out"/vime_cangjie5.{prism,table}.bin "$out"/vime_quick5.{prism,table}.bin; do
+  [ -f "$bin" ] && cp "$bin" "$work/build/"
+done
+# Rebuild Cangjie/Quick dictionaries from the local cache when those schemas are requested.
+for name in ${@:-vime_t9}; do
+  if [ "$name" = "vime_cangjie5" ] || [ "$name" = "vime_quick5" ]; then
+    python3 Scripts/build_rime_cangjie.py "$work"
+    break
+  fi
+done
 swift build -c release --package-path Dependencies/VimeRime --product vime-rime-build >/dev/null
 # The English dictionary has no source here, so Rime reports a failure after
 # building the pinyin schemas; the check below is what counts.

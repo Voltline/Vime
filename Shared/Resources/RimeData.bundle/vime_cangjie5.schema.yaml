@@ -1,0 +1,43 @@
+__build_info:
+  rime_version: vime
+  timestamps:
+    default: 1796006525
+    default.custom: 0
+    vime_cangjie5.custom: 0
+    vime_cangjie5.schema: 1796006524
+engine:
+  filters:
+    - uniquifier
+  processors:
+    - speller
+    - selector
+    - navigator
+    - express_editor
+  segmentors:
+    - abc_segmentor
+    - fallback_segmentor
+  translators:
+    - table_translator
+menu:
+  page_size: 9
+schema:
+  name: "倉頡五代"
+  schema_id: vime_cangjie5
+  version: 1
+speller:
+  alphabet: zyxwvutsrqponmlkjihgfedcba
+  auto_select: true
+  auto_select_unique_candidate: true
+  delimiter: " ;"
+  max_code_length: 5
+translator:
+  dictionary: vime_cangjie5
+  disable_user_dict_for_patterns:
+    - "^z.*$"
+    - "^yyy.*$"
+  enable_charset_filter: true
+  enable_encoder: true
+  enable_sentence: true
+  enable_user_dict: true
+  encode_commit_history: true
+  max_phrase_length: 5

@@ -442,5 +442,41 @@
     "revision": "2.1.1-20180720",
     "modified": "提取名词与动词/形容词词性标注及高频名词，与 wordfreq、Tatoeba 合并编译为按需映射的韩语词库 KoreanLexicon.bin",
     "noticeFile": "mecabkodic"
+  },
+  {
+    "id": "rimecangjie",
+    "name": "rime-cangjie",
+    "use": "倉頡五代單字與構詞碼表",
+    "category": "语言与表情数据",
+    "license": "LGPL-3.0 / GPL",
+    "copyright": "RIME Developers; acevery (Yu Yuwei); 《五倉世紀》 (chinesecj.com)",
+    "source": "https://github.com/rime/rime-cangjie",
+    "revision": "fcb3d7dd94ac1304663d575727d24d8107f6b082",
+    "modified": "取 cangjie5.base 與 cangjie5.stem 碼表，不含 cangjie5.extended 增廣字集，由 Scripts/build_rime_cangjie.py 注入繁體單字頻次後編譯",
+    "noticeFile": "rimecangjie"
+  },
+  {
+    "id": "rimequick",
+    "name": "rime-quick",
+    "use": "速成輸入方案與增補字表",
+    "category": "语言与表情数据",
+    "license": "LGPL-3.0",
+    "copyright": "RIME Developers (Gong Chen)",
+    "source": "https://github.com/rime/rime-quick",
+    "revision": "207d1efcc0dc9574510b61be861544edcf993736",
+    "modified": "取 quick5.supplement.dict.yaml 及速成取碼規則，由 Scripts/build_rime_cangjie.py 合併基礎碼表與繁體單字頻次後編譯",
+    "noticeFile": "rimequick"
+  },
+  {
+    "id": "rimeessay",
+    "name": "rime-essay",
+    "use": "倉頡與速成繁體單字頻次",
+    "category": "语言与表情数据",
+    "license": "LGPL-3.0",
+    "copyright": "RIME Developers",
+    "source": "https://github.com/rime/rime-essay",
+    "revision": "d95eeae056df429ecf993038c325a216f0b28c5b",
+    "modified": "僅於構建期提取繁體單字詞頻寫入倉頡五代與速成碼表，不打包多字詞表",
+    "noticeFile": "rimeessay"
   }
 ]
