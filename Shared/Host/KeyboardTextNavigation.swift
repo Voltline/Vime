@@ -8,7 +8,13 @@ enum KeyboardTextNavigation {
     }
 
     static func move(in view: UITextView, horizontal: Int, vertical: Int, preferredX: inout CGFloat?) {
-        if horizontal == 0 && vertical == 0 { preferredX = nil; return }
+        if horizontal == 0 && vertical == 0 {
+            preferredX = nil
+            if let range = view.selectedTextRange, !range.isEmpty {
+                view.selectedTextRange = view.textRange(from: range.end, to: range.end)
+            }
+            return
+        }
         guard let range = view.selectedTextRange else { return }
         var caret = range.end
         if horizontal != 0 {
