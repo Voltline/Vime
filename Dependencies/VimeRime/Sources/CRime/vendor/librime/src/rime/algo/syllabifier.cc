@@ -6,6 +6,7 @@
 // 2012-02-11 GONG Chen <chen.sst@gmail.com>
 //
 #include <algorithm>
+#include <optional>
 #include <queue>
 #include <string_view>
 #include <boost/range/adaptor/reversed.hpp>
@@ -27,6 +28,28 @@ using VertexQueue =
 // 3. 補全 (Completion)：用戶還沒打完，算法瞎猜的。Penalty ≈ -3.0
 const double kCompletionPenalty = -2.995732273553991;      // log(0.05)
 const double kCorrectionCredibility = -4.605170185988091;  // log(0.01)
+
+// Vime: syllables that `key` spells in full, without correction, once its
+// last letter, a consonant, is left out. A correction spelling the last
+// letters typed as one of them throws that consonant away, though it is most
+// likely the initial of the next word, abbreviated (zhidaop: 知道 p…).
+static set<SyllableId> SyllablesWithoutLastConsonant(std::string_view key,
+                                                     Prism& prism) {
+  set<SyllableId> result;
+  if (key.length() < 2 ||
+      std::string_view("aeiouv").find(key.back()) != std::string_view::npos)
+    return result;
+  int value = -1;
+  if (!prism.GetValue(key.substr(0, key.length() - 1), &value))
+    return result;
+  for (auto accessor = prism.QuerySpelling(value); !accessor.exhausted();
+       accessor.Next()) {
+    const auto& props = accessor.properties();
+    if (!props.is_correction && props.type < kAbbreviation)
+      result.insert(accessor.syllable_id());
+  }
+  return result;
+}
 
 int Syllabifier::BuildSyllableGraph(const string& input,
                                     Prism& prism,
@@ -120,6 +143,8 @@ int Syllabifier::BuildSyllableGraph(const string& input,
         bool matches_input = (current_pos == 0 && end_pos == input.length());
         SpellingMap& spellings(end_vertices[end_pos]);
         SpellingType end_vertex_type = kInvalidSpelling;
+        bool at_input_end = end_pos >= input.length();
+        std::optional<set<SyllableId>> without_last;
         // when spelling algebra is enabled,
         // a spelling evaluates to a set of syllables;
         // otherwise, it resembles exactly the syllable itself.
@@ -138,6 +163,17 @@ int Syllabifier::BuildSyllableGraph(const string& input,
                                   exact_match_syllables.end()) {
               props.is_correction = true;
               props.credibility = kCorrectionCredibility;
+            }
+            // Vime: never throw away the last letter typed.
+            if (props.is_correction && at_input_end) {
+              if (!without_last) {
+                without_last = SyllablesWithoutLastConsonant(
+                    current_input.substr(0, m.length), prism);
+              }
+              if (without_last->count(syllable_id)) {
+                accessor.Next();
+                continue;
+              }
             }
             auto it = spellings.find(syllable_id);
             if (it == spellings.end()) {

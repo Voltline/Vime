@@ -104,6 +104,14 @@ final class PinyinToleranceTests: XCTestCase {
         ("wohemhao", "我很好", 1),
     ]
 
+    /// The last letter typed is never thrown away as a slip: it is most
+    /// likely the next word's initial.
+    func testTheLastLetterIsKept() {
+        XCTAssertEqual(candidates("wodoubuzhidaop").first?.hasPrefix("我都不知道"), true)
+        XCTAssertEqual(candidates("wodoubuzhidaop").first?.count, 6)
+        XCTAssertEqual(candidates("wobuzhidaopa").first?.count, 5)
+    }
+
     func testTyposRecoverTheIntendedWord() {
         var misses: [String] = []
         for (input, word, rank) in Self.typos {
