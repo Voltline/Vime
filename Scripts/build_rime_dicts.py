@@ -39,6 +39,9 @@ Sources and licenses:
       English vocabulary up to size 70 and its capitalization.
   Tatoeba Mandarin sentences (CC BY 2.0 FR): short runs of words common in
       conversation, such as 好的, which no word list has.
+  FineWeb2 cmn_Hani (ODC-By 1.0, subject to the Common Crawl Terms of Use):
+      two-word phrases such as 的同时 that a unigram dictionary types wrong for
+      their reading, counted and reviewed into rime_collocations_web.txt.
   amzxyz/rime_wanxiang (CC BY 4.0): supplementary characters beyond the 8105
       standard table (dicts/zi.dict.yaml, filtered to Simplified via OpenCC
       t2s and to what iOS fonts draw, Scripts/ios_han_glyphs.txt) and domain
@@ -111,6 +114,10 @@ OPENCC_ST_CHARS = Path(__file__).resolve().parent.parent / "Dependencies/VimeRim
 # --refresh-tatoeba downloads the current export and counts again.
 TATOEBA = ("https://downloads.tatoeba.org/exports/per_language/cmn/cmn_sentences.tsv.bz2", "CC BY 2.0 FR")
 COLLOCATIONS = Path(__file__).resolve().parent / "rime_collocations.txt"
+# Two-word phrases from FineWeb2 that the dictionary alone would type wrong for
+# their reading, with their frequency; the file says how they were chosen.
+WEB_COLLOCATIONS = Path(__file__).resolve().parent / "rime_collocations_web.txt"
+FINEWEB = ("https://huggingface.co/datasets/HuggingFaceFW/fineweb-2", "ODC-By 1.0")
 # Spam from Tencent's web text (porn and gambling site names and the like),
 # reviewed by hand; these words drop to the lowest word frequency. The
 # reviewed list itself (DOWNWEIGHTS, one word per line, a tab and the
@@ -669,19 +676,23 @@ def build_chinese(cache, refresh_tatoeba=False):
                 f = standalone * EXTRA_READINGS[char, s]
             entries[char, s] = max(f, FLOOR_CHAR)
 
-    # Collocations from Tatoeba; one that is a listed word keeps its reading.
+    # Collocations from Tatoeba and the web; one that is a listed word keeps its reading.
     unigram = {word: f for word, (_, f) in words.items()}
     unigram.update({char: frequency(char) or FLOOR_CHAR for char in readings})
     counted = {word for word, (_, f) in words.items() if f > FLOOR_WORD}
     if refresh_tatoeba:
         count_collocations(cache, charset, unigram, counted)
-    for gram, f in collocations().items():
+    phrases = collocations()
+    for gram, f in web_collocations().items():
+        phrases[gram] = max(f, phrases.get(gram, 0.0))
+    for gram, f in phrases.items():
         text = "".join(gram)
         if text in words:
             words[text] = (words[text][0], max(f, words[text][1]))
         else:
-            # Parts the vocabulary no longer lists are read like any word.
-            parts = [words[w][0][0] if w in words else best[w] if len(w) == 1 else inferred_reading(w)
+            # Parts the vocabulary no longer lists are read like any word; a
+            # character with no reading of its own leaves the phrase out.
+            parts = [words[w][0][0] if w in words else best.get(w) if len(w) == 1 else inferred_reading(w)
                      for w in gram]
             if all(parts):
                 words[text] = ([" ".join(parts)], f)
@@ -816,6 +827,16 @@ def collocations():
             gram, count = line.split("\t")
             counts[tuple(gram.split(" "))] = int(count)
     return {gram: count / total * 1e8 * COLLOCATION_SHARE for gram, count in counts.items()}
+
+
+def web_collocations():
+    """Run of words -> frequency per 1e8 words, from WEB_COLLOCATIONS."""
+    phrases = {}
+    for line in WEB_COLLOCATIONS.read_text(encoding="utf-8").splitlines():
+        if line and not line.startswith("#"):
+            gram, f = line.split("\t")
+            phrases[tuple(gram.split(" "))] = float(f)
+    return phrases
 
 
 def bangumi_names():
@@ -1024,6 +1045,7 @@ def main():
         out.write(f"Tencent AI Lab Embedding Corpus {TENCENT[1]} {TENCENT[0]} sha256 {TENCENT[2]} ({TENCENT[3]})\n")
         out.write(f"现代汉语常用词表 {CHANGYONG[1]} {CHANGYONG[0]} sha256 {CHANGYONG[2]} ({CHANGYONG[3]})\n")
         out.write(f"Tatoeba {collocation_source()} via Scripts/{COLLOCATIONS.name} ({TATOEBA[1]})\n")
+        out.write(f"FineWeb2 cmn_Hani {FINEWEB[0]} via Scripts/{WEB_COLLOCATIONS.name} ({FINEWEB[1]})\n")
         out.write(f"Newer words collected for Vime: Scripts/{WORDS.name}\n")
         out.write(f"Bangumi wiki names: Scripts/{BANGUMI.name} (CC BY-SA 3.0)\n")
     print(f"{len(chinese)} Chinese entries, {len(english)} English words", file=sys.stderr)
