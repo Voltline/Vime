@@ -1,0 +1,10 @@
+FineWeb2 cmn_Hani (ODC-By 1.0)
+Hugging Face, derived from Common Crawl.
+Source: https://huggingface.co/datasets/HuggingFaceFW/fineweb-2
+License: Open Data Commons Attribution License (ODC-By) v1.0 https://opendatacommons.org/licenses/by/1-0/ ,
+also subject to the Common Crawl Terms of Use https://commoncrawl.org/terms-of-use
+Vime modifications: counted how often pairs of words occur, kept 45,728 two-word phrases such as 的同时 in
+Scripts/rime_collocations_web.txt and added them to Vime's Rime pinyin dictionary by
+Scripts/build_rime_dicts.py; no sentence is included.
+
+
