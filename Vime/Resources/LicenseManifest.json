@@ -312,6 +312,18 @@
     "noticeFile": "tatoeba"
   },
   {
+    "id": "fineweb2",
+    "name": "FineWeb2",
+    "use": "常用双字搭配",
+    "category": "语言与表情数据",
+    "license": "ODC-By 1.0",
+    "copyright": "Hugging Face",
+    "source": "https://huggingface.co/datasets/HuggingFaceFW/fineweb-2",
+    "revision": "cmn_Hani",
+    "modified": "统计网页文本中常见的两词搭配，编入拼音词库；不含原句",
+    "noticeFile": "fineweb2"
+  },
+  {
     "id": "bangumi",
     "name": "Bangumi 番组计划",
     "use": "动画、游戏、书籍作品名与角色名的中文名称来源",

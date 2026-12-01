@@ -1,10 +1,10 @@
 __build_info:
   rime_version: vime
   timestamps:
-    default: 1795680098
+    default: 1796097132
     default.custom: 0
     vime_shuangpin_ziranma.custom: 0
-    vime_shuangpin_ziranma.schema: 1795680098
+    vime_shuangpin_ziranma.schema: 1796097131
 engine:
   filters:
     - simplifier

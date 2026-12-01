@@ -10,30 +10,21 @@ struct UserDictionaryDocument: FileDocument {
 }
 
 /// Japanese and Chinese keep separate dictionaries, a swipe apart; the page
-/// always opens on the first one, Japanese.
+/// always opens on the first one, Japanese. Korean has no dictionary: what it
+/// learned is on 学到的词.
 struct KeyboardUserDictionaryView: View {
-    enum Language: Hashable { case japanese, chinese, korean }
+    enum Language: Hashable { case japanese, chinese }
     @State private var language: Language = .japanese
     @State private var progress: CGFloat = 0
     @State private var search = ""
     @State private var addRequests: [Language: Int] = [:]
-    /// Japanese always; Chinese and Korean while they are on, or Korean while
-    /// it still holds learned words.
-    private let pages: [Language]
-
-    init() {
-        let preferences = KeyboardPreferences()
-        var pages: [Language] = [.japanese]
-        if preferences.chineseInputEnabled { pages.append(.chinese) }
-        if preferences.koreanInputEnabled || KoreanPersonalLearningStore.shared.hasStoredRecords { pages.append(.korean) }
-        self.pages = pages
-    }
+    /// Japanese always; Chinese while it is on.
+    private let pages: [Language] = KeyboardPreferences().chineseInputEnabled ? [.japanese, .chinese] : [.japanese]
 
     private static func title(_ page: Language) -> LocalizedStringKey {
         switch page {
         case .japanese: "日语"
         case .chinese: "中文"
-        case .korean: "韩语"
         }
     }
 
@@ -41,7 +32,6 @@ struct KeyboardUserDictionaryView: View {
         switch language {
         case .japanese: "搜索词语或读音"
         case .chinese: "搜索词语或拼音"
-        case .korean: "搜索韩语词语"
         }
     }
 
@@ -64,12 +54,9 @@ struct KeyboardUserDictionaryView: View {
                                    selection: $language, position: progress, identifier: "vime.dictionary.language")
                 }
             }
-            // Korean keeps only what it learned; there is nothing to add.
-            if language != .korean {
-                ToolbarItem(placement: .primaryAction) {
-                    Button { addRequests[language, default: 0] += 1 } label: { Image(systemName: "plus") }
-                        .accessibilityLabel("添加词条")
-                }
+            ToolbarItem(placement: .primaryAction) {
+                Button { addRequests[language, default: 0] += 1 } label: { Image(systemName: "plus") }
+                    .accessibilityLabel("添加词条")
             }
         }
     }
@@ -78,7 +65,6 @@ struct KeyboardUserDictionaryView: View {
         switch page {
         case .japanese: JapaneseUserDictionaryList(search: search, addRequest: addRequests[.japanese, default: 0])
         case .chinese: ChineseUserDictionaryList(search: search, addRequest: addRequests[.chinese, default: 0])
-        case .korean: KoreanLearnedWordsList(search: search)
         }
     }
 }

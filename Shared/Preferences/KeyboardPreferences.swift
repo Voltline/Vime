@@ -441,9 +441,9 @@ nonisolated enum ChineseKeyboardLayout: String, CaseIterable, Sendable {
         case .fullPinyin: String(localized: "按字母拼出完整拼音")
         case .nineKey: String(localized: "用数字键输入拼音")
         case .shuangpin: String(localized: "每字两键，声母一键、韵母一键")
-        case .bopomofo: String(localized: "大千排列，输出繁体")
-        case .cangjie: String(localized: "仓颉五代，按字形取码，输出繁体")
-        case .quick: String(localized: "取仓颉首尾两码，输出繁体")
+        case .bopomofo: String(localized: "大千排列，默认繁体")
+        case .cangjie: String(localized: "仓颉五代，按字形取码，默认繁体")
+        case .quick: String(localized: "取仓颉首尾两码，默认繁体")
         }
     }
 

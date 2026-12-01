@@ -52,7 +52,7 @@ struct ChineseUserDictionaryList: View {
                 }
             } footer: { Text("词典只保存在本机。导入会与已有词条合并，可读取 Vime JSON 和每行“词语 + Tab + 拼音”的文本。") }
             Section {
-                NavigationLink { ChineseLearnedWordsView() } label: {
+                NavigationLink { KeyboardLearnedWordsView(start: .chinese) } label: {
                     Label("学到的词", systemImage: "brain")
                 }.accessibilityIdentifier("vime.dictionary.learned")
             } footer: { Text("拼音输入从你的选择中学到的词语，可以逐条删除，或导出、导入 Rime 用户词典文本。") }
@@ -139,11 +139,12 @@ private struct ChinesePhraseEditor: View {
 
 /// What pinyin input learned. Deleting and importing take effect the next
 /// time the keyboard opens, which is when it merges the changes.
-struct ChineseLearnedWordsView: View {
+/// What pinyin input learned: the Chinese page of 学到的词.
+struct ChineseLearnedWordsList: View {
     private let learned = ChineseLearnedWords.shared()
     @State private var words: [ChineseLearnedWord] = []
     @State private var loading = true
-    @State private var search = ""
+    @State private var confirmClear = false
     @State private var importing = false
     @State private var exporting = false
     @State private var exportDocument = UserDictionaryDocument()
@@ -154,37 +155,27 @@ struct ChineseLearnedWordsView: View {
         return requests.chinese.isPending || requests.isPending
     }
 
-    private var visibleWords: [ChineseLearnedWord] {
-        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
-        let letters = query.lowercased().filter { ("a"..."z").contains($0) }
-        return words.filter { query.isEmpty || $0.text.localizedCaseInsensitiveContains(query)
-            || (!letters.isEmpty && $0.pinyin.replacingOccurrences(of: " ", with: "").contains(letters)) }
+    private var note: LocalizedStringKey? {
+        if resetPending { return "下次打开键盘时清空中文学习记录。" }
+        return !loading && words.isEmpty ? "用拼音输入选过的词语会出现在这里。" : nil
     }
 
     var body: some View {
         List {
-            Section {
-                if !loading && visibleWords.isEmpty {
-                    ContentUnavailableView(resetPending ? "等待清空" : words.isEmpty ? "还没有学到的词" : "没有匹配的词语",
-                        systemImage: "brain",
-                        description: Text(resetPending ? "下次打开键盘时清空中文学习记录。"
-                            : words.isEmpty ? "用拼音输入选过的词语会出现在这里。" : "试试其他词语或拼音。"))
-                        .listRowBackground(Color.clear)
-                }
-                ForEach(visibleWords) { word in
+            LearnedWordsEntry(count: words.count, loading: loading, note: note, identifier: "vime.learned.allChinese") {
+                LearnedWordsBrowser(words: $words, prompt: "搜索词语或拼音", hint: "试试其他词语或拼音。",
+                                    matcher: { query in
+                                        let letters = query.lowercased().filter { ("a"..."z").contains($0) }
+                                        return { $0.text.localizedCaseInsensitiveContains(query)
+                                            || (!letters.isEmpty && $0.pinyin.replacingOccurrences(of: " ", with: "").contains(letters)) }
+                                    },
+                                    delete: { try learned.delete($0) },
+                                    footer: { Text("共 \($0) 个。删除和导入会在下次打开键盘时生效。") }) { word in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(word.text)
                         Text(word.pinyin + String(localized: " · 选过 \(word.commits) 次")).font(.caption).foregroundStyle(.secondary)
                     }
-                }.onDelete { offsets in
-                    let removed = offsets.map { visibleWords[$0] }
-                    perform {
-                        try learned.delete(removed)
-                        let ids = Set(removed.map(\.id)); words.removeAll { ids.contains($0.id) }
-                    }
                 }
-            } footer: {
-                if !words.isEmpty { Text("共 \(words.count) 个。删除和导入会在下次打开键盘时生效。") }
             }
             Section {
                 Button("导入 Rime 用户词典", systemImage: "square.and.arrow.down") { importing = true }
@@ -192,12 +183,22 @@ struct ChineseLearnedWordsView: View {
                     perform { exportDocument = UserDictionaryDocument(data: try learned.exportText()); exporting = true }
                 }.disabled(words.isEmpty)
             } footer: { Text("文本每行为“词语 + Tab + 拼音 + Tab + 次数”，与 Rime 的用户词典导出格式相同，可用于备份或在其他 Rime 输入法之间迁移。") }
+            Section {
+                Button("清空中文学习记录", systemImage: "trash", role: .destructive) { confirmClear = true }
+                    .disabled(resetPending || (words.isEmpty && !loading))
+                    .accessibilityIdentifier("vime.learned.clearChinese")
+            }
         }
         .listStyle(.insetGrouped)
         .appReadableList()
-        .navigationTitle("学到的词").navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $search, prompt: "搜索词语或拼音")
-        .overlay { if loading { ProgressView() } }
+        .confirmationDialog("清空中文学习记录？", isPresented: $confirmClear, titleVisibility: .visible) {
+            Button("清空中文学习记录", role: .destructive) {
+                learned.discardPending(); KeyboardPreferences().learningResetRequests.chinese.request(); words = []
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("下次打开键盘时清空拼音输入学到的词语偏好，此操作无法撤销。日语学习、用户词典、剪贴板历史和皮肤不会删除。")
+        }
         .task { await reload() }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.text, .tabSeparatedText]) { result in
             perform {

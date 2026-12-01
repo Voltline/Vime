@@ -1326,35 +1326,6 @@
         }
       }
     },
-    "上次中文清空已完成。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The last Chinese reset is complete."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "前回の中国語の消去は完了しました。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "지난 중국어 초기화가 완료되었습니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上次中文清空已完成。"
-          }
-        }
-      }
-    },
     "上次清空已完成。键盘会重新学习输入习惯；用户词典、剪贴板历史和皮肤保留。" : {
       "localizations" : {
         "en" : {
@@ -1857,35 +1828,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中文拼音輸入引擎"
-          }
-        }
-      }
-    },
-    "中文清空请求已保存，下次打开键盘时执行。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The Chinese reset is saved and runs the next time the keyboard opens."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "中国語の消去リクエストを保存しました。次にキーボードを開いたときに実行されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "중국어 초기화 요청을 저장했습니다. 다음에 키보드를 열 때 실행됩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "中文清空請求已儲存，下次打開鍵盤時執行。"
           }
         }
       }
@@ -3048,6 +2990,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全部完成，正在開啟試打…"
+          }
+        }
+      }
+    },
+    "全部词语" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All Words"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべての単語"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 단어"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部詞語"
           }
         }
       }
@@ -5241,86 +5212,86 @@
         }
       }
     },
-    "大千排列，输出繁体" : {
+    "大千排列，默认繁体" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dachen layout, Traditional Chinese output"
+            "value" : "Dachen layout, Traditional by default"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "大千配列、繁体字で出力"
+            "value" : "大千配列、初期設定は繁体字"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "대천 배열, 번체자 출력"
+            "value" : "대천 배열, 기본값 번체"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "大千排列，輸出繁體"
+            "value" : "大千排列，預設繁體"
           }
         }
       }
     },
-    "仓颉五代，按字形取码，输出繁体" : {
+    "仓颉五代，按字形取码，默认繁体" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cangjie 5, coded by shape, Traditional Chinese output"
+            "value" : "Cangjie 5, coded by shape, Traditional by default"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "倉頡第5世代、字形でコード化、繁体字で出力"
+            "value" : "倉頡第5世代、字形でコード化、初期設定は繁体字"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "창힐 5세대, 자형으로 코드 입력, 번체자 출력"
+            "value" : "창힐 5세대, 자형으로 코드 입력, 기본값 번체"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "倉頡五代，按字形取碼，輸出繁體"
+            "value" : "倉頡五代，按字形取碼，預設繁體"
           }
         }
       }
     },
-    "取仓颉首尾两码，输出繁体" : {
+    "取仓颉首尾两码，默认繁体" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "First and last Cangjie codes, Traditional Chinese output"
+            "value" : "First and last Cangjie codes, Traditional by default"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "倉頡の最初と最後のコード、繁体字で出力"
+            "value" : "倉頡の最初と最後のコード、初期設定は繁体字"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "창힐 첫 코드와 마지막 코드, 번체자 출력"
+            "value" : "창힐 첫 코드와 마지막 코드, 기본값 번체"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "取倉頡首尾兩碼，輸出繁體"
+            "value" : "取倉頡首尾兩碼，預設繁體"
           }
         }
       }
@@ -5806,35 +5777,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "只記錄鍵盤取得授權後實際讀取到的文字，不會取得系統過去的拷貝記錄。圖片、純空白及超過 64 KB 的文字不會儲存；過期記錄會在下次使用功能時清除。"
-          }
-        }
-      }
-    },
-    "只重置拼音的词语偏好，日语学习保留" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resets pinyin word preferences only; Japanese learning is kept"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ピンインの語の好みだけをリセット。日本語の学習は保持されます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "병음 단어 선호만 초기화하며 일본어 학습은 유지됩니다"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "只重設拼音的詞語偏好，日語學習保留"
           }
         }
       }
@@ -12513,6 +12455,370 @@
         }
       }
     },
+    "按语言查看、删除、导出或清空" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View, delete, export or clear by language"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "言語ごとに表示・削除・書き出し・消去"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "언어별로 보기, 삭제, 내보내기 또는 지우기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按語言檢視、刪除、匯出或清空"
+          }
+        }
+      }
+    },
+    "清空全部学习记录" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear All Learning"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべての学習記録を消去"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 학습 기록 지우기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空全部學習記錄"
+          }
+        }
+      }
+    },
+    "重置所有语言的词语偏好与转换学习" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset word preferences and conversion learning in every language"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべての言語の単語の傾向と変換の学習をリセット"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 언어의 단어 선호 및 변환 학습 초기화"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重設所有語言的詞語偏好與轉換學習"
+          }
+        }
+      }
+    },
+    "清空全部学习记录？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear all learning?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべての学習記録を消去しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모든 학습 기록을 지울까요?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空全部學習記錄？"
+          }
+        }
+      }
+    },
+    "清空韩语学习记录" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Korean Learning"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "韓国語の学習記録を消去"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한국어 학습 기록 지우기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空韓語學習記錄"
+          }
+        }
+      }
+    },
+    "清空韩语学习记录？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Korean learning?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "韓国語の学習記録を消去しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한국어 학습 기록을 지울까요?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空韓語學習記錄？"
+          }
+        }
+      }
+    },
+    "清空日语学习记录" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Japanese Learning"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日本語の学習記録を消去"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일본어 학습 기록 지우기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空日語學習記錄"
+          }
+        }
+      }
+    },
+    "清空日语学习记录？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Japanese learning?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日本語の学習記録を消去しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일본어 학습 기록을 지울까요?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空日語學習記錄？"
+          }
+        }
+      }
+    },
+    "下次打开键盘时清空日语学习记录。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Japanese learning will be cleared the next time the keyboard opens."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次にキーボードを開いたときに日本語の学習が消去されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음에 키보드를 열 때 일본어 학습 기록이 지워집니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次開啟鍵盤時清除日語學習記錄。"
+          }
+        }
+      }
+    },
+    "用日语输入选过的候选会出现在这里。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Candidates you choose with Japanese input appear here."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日本語入力で選んだ候補がここに表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일본어 입력으로 선택한 후보가 여기에 표시됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用日語輸入選過的候選會出現在這裡。"
+          }
+        }
+      }
+    },
+    "文本每行为“词语 + Tab + 读音 + Tab + 次数”，只保存在本机。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each line is \"word + Tab + reading + Tab + count\". Stored only on this device."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各行は「語 + Tab + 読み + Tab + 回数」形式です。このデバイスにのみ保存されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "각 줄은 \"단어 + Tab + 읽기 + Tab + 횟수\" 형식이며 이 기기에만 저장됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字每行為「詞語 + Tab + 讀音 + Tab + 次數」，只保存在本機。"
+          }
+        }
+      }
+    },
+    "下次打开键盘时清空日语的转换学习和候选偏好，此操作无法撤销。中文和韩语学习、用户词典、剪贴板历史和皮肤不会删除。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The next time the keyboard opens, it clears Japanese conversion learning and candidate preferences. This can't be undone. Chinese and Korean learning, the user dictionary, clipboard history and skins are not deleted."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次にキーボードを開いたときに、日本語の変換学習と候補の好みを消去します。この操作は取り消せません。中国語と韓国語の学習、ユーザ辞書、クリップボード履歴、スキンは削除されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음에 키보드를 열 때 일본어 변환 학습과 후보 선호를 지웁니다. 이 작업은 취소할 수 없습니다. 중국어와 한국어 학습, 사용자 사전, 클립보드 기록과 스킨은 삭제되지 않습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次打開鍵盤時清空日語的轉換學習和候選偏好，此操作無法復原。中文和韓語學習、使用者詞典、剪貼簿記錄和外觀不會刪除。"
+          }
+        }
+      }
+    },
+    "无法保存学习记录，请稍后再试。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save learning data. Try again later."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "学習記録を保存できませんでした。しばらくしてからもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "학습 기록을 저장할 수 없습니다. 잠시 후 다시 시도하세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法儲存學習記錄，請稍後再試。"
+          }
+        }
+      }
+    },
     "清空剪贴板历史" : {
       "localizations" : {
         "en" : {
@@ -12621,62 +12927,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清除失敗，請再試一次"
-          }
-        }
-      }
-    },
-    "清空学习记录" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear Learning Data"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "学習データを消去"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "학습 데이터 지우기"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清除學習記錄"
-          }
-        }
-      }
-    },
-    "清空所有学习记录？" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear All Learning Data?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "すべての学習データを消去しますか？"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "모든 학습 데이터를 지우시겠습니까?"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清除所有學習記錄？"
           }
         }
       }
@@ -13885,34 +14135,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "符號與括號"
-          }
-        }
-      }
-    },
-    "等待清空" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Waiting to Clear"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "消去待ち"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "삭제 대기 중"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "等待清除"
           }
         }
       }
@@ -17387,34 +17609,6 @@
         }
       }
     },
-    "重置词语偏好与转换学习" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reset word preferences and conversion learning"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "単語の傾向と変換の学習をリセット"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "단어 선호 및 변환 학습 초기화"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重設詞語偏好與轉換學習"
-          }
-        }
-      }
-    },
     "重试智能排序" : {
       "localizations" : {
         "en" : {
@@ -18793,62 +18987,6 @@
         }
       }
     },
-    "韩语学到的词" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Learned Korean Words"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "学習済みの韓国語"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "학습된 한국어 단어"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "韓語學到的詞"
-          }
-        }
-      }
-    },
-    "查看、删除或导出韩语学习记录" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "View, delete, or export learned Korean words"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "学習済みの韓国語を表示・削除・書き出し"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "학습된 한국어 단어 보기, 삭제 또는 내보내기"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "檢視、刪除或匯出韓語學習記錄"
-          }
-        }
-      }
-    },
     "用韩语输入选过或提交的词语会出现在这里。" : {
       "localizations" : {
         "en" : {
@@ -18989,34 +19127,6 @@
         }
       }
     },
-    "全部清空" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear All"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "すべて消去"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "모두 지우기"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全部清空"
-          }
-        }
-      }
-    },
     "文本每行为“词语 + Tab + 次数”，只保存在本机。" : {
       "localizations" : {
         "en" : {
@@ -19069,34 +19179,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜尋韓語詞語"
-          }
-        }
-      }
-    },
-    "清空韩语学到的词？" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear Learned Korean Words?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "学習済みの韓国語を消去しますか？"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "학습된 한국어 단어를 모두 지울까요?"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清空韓語學到的詞？"
           }
         }
       }

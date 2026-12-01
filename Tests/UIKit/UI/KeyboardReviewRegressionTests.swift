@@ -259,4 +259,29 @@ final class KeyboardReviewRegressionTests: XCTestCase {
         XCTAssertFalse(try entries().isEmpty)
         first.releaseInactiveResources(); _ = await first.resourceState()
     }
+
+    func testJapaneseOnlyResetAndWordsDeletedInTheAppReachTheKeyboard() async throws {
+        let prefs = try preferences(), commands = prefs.learningResetRequests
+        let directory = isolatedLearningDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let worker = JapaneseCandidateWorker(memoryDirectoryURL: directory, resetRequests: commands)
+        let memory = CandidatePreferenceMemory(directory: directory)
+        memory.record(reading: "ハシ", surface: "橋"); memory.record(reading: "ネコ", surface: "猫"); memory.flush()
+        worker.prepareForInput(); _ = await worker.resourceState()
+
+        // What the app does when a Japanese word is swiped away.
+        let app = KeyboardLearningResetRequests(defaults: prefs.store)
+        app.queueJapaneseForgets([("ハシ", "橋")])
+        worker.prepareForInput(); _ = await worker.resourceState()
+        XCTAssertTrue(commands.japaneseForgets.isEmpty, "The keyboard carries out and drops the queued words")
+        XCTAssertEqual(CandidatePreferenceMemory(directory: directory).learnedConversions.map(\.surface), ["猫"])
+
+        app.japanese.request()
+        XCTAssertTrue(commands.japanese.isPending)
+        worker.prepareForInput(); _ = await worker.resourceState()
+        XCTAssertFalse(commands.japanese.isPending)
+        XCTAssertNil(commands.requestID, "A Japanese reset is not a reset of every language")
+        XCTAssertTrue(CandidatePreferenceMemory(directory: directory).learnedConversions.isEmpty)
+        worker.releaseInactiveResources(); _ = await worker.resourceState()
+    }
 }

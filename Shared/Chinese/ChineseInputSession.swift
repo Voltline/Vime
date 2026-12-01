@@ -1971,8 +1971,11 @@ final class ChineseInputSession: KeyboardInputSession {
                           let decision = ChineseSentenceCorrection.decide(literal: literal, text: text, options: options, scores: scores)
                     else { return }
                     self.sentenceCorrection = (decision.option.spelling, decision.option.candidate)
-                    self.sentenceLeads = decision.leads
-                    if decision.leads { self.leadBeforeLateCorrection = self.presentations.first?.text }
+                    // It was weighed against Rime's sentence: a generated
+                    // sentence that took the lead meanwhile keeps it, rather
+                    // than the lead changing twice in a row.
+                    self.sentenceLeads = decision.leads && !self.generatedLeads
+                    if self.sentenceLeads { self.leadBeforeLateCorrection = self.presentations.first?.text }
                     self.refreshCorrections()
                 }
             }

@@ -409,8 +409,20 @@ class KeyboardViewController: UIInputViewController {
     private func moveCursor(horizontal: Int, vertical: Int) {
         let proxy = textDocumentProxy
         if horizontal == 0 && vertical == 0 {
-            cursorLayout.beginGesture(before: proxy.documentContextBeforeInput ?? "",
-                after: proxy.documentContextAfterInput ?? "", width: keyboard.bounds.width - 48)
+            let before = proxy.documentContextBeforeInput ?? ""
+            let selected = proxy.selectedText ?? ""
+            let after = proxy.documentContextAfterInput ?? ""
+            if !selected.isEmpty {
+                // Collapse the active selection to its right edge without editing text
+                // (preserving rich-text attributes and undo history): stepping -1 then +1
+                // always has at least the selected text to the left of range.end.
+                let lastStep = selected.last.map { $0.utf16.count } ?? 1
+                proxy.adjustTextPosition(byCharacterOffset: -lastStep)
+                proxy.adjustTextPosition(byCharacterOffset: lastStep)
+                knownSelected = nil
+            }
+            cursorLayout.beginGesture(before: before + selected,
+                after: after, width: keyboard.bounds.width - 48)
             return
         }
         let offset = cursorLayout.moveInGesture(horizontal: horizontal, vertical: vertical)
