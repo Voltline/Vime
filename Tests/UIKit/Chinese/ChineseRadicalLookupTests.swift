@@ -45,6 +45,18 @@ final class ChineseRadicalLookupTests: XCTestCase {
         XCTAssertEqual(readings, readings.sorted { $0 && !$1 }, "no reading-less character before one with a reading")
     }
 
+    func testOnlyDrawableCharactersAreShown() throws {
+        let session = try session()
+        // Partial input lists components and extension characters too.
+        for input in ["uwang", "ukou", "uyuye", "ushui"] {
+            type(session, input)
+            let undrawn = session.candidatePresentations.map(\.text).filter { !SystemGlyphs.draws($0) }
+            XCTAssertEqual(undrawn, [], input)
+            for _ in input { _ = session.backspace() }
+            waitUntilCurrent(session)
+        }
+    }
+
     func testChoosingCommitsTheCharacter() throws {
         let session = try session(model: true)
         var committed: [KeyboardEdit] = []

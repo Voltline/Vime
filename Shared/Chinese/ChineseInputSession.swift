@@ -1,3 +1,4 @@
+import CoreText
 import Foundation
 import os
 
@@ -1109,6 +1110,9 @@ final class ChineseInputSession: KeyboardInputSession {
             // 拆字: characters with a reading (in the pinyin dictionary, so
             // fonts likely have them) before the rarest ones, else in Rime's order.
             let reads = { (index: Int) in !(next.candidates[index].comment ?? "").isEmpty }
+            // Components and rare extension characters the system fonts lack
+            // would show as empty boxes, so they are left out.
+            rimeOrder = rimeOrder.filter { SystemGlyphs.draws(next.candidates[$0].text) }
             rimeOrder = rimeOrder.filter(reads) + rimeOrder.filter { !reads($0) }
         }
         let ranks = usesModel && !radical
@@ -2266,5 +2270,34 @@ nonisolated final class RimeResultInbox: @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         defer { items.removeAll() }
         return items.sorted { $0.0.sequence < $1.0.sequence }
+    }
+}
+
+/// Whether the system font cascade draws every character of a text, as
+/// Scripts/ios_han_glyphs.swift decides it for the dictionaries: the font
+/// picked for it is not LastResort and has a glyph. Cached per text.
+@MainActor
+enum SystemGlyphs {
+    private static let base = CTFontCreateUIFontForLanguage(.system, 17, "zh-Hans" as CFString)
+    private static var cache: [String: Bool] = [:]
+
+    static func draws(_ text: String) -> Bool {
+        if let known = cache[text] { return known }
+        let value = text.unicodeScalars.allSatisfy { scalar in
+            scalar.isASCII || draws(scalar)
+        }
+        if cache.count >= 4096 { cache = [:] }
+        cache[text] = value
+        return value
+    }
+
+    private static func draws(_ scalar: Unicode.Scalar) -> Bool {
+        guard let base else { return true }
+        let text = String(Character(scalar))
+        let font = CTFontCreateForString(base, text as CFString, CFRange(location: 0, length: text.utf16.count))
+        if (CTFontCopyPostScriptName(font) as String).hasPrefix("LastResort") { return false }
+        var units = Array(text.utf16)
+        var glyphs = [CGGlyph](repeating: 0, count: units.count)
+        return CTFontGetGlyphsForCharacters(font, &units, &glyphs, units.count) && glyphs[0] != 0
     }
 }

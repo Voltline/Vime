@@ -51,4 +51,16 @@ final class KeyboardInputDetailTests: XCTestCase {
         XCTAssertEqual(keyboard.swipeSymbol(for: "b"), "？")
     }
 
+    func testEnglishSwipeSymbolsAreASCII() throws {
+        let preferences = try preferences()
+        let session = KeyboardSession()
+        let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 440, height: 350), session: session,
+                                    preferences: preferences)
+        defer { keyboard.stopInteractions() }
+        _ = session.activateEnglish()
+        let symbols = Array("qwertyuiopasdfghjklzxcvbnm").compactMap { keyboard.swipeSymbol(for: String($0)) }
+        XCTAssertEqual(symbols.count, 26)
+        XCTAssertTrue(symbols.allSatisfy { $0.unicodeScalars.allSatisfy(\.isASCII) }, "\(symbols)")
+    }
+
 }

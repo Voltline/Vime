@@ -384,7 +384,8 @@ extension KeyboardView {
             self.apply(self.session.insertLiteral(fieldSymbol ?? (traits.isEnglish ? "." : traits.comma)))
         }
         comma.0.accessibilityIdentifier = page == .letters ? (fieldSymbol == nil ? "vime.key.comma" : "vime.key.field-symbol") : "vime.key.symbols"
-        comma.0.hint = page == .letters ? "°" : nil
+        // An address field swipes an ASCII period, so the hint shows one too.
+        comma.0.hint = page == .letters ? (fieldSymbol == nil ? "°" : ".") : nil
         // Addresses take an ASCII period whatever the language's own period is.
         let period = fieldSymbol == nil ? session.inputTraits.period : "."
         comma.0.alternateTitle = page == .letters ? period : nil
@@ -604,9 +605,12 @@ extension KeyboardView {
         case .japanese:
             return preferences.japaneseFullWidthSymbols ? (Self.japaneseFullWidthSymbols[hint] ?? hint) : hint
         case .korean, .english:
-            return hint
+            return Self.asciiSymbols[hint] ?? hint
         }
     }
+
+    /// English and Korean swipe half-width ASCII only.
+    static let asciiSymbols: [String: String] = ["“": "\"", "”": "'", "·": "&", "…": "*"]
 
     static let chinesePunctuation: [String: String] = [
         ":": "：", ";": "；", "(": "（", ")": "）", "~": "～", "?": "？", "!": "！", "…": "……"
