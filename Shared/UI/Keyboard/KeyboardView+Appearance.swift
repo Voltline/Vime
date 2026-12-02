@@ -58,6 +58,8 @@ extension KeyboardView {
         invalidateKeyGrid()
     }
     func applyTheme() {
+        // Font choices bump the skin revision, which brings the keyboard here.
+        KeyboardCustomFonts.shared.sync()
         KeyboardPalette.theme = preferences.theme
         let document = preferences.theme == .custom ? try? KeyboardSkinStore().load(preferences.customSkinID) : nil
         KeyboardPalette.skin = document.map { KeyboardSkinAppearance($0, reusing: skinCanvas.appearance) }
