@@ -274,7 +274,7 @@ final class KeyboardIntegrationTests: XCTestCase {
         for (text, reading) in ["漢字": "かんじ", "電車": "でんしゃ", "食べる": "たべる", "カタカナ": "かたかな", "ひらがな": "ひらがな", "コーヒー": "こーひー", "ビームを": "びーむを"] {
             XCTAssertEqual(KeyboardReconversion.reading(for: text), reading, text)
         }
-        for text in ["hello", "漢字abc", "😀", "", "。", String(repeating: "漢", count: 25)] {
+        for text in ["hello", "漢字abc", "😀", "", "。", String(repeating: "漢", count: KeyboardReconversion.maximumLength + 1)] {
             XCTAssertNil(KeyboardReconversion.reading(for: text), text)
         }
     }
