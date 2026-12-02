@@ -136,6 +136,21 @@ nonisolated final class RimeEngine: @unchecked Sendable {
     private var fuzzy = FuzzyPinyin()
     /// Selected again on every new session in place of the pinyin schema.
     private var layoutSchema: String?
+    /// Active schema's `simplifier/opencc_config` (e.g. "s2t.json", "s2tw.json"),
+    /// updated on `queue` whenever a schema is selected and readable from any thread.
+    private let openCCConfigLock = NSLock()
+    private var cachedOpenCCConfig: String?
+    var activeOpenCCConfig: String? {
+        openCCConfigLock.lock(); defer { openCCConfigLock.unlock() }
+        return cachedOpenCCConfig
+    }
+    /// Converts `text` using the given OpenCC config under the running engine's
+    /// shared `opencc/` directory; returns nil if conversion fails. Safe off `queue`.
+    static func convertOpenCC(_ text: String, config: String) -> String? {
+        guard let raw = vime_rime_opencc_convert(config, text) else { return nil }
+        defer { vime_rime_string_free(raw) }
+        return String(cString: raw)
+    }
     /// Rime's index for each candidate the last state shows.
     private var shown: [Int] = []
     /// The split spelling of a lone vowel-led syllable (PinyinVowelSplit)
@@ -426,12 +441,27 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         if let layoutSchema, !vime_rime_select_schema(session, layoutSchema) { self.layoutSchema = nil }
         if layoutSchema != nil {
             setScriptOptions(session)
+            refreshActiveOpenCCConfig()
             return
         }
         // A missing fuzzy schema (older data) leaves the plain one.
         if !fuzzy.isEmpty, !vime_rime_select_schema(session, fuzzy.schema) { fuzzy = [] }
         if fuzzy.isEmpty { _ = vime_rime_select_schema(session, FuzzyPinyin().schema) }
         setScriptOptions(session)
+        refreshActiveOpenCCConfig()
+    }
+
+    private func refreshActiveOpenCCConfig() {
+        let config: String?
+        if let raw = vime_rime_schema_opencc_config(session) {
+            config = String(cString: raw)
+            vime_rime_string_free(raw)
+        } else {
+            config = nil
+        }
+        openCCConfigLock.lock()
+        cachedOpenCCConfig = config
+        openCCConfigLock.unlock()
     }
 
     /// Simplified schemas turn traditional through `traditionalization`; the

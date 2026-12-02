@@ -270,7 +270,7 @@ final class ChinesePauseGenerationTests: XCTestCase {
         XCTAssertFalse(session.isComposing)
     }
 
-    func testBopomofoWithTonesTriggersGeneration() throws {
+    func testBopomofoWithTonesTriggersGenerationAndOutputsTraditional() throws {
         try injectV2Model()
         let syllables = ["wo", "men", "xia", "ge", "yue", "di", "da", "suan", "qu", "hang", "zhou", "wan"]
         let tones = ["3", "", "4", "", "4", "3", "3", "4", "4", "6", "", "6"]
@@ -285,6 +285,7 @@ final class ChinesePauseGenerationTests: XCTestCase {
         let session = try makeSession()
         defer { session.reset(preservingContext: false) }
         session.setChineseLayout(.bopomofo)
+        session.setTraditionalChinese(true)
         var commits: [KeyboardCommitBatch] = []
         session.onCommittedEdits = { commits.append($0) }
 
@@ -292,16 +293,91 @@ final class ChinesePauseGenerationTests: XCTestCase {
         _ = session.type(typedSymbols)
         waitUntil { session.candidatesAreCurrent && session.hasGeneratedCandidate }
 
+        let texts = session.candidatePresentations.map(\.text)
+        XCTAssertEqual(Set(texts).count, texts.count, "No duplicate candidates in traditional mode: \(texts)")
         let idx = try XCTUnwrap(
-            session.candidatePresentations.firstIndex { $0.text == "我们下个月底打算去杭州玩" },
-            "Expected generated sentence in \(session.candidatePresentations.map(\.text))")
+            session.candidatePresentations.firstIndex { $0.text == "我們下個月底打算去杭州玩" },
+            "Expected traditional generated sentence in \(texts)")
         let token = try XCTUnwrap(session.candidatePresentations[idx].selectionToken)
         let edits = session.chooseCandidate(token)
         let committedText = (edits + commits.flatMap(\.edits)).compactMap { edit -> String? in
             if case .insert(let s) = edit { return s } else { return nil }
         }.joined()
-        XCTAssertEqual(committedText, "我们下个月底打算去杭州玩")
+        XCTAssertEqual(committedText, "我們下個月底打算去杭州玩")
         XCTAssertFalse(session.isComposing)
+    }
+
+    func testTraditionalFullPinyinGenerationDisplaysAndCommitsTraditional() throws {
+        try injectV2Model()
+        let session = try makeSession()
+        defer { session.reset(preservingContext: false) }
+        session.setTraditionalChinese(true)
+        var commits: [KeyboardCommitBatch] = []
+        session.onCommittedEdits = { commits.append($0) }
+
+        _ = session.type("womenxiageyuedidasuanquhangzhouwan")
+        waitUntil { session.candidatesAreCurrent && session.hasGeneratedCandidate }
+
+        let texts = session.candidatePresentations.map(\.text)
+        XCTAssertEqual(Set(texts).count, texts.count, "Generated traditional candidate must not duplicate lead: \(texts)")
+        let idx = try XCTUnwrap(
+            session.candidatePresentations.firstIndex { $0.text == "我們下個月底打算去杭州玩" },
+            "Expected traditional generated sentence in \(texts)")
+        XCTAssertFalse(texts.contains("我们下个月底打算去杭州玩"), "Simplified text must never appear in traditional mode")
+        let token = try XCTUnwrap(session.candidatePresentations[idx].selectionToken)
+        let edits = session.chooseCandidate(token)
+        let committedText = (edits + commits.flatMap(\.edits)).compactMap { edit -> String? in
+            if case .insert(let s) = edit { return s } else { return nil }
+        }.joined()
+        XCTAssertEqual(committedText, "我們下個月底打算去杭州玩")
+        XCTAssertFalse(session.isComposing)
+    }
+
+    func testApplyTransformDropsFailedConversionAndDeduplicatesSameTraditionalLead() {
+        let first = ChineseSentenceGeneration.Candidate(
+            text: "我们在台面", generationScore: -1.0, modelScore: -6.0, score: -10.6)
+        let second = ChineseSentenceGeneration.Candidate(
+            text: "我们在里面", generationScore: -2.0, modelScore: -7.0, score: -13.2)
+        let decision = ChineseSentenceGeneration.Decision(candidates: [first, second], leads: true)
+
+        // Conversion failure (returns nil) must drop the entire generation rather than leaking simplified text.
+        XCTAssertNil(ChineseSentenceGeneration.applyTransform(
+            decision, currentLeadDisplay: "我們在檯面", transform: { _ in nil }))
+
+        // When the first simplified candidate converts to the same traditional string as the current
+        // traditional lead, it is deduplicated and leads drops to false; the distinct second stays at rank 2.
+        let deduped = ChineseSentenceGeneration.applyTransform(
+            decision,
+            currentLeadDisplay: "我們在檯面",
+            transform: { text in
+                switch text {
+                case "我们在台面": return "我們在檯面"
+                case "我们在里面": return "我們在裡面"
+                default: return nil
+                }
+            }
+        )
+        XCTAssertEqual(deduped?.candidates.map(\.text), ["我們在裡面"])
+        XCTAssertEqual(deduped?.leads, false)
+    }
+
+    func testActiveOpenCCConfigMatchesBundledSchemaYaml() throws {
+        let data = try XCTUnwrap(RimeEngine.bundledData)
+        let engine = RimeEngine(data: data, userDirectory: Self.userDir)
+
+        _ = engine.sendAndWait(.setLayoutSchema(nil))
+        XCTAssertEqual(engine.activeOpenCCConfig, "s2t.json")
+
+        _ = engine.sendAndWait(.setLayoutSchema(ShuangpinScheme.flypy.schema))
+        XCTAssertEqual(engine.activeOpenCCConfig, "s2t.json")
+
+        _ = engine.sendAndWait(.setLayoutSchema(Bopomofo.shared.schema))
+        XCTAssertEqual(engine.activeOpenCCConfig, "s2tw.json")
+
+        XCTAssertEqual(RimeEngine.convertOpenCC("我们下个月底", config: "s2t.json"), "我們下個月底")
+        XCTAssertEqual(RimeEngine.convertOpenCC("台湾软件", config: "s2tw.json"), "臺灣軟件")
+        XCTAssertNil(RimeEngine.convertOpenCC("我们", config: "../bad.json"))
+        XCTAssertNil(RimeEngine.convertOpenCC("我们", config: "nonexistent.json"))
     }
 
     func testUserPhraseLeadIsNeverDisplacedByGeneration() throws {

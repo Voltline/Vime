@@ -120,6 +120,15 @@ void vime_rime_continuations_free(VimeRimeContinuations *continuations);
 /// "character<TAB>syllable" lines, one per reading; NULL when the table cannot
 /// be read. Needs no running engine. Free with vime_rime_string_free.
 char *vime_rime_character_readings(const char *table);
+/// Converts `text` with the OpenCC config (e.g. "s2t.json", "s2tw.json") under
+/// the running engine's shared `opencc/` directory. Returns NULL when the
+/// engine is not started, `config` is invalid, or conversion fails. Free with
+/// vime_rime_string_free.
+char *vime_rime_opencc_convert(const char *config, const char *text);
+/// The `simplifier/opencc_config` of `session`'s active schema (e.g.
+/// "s2t.json" or "s2tw.json"), or NULL when unavailable. Free with
+/// vime_rime_string_free.
+char *vime_rime_schema_opencc_config(VimeRimeSession session);
 void vime_rime_string_free(char *text);
 
 /// Writes the entries of the user dictionary database at `database` (a

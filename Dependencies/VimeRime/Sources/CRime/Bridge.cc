@@ -7,10 +7,12 @@
 #include <mutex>
 #include <sstream>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include <rime/candidate.h>
 #include <rime/composition.h>
+#include <rime/config.h>
 #include <rime/context.h>
 #include <rime/deployer.h>
 #include <rime/dict/db_utils.h>
@@ -24,6 +26,7 @@
 #include <rime/gear/translator_commons.h>
 #include <rime/menu.h>
 #include <rime/lever/deployment_tasks.h>
+#include <rime/schema.h>
 #include <rime/service.h>
 #include <rime/ticket.h>
 #include <rime/setup.h>
@@ -111,14 +114,30 @@ void record_commit(VimeRimeSession session, rime::Context *ctx) {
 }
 
 std::mutex opencc_lock;
-std::unique_ptr<rime::Opencc> traditional_converter;
+std::unordered_map<std::string, std::unique_ptr<rime::Opencc>> opencc_converters;
+
+bool valid_opencc_config_name(const char *config) {
+    if (!config || !*config) return false;
+    std::string name(config);
+    return name.find('/') == std::string::npos
+        && name.find('\\') == std::string::npos
+        && name.find("..") == std::string::npos;
+}
+
+bool convert_with_opencc(const std::string &config, const std::string &text, std::string *result) {
+    std::lock_guard<std::mutex> lock(opencc_lock);
+    if (shared_dir.empty()) return false;
+    auto &converter = opencc_converters[config];
+    if (!converter) {
+        rime::path path = rime::path(shared_dir) / "opencc" / config;
+        converter.reset(new rime::Opencc(path));
+    }
+    return converter->ConvertText(text, result);
+}
 
 std::string to_traditional(const std::string &text) {
-    std::lock_guard<std::mutex> lock(opencc_lock);
-    if (!traditional_converter)
-        traditional_converter.reset(new rime::Opencc(rime::path(shared_dir) / "opencc" / "s2t.json"));
     std::string result;
-    return traditional_converter->ConvertText(text, &result) ? result : text;
+    return convert_with_opencc("s2t.json", text, &result) ? result : text;
 }
 
 struct Continuation {
@@ -223,7 +242,7 @@ void vime_rime_stop(void) {
     guarded([] { api()->finalize(); return true; });
     {
         std::lock_guard<std::mutex> lock(opencc_lock);
-        traditional_converter.reset();
+        opencc_converters.clear();
     }
     started = false;
 }
@@ -483,6 +502,32 @@ char *vime_rime_character_readings(const char *table) {
             }
         }
         return copy(lines.c_str());
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+char *vime_rime_opencc_convert(const char *config, const char *text) {
+    if (!valid_opencc_config_name(config) || !text) return nullptr;
+    try {
+        std::string result;
+        if (!convert_with_opencc(config, text, &result)) return nullptr;
+        return copy(result.c_str());
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+char *vime_rime_schema_opencc_config(VimeRimeSession session) {
+    if (!session) return nullptr;
+    try {
+        auto owner = rime::Service::instance().GetSession(session);
+        if (!owner || !owner->schema() || !owner->schema()->config()) return nullptr;
+        std::string config;
+        if (!owner->schema()->config()->GetString("simplifier/opencc_config", &config) || config.empty()) {
+            return nullptr;
+        }
+        return copy(config.c_str());
     } catch (...) {
         return nullptr;
     }
