@@ -7,10 +7,12 @@
 #include <mutex>
 #include <sstream>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include <rime/candidate.h>
 #include <rime/composition.h>
+#include <rime/config.h>
 #include <rime/context.h>
 #include <rime/deployer.h>
 #include <rime/dict/db_utils.h>
@@ -24,6 +26,7 @@
 #include <rime/gear/translator_commons.h>
 #include <rime/menu.h>
 #include <rime/lever/deployment_tasks.h>
+#include <rime/schema.h>
 #include <rime/service.h>
 #include <rime/ticket.h>
 #include <rime/setup.h>
@@ -111,15 +114,38 @@ void record_commit(VimeRimeSession session, rime::Context *ctx) {
 }
 
 std::mutex opencc_lock;
-std::unique_ptr<rime::Opencc> traditional_converter;
+std::unordered_map<std::string, std::unique_ptr<rime::Opencc>> opencc_converters;
+
+bool valid_opencc_config_name(const char *config) {
+    if (!config || !*config) return false;
+    std::string name(config);
+    return name.find('/') == std::string::npos
+        && name.find('\\') == std::string::npos
+        && name.find("..") == std::string::npos;
+}
+
+bool convert_with_opencc(const std::string &config, const std::string &text, std::string *result) {
+    std::lock_guard<std::mutex> lock(opencc_lock);
+    if (shared_dir.empty()) return false;
+    auto &converter = opencc_converters[config];
+    if (!converter) {
+        rime::path path = rime::path(shared_dir) / "opencc" / config;
+        converter.reset(new rime::Opencc(path));
+    }
+    return converter->ConvertText(text, result);
+}
 
 std::string to_traditional(const std::string &text) {
-    std::lock_guard<std::mutex> lock(opencc_lock);
-    if (!traditional_converter)
-        traditional_converter.reset(new rime::Opencc(rime::path(shared_dir) / "opencc" / "s2t.json"));
     std::string result;
-    return traditional_converter->ConvertText(text, &result) ? result : text;
+    return convert_with_opencc("s2t.json", text, &result) ? result : text;
 }
+
+constexpr size_t kMaxTextSpellings = 8;
+
+/// Syllables of each single character in a table, read once per table.
+std::mutex readings_lock;
+uint32_t readings_checksum = 0;
+std::unordered_map<std::string, Syllables> character_syllables;
 
 struct Continuation {
     const rime::table::Entry *entry;
@@ -223,7 +249,12 @@ void vime_rime_stop(void) {
     guarded([] { api()->finalize(); return true; });
     {
         std::lock_guard<std::mutex> lock(opencc_lock);
-        traditional_converter.reset();
+        opencc_converters.clear();
+    }
+    {
+        std::lock_guard<std::mutex> lock(readings_lock);
+        character_syllables.clear();
+        readings_checksum = 0;
     }
     started = false;
 }
@@ -329,9 +360,10 @@ VimeRimeSnapshot vime_rime_snapshot(VimeRimeSession session, int32_t candidateLi
             std::lock_guard<std::mutex> lock(commit_lock);
             auto last = last_commits.find(session);
             if (last != last_commits.end() && commit.text && last->second.text == commit.text
-                && !last->second.word.empty() && !last->second.code.empty()) {
+                && !last->second.word.empty()) {
                 snapshot.commitWord = copy(last->second.word.c_str());
-                snapshot.commitCode = copy(join(last->second.code).c_str());
+                // Table words (仓颉, 速成) may carry no code; they are continued by text.
+                if (!last->second.code.empty()) snapshot.commitCode = copy(join(last->second.code).c_str());
             }
             if (last != last_commits.end()) last_commits.erase(last);
             api()->free_commit(&commit);
@@ -405,47 +437,124 @@ void vime_rime_snapshot_free(VimeRimeSnapshot *snapshot) {
     *snapshot = {};
 }
 
+namespace {
+
+/// Phrases continuing `head`, spelled by any of `prefixes`, likeliest first.
+VimeRimeContinuations collect_continuations(rime::Table *table, const std::vector<Syllables> &prefixes,
+                                            const std::string &head, int32_t limit, bool traditional) {
+    VimeRimeContinuations result = {};
+    size_t headLength = utf8_length(head);
+    std::vector<Continuation> found;
+    for (const auto &prefix : prefixes) {
+        auto more = continuations(table, prefix);
+        found.insert(found.end(), more.begin(), more.end());
+    }
+    std::stable_sort(found.begin(), found.end(),
+                     [](const Continuation &a, const Continuation &b) { return a.entry->weight > b.entry->weight; });
+    result.items = static_cast<VimeRimeContinuation *>(std::calloc(size_t(limit), sizeof(VimeRimeContinuation)));
+    if (!result.items) return result;
+    std::vector<std::string> seen;
+    for (const auto &item : found) {
+        if (result.count >= limit) break;
+        std::string text = table->GetEntryText(*item.entry);
+        // The same syllables can spell other words, such as 惊天 for 今天.
+        if (text.size() <= head.size() || text.compare(0, head.size(), head) != 0) continue;
+        std::string rest = text.substr(head.size());
+        if (std::find(seen.begin(), seen.end(), rest) != seen.end()) continue;
+        seen.push_back(rest);
+        std::string shown = rest;
+        if (traditional) {
+            std::string converted = to_traditional(text);
+            shown = utf8_length(converted) == utf8_length(text) ? utf8_drop(converted, headLength) : to_traditional(rest);
+        }
+        size_t prefixLength = std::min(headLength, item.code.size());
+        Syllables restCode(item.code.begin() + prefixLength, item.code.end());
+        VimeRimeContinuation &out = result.items[result.count++];
+        out.text = copy(shown.c_str());
+        out.genuine = copy(rest.c_str());
+        out.code = copy(join(restCode).c_str());
+    }
+    return result;
+}
+
+/// The session's primary table (its translator's dictionary), or nullptr.
+rime::Table *primary_table(VimeRimeSession session, rime::the<rime::Dictionary> &holder) {
+    auto owner = rime::Service::instance().GetSession(session);
+    if (!owner || !owner->schema()) return nullptr;
+    rime::Ticket ticket(owner->schema(), "translator");
+    auto *component = rime::Dictionary::Require("dictionary");
+    if (!component) return nullptr;
+    holder.reset(component->Create(ticket));
+    if (!holder || !holder->Load()) return nullptr;
+    return holder->primary_table().get();
+}
+
+/// Syllables of each single character in `table`, read once per table.
+const std::unordered_map<std::string, Syllables> &readings_of(rime::Table *table) {
+    auto *metadata = table->metadata();
+    uint32_t checksum = metadata ? metadata->dict_file_checksum : 0;
+    if (checksum != readings_checksum || character_syllables.empty()) {
+        character_syllables.clear();
+        readings_checksum = checksum;
+        const int count = metadata ? static_cast<int>(metadata->num_syllables) : 0;
+        for (int id = 0; id < count; ++id)
+            for (rime::TableAccessor words = table->QueryWords(id); !words.exhausted(); words.Next()) {
+                std::string text = table->GetEntryText(*words.entry());
+                if (utf8_length(text) == 1) character_syllables[text].push_back(id);
+            }
+    }
+    return character_syllables;
+}
+
+}  // namespace
+
 VimeRimeContinuations vime_rime_continuations(VimeRimeSession session, const char *word, const char *code,
                                               int32_t limit, bool traditional) {
     VimeRimeContinuations result = {};
     if (!word || !*word || limit <= 0) return result;
     guarded([&] {
-        auto owner = rime::Service::instance().GetSession(session);
-        if (!owner || !owner->schema()) return false;
-        rime::Ticket ticket(owner->schema(), "translator");
-        auto *component = rime::Dictionary::Require("dictionary");
-        if (!component) return false;
-        rime::the<rime::Dictionary> dictionary(component->Create(ticket));
-        if (!dictionary || !dictionary->Load()) return false;
-        rime::Table *table = dictionary->primary_table().get();
-        Syllables prefix = split(code);
+        rime::the<rime::Dictionary> dictionary;
+        rime::Table *table = primary_table(session, dictionary);
+        if (!table) return false;
+        result = collect_continuations(table, {split(code)}, word, limit, traditional);
+        return true;
+    });
+    return result;
+}
+
+VimeRimeContinuations vime_rime_text_continuations(VimeRimeSession session, const char *word,
+                                                   int32_t limit, bool traditional) {
+    VimeRimeContinuations result = {};
+    if (!word || !*word || limit <= 0) return result;
+    guarded([&] {
+        rime::the<rime::Dictionary> dictionary;
+        rime::Table *table = primary_table(session, dictionary);
+        if (!table) return false;
         std::string head(word);
-        size_t headLength = utf8_length(head);
-        auto found = continuations(table, prefix);
-        std::stable_sort(found.begin(), found.end(),
-                         [](const Continuation &a, const Continuation &b) { return a.entry->weight > b.entry->weight; });
-        result.items = static_cast<VimeRimeContinuation *>(std::calloc(size_t(limit), sizeof(VimeRimeContinuation)));
-        if (!result.items) return false;
-        std::vector<std::string> seen;
-        for (const auto &item : found) {
-            if (result.count >= limit) break;
-            std::string text = table->GetEntryText(*item.entry);
-            // The same syllables can spell other words, such as 惊天 for 今天.
-            if (text.size() <= head.size() || text.compare(0, head.size(), head) != 0) continue;
-            std::string rest = text.substr(head.size());
-            if (std::find(seen.begin(), seen.end(), rest) != seen.end()) continue;
-            seen.push_back(rest);
-            std::string shown = rest;
-            if (traditional) {
-                std::string converted = to_traditional(text);
-                shown = utf8_length(converted) == utf8_length(text) ? utf8_drop(converted, headLength) : to_traditional(rest);
+        std::vector<Syllables> prefixes{{}};
+        {
+            std::lock_guard<std::mutex> lock(readings_lock);
+            const auto &readings = readings_of(table);
+            size_t i = 0;
+            while (i < head.size()) {
+                size_t next = i + 1;
+                while (next < head.size() && (head[next] & 0xC0) == 0x80) ++next;
+                auto found = readings.find(head.substr(i, next - i));
+                if (found == readings.end()) return false;
+                std::vector<Syllables> extended;
+                for (const auto &prefix : prefixes)
+                    for (auto id : found->second) {
+                        // Polyphonic words multiply: keep the first few spellings.
+                        if (extended.size() >= kMaxTextSpellings) break;
+                        Syllables longer = prefix;
+                        longer.push_back(id);
+                        extended.push_back(std::move(longer));
+                    }
+                prefixes.swap(extended);
+                i = next;
             }
-            Syllables restCode(item.code.begin() + std::min(prefix.size(), item.code.size()), item.code.end());
-            VimeRimeContinuation &out = result.items[result.count++];
-            out.text = copy(shown.c_str());
-            out.genuine = copy(rest.c_str());
-            out.code = copy(join(restCode).c_str());
         }
+        result = collect_continuations(table, prefixes, head, limit, traditional);
         return true;
     });
     return result;
@@ -483,6 +592,32 @@ char *vime_rime_character_readings(const char *table) {
             }
         }
         return copy(lines.c_str());
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+char *vime_rime_opencc_convert(const char *config, const char *text) {
+    if (!valid_opencc_config_name(config) || !text) return nullptr;
+    try {
+        std::string result;
+        if (!convert_with_opencc(config, text, &result)) return nullptr;
+        return copy(result.c_str());
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+char *vime_rime_schema_opencc_config(VimeRimeSession session) {
+    if (!session) return nullptr;
+    try {
+        auto owner = rime::Service::instance().GetSession(session);
+        if (!owner || !owner->schema() || !owner->schema()->config()) return nullptr;
+        std::string config;
+        if (!owner->schema()->config()->GetString("simplifier/opencc_config", &config) || config.empty()) {
+            return nullptr;
+        }
+        return copy(config.c_str());
     } catch (...) {
         return nullptr;
     }

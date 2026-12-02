@@ -50,7 +50,8 @@ typedef struct {
     int32_t pageSize;
     /// The last dictionary word of `commit`, before display filters, and its
     /// syllable code for vime_rime_continuations. NULL when the commit did
-    /// not end with a dictionary word, such as raw input.
+    /// not end with a dictionary word, such as raw input; the code alone is
+    /// NULL for a table word that carries none.
     char *commitWord;
     char *commitCode;
 } VimeRimeSnapshot;
@@ -114,12 +115,26 @@ void vime_rime_snapshot_free(VimeRimeSnapshot *snapshot);
 /// `limit`. `traditional` converts their text as the simplifier would.
 VimeRimeContinuations vime_rime_continuations(VimeRimeSession session, const char *word, const char *code,
                                               int32_t limit, bool traditional);
+/// Phrases continuing `word` (simplified characters) in `session`'s
+/// dictionary, spelled from the readings of its characters, for a word typed
+/// without pinyin, such as by 仓颉 or 速成. As vime_rime_continuations.
+VimeRimeContinuations vime_rime_text_continuations(VimeRimeSession session, const char *word,
+                                                   int32_t limit, bool traditional);
 void vime_rime_continuations_free(VimeRimeContinuations *continuations);
 
 /// Every single-character entry of a compiled table (`*.table.bin`) as
 /// "character<TAB>syllable" lines, one per reading; NULL when the table cannot
 /// be read. Needs no running engine. Free with vime_rime_string_free.
 char *vime_rime_character_readings(const char *table);
+/// Converts `text` with the OpenCC config (e.g. "s2t.json", "s2tw.json") under
+/// the running engine's shared `opencc/` directory. Returns NULL when the
+/// engine is not started, `config` is invalid, or conversion fails. Free with
+/// vime_rime_string_free.
+char *vime_rime_opencc_convert(const char *config, const char *text);
+/// The `simplifier/opencc_config` of `session`'s active schema (e.g.
+/// "s2t.json" or "s2tw.json"), or NULL when unavailable. Free with
+/// vime_rime_string_free.
+char *vime_rime_schema_opencc_config(VimeRimeSession session);
 void vime_rime_string_free(char *text);
 
 /// Writes the entries of the user dictionary database at `database` (a

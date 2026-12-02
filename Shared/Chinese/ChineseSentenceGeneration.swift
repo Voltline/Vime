@@ -207,9 +207,36 @@ nonisolated enum ChineseSentenceGeneration {
         }
     }
 
+    /// Transforms a simplified `decision` into display script (e.g. Traditional Chinese)
+    /// on the model queue, deduplicating against `currentLeadDisplay` in the same script.
+    /// Any candidate whose conversion fails (returns nil or empty) is dropped; if nothing
+    /// remains, returns nil so simplified text never leaks in traditional mode.
+    static func applyTransform(_ decision: Decision, currentLeadDisplay: String?,
+                               transform: (String) -> String?) -> Decision? {
+        var seen: Set<String> = []
+        if let currentLeadDisplay, !currentLeadDisplay.isEmpty { seen.insert(currentLeadDisplay) }
+        var converted: [Candidate] = []
+        var leads = decision.leads
+        for (index, candidate) in decision.candidates.enumerated() {
+            guard let text = transform(candidate.text), !text.isEmpty, seen.insert(text).inserted else {
+                if index == 0 { leads = false }
+                continue
+            }
+            converted.append(Candidate(
+                text: text,
+                generationScore: candidate.generationScore,
+                modelScore: candidate.modelScore,
+                score: candidate.score
+            ))
+        }
+        guard !converted.isEmpty else { return nil }
+        return Decision(candidates: converted, leads: leads)
+    }
+
     /// Runs v2 task-mode generation on the model queue, weighs its ranked candidates
     /// against `currentLead` (or surfaces them when `currentLead == nil`) in one
-    /// batched LM call, and delivers a placement decision on the main queue.
+    /// batched LM call, applies an optional output `transform` (e.g. OpenCC) before
+    /// hopping back, and delivers a placement decision on the main queue.
     /// Never records keystroke fallback latency.
     static func generateAndWeigh(
         keys: String,
@@ -217,9 +244,11 @@ nonisolated enum ChineseSentenceGeneration {
         personalContext: String? = nil,
         personalInput: String? = nil,
         currentLead: String?,
+        currentLeadDisplay: String? = nil,
         leadProtected: Bool,
         request: ChineseCandidateRanking.Request,
         allows: @escaping @Sendable (String) -> Bool,
+        transform: (@Sendable (String) -> String?)? = nil,
         completion: @escaping @MainActor (Decision?) -> Void
     ) {
         let storage = JapaneseCandidateWorker.LanguageModelStorage.shared
@@ -236,7 +265,19 @@ nonisolated enum ChineseSentenceGeneration {
                        model: generator.model, vocabulary: generator.vocabulary, lexicon: generator.lexicon,
                        keys: typed, contextPrefix: parts.contextPrefix, keySuffix: parts.keySuffix,
                        parameters: parameters, cancelled: stop) {
-                    let allowed = output.results.filter { allows($0.text) }
+                    var convertedBySimplified: [String: String] = [:]
+                    let allowed: [ChineseConstrainedGeneration.Result]
+                    if let transform {
+                        allowed = output.results.filter { result in
+                            guard allows(result.text),
+                                  let converted = transform(result.text), !converted.isEmpty,
+                                  allows(converted) else { return false }
+                            convertedBySimplified[result.text] = converted
+                            return true
+                        }
+                    } else {
+                        allowed = output.results.filter { allows($0.text) }
+                    }
                     if !allowed.isEmpty, !stop() {
                         var textsToScore = allowed.map(\.text)
                         let existingLeadIndex = currentLead.flatMap { textsToScore.firstIndex(of: $0) }
@@ -255,8 +296,15 @@ nonisolated enum ChineseSentenceGeneration {
                             let ranked = rescored(allowed, modelScores: modelScores)
                             let currentScore: Double? = existingLeadIndex.map { adjustedScores[$0] }
                                 ?? (appendedLead ? adjustedScores.last : nil)
-                            decision = decide(ranked: ranked, currentLead: currentLead,
-                                              currentScore: currentScore, leadProtected: leadProtected)
+                            if let raw = decide(ranked: ranked, currentLead: currentLead,
+                                                currentScore: currentScore, leadProtected: leadProtected) {
+                                if transform != nil {
+                                    decision = applyTransform(raw, currentLeadDisplay: currentLeadDisplay,
+                                                              transform: { convertedBySimplified[$0] })
+                                } else {
+                                    decision = raw
+                                }
+                            }
                         }
                     }
                 }

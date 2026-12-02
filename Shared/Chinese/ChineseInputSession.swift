@@ -148,6 +148,9 @@ final class ChineseInputSession: KeyboardInputSession {
     var onCandidatesChange: (() -> Void)?
     var onCommittedEdits: ((KeyboardCommitBatch) -> Void)?
     var leftContextProvider: (() -> String?)?
+    /// The message just sent from this field (KeyboardSentMessage), which the
+    /// first sentence of the next message is generated after.
+    var sentMessageProvider: () -> String? = { KeyboardSentMessage.shared.text() }
     var learningContextProvider: (() -> KeyboardLearningContext?)?
 
     init(engine: RimeEngine, exclusions: LearningExclusionList = .shared,
@@ -704,6 +707,7 @@ final class ChineseInputSession: KeyboardInputSession {
     func setTraditionalChinese(_ enabled: Bool) {
         guard enabled != traditional else { return }
         traditional = enabled
+        clearGeneration()
         enqueue(.setTraditional(enabled))
     }
 
@@ -834,8 +838,7 @@ final class ChineseInputSession: KeyboardInputSession {
     private func requestSuggestions() {
         guard let (word, code) = pendingContinuation, received == sent else { return }
         pendingContinuation = nil
-        // Rime's continuation lookup indexes multi-character phrases by pinyin syllables.
-        guard suggestionsEnabled, !english, !isComposing, !isShapeCode else { return }
+        guard suggestionsEnabled, !english, !isComposing else { return }
         lookUpContinuations(of: word, code: code)
     }
 
@@ -845,7 +848,7 @@ final class ChineseInputSession: KeyboardInputSession {
         guard LearningExclusionPolicy.allowsLearning(word, active: active, list: exclusions),
               !blocklist.matches(word) else { return }
         let request = suggestionGeneration, list = exclusions, blocklist = blocklist
-        engine.continuations(of: word, code: code, limit: Self.suggestionLimit) { [weak self] found in
+        let deliver: @Sendable ([RimeContinuation]) -> Void = { [weak self] found in
             MainActor.assumeIsolated {
                 guard let self, self.suggestionGeneration == request, self.suggestionsEnabled,
                       !self.english, !self.isComposing else { return }
@@ -856,6 +859,13 @@ final class ChineseInputSession: KeyboardInputSession {
                 guard !allowed.isEmpty else { return }
                 self.showSuggestions(allowed)
             }
+        }
+        // Rime indexes phrases by pinyin syllables. 仓颉 and 速成 codes are no
+        // pinyin: their words are looked up by their characters' readings.
+        if isShapeCode {
+            engine.textContinuations(of: word, limit: Self.suggestionLimit, deliver: deliver)
+        } else {
+            engine.continuations(of: word, code: code, limit: Self.suggestionLimit, deliver: deliver)
         }
     }
 
@@ -896,7 +906,10 @@ final class ChineseInputSession: KeyboardInputSession {
             if let commit = result.commit, !commit.isEmpty {
                 edits.append(.insert(commit))
                 commitIsForgettable = true
-                pendingContinuation = result.commitWord.flatMap { word in result.commitCode.map { (word, $0) } }
+                // Shape-code words are continued by their text, pinyin ones by their code.
+                pendingContinuation = result.commitWord.flatMap { word in
+                    isShapeCode ? (word, result.commitCode ?? "") : result.commitCode.map { (word, $0) }
+                }
                 if !english {
                     let prevText = leftContextProvider?() ?? ""
                     let inputForCommit = pendingCommitInput
@@ -1368,6 +1381,15 @@ final class ChineseInputSession: KeyboardInputSession {
     /// The sentence before the caret, with the text chosen so far.
     private var modelContext: String {
         VimeLanguageModel.sentenceContext((leftContextProvider?() ?? "") + open.chosen)
+    }
+
+    /// Generation's left context: `modelContext`, or at the start of an empty
+    /// field the message just sent from it (offline, +2 points full pinyin and
+    /// +3.5 abbreviations on adjacent chat messages). Ranking keeps `modelContext`.
+    private var generationContext: String {
+        let left = (leftContextProvider?() ?? "") + open.chosen
+        guard left.allSatisfy(\.isWhitespace), let message = sentMessageProvider() else { return modelContext }
+        return KeyboardSentMessage.generationContext(after: message)
     }
 
     /// Commits `text` (for the open input) after the chosen text, in place
@@ -2024,10 +2046,28 @@ final class ChineseInputSession: KeyboardInputSession {
         return edits
     }
 
-    /// Returns the current lead candidate text (nil when Rime's lead stops short of the input)
+    /// Full pinyin keys eligible for whole-sentence generation: plain pinyin as
+    /// typed, Shuangpin complete syllables only (no trailing half-syllable), or
+    /// Bopomofo complete syllables (tones ignored). Shape layouts (Cangjie/Quick)
+    /// return nil and never trigger generation.
+    private var generationPinyinKeys: String? {
+        guard !hasCapitals else { return nil }
+        let input = open.input
+        guard let keyed else { return input }
+        if let shuangpin = keyed as? ShuangpinScheme {
+            return shuangpin.completePinyin(ofKeys: input)
+        }
+        if let bopomofo = keyed as? Bopomofo {
+            return bopomofo.pinyin(ofKeys: input)
+        }
+        return nil
+    }
+
+    /// Returns the current lead candidate in simplified form (nil when Rime's lead stops
+    /// short of the input), its display form (traditional when traditional output is active),
     /// and whether it is protected from being displaced (user phrase, learned word, or
     /// whole-input Rime dictionary word).
-    private func currentGenerationLead() -> (text: String?, protected: Bool)? {
+    private func currentGenerationLead() -> (simplified: String?, display: String?, protected: Bool)? {
         guard let firstSlot = slots.first else { return nil }
         switch firstSlot {
         case .rime(let index):
@@ -2035,25 +2075,29 @@ final class ChineseInputSession: KeyboardInputSession {
             let candidate = shownCandidates[index]
             if candidate.coversInput {
                 guard candidate.genuine.unicodeScalars.contains(where: { $0.properties.isIdeographic }) else { return nil }
-                return (candidate.genuine, candidate.userPhrase || !candidate.sentence)
+                return (candidate.genuine, candidate.text, candidate.userPhrase || !candidate.sentence)
             }
-            return (nil, candidate.userPhrase)
+            return (nil, candidate.text, candidate.userPhrase)
         case .phrase(let index):
             guard phrases.indices.contains(index) else { return nil }
-            return (phrases[index].text, true)
+            let text = phrases[index].text
+            return (text, text, true)
         case .contact(let index):
             guard contactCandidates.indices.contains(index) else { return nil }
-            return (contactCandidates[index], true)
+            let text = contactCandidates[index]
+            return (text, text, true)
         case .correction(let index):
             guard corrections.indices.contains(index) else { return nil }
-            return (corrections[index].candidate.genuine, true)
+            let candidate = corrections[index].candidate
+            return (candidate.genuine, candidate.text, true)
         case .mixed(let index):
             guard mixed.indices.contains(index) else { return nil }
             // A stitched sentence is a reading like Rime's, open to generation.
-            return (mixed[index].genuine, !(stitchedLead && index == 0))
+            return (mixed[index].genuine, mixed[index].text, !(stitchedLead && index == 0))
         case .special(let index):
             guard specials.indices.contains(index) else { return nil }
-            return (specials[index].text, true)
+            let text = specials[index].text
+            return (text, text, true)
         case .generated:
             return nil
         }
@@ -2063,21 +2107,32 @@ final class ChineseInputSession: KeyboardInputSession {
     /// whole-sentence generation and weighs its candidates against the current
     /// lead. Any new keystroke, candidate change, or commit cancels it immediately.
     private func scheduleSentenceGeneration() {
-        let input = open.input, key = openKey
+        let key = openKey
         let storage = JapaneseCandidateWorker.LanguageModelStorage.shared
-        guard !nineKey, keyed == nil, !traditional, generationInput != key,
+        guard !nineKey, generationInput != key,
               isComposing, echo.isEmpty, round == nil, usesModel, !hasCapitals,
-              ChineseSentenceGeneration.isEnabled, ChineseSentenceGeneration.wants(input),
+              ChineseSentenceGeneration.isEnabled,
+              let pinyinKeys = generationPinyinKeys,
+              ChineseSentenceGeneration.wants(pinyinKeys),
               storage.isReady(for: .chinese), !storage.isSuspended,
               storage.chineseModelVersion == .v2,
               let lead = currentGenerationLead() else { return }
+
+        let scheduledTraditional = traditional
+        let transform: (@Sendable (String) -> String?)?
+        if scheduledTraditional {
+            guard let config = engine.activeOpenCCConfig else { return }
+            transform = { text in RimeEngine.convertOpenCC(text, config: config) }
+        } else {
+            transform = nil
+        }
 
         let request = ChineseCandidateRanking.Request(deadline: .infinity)
         generationRequest?.cancel()
         generationRequest = request
         generationInput = key
         let scheduledSent = sent
-        let context = modelContext
+        let context = generationContext
         let personalPrev = personalContext
         let personalInput = negativeFeedbackInputKey
         let active = exclusionsActive, list = exclusions, blocklist = blocklist
@@ -2087,35 +2142,41 @@ final class ChineseInputSession: KeyboardInputSession {
 
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.correctionDelay) { [weak self] in
             guard let self, self.generationRequest === request, !request.isCancelled,
-                  self.openKey == key, self.sent == scheduledSent, self.round == nil else { return }
+                  self.openKey == key, self.sent == scheduledSent, self.round == nil,
+                  self.traditional == scheduledTraditional else { return }
             let timedRequest = ChineseCandidateRanking.Request(
                 deadline: ProcessInfo.processInfo.systemUptime + self.generationWindow)
             self.generationRequest = timedRequest
             ChineseSentenceGeneration.generateAndWeigh(
-                keys: input,
+                keys: pinyinKeys,
                 leftContext: context,
                 personalContext: personalPrev,
                 personalInput: personalInput,
-                currentLead: lead.text,
+                currentLead: lead.simplified,
+                currentLeadDisplay: lead.display,
                 leadProtected: lead.protected,
                 request: timedRequest,
-                allows: allows
+                allows: allows,
+                transform: transform
             ) { [weak self] decision in
-                self?.finishSentenceGeneration(decision, key: key, scheduledSent: scheduledSent, request: timedRequest)
+                self?.finishSentenceGeneration(decision, key: key, scheduledSent: scheduledSent,
+                                               scheduledTraditional: scheduledTraditional, request: timedRequest)
             }
         }
     }
 
     private func finishSentenceGeneration(_ decision: ChineseSentenceGeneration.Decision?, key: String,
-                                          scheduledSent: Int, request: ChineseCandidateRanking.Request) {
+                                          scheduledSent: Int, scheduledTraditional: Bool,
+                                          request: ChineseCandidateRanking.Request) {
         guard generationRequest === request, !request.isCancelled,
               openKey == key, sent == scheduledSent, round == nil,
+              traditional == scheduledTraditional,
               generatedCandidates.isEmpty else { return }
         generationRequest = nil
         guard let decision else { return }
         generatedCandidates = decision.candidates.map(\.text)
-        generatedLeads = decision.leads
-        if decision.leads { leadBeforeLateCorrection = presentations.first?.text }
+        generatedLeads = decision.leads && !sentenceLeads
+        if generatedLeads { leadBeforeLateCorrection = presentations.first?.text }
         show(shownCandidates, order: order)
         if received == sent { onCandidatesChange?() }
     }

@@ -112,6 +112,23 @@ nonisolated enum ShuangpinScheme: String, CaseIterable, Sendable {
         return result
     }
 
+    /// The full pinyin letters of complete two-key syllables only; nil when any
+    /// piece has a trailing half-syllable (odd key count) or an invalid pair.
+    func completePinyin(ofKeys keys: String) -> String? {
+        var result = ""
+        for piece in keys.split(separator: "'") {
+            guard !piece.isEmpty, piece.count.isMultiple(of: 2) else { return nil }
+            var rest = Substring(piece)
+            while !rest.isEmpty {
+                let pair = String(rest.prefix(2))
+                guard let syllable = syllable(for: pair) else { return nil }
+                result += syllable
+                rest = rest.dropFirst(2)
+            }
+        }
+        return result.isEmpty ? nil : result
+    }
+
     /// What each letter key shows under its letter: the initial it types,
     /// then its finals.
     var keyHints: [Character: String] {
