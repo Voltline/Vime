@@ -10,9 +10,21 @@ enum KeyboardTouchBacking {
 /// A single geometric resolver owns the key plane. UIKit's view order is not
 /// used to choose between neighboring keys, and release need not hit a button.
 final class KeyboardTouchSurface: UIView {
-    nonisolated enum Gesture: Equatable, Sendable { case horizontalCursor, spaceCursor, deleteLine }
+    nonisolated enum Gesture: Equatable, Sendable { case horizontalCursor, spaceCursor, deleteLine, glide }
+    nonisolated enum GlideEvent: Equatable, Sendable {
+        /// The finger left its first letter key for another: the points so far.
+        case began([CGPoint])
+        case moved(CGPoint)
+        /// Lifted: the whole path, from touch-down.
+        case ended([CGPoint])
+        case cancelled
+    }
     var onGestureChange: ((Gesture?) -> Void)?
     var onCursorMove: ((Int, Int) -> Void)?
+    /// Whether a drag across the letter keys types a word. It replaces the
+    /// sideways caret swipe on letter keys while true.
+    var allowsGlide: () -> Bool = { false }
+    var onGlide: ((GlideEvent) -> Void)?
     /// Whether a sideways swipe on a key may move the caret; while input is
     /// composing it would end the composition, so a stray swipe types the key.
     var allowsSwipeCursor: () -> Bool = { true }
@@ -68,6 +80,8 @@ final class KeyboardTouchSurface: UIView {
         var swipeOptionIndex: Int?
         var flick = KeyFlick.center
         let sequence: Int
+        /// The finger's path, kept while a letter press may become a glide.
+        var glidePath: [CGPoint]?
     }
 
     var regions: [Region] = [] {
@@ -209,7 +223,8 @@ final class KeyboardTouchSurface: UIView {
             languageCorrected: langCorrected,
             keyBody: finalBody,
             origin: point,
-            sequence: nextSequence
+            sequence: nextSequence,
+            glidePath: presses.isEmpty && touched.correctionLetter != nil && allowsGlide() ? [point] : nil
         )
         nextSequence += 1
         key.beginResolvedPress(deferRepeatingAction: key.repeats)
@@ -260,6 +275,12 @@ final class KeyboardTouchSurface: UIView {
     private func updatePress(id: AnyHashable, to point: CGPoint, allowsActivation: Bool) {
         guard var press = presses[id] else { return }
         if gestureOwner == id {
+            if gesture == .glide {
+                press.glidePath?.append(point)
+                presses[id] = press
+                onGlide?(.moved(point))
+                return
+            }
             if gesture == .deleteLine {
                 let armed = point.y <= press.origin.y - 18 * scale && abs(point.x - press.origin.x) < 80 * scale
                 if armed != deleteArmed { deleteArmed = armed; onDeleteArmedChange?(armed) }
@@ -282,11 +303,26 @@ final class KeyboardTouchSurface: UIView {
             press.key.presentFlick(press.flick)
             return
         }
+        if press.glidePath != nil {
+            if presses.count == 1 {
+                press.glidePath?.append(point)
+                presses[id] = press
+                if allowsActivation, startsGlide(press, at: point) {
+                    startGesture(.glide, owner: id, at: point)
+                    onGlide?(.began(press.glidePath ?? []))
+                    return
+                }
+            } else {
+                // A second finger makes this a tap.
+                press.glidePath = nil
+                presses[id] = press
+            }
+        }
         if allowsActivation, presses.count == 1 {
             if press.key.repeats, delta.y <= -30 * scale, abs(delta.x) < 30 * scale {
                 startGesture(.deleteLine, owner: id, at: point); return
             }
-            if !press.key.repeats, !press.alternateLocked, press.key.swipeOptions == nil, abs(delta.x) >= 60 * scale,
+            if !press.key.repeats, !press.alternateLocked, press.glidePath == nil, press.key.swipeOptions == nil, abs(delta.x) >= 60 * scale,
                abs(delta.x) > abs(delta.y) * 1.6, allowsSwipeCursor() {
                 startGesture(.horizontalCursor, owner: id, at: point)
                 onCursorMove?(delta.x > 0 ? 1 : -1, 0)
@@ -350,11 +386,14 @@ final class KeyboardTouchSurface: UIView {
         if !cancelled { updatePress(id: id, to: point, allowsActivation: false) }
         spaceTimer?.invalidate(); spaceTimer = nil
         if gestureOwner == id {
-            if let press = presses.removeValue(forKey: id) { finish(press, cancelled: true) }
-            let delete = gesture == .deleteLine && deleteArmed && !cancelled
+            let press = presses.removeValue(forKey: id)
+            if let press { finish(press, cancelled: true) }
+            let ended = gesture
+            let delete = ended == .deleteLine && deleteArmed && !cancelled
             gesture = nil; gestureOwner = nil; onGestureChange?(nil)
             deleteArmed = false; onDeletePressChange?(false)
             if delete { onDeleteLine?() }
+            if ended == .glide { onGlide?(cancelled ? .cancelled : .ended(press?.glidePath ?? [])) }
             return
         }
         guard let press = presses.removeValue(forKey: id) else { return }
@@ -405,8 +444,10 @@ final class KeyboardTouchSurface: UIView {
         pendingLanguageContexts.removeAll()
         spaceTimer?.invalidate(); spaceTimer = nil
         deleteArmed = false; onDeletePressChange?(false)
+        let ended = gesture
         if gesture != nil { gesture = nil; gestureOwner = nil; onGestureChange?(nil) }
         for press in active { finish(press, cancelled: true) }
+        if ended == .glide { onGlide?(.cancelled) }
     }
 
     private func recordLanguageGuardTouchDown(id: AnyHashable, key: KeyboardKey, at point: CGPoint) {
@@ -433,6 +474,20 @@ final class KeyboardTouchSurface: UIView {
             }
             onAnyNonLanguageKeyDown?(ts)
         }
+    }
+
+    /// A letter press becomes a glide once the finger is on another letter
+    /// key. A move straight up stays the key's swipe-up symbol, though it may
+    /// reach the key above; a glide to that key leans sideways, as each row
+    /// is offset by half a key.
+    private func startsGlide(_ press: Press, at point: CGPoint) -> Bool {
+        let body = press.keyBody
+        guard !body.isEmpty, !body.insetBy(dx: -2 * scale, dy: -2 * scale).contains(point),
+              let target = regions.first(where: { $0.body.contains(point) })?.key,
+              target !== press.key, target !== press.touched, target.correctionLetter != nil else { return false }
+        let dx = point.x - press.origin.x, dy = point.y - press.origin.y
+        if dy < 0, abs(dx) < body.width * 0.35 { return false }
+        return true
     }
 
     private func startGesture(_ value: Gesture, owner: AnyHashable, at point: CGPoint) {

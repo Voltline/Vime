@@ -5,8 +5,9 @@ Files: wordfreq/data/large_en.msgpack.gz (English word frequencies)
 License: CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/ (data); the wordfreq code, which Vime does
 not include, is under the Apache License 2.0.
 Vime modifications: generated, with the other sources listed in Dependencies/VimeRime/UPSTREAM.md,
-into Vime's Rime English dictionary by Scripts/build_rime_dicts.py. The generated dictionaries
-are distributed under CC BY-SA 4.0. The application code has a separate license.
+into Vime's Rime English dictionary by Scripts/build_rime_dicts.py, and into the English glide typing word
+list Shared/Resources/EnglishGlideLexicon.txt by Scripts/build_glide_lexicon.py. The generated dictionaries
+and word list are distributed under CC BY-SA 4.0. The application code has a separate license.
 
 wordfreq is by Robyn Speer. Its NOTICE.md at the revision above follows.
 

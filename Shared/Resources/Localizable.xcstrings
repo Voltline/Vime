@@ -5324,6 +5324,62 @@
         }
       }
     },
+    "滑行输入" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide to Type"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スライドで入力"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "밀어서 입력"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滑動輸入"
+          }
+        }
+      }
+    },
+    "划过字母输入单词，字母键横划不再移动光标" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide across the letters to type a word; swiping sideways on a letter no longer moves the cursor"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字をなぞって単語を入力。文字キーの横スワイプでカーソルは移動しなくなります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "글자 위를 밀어서 단어를 입력합니다. 글자 키를 옆으로 밀어도 커서가 움직이지 않습니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在字母上滑過以輸入單字，字母鍵橫滑不再移動游標"
+          }
+        }
+      }
+    },
     "单词补全" : {
       "localizations" : {
         "en" : {
@@ -16055,6 +16111,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "英文"
+          }
+        }
+      }
+    },
+    "英文滑行输入的识别算法" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "English glide typing recognition"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "英語スライド入力の認識アルゴリズム"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "영어 밀어서 입력 인식 알고리즘"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "英文滑動輸入的辨識演算法"
+          }
+        }
+      }
+    },
+    "将滑行输入分类器移植为 Swift，并改用 wordfreq 词频" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ported the glide typing classifier to Swift and switched it to wordfreq frequencies"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スライド入力の分類器を Swift に移植し、wordfreq の語頻度を使用"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "밀어서 입력 분류기를 Swift로 이식하고 wordfreq 빈도를 사용하도록 변경"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將滑動輸入分類器移植為 Swift，並改用 wordfreq 詞頻"
           }
         }
       }

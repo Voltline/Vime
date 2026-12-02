@@ -502,5 +502,17 @@
     "revision": "d95eeae056df429ecf993038c325a216f0b28c5b",
     "modified": "僅於構建期提取繁體單字詞頻寫入倉頡五代與速成碼表，不打包多字詞表",
     "noticeFile": "rimeessay"
+  },
+  {
+    "id": "florisboard",
+    "name": "FlorisBoard",
+    "use": "英文滑行输入的识别算法",
+    "category": "转换与分词",
+    "license": "Apache 2.0",
+    "copyright": "The FlorisBoard Contributors",
+    "source": "https://github.com/florisboard/florisboard",
+    "revision": "ba75d40a626522b4f4b91cf83d61c92b6c451910",
+    "modified": "将滑行输入分类器移植为 Swift，并改用 wordfreq 词频",
+    "noticeFile": "florisboard"
   }
 ]

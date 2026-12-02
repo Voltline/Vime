@@ -28,6 +28,8 @@ nonisolated enum KeyboardPerformance {
         case candidateQueueWait, modelQueueWait, supplementaryQueueWait, learningPersistence, learningLockWait
         // Chinese: from Rime's new list to showing it, while it waits for the model.
         case chineseRankingWait
+        // English glide typing: from lifting the finger to the word chosen.
+        case glideRecognition
     }
 
     private final class Storage: @unchecked Sendable {

@@ -56,7 +56,7 @@ struct KeyboardPreferences {
         return cachedSharedStore
     }
     private static let sharedKeys = ["vime.sound", "vime.hapticLevel", "vime.hapticIntensity", "vime.nineKeyNumbers", "vime.kanaLayout",
-        "vime.prolongedKey", "vime.previews", "vime.previewHold", "vime.theme", "vime.candidateRanking", "vime.phraseSuggestions", "vime.clipboardSuggestions", "vime.autoPairBrackets", "vime.autoCapitalize", "vime.doubleSpacePeriod", "vime.undoConversionOnBackspace", "vime.fullWidthSpace", "vime.liveConversion", "vime.textReplacements", "vime.englishCompletion", "vime.oneHanded", "vime.customSkinID", "vime.skinRevision", "vime.numberSymbols", "vime.inputLanguage",
+        "vime.prolongedKey", "vime.previews", "vime.previewHold", "vime.theme", "vime.candidateRanking", "vime.phraseSuggestions", "vime.clipboardSuggestions", "vime.autoPairBrackets", "vime.autoCapitalize", "vime.doubleSpacePeriod", "vime.undoConversionOnBackspace", "vime.fullWidthSpace", "vime.liveConversion", "vime.textReplacements", "vime.englishCompletion", "vime.glideTyping", "vime.oneHanded", "vime.customSkinID", "vime.skinRevision", "vime.numberSymbols", "vime.inputLanguage",
         "vime.chineseInputEnabled", "vime.japaneseInputEnabled", "vime.koreanInputEnabled", "vime.pinyinLookupInJapanese", "vime.traditionalChinese", "vime.traditionalChineseTraditionalLayouts", "vime.chineseLanguageModel", "vime.chineseModelVersion", "vime.japaneseModelVersion",
         "vime.fuzzyRetroflex", "vime.fuzzyNasal", "vime.fuzzyInitials", "vime.chinesePunctuation", "vime.japaneseFullWidthSymbols", "vime.correctionSpellingHints",
         "vime.chineseDateFormat", "vime.chineseTimeFormat", "vime.chineseLayout", "vime.shuangpinScheme"]
@@ -85,6 +85,7 @@ struct KeyboardPreferences {
         let liveConversion: Bool
         let textReplacements: Bool
         let englishCompletion: Bool
+        let glideTyping: Bool
         let oneHanded: KeyboardOneHandedSide
         let numberSymbols: [String]
         let neuralRetryID: String?
@@ -115,7 +116,7 @@ struct KeyboardPreferences {
             clipboardSuggestions: clipboardSuggestions, autoPairBrackets: autoPairBrackets,
             autoCapitalize: autoCapitalize, doubleSpacePeriod: doubleSpacePeriod,
             undoConversionOnBackspace: undoConversionOnBackspace, fullWidthSpace: fullWidthSpace, liveConversion: liveConversion, textReplacements: textReplacements,
-            englishCompletion: englishCompletion, oneHanded: oneHanded, numberSymbols: numberSymbols,
+            englishCompletion: englishCompletion, glideTyping: glideTyping, oneHanded: oneHanded, numberSymbols: numberSymbols,
             neuralRetryID: neuralRetryID,
             learningResetID: [learningResetRequests.requestID, learningResetRequests.chinese.requestID]
                 .map { $0 ?? "" }.joined(separator: "|"),
@@ -379,6 +380,13 @@ struct KeyboardPreferences {
     var englishCompletion: Bool {
         get { defaults.object(forKey: "vime.englishCompletion") as? Bool ?? true }
         nonmutating set { defaults.set(newValue, forKey: "vime.englishCompletion") }
+    }
+    /// English letters: dragging across the keys types a word, instead of
+    /// a sideways swipe on a letter moving the caret. Off by default, so the
+    /// caret swipe people know stays until they choose glide typing.
+    var glideTyping: Bool {
+        get { defaults.object(forKey: "vime.glideTyping") as? Bool ?? false }
+        nonmutating set { defaults.set(newValue, forKey: "vime.glideTyping") }
     }
     /// Upright iPhone only; narrows the keys toward one side.
     var oneHanded: KeyboardOneHandedSide {
