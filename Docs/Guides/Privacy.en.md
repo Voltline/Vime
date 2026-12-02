@@ -2,7 +2,7 @@
 
 Updated: 2026-11-30
 
-Effective: 2026-11-28
+Effective: 2026-11-30
 
 This policy applies to the Vime app (the “app”) and its iOS keyboard extension (the “keyboard”), together “Vime”.
 
