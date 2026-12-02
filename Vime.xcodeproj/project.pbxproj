@@ -81,6 +81,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Resources/DictionarySource.json,
+				Resources/EnglishGlideLexicon.txt,
 				Resources/JapaneseLexicon.tsv,
 				Resources/PinyinKanjiLookupSource.json,
 				Resources/TinyChineseV2KVBatchV4FP32KVINT8.mlmodelc,
@@ -105,6 +106,7 @@
 		F10000000000000000000003 /* Exceptions for "Shared" folder in "VimeKeyboardTests" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Resources/EnglishGlideLexicon.txt,
 				Resources/TinyChineseV2KVBatchV4FP32KVINT8.mlmodelc,
 				Resources/TinyJapaneseV6KVBatchV4FP32KVINT8.mlmodelc,
 				Resources/VimeChineseTokenizerV1.model,

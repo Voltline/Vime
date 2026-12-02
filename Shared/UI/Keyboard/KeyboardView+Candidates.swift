@@ -200,6 +200,8 @@ extension KeyboardView {
 
     func quickCandidateItems() -> [KeyboardQuickCandidate] {
         if emojiSearchActive && panel == .keyboard { return emojiSearchItems() }
+        let glided = glideCandidateItems()
+        if !glided.isEmpty { return glided }
         let words = englishWordItems()
         if !words.isEmpty { return words }
         if panel == .keyboard, !session.isComposing, session.inputTraits.language == .japanese,
@@ -253,6 +255,7 @@ extension KeyboardView {
             guard learningContextProvider?() == replacement.anchor,
                   session.markedText?.text == replacement.markedText,
                   onReplaceText?(replacement) == true else { refresh(); return }
+            didReplaceGlideWord(replacement)
             session.invalidateLearningFeedback()
             session.reset()
             if panel == .candidates { panel = .keyboard }

@@ -399,6 +399,7 @@ struct KeyboardInputSettingsView: View {
     @AppStorage private var autoCapitalize: Bool
     @AppStorage private var doubleSpacePeriod: Bool
     @AppStorage private var englishCompletion: Bool
+    @AppStorage private var glideTyping: Bool
     @AppStorage private var japaneseInput: Bool
     @AppStorage private var chineseInput: Bool
     @AppStorage private var koreanInput: Bool
@@ -435,6 +436,7 @@ struct KeyboardInputSettingsView: View {
         _autoCapitalize = AppStorage(wrappedValue: prefs.autoCapitalize, "vime.autoCapitalize", store: prefs.store)
         _doubleSpacePeriod = AppStorage(wrappedValue: prefs.doubleSpacePeriod, "vime.doubleSpacePeriod", store: prefs.store)
         _englishCompletion = AppStorage(wrappedValue: prefs.englishCompletion, "vime.englishCompletion", store: prefs.store)
+        _glideTyping = AppStorage(wrappedValue: prefs.glideTyping, "vime.glideTyping", store: prefs.store)
         _chineseDateFormat = AppStorage(wrappedValue: prefs.chineseDateFormat.rawValue, "vime.chineseDateFormat", store: prefs.store)
         _chineseTimeFormat = AppStorage(wrappedValue: prefs.chineseTimeFormat.rawValue, "vime.chineseTimeFormat", store: prefs.store)
         _chineseLayout = AppStorage(wrappedValue: prefs.chineseLayout.rawValue, "vime.chineseLayout", store: prefs.store)
@@ -538,6 +540,8 @@ struct KeyboardInputSettingsView: View {
             Section {
                 Toggle(isOn: $englishCompletion) { Text("单词补全"); Text("点按候选替换当前单词") }
                     .accessibilityIdentifier("vime.settings.englishCompletion")
+                Toggle(isOn: $glideTyping) { Text("滑行输入"); Text("划过字母输入单词，字母键横划不再移动光标") }
+                    .accessibilityIdentifier("vime.settings.glideTyping")
                 Toggle(isOn: $autoCapitalize) { Text("自动大写"); Text("按输入框的要求在句首或词首大写") }
                     .accessibilityIdentifier("vime.settings.autoCapitalize")
                 Toggle(isOn: $doubleSpacePeriod) { Text("连按两下空格输入句号"); Text("在单词后输入句号和空格") }

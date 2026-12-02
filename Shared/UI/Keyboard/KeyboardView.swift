@@ -365,6 +365,13 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var completionCache: (word: String, values: [String])?
     /// Whether an English spelling begins some word, for hit correction.
     var englishPrefixCache: [String: Bool] = [:]
+    /// The glided word last typed, for its space, delete and alternatives.
+    var glideCommit: GlideCommit?
+    var applyingGlide = false
+    /// The finger's recent positions while gliding, with when it was there.
+    var glideTrailPoints: [(point: CGPoint, time: CFTimeInterval)] = []
+    var glideTrail: GlideTrailLayer?
+    var glideTrailLink: CADisplayLink?
     var hitCalibration: KeyHitCalibration = .shared
     var hitCalibrationTracker = HitCalibrationTracker()
     /// Whether the built letters page has the prolonged-sound key (ー) in its
@@ -688,7 +695,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             }
             for row in self.rows { for (key, _) in row { key.alpha = gesture == .horizontalCursor || gesture == .spaceCursor ? 0 : 1 } }
             self.gestureHint.text = gesture == .spaceCursor ? String(localized: "上下左右移动光标") : String(localized: "左右移动光标")
-            self.gestureHint.isHidden = gesture == nil || gesture == .deleteLine
+            self.gestureHint.isHidden = gesture == nil || gesture == .deleteLine || gesture == .glide
             self.bringSubviewToFront(self.gestureHint)
         }
         keysContainer.letterPrior = { [weak self] held in self?.hitCorrectionPrior(held: held) }
@@ -698,6 +705,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         }
         keysContainer.onLetterTapComplete = { [weak self] outcome in self?.recordCalibratedLetterTap(outcome) }
         keysContainer.allowsSwipeCursor = { [weak self] in !(self?.session.isComposing ?? false) }
+        keysContainer.allowsGlide = { [weak self] in self?.glideTypingActive ?? false }
+        keysContainer.onGlide = { [weak self] in self?.handleGlide($0) }
         keysContainer.onCursorMove = { [weak self] x, y in
             guard let self else { return }
             self.session.finishLearningFeedback()
@@ -943,6 +952,11 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     static let padListWidth: CGFloat = 640
 
     func apply(_ edits: [KeyboardEdit]) {
+        var edits = edits
+        if !applyingGlide {
+            if glideCommit != nil { edits = glidePunctuationEdits(edits) }
+            if !edits.isEmpty { glideCommit = nil }
+        }
         // The paste suggestion is offered for the moment the keyboard opens.
         // Typing, a commit or a delete passes it by, and it does not return
         // when the composition is deleted again. Moving the cursor keeps it.
@@ -1022,6 +1036,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         textChecker = nil
         englishPrefixCache.removeAll(keepingCapacity: false)
         completionCache = nil
+        GlideLexicon.shared.release()
         symbolPanel?.isHidden = true // Cancel this panel's preparation; retain the bounded shared bitmaps.
         symbolPanel?.removeFromSuperview(); symbolPanel = nil
         haptics.release()
@@ -1038,6 +1053,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         textChecker = nil
         englishPrefixCache.removeAll(keepingCapacity: false)
         completionCache = nil
+        GlideLexicon.shared.release()
         if panel != .symbols { symbolPanel?.isHidden = true; symbolPanel?.removeFromSuperview(); symbolPanel = nil }
         haptics.release()
         session.handleMemoryPressure()

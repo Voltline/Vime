@@ -476,6 +476,7 @@ extension KeyboardView {
             }
             self.recordCalibrationBackspace()
             self.kanaToggle = nil
+            if self.glideCommit != nil, self.deleteGlideWord() { return }
             self.apply(self.session.backspace())
         }
         item.0.accessibilityIdentifier = "vime.key.delete"

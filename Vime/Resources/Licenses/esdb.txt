@@ -2,7 +2,8 @@ English Speller Database, formerly SCOWL (MIT-like)
 Source: https://github.com/en-wl/wordlist
 Revision: 1e5b7d3a72f47a71da5d28686c1dd4b397178485
 Files: data/scowl-pre.txt (words up to size 70, without Australian spellings, and their capitalization)
-Vime modifications: generated, with wordfreq, into Vime's Rime English dictionary by Scripts/build_rime_dicts.py.
+Vime modifications: generated, with wordfreq, into Vime's Rime English dictionary by Scripts/build_rime_dicts.py,
+and into the English glide typing word list by Scripts/build_glide_lexicon.py.
 
 Copyright 2000-2026 by Kevin Atkinson
 
