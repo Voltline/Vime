@@ -73,6 +73,14 @@ struct KeyboardSkinsView: View {
                 Text(currentName).font(.title3.weight(.bold))
                     .accessibilityIdentifier("vime.skin.currentName")
                 Spacer()
+                ShareLink(item: currentShareItem, preview: currentShareItem.preview) {
+                    Image(systemName: "square.and.arrow.up").font(.body.weight(.semibold))
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("分享当前皮肤")
+                .accessibilityIdentifier("vime.skin.shareCurrent")
                 Text("使用中").font(.footnote.weight(.semibold)).foregroundStyle(Color.vimeBlue)
                     .padding(.horizontal, 10).padding(.vertical, 6)
                     .background(Color.vimeBlue.opacity(0.12), in: Capsule())
@@ -160,6 +168,11 @@ struct KeyboardSkinsView: View {
                         .contentShape(RoundedRectangle(cornerRadius: 20))
                     }
                     .buttonStyle(.plain)
+                    .contextMenu {
+                        Button("以此新建", systemImage: "plus.square.on.square") { router.present(.skin(starterDocument(item))) }
+                        let share = KeyboardSkinShareItem(name: item.title, source: .document(builtInDocument(item)))
+                        ShareLink(item: share, preview: share.preview) { Label("分享", systemImage: "square.and.arrow.up") }
+                    }
                     .accessibilityIdentifier("vime.skin.builtin." + item.rawValue)
                     .accessibilityLabel(item.title)
                     .accessibilityValue(theme == item ? "当前使用" : "")
@@ -235,6 +248,10 @@ struct KeyboardSkinsView: View {
                 if selected { AppSelectionMark(selected: true) }
                 Menu {
                     Button("编辑") { perform { router.present(.skin(try store.load(skin.id))) } }
+                    if let file = store.file(skin.id) {
+                        let share = KeyboardSkinShareItem(name: skin.name, source: .stored(file))
+                        ShareLink(item: share, preview: share.preview) { Label("分享", systemImage: "square.and.arrow.up") }
+                    }
                     Button("导出") { perform {
                         exportFile = KeyboardSkinFile(try store.load(skin.id)); router.beginFilePicker(); exporting = true
                     } }
@@ -265,6 +282,18 @@ struct KeyboardSkinsView: View {
         }.value
         palettes = loaded
     }
+    private var currentShareItem: KeyboardSkinShareItem {
+        if theme == .custom, let file = store.file(selectedID) {
+            return KeyboardSkinShareItem(name: currentName, source: .stored(file))
+        }
+        return KeyboardSkinShareItem(name: theme.title, source: .document(builtInDocument(theme)))
+    }
+    /// A built-in look copied into the editor as the start of a new skin.
+    private func starterDocument(_ item: KeyboardTheme) -> KeyboardSkinDocument {
+        var document = builtInDocument(item)
+        document.name = String(localized: "我的\(item.title)")
+        return document
+    }
     private var currentName: String {
         theme == .custom ? skins.first { $0.id == selectedID }?.name ?? String(localized: "自定义") : theme.title
     }
@@ -286,6 +315,12 @@ struct KeyboardSkinsView: View {
         document.palette.background = hex(item == .system ? .systemGray5 : item.background)
         document.palette.key = hex(item.key); document.palette.text = hex(item.text)
         document.palette.utility = hex(item.utility); document.palette.accent = hex(item.accent)
+        // Pattern and pressed colors are not shown in the card, but an exported
+        // built-in look should still press like the original.
+        document.palette.pattern = document.palette.background
+        let pressed: UIColor = item == .midnight ? UIColor(white: 0.40, alpha: 1)
+            : UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.40, alpha: 1) : UIColor(white: 0.85, alpha: 1) }
+        document.palette.pressed = hex(pressed)
         document.style.cornerRadius = KeyboardPreferences().keyCornerRadius
         return document
     }
@@ -420,7 +455,8 @@ struct KeyboardSkinEditor: View {
                       let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                         kCGImageSourceCreateThumbnailFromImageAlways: true,
                         kCGImageSourceCreateThumbnailWithTransform: true,
-                        kCGImageSourceThumbnailMaxPixelSize: 1024
+                        // Key art is drawn at most 512 px wide; larger copies only bloat shared files.
+                        kCGImageSourceThumbnailMaxPixelSize: target == "background" ? 1024 : 512
                       ] as CFDictionary) else { throw KeyboardSkinDocument.SkinError.image }
                 let bytes = NSMutableData()
                 let opaque = [CGImageAlphaInfo.none, .noneSkipFirst, .noneSkipLast].contains(image.alphaInfo)
@@ -443,7 +479,7 @@ struct KeyboardSkinEditor: View {
 }
 
 /// Preview caches decoded artwork when the draft changes, independently of the live keyboard palette.
-private struct SkinPreview: UIViewRepresentable {
+struct SkinPreview: UIViewRepresentable {
     let document: KeyboardSkinDocument
     final class Preview: UIView {
         let canvas = KeyboardSkinCanvas()

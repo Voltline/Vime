@@ -203,18 +203,46 @@ final class AppPresentationTests: XCTestCase {
         guard case .skin(let current) = router.sheet else { return XCTFail("Draft was dismissed") }
         XCTAssertEqual(current, draft)
         let ready = expectation(description: "Queued file opens after draft dismissal")
+        var previewed: Vime.KeyboardSkinDocument?
         let subscription = router.$sheet.compactMap { $0 }.sink {
-            if case .skin(let document) = $0, document.name == "外部皮肤" { ready.fulfill() }
+            if case .importSkin(let document, let size) = $0, document.name == "外部皮肤" {
+                previewed = document; XCTAssertNotNil(size); ready.fulfill()
+            }
         }
         router.sheet = nil; router.sheetDismissed()
         await fulfillment(of: [ready], timeout: 5)
         withExtendedLifetime(subscription) {}
+        // The preview saves nothing until the user adds the skin.
+        XCTAssertTrue(store.summaries().isEmpty)
+        XCTAssertFalse(router.importing)
+        let document = try XCTUnwrap(previewed)
+        XCTAssertFalse(router.hasSkin(document.id))
+        try router.addImported(document, keepingBoth: false, select: false)
         let saved = try XCTUnwrap(store.summaries().first)
         XCTAssertEqual(saved.name, "外部皮肤")
-        XCTAssertNotEqual(saved.id, imported.id)
+        XCTAssertEqual(saved.id, imported.id)
         XCTAssertEqual(try store.load(saved.id).palette, imported.palette)
         XCTAssertEqual(try store.load(saved.id).images, imported.images)
-        XCTAssertFalse(router.importing)
+        // Opening the same file again offers to replace it or keep both.
+        XCTAssertTrue(router.hasSkin(document.id))
+        var edited = document; edited.palette.key = "#123456"
+        try router.addImported(edited, keepingBoth: false, select: false)
+        XCTAssertEqual(store.summaries().map(\.id), [imported.id])
+        XCTAssertEqual(try store.load(imported.id).palette.key, "#123456")
+        try router.addImported(document, keepingBoth: true, select: false)
+        XCTAssertEqual(store.summaries().count, 2)
+        XCTAssertEqual(try store.load(imported.id).palette.key, "#123456")
+    }
+    func testSharedSkinFileCarriesNameAndExtension() throws {
+        var document = Vime.KeyboardSkinDocument(); document.name = "春/夏: 皮肤"
+        let item = Vime.KeyboardSkinShareItem(name: document.name, source: .document(document))
+        let url = try item.writeTemporaryFile()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        XCTAssertEqual(url.lastPathComponent, "春-夏- 皮肤.vimeskin")
+        XCTAssertEqual(try Vime.KeyboardSkinDocument.read(from: url), document)
+        XCTAssertEqual(Vime.KeyboardSkinShareItem.fileName(" .. "), "Vime Skin")
+        let image = Vime.KeyboardSkinSnapshot.image(document)
+        XCTAssertEqual(image.size, CGSize(width: 360, height: 200))
     }
     func testFailedImportDoesNotChangeSelectionAndQueuedFileWaitsForAcknowledgement() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -248,7 +276,9 @@ final class AppPresentationTests: XCTestCase {
         let sheetSubscription = decoderRouter.$sheet.compactMap { $0 }.first().sink { _ in ready.fulfill() }
         decoderRouter.acknowledgeError()
         await fulfillment(of: [ready], timeout: 5)
-        XCTAssertEqual(store.summaries().map(\.name), ["排队导入"])
+        guard case .importSkin(let queued, _) = decoderRouter.sheet else { return XCTFail("Queued file was not previewed") }
+        XCTAssertEqual(queued.name, "排队导入")
+        XCTAssertTrue(store.summaries().isEmpty)
         XCTAssertEqual(preferences.snapshot, previous)
         withExtendedLifetime((errorSubscription, decoderSubscription, sheetSubscription)) {}
     }
