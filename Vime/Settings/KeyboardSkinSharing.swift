@@ -14,10 +14,11 @@ struct KeyboardSkinShareItem: Transferable {
         }
     }
     /// Recipients see the skin name as the file name, so it must carry the extension.
+    static var directory: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("SharedSkins", isDirectory: true)
+    }
     func writeTemporaryFile() throws -> URL {
-        let folder = FileManager.default.temporaryDirectory
-            .appendingPathComponent("SharedSkins", isDirectory: true)
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let folder = Self.directory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let url = folder.appendingPathComponent(Self.fileName(name)).appendingPathExtension("vimeskin")
         let document = switch source {

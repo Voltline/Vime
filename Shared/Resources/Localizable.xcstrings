@@ -88,6 +88,34 @@
         }
       }
     },
+    "「%@」已经在“我的皮肤”里。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is already in My Skins."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」はすでにマイスキンにあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”은(는) 이미 내 스킨에 있습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」已經在「我的主題」裡。"
+          }
+        }
+      }
+    },
     "%@ · %@" : {
       "shouldTranslate" : false
     },
@@ -15229,30 +15257,30 @@
         }
       }
     },
-    "用拼音输入选过的词语会出现在这里。" : {
+    "用全拼、双拼、注音或九宫格选过的词语会出现在这里；仓颉、速成和粤拼不在此列。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Words you choose with pinyin input appear here."
+            "value" : "Words you choose with Full Pinyin, Shuangpin, Zhuyin or Number Pad appear here. Cangjie, Quick and Jyutping aren't included."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ピンイン入力で選んだ単語がここに表示されます。"
+            "value" : "ピンイン、双拼、注音、テンキーで選んだ単語がここに表示されます。倉頡・速成・粵拼は含まれません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "병음 입력으로 선택한 단어가 여기에 표시됩니다."
+            "value" : "전체 병음, 쌍병, 주음, 숫자 패드로 선택한 단어가 여기에 표시됩니다. 창힐, 속성, 광둥어 병음은 포함되지 않습니다."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用拼音輸入選過的詞語會出現在這裡。"
+            "value" : "用全拼、雙拼、注音或九宮格選過的詞語會出現在這裡；倉頡、速成和粵拼不在此列。"
           }
         }
       }
@@ -15395,6 +15423,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "主題匯入失敗"
+          }
+        }
+      }
+    },
+    "已导入过这款皮肤" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skin Already Imported"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このスキンは読み込み済みです"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미 가져온 스킨입니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已匯入過這款主題"
           }
         }
       }
@@ -18253,30 +18309,30 @@
         }
       }
     },
-    "读到与上一次不同的文字时，键盘候选栏会自动显示剪贴板预览。点击文字即可输入完整内容，点击右侧 × 收起提示；30 秒未操作会自动收起，记录仍保留在历史中。正在转换或使用数字键盘时优先显示正常候选与快捷符号。连续复制相同内容不会重复提示；A → B → A 时，最后的 A 会正常提示。" : {
+    "读到与上一次不同的文字时，键盘候选栏会自动显示剪贴板预览。点击文字即可输入完整内容，点击右侧 × 收起提示；10 秒后或继续打字时自动收起，记录仍保留在历史中。正在转换或使用数字键盘时优先显示正常候选与快捷符号。连续复制相同内容不会重复提示；A → B → A 时，最后的 A 会正常提示。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "When text differs from the last read, the candidate bar shows a clipboard preview. Tap it to type the full text, or tap × to dismiss; it closes after 30 seconds and stays in history. While converting or using the number pad, normal candidates and quick symbols take priority. Repeated copies aren't shown again; for A → B → A, the last A is shown."
+            "value" : "When text differs from the last read, the candidate bar shows a clipboard preview. Tap it to type the full text, or tap × to dismiss; it closes after 10 seconds or once you keep typing, and stays in history. While converting or using the number pad, normal candidates and quick symbols take priority. Repeated copies aren't shown again; for A → B → A, the last A is shown."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "前回と異なるテキストを読み取ると、候補バーにクリップボードのプレビューが表示されます。テキストをタップすると全文を入力でき、右の × で閉じられます。30 秒操作がないと自動で閉じ、記録は履歴に残ります。変換中や数字キーボード使用中は、通常の候補やクイック記号が優先されます。同じ内容を続けてコピーしても再表示されません。A → B → A の場合、最後の A は表示されます。"
+            "value" : "前回と異なるテキストを読み取ると、候補バーにクリップボードのプレビューが表示されます。テキストをタップすると全文を入力でき、右の × で閉じられます。10 秒たつか入力を続けると自動で閉じ、記録は履歴に残ります。変換中や数字キーボード使用中は、通常の候補やクイック記号が優先されます。同じ内容を続けてコピーしても再表示されません。A → B → A の場合、最後の A は表示されます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "텍스트가 마지막으로 읽은 내용과 다르면 후보 막대에 클립보드 미리보기가 표시됩니다. 탭하면 전체 텍스트가 입력되고, ×를 탭하면 닫힙니다. 30초 후 자동으로 닫히며 기록에는 남습니다. 변환 중이거나 숫자 패드를 사용할 때는 일반 후보와 빠른 기호가 우선합니다. 같은 내용을 반복해서 복사하면 다시 표시되지 않으며, A → B → A 순서로 복사하면 마지막 A가 표시됩니다."
+            "value" : "텍스트가 마지막으로 읽은 내용과 다르면 후보 막대에 클립보드 미리보기가 표시됩니다. 탭하면 전체 텍스트가 입력되고, ×를 탭하면 닫힙니다. 10초가 지나거나 계속 입력하면 자동으로 닫히며 기록에는 남습니다. 변환 중이거나 숫자 패드를 사용할 때는 일반 후보와 빠른 기호가 우선합니다. 같은 내용을 반복해서 복사하면 다시 표시되지 않으며, A → B → A 순서로 복사하면 마지막 A가 표시됩니다."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "讀到與上一次不同的文字時，鍵盤候選列會自動顯示剪貼簿預覽。點選文字即可輸入完整內容，點選右側 × 收起提示；30 秒未操作會自動收起，記錄仍保留在歷史記錄中。正在轉換或使用數字鍵盤時優先顯示一般候選與快捷符號。連續拷貝相同內容不會重複提示；A → B → A 時，最後的 A 會正常提示。"
+            "value" : "讀到與上一次不同的文字時，鍵盤候選列會自動顯示剪貼簿預覽。點選文字即可輸入完整內容，點選右側 × 收起提示；10 秒後或繼續打字時自動收起，記錄仍保留在歷史記錄中。正在轉換或使用數字鍵盤時優先顯示一般候選與快捷符號。連續拷貝相同內容不會重複提示；A → B → A 時，最後的 A 會正常提示。"
           }
         }
       }

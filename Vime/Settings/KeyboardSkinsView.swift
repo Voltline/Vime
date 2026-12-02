@@ -184,6 +184,23 @@ struct KeyboardSkinsView: View {
     private var customSkinSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             AppSectionTitle("我的皮肤")
+            // Primary list actions sit above the list.
+            Button { router.beginFilePicker(); importing = true } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "square.and.arrow.down").font(.body.weight(.semibold)).foregroundStyle(Color.vimeBlue)
+                        .accessibilityHidden(true)
+                    Text("导入 .vimeskin 皮肤").foregroundStyle(.primary)
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+                .padding(.horizontal, 16).frame(minHeight: 50)
+                .appCard()
+                .contentShape(RoundedRectangle(cornerRadius: 20))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("导入皮肤")
+            if router.importing { ProgressView("正在导入").padding(.horizontal, 4) }
             LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(skins) { customSkinTile($0) }
                 Button { router.present(.skin(KeyboardSkinDocument())) } label: {
@@ -202,22 +219,6 @@ struct KeyboardSkinsView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("创建皮肤")
             }
-            Button { router.beginFilePicker(); importing = true } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "square.and.arrow.down").font(.body.weight(.semibold)).foregroundStyle(Color.vimeBlue)
-                        .accessibilityHidden(true)
-                    Text("导入 .vimeskin 皮肤").foregroundStyle(.primary)
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-                        .accessibilityHidden(true)
-                }
-                .padding(.horizontal, 16).frame(minHeight: 50)
-                .appCard()
-                .contentShape(RoundedRectangle(cornerRadius: 20))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("导入皮肤")
-            if router.importing { ProgressView("正在导入").padding(.horizontal, 4) }
             Text(skins.isEmpty ? "创建自己的配色，也可以导入别人分享的皮肤。" : "点选即可使用，重新打开键盘后生效。")
                 .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 4)
         }

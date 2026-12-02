@@ -207,7 +207,7 @@ extension KeyboardView {
     }
 
     func refreshActionKeys(_ traits: KeyboardInputTraits, composing: Bool) {
-        let spaceTitle = usesNumberPad ? "空格" : composing ? traits.compositionSpaceTitle
+        let spaceTitle = usesNumberPad ? String(localized: "空格") : composing ? traits.compositionSpaceTitle
             : kanaLayoutActive || chineseNineKeyActive ? String(localized: "空格") : ""
         if spaceKey?.title(for: .normal) != spaceTitle {
             spaceKey?.setTitle(spaceTitle, for: .normal)

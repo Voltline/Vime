@@ -7,7 +7,7 @@ struct KeyboardFontRow: View {
     var body: some View {
         NavigationLink { KeyboardFontsView() } label: {
             HStack(spacing: 10) {
-                Image(systemName: "textformat").font(.body.weight(.semibold)).foregroundStyle(.orange)
+                Image(systemName: "f.cursive").font(.body.weight(.semibold)).foregroundStyle(.orange)
                     .appListIcon(width: 20)
                 Text("字体").foregroundStyle(.primary)
                 Spacer(minLength: 8)
@@ -48,7 +48,7 @@ struct KeyboardFontsView: View {
     var body: some View {
         Form {
             Section {
-                AppPageHeader(icon: .symbol("textformat"), tint: .orange, title: "字体",
+                AppPageHeader(icon: .symbol("f.cursive"), tint: .orange, title: "字体",
                               detail: "选用 iOS 自带的字体，或导入 TTF、OTF、TTC 字体，用在按键文字和候选栏上。字体里没有的字会用系统字体显示。")
             }
             Section {

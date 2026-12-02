@@ -153,7 +153,7 @@ final class KeyboardSettingsPanel: UIScrollView {
         sound.addAction(UIAction { [weak self] _ in
             guard let self else { return }; self.preferences.sound = self.sound.isOn
         }, for: .valueChanged)
-        let soundGroup = group(row(symbol: "speaker.wave.2", content: [label("按键声音"), sound], height: 44, adaptive: true, compact: true))
+        let soundGroup = group(row(symbol: "speaker.wave.2", content: [label(String(localized: "按键声音")), sound], height: 44, adaptive: true, compact: true))
 
         // Live conversion is a matter of taste; try it without leaving the keyboard.
         liveConversion.accessibilityLabel = String(localized: "实时转换")
@@ -239,7 +239,7 @@ final class KeyboardSettingsPanel: UIScrollView {
         neuralStatus.text = String(localized: "内存紧张后已暂停智能排序，词典输入仍可用。点击下方按钮可重试。")
         neuralStatus.accessibilityIdentifier = "vime.settings.neural.status"
         stack.addArrangedSubview(neuralStatus)
-        let retryRow = row(symbol: "arrow.clockwise", content: [label("重试智能排序"), icon("chevron.right", size: 13)], height: 44)
+        let retryRow = row(symbol: "arrow.clockwise", content: [label(String(localized: "重试智能排序")), icon("chevron.right", size: 13)], height: 44)
         retryRow.isUserInteractionEnabled = false
         retryRow.translatesAutoresizingMaskIntoConstraints = false
         retryNeural.addSubview(retryRow)

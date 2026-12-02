@@ -124,7 +124,7 @@ class KeyboardViewController: UIInputViewController {
         scene.open(url, options: nil) { [weak self] opened in
             guard let self, !opened, self.view.window != nil, self.presentedViewController == nil else { return }
             let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "好", style: .cancel))
+            alert.addAction(UIAlertAction(title: String(localized: "好"), style: .cancel))
             self.present(alert, animated: true)
         }
     }

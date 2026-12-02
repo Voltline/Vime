@@ -2,6 +2,7 @@ import Foundation
 import UIKit
 import ImageIO
 import UniformTypeIdentifiers
+import CryptoKit
 
 nonisolated struct KeyboardSkinDocument: Codable, Identifiable, Equatable, Sendable {
     var format = "vime.skin.v1"
@@ -106,6 +107,14 @@ nonisolated struct KeyboardSkinDocument: Codable, Identifiable, Equatable, Senda
         let data = try handle.read(upToCount: maximumFileBytes + 1) ?? Data()
         return try decode(data)
     }
+    /// Identifies the look itself, ignoring ID and name, so a skin shared or exported
+    /// again (which may carry a fresh ID or a numbered name) is recognised.
+    var contentHash: String? {
+        var look = self; look.id = ""; look.name = ""
+        let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
+        guard let data = try? encoder.encode(look) else { return nil }
+        return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
     func encoded() throws -> Data {
         try validate()
         let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
@@ -128,7 +137,11 @@ nonisolated struct KeyboardSkinDocument: Codable, Identifiable, Equatable, Senda
 
 @MainActor
 final class KeyboardSkinStore {
-    struct Summary: Codable, Identifiable { let id: String; let name: String }
+    nonisolated struct Summary: Codable, Identifiable, Sendable {
+        let id: String; let name: String
+        /// `contentHash` of the saved skin; missing in indexes written before 1.4.
+        var hash: String? = nil
+    }
     let directory: URL
     init(directory: URL? = nil) {
         let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: KeyboardPreferences.appGroup)
@@ -140,6 +153,19 @@ final class KeyboardSkinStore {
         guard let data = try? Data(contentsOf: indexURL), data.count < 32 * 1024,
               let values = try? JSONDecoder().decode([Summary].self, from: data) else { return [] }
         return Array(values.filter { UUID(uuidString: $0.id) != nil && $0.name.count <= 60 }.prefix(30))
+    }
+    /// The saved skin with the same look, if any. Entries without a stored hash are
+    /// hashed from their file. Reads only, so it can run off the main thread.
+    nonisolated static func skin(matching hash: String, in directory: URL) -> Summary? {
+        let indexURL = directory.appendingPathComponent("index.json")
+        guard let data = try? Data(contentsOf: indexURL), data.count < 32 * 1024,
+              let index = try? JSONDecoder().decode([Summary].self, from: data) else { return nil }
+        return index.first { entry in
+            if let stored = entry.hash { return stored == hash }
+            guard let uuid = UUID(uuidString: entry.id) else { return false }
+            let file = directory.appendingPathComponent(uuid.uuidString + ".vimeskin")
+            return (try? KeyboardSkinDocument.read(from: file))?.contentHash == hash
+        }
     }
     func file(_ id: String) -> URL? {
         guard let uuid = UUID(uuidString: id) else { return nil }
@@ -159,7 +185,7 @@ final class KeyboardSkinStore {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try data.write(to: file, options: .atomic)
         index.removeAll { $0.id == document.id }
-        index.append(Summary(id: document.id, name: document.name))
+        index.append(Summary(id: document.id, name: document.name, hash: document.contentHash))
         try JSONEncoder().encode(index).write(to: indexURL, options: .atomic)
         let preferences = KeyboardPreferences()
         if preferences.customSkinID == document.id { preferences.skinRevision += 1 }

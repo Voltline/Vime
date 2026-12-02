@@ -24,6 +24,8 @@ final class AppRouter: ObservableObject {
     @Published private(set) var importing = false
     @Published private(set) var skinRevision = 0
     @Published var error: String?
+    /// Name of the saved skin an opened file matches; the file is not imported again.
+    @Published var alreadyImported: String?
     private var pendingFiles: [URL] = []
     private var sheetPresented = false
     private var filePickerPresented = false
@@ -42,7 +44,7 @@ final class AppRouter: ObservableObject {
     func finishFilePicker(_ result: Result<URL, Error>) {
         filePickerPresented = false
         switch result {
-        case .success(let url): pendingFiles.append(url)
+        case .success(let url): enqueue(url)
         case .failure(let failure):
             // Cancelling the system picker is not an import error.
             if (failure as NSError).code != NSUserCancelledError { error = failure.localizedDescription }
@@ -52,7 +54,7 @@ final class AppRouter: ObservableObject {
     func finishExport() { filePickerPresented = false; processPendingFiles() }
     func openSkin(_ url: URL) {
         guard url.isFileURL else { return }
-        pendingFiles.append(url)
+        enqueue(url)
         processPendingFiles()
     }
     func openURL(_ url: URL) {
@@ -64,21 +66,63 @@ final class AppRouter: ObservableObject {
             settingsPath = [.numberSymbols]
         } else { openSkin(url) }
     }
+    /// The system may delete a shared file right after opening Vime, and the queue can wait
+    /// behind a draft, so each file is copied into the app's own staging folder at once.
+    private func enqueue(_ url: URL) {
+        do { pendingFiles.append(try Self.stage(url)) } catch {
+            if self.error == nil { self.error = error.localizedDescription }
+        }
+    }
+    nonisolated static var stagingDirectory: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("IncomingSkins", isDirectory: true)
+    }
+    nonisolated private static func stage(_ url: URL) throws -> URL {
+        let url = selfSharedSource(url) ?? url
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        let folder = stagingDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let copy = folder.appendingPathComponent(url.lastPathComponent)
+        do { try FileManager.default.copyItem(at: url, to: copy) } catch {
+            try? FileManager.default.removeItem(at: folder)
+            throw error
+        }
+        removeInboxCopy(url)
+        return copy
+    }
+    /// Sharing a skin to Vime itself: the share sheet deletes its copy under our own tmp
+    /// before the URL arrives, but the file written for it is still in SharedSkins.
+    nonisolated static func selfSharedSource(_ url: URL) -> URL? {
+        let manager = FileManager.default
+        let tmp = manager.temporaryDirectory.resolvingSymlinksInPath().path + "/"
+        guard !manager.fileExists(atPath: url.path),
+              url.standardizedFileURL.resolvingSymlinksInPath().path.hasPrefix(tmp),
+              let folders = try? manager.contentsOfDirectory(at: KeyboardSkinShareItem.directory,
+                                                             includingPropertiesForKeys: nil) else { return nil }
+        return folders.map { $0.appendingPathComponent(url.lastPathComponent) }
+            .compactMap { file in
+                (try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate).map { (file, $0) }
+            }
+            .max { $0.1 < $1.1 }?.0
+    }
     private func processPendingFiles() {
-        guard error == nil, !sheetPresented, !filePickerPresented, !importing, !pendingFiles.isEmpty else { return }
+        guard error == nil, alreadyImported == nil, !sheetPresented, !filePickerPresented, !importing, !pendingFiles.isEmpty else { return }
         let url = pendingFiles.removeFirst()
         importing = true
+        let directory = store.directory
         Task {
             do {
-                let (document, fileSize) = try await Task.detached(priority: .userInitiated) {
-                    let document = try KeyboardSkinDocument.read(from: url)
-                    let access = url.startAccessingSecurityScopedResource()
-                    defer { if access { url.stopAccessingSecurityScopedResource() } }
+                let (document, fileSize, existing) = try await Task.detached(priority: .userInitiated) {
+                    // The staged copy is ours; drop it whether or not it decodes.
+                    defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
                     let fileSize = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize
-                    Self.removeInboxCopy(url)
-                    return (document, fileSize)
+                    let document = try KeyboardSkinDocument.read(from: url)
+                    let existing = document.contentHash.flatMap { KeyboardSkinStore.skin(matching: $0, in: directory) }
+                    return (document, fileSize, existing)
                 }.value
                 importing = false; tab = .customize
+                // The same look is already saved: say so instead of offering a duplicate.
+                if let existing { alreadyImported = existing.name; return }
                 present(.importSkin(document, fileSize: fileSize))
             } catch {
                 importing = false; self.error = error.localizedDescription
@@ -95,14 +139,35 @@ final class AppRouter: ObservableObject {
     }
     func hasSkin(_ id: String) -> Bool { store.summaries().contains { $0.id == id } }
     /// Saves a previewed skin. An existing skin with the same ID is replaced unless
-    /// the user keeps both, in which case the copy gets a new ID.
+    /// the user keeps both, in which case the copy gets a new ID. A skin added
+    /// next to others (a kept copy, or a shared built-in look, which has a fresh
+    /// ID each time) gets a numbered name when the name is already in use.
     func addImported(_ document: KeyboardSkinDocument, keepingBoth: Bool, select: Bool) throws {
         var document = document
         if keepingBoth { document.id = UUID().uuidString }
+        let others = store.summaries().filter { $0.id != document.id }.map(\.name)
+        document.name = Self.copyName(document.name, taken: Set(others))
         // Save only after validation; a failed import leaves the selection intact.
         try store.save(document)
         if select { store.select(document) }
         skinRevision += 1
     }
+    /// "系统" becomes "系统 2", and "系统 2" becomes "系统 3", skipping names already in use.
+    static func copyName(_ name: String, taken: Set<String>) -> String {
+        guard taken.contains(name) else { return name }
+        var base = name, number = 2
+        // A huge trailing number is part of the name; counting past it would overflow.
+        if let space = name.lastIndex(of: " "), let value = Int(name[name.index(after: space)...]), (1..<1_000_000).contains(value) {
+            base = String(name[..<space]); number = value + 1
+        }
+        while true {
+            let suffix = " \(number)"
+            // Skin names are limited to 60 characters.
+            let candidate = String(base.prefix(60 - suffix.count)) + suffix
+            if !taken.contains(candidate) { return candidate }
+            number += 1
+        }
+    }
     func acknowledgeError() { error = nil; processPendingFiles() }
+    func acknowledgeAlreadyImported() { alreadyImported = nil; processPendingFiles() }
 }

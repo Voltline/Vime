@@ -60,6 +60,17 @@ final class AppPresentationTests: XCTestCase {
         XCTAssertEqual(Vime.KeyboardFeedbackSettingsView.previewHoldDescription(0.15), String(localized: "\(150) 毫秒"))
     }
 
+    func testOpeningLanguagePickerShowsTheLanguageTheKeyboardOpensIn() {
+        // Korean was the opening language, then turned off: the keyboard opens in the first language on.
+        XCTAssertEqual(Vime.KeyboardInputMethodsView.opening(.korean, on: [.japanese, .chinese]), .japanese)
+        XCTAssertEqual(Vime.KeyboardInputMethodsView.opening(.japanese, on: [.chinese, .korean]), .chinese)
+        XCTAssertEqual(Vime.KeyboardInputMethodsView.opening(.korean, on: [.japanese, .korean]), .korean)
+        let preferences = KeyboardPreferences(defaults: UserDefaults(suiteName: "vime.test.openingLanguage.\(UUID().uuidString)")!)
+        preferences.koreanInputEnabled = false
+        preferences.store.set("korean", forKey: "vime.inputLanguage")
+        XCTAssertEqual(preferences.inputLanguage, Vime.KeyboardInputMethodsView.opening(.korean, on: [.japanese, .chinese]))
+    }
+
     func testSettingsSummaryDescribesRankingFeelAndSymbols() {
         var summary = Self.settingsSummary(status: nil)
         XCTAssertEqual(summary.rankingValue, "待使用")
@@ -198,6 +209,8 @@ final class AppPresentationTests: XCTestCase {
         let file = directory.appendingPathComponent("external.vimeskin")
         try imported.encoded().write(to: file)
         router.present(.skin(draft)); router.openSkin(file)
+        // The share sheet deletes its temporary file soon after opening Vime; the queue holds a copy.
+        try FileManager.default.removeItem(at: file)
         XCTAssertFalse(router.importing)
         XCTAssertTrue(store.summaries().isEmpty)
         guard case .skin(let current) = router.sheet else { return XCTFail("Draft was dismissed") }
@@ -212,6 +225,9 @@ final class AppPresentationTests: XCTestCase {
         router.sheet = nil; router.sheetDismissed()
         await fulfillment(of: [ready], timeout: 5)
         withExtendedLifetime(subscription) {}
+        let staged = try? FileManager.default.contentsOfDirectory(at: Vime.AppRouter.stagingDirectory, includingPropertiesForKeys: nil)
+        XCTAssertFalse(staged?.contains { (try? FileManager.default.contentsOfDirectory(atPath: $0.path))?.contains("external.vimeskin") == true } ?? false,
+                       "Staged copy is removed after reading")
         // The preview saves nothing until the user adds the skin.
         XCTAssertTrue(store.summaries().isEmpty)
         XCTAssertFalse(router.importing)
@@ -232,6 +248,73 @@ final class AppPresentationTests: XCTestCase {
         try router.addImported(document, keepingBoth: true, select: false)
         XCTAssertEqual(store.summaries().count, 2)
         XCTAssertEqual(try store.load(imported.id).palette.key, "#123456")
+        // The kept copy gets a numbered name so the two can be told apart.
+        XCTAssertEqual(store.summaries().map(\.name), ["外部皮肤", "外部皮肤 2"])
+        try router.addImported(document, keepingBoth: true, select: false)
+        XCTAssertEqual(store.summaries().map(\.name), ["外部皮肤", "外部皮肤 2", "外部皮肤 3"])
+        // A different skin with a name already in use (e.g. a shared built-in look) is numbered too;
+        // replacing a skin keeps its own name.
+        var other = document; other.id = UUID().uuidString
+        try router.addImported(other, keepingBoth: false, select: false)
+        XCTAssertEqual(try store.load(other.id).name, "外部皮肤 4")
+        try router.addImported(edited, keepingBoth: false, select: false)
+        XCTAssertEqual(try store.load(imported.id).name, "外部皮肤")
+    }
+    func testSkinWithSameLookIsReportedAsAlreadyImported() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = Vime.KeyboardSkinStore(directory: directory.appendingPathComponent("skins"))
+        let router = Vime.AppRouter(store: store)
+        var saved = Vime.KeyboardSkinDocument(); saved.name = "已有皮肤"; saved.palette.key = "#224466"
+        try store.save(saved)
+        // The same look under another ID and name (a built-in shared again) is not imported twice.
+        var again = saved; again.id = UUID().uuidString; again.name = "已有皮肤 2"
+        XCTAssertEqual(again.contentHash, saved.contentHash)
+        let same = directory.appendingPathComponent("same.vimeskin")
+        try again.encoded().write(to: same)
+        let reported = expectation(description: "Duplicate look is reported")
+        let duplicate = router.$alreadyImported.compactMap { $0 }.first().sink {
+            XCTAssertEqual($0, "已有皮肤"); reported.fulfill()
+        }
+        router.openSkin(same)
+        await fulfillment(of: [reported], timeout: 5)
+        XCTAssertNil(router.sheet)
+        XCTAssertEqual(store.summaries().count, 1)
+        // A changed look, queued meanwhile, opens the import preview once acknowledged.
+        var changed = again; changed.palette.key = "#AA3300"
+        let other = directory.appendingPathComponent("changed.vimeskin")
+        try changed.encoded().write(to: other)
+        router.openSkin(other)
+        let previewed = expectation(description: "Changed look is previewed")
+        let sheet = router.$sheet.compactMap { $0 }.sink {
+            if case .importSkin(let document, _) = $0, document.palette.key == "#AA3300" { previewed.fulfill() }
+        }
+        router.acknowledgeAlreadyImported()
+        await fulfillment(of: [previewed], timeout: 5)
+        XCTAssertNil(router.alreadyImported)
+        // Index entries written before hashes were stored are hashed from their files.
+        let indexURL = directory.appendingPathComponent("skins/index.json")
+        let legacy = try JSONSerialization.jsonObject(with: Data(contentsOf: indexURL)) as! [[String: Any]]
+        try JSONSerialization.data(withJSONObject: legacy.map { $0.filter { $0.key != "hash" } }).write(to: indexURL)
+        XCTAssertEqual(Vime.KeyboardSkinStore.skin(matching: try XCTUnwrap(again.contentHash),
+                                                   in: directory.appendingPathComponent("skins"))?.id, saved.id)
+        XCTAssertNil(Vime.KeyboardSkinStore.skin(matching: try XCTUnwrap(changed.contentHash),
+                                                 in: directory.appendingPathComponent("skins")))
+        withExtendedLifetime((duplicate, sheet)) {}
+    }
+    func testKeptSkinCopyNameIsNumberedAndFitsLimit() {
+        XCTAssertEqual(Vime.AppRouter.copyName("系统", taken: []), "系统")
+        XCTAssertEqual(Vime.AppRouter.copyName("系统", taken: ["系统"]), "系统 2")
+        XCTAssertEqual(Vime.AppRouter.copyName("系统", taken: ["系统", "系统 2"]), "系统 3")
+        XCTAssertEqual(Vime.AppRouter.copyName("系统 2", taken: ["系统", "系统 2"]), "系统 3")
+        let long = String(repeating: "长", count: 60)
+        let copy = Vime.AppRouter.copyName(long, taken: [long])
+        XCTAssertEqual(copy.count, 60)
+        XCTAssertTrue(copy.hasSuffix(" 2"))
+        // An imported name ending in Int.max must not overflow when numbered.
+        let huge = "皮肤 \(Int.max)"
+        XCTAssertEqual(Vime.AppRouter.copyName(huge, taken: [huge]), huge + " 2")
     }
     func testSharedSkinFileCarriesNameAndExtension() throws {
         var document = Vime.KeyboardSkinDocument(); document.name = "春/夏: 皮肤"
@@ -243,6 +326,27 @@ final class AppPresentationTests: XCTestCase {
         XCTAssertEqual(Vime.KeyboardSkinShareItem.fileName(" .. "), "Vime Skin")
         let image = Vime.KeyboardSkinSnapshot.image(document)
         XCTAssertEqual(image.size, CGSize(width: 360, height: 200))
+    }
+    func testSkinSharedToVimeItselfImportsAfterShareSheetDeletesItsCopy() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let router = Vime.AppRouter(store: Vime.KeyboardSkinStore(directory: directory.appendingPathComponent("skins")))
+        var document = Vime.KeyboardSkinDocument(); document.name = "自分享 \(UUID().uuidString.prefix(8))"
+        let shared = try Vime.KeyboardSkinShareItem(name: document.name, source: .document(document)).writeTemporaryFile()
+        defer { try? FileManager.default.removeItem(at: shared.deletingLastPathComponent()) }
+        // The share sheet's own copy under tmp is already gone when the URL arrives.
+        let vanished = directory.appendingPathComponent(".com.apple.ShareSheet.Activity.X")
+            .appendingPathComponent(shared.lastPathComponent)
+        let ready = expectation(description: "Self-shared skin is previewed")
+        let subscription = router.$sheet.compactMap { $0 }.sink {
+            if case .importSkin(let previewed, _) = $0, previewed.name == document.name { ready.fulfill() }
+        }
+        router.openSkin(vanished)
+        await fulfillment(of: [ready], timeout: 5)
+        XCTAssertNil(router.error)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: shared.path), "The share item's file is left for the share sheet")
+        withExtendedLifetime(subscription) {}
     }
     func testFailedImportDoesNotChangeSelectionAndQueuedFileWaitsForAcknowledgement() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
