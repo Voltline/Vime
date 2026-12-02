@@ -4790,6 +4790,34 @@
         }
       }
     },
+    "制表符" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tab"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タブ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "탭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "定位鍵"
+          }
+        }
+      }
+    },
     "前后鼻音 an/ang、en/eng、in/ing" : {
       "localizations" : {
         "en" : {

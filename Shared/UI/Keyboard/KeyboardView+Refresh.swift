@@ -99,6 +99,7 @@ extension KeyboardView {
         neuralStatusLabel.isHidden = state.hidesNeuralStatus
         if panel == .settings {
             settingsPanel?.showsOneHanded = !pad && !compact
+            settingsPanel?.showsNumberLayout = padPlan == nil
             settingsPanel?.showsLiveConversion = !(session is ChineseInputSession) && !(session is KoreanInputSession)
             settingsPanel?.layoutLanguage = layoutLanguage
             settingsPanel?.enabledLanguages = enabledPrimaryLanguages

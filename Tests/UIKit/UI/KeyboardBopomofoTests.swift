@@ -69,6 +69,43 @@ final class KeyboardBopomofoTests: XCTestCase {
         }
     }
 
+    /// The docked iPad: its own 注音 rows on iPad mini and 11", the 大千
+    /// hardware positions on 13".
+    func testIPadRowsHoldEverySymbolWithoutOverlap() throws {
+        for (width, large) in [(CGFloat(834), false), (1194, false), (1032, true), (1376, true)] {
+            let (keyboard, surface, _) = try makeKeyboard()
+            defer { keyboard.stopInteractions() }
+            keyboard.pad = true; keyboard.padLarge = large; keyboard.showsFooter = true; keyboard.needsGlobe = true
+            keyboard.frame = CGRect(x: 0, y: 0, width: width, height: keyboard.preferredHeight(for: width))
+            keyboard.layoutIfNeeded()
+            XCTAssertEqual(keyboard.padPlan?.style, large ? .full : .standard)
+            for symbol in Bopomofo.rows.joined() {
+                let key = try key("vime.key." + String(symbol), in: keyboard)
+                XCTAssertTrue(keyboard.bounds.contains(key.frame), String(symbol))
+            }
+            for region in surface.regions {
+                for other in surface.regions where other.key !== region.key {
+                    XCTAssertFalse(region.body.intersects(other.body), "keys overlap")
+                }
+            }
+            let ㄅ = try key("vime.key.ㄅ", in: keyboard), delete = try key("vime.key.delete", in: keyboard)
+            XCTAssertEqual(ㄅ.frame.midY, delete.frame.midY, accuracy: 0.01, "Delete ends the first row")
+            XCTAssertNotNil(try? key("vime.key.dismiss", in: keyboard))
+            if large {
+                // ㄝ types ，under Shift, as on a 大千 hardware keyboard.
+                var edits: [KeyboardEdit] = []
+                keyboard.onEdit = { edits += $0 }
+                try key("vime.key.shift", in: keyboard).sendActions(for: .touchUpInside)
+                try key("vime.key.ㄝ", in: keyboard).sendActions(for: .touchUpInside)
+                XCTAssertTrue(edits.contains(.insert("，")), "\(edits)")
+            }
+            let attachment = XCTAttachment(image: UIGraphicsImageRenderer(bounds: keyboard.bounds).image {
+                UIColor.systemBackground.setFill(); $0.fill(keyboard.bounds); keyboard.layer.render(in: $0.cgContext)
+            })
+            attachment.name = "pad-\(Int(width))-bopomofo"; attachment.lifetime = .keepAlways; add(attachment)
+        }
+    }
+
     func testTonesReadAsTones() {
         XCTAssertEqual(KeyboardView.bopomofoAccessibilityLabel("ˊ"), String(localized: "二声"))
         XCTAssertEqual(KeyboardView.bopomofoAccessibilityLabel("ˇ"), String(localized: "三声"))

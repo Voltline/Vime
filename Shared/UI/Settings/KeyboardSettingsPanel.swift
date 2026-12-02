@@ -63,6 +63,9 @@ final class KeyboardSettingsPanel: UIScrollView {
     var showsInputLanguage = false { didSet { inputLanguageGroup?.isHidden = !showsInputLanguage } }
     /// One-handed mode applies to an upright iPhone only.
     var showsOneHanded = true { didSet { oneHandedGroup?.isHidden = !showsOneHanded; updatePairs() } }
+    /// The docked iPad rows have one number page, so its choice is hidden there.
+    var showsNumberLayout = true { didSet { numbersGroup?.isHidden = !showsNumberLayout; updatePairs() } }
+    private var numbersGroup: UIView?
     /// Live conversion is Japanese input's; the Chinese keyboard hides it.
     var showsLiveConversion = true { didSet { updateLiveConversion() } }
 
@@ -164,7 +167,10 @@ final class KeyboardSettingsPanel: UIScrollView {
             content: [label(String(localized: "实时转换")), liveConversion], height: 44, adaptive: true, compact: true))
         self.liveConversionGroup = liveConversionGroup
         stack.addArrangedSubview(pair(soundGroup, liveConversionGroup))
-        stack.addArrangedSubview(group(hapticRow))
+        let hapticGroup = group(hapticRow)
+        // iPad has no Taptic Engine.
+        hapticGroup.isHidden = UIDevice.current.userInterfaceIdiom == .pad
+        stack.addArrangedSubview(hapticGroup)
 
         numbers.accessibilityLabel = String(localized: "数字键盘布局"); numbers.accessibilityIdentifier = "vime.setting.numbers"
         numbers.setContentHuggingPriority(.required, for: .horizontal)
@@ -193,6 +199,7 @@ final class KeyboardSettingsPanel: UIScrollView {
         let layouts = UIStackView(arrangedSubviews: [numbers, accessibleNumbers])
         layouts.axis = .vertical
         let numbersGroup = group(tile(symbol: "square.grid.2x2", title: String(localized: "数字布局"), control: layouts))
+        self.numbersGroup = numbersGroup
 
         oneHanded.accessibilityLabel = String(localized: "单手模式"); oneHanded.accessibilityIdentifier = "vime.setting.oneHanded"
         oneHanded.setContentHuggingPriority(.required, for: .horizontal)

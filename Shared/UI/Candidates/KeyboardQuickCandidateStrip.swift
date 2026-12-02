@@ -33,6 +33,17 @@ final class KeyboardQuickCandidateStrip: UIScrollView {
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    /// Larger type for iPad's docked keyboard (KeyboardView.candidateFontScale).
+    var fontScale: CGFloat = 1 {
+        didSet {
+            guard fontScale != oldValue else { return }
+            for (index, button) in buttons.enumerated() {
+                button.titleLabel?.font = .systemFont(ofSize: 18 * fontScale, weight: index == 0 ? .medium : .regular)
+            }
+            setNeedsLayout()
+        }
+    }
+
     func present(_ items: [KeyboardQuickCandidate]) {
         guard self.items != items else { return }
         self.items = items
@@ -45,7 +56,7 @@ final class KeyboardQuickCandidateStrip: UIScrollView {
         for (index, button) in buttons.enumerated() {
             button.item = items[index]
             button.setTitle(items[index].title, for: .normal)
-            button.titleLabel?.font = .systemFont(ofSize: 18, weight: index == 0 ? .medium : .regular)
+            button.titleLabel?.font = .systemFont(ofSize: 18 * fontScale, weight: index == 0 ? .medium : .regular)
             button.titleLabel?.lineBreakMode = .byTruncatingTail
             button.accessibilityLabel = items[index].title
             button.isEnabled = items[index].action != .prompt

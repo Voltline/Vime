@@ -204,6 +204,9 @@ class KeyboardViewController: UIInputViewController {
         // The floating iPad keyboard is narrower than KeyboardMetrics.padMinimumWidth
         // and falls back to the iPhone layout by itself.
         keyboard.pad = traitCollection.userInterfaceIdiom == .pad
+        // 13" iPads get the full-size layout in both orientations, as Apple's keyboard does.
+        let screen = view.window?.windowScene?.screen.bounds.size ?? .zero
+        keyboard.padLarge = keyboard.pad && min(screen.width, screen.height) >= 1000
         keyboard.showsFooter = showsGlobeFooter
         keyboard.needsGlobe = needsInputModeSwitchKey
         (view as? KeyboardInputView)?.refreshSizing()

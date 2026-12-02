@@ -617,13 +617,15 @@ struct KeyboardFeedbackSettingsView: View {
         _previewHold = AppStorage(wrappedValue: prefs.previewHold, "vime.previewHold", store: store)
         _oneHanded = AppStorage(wrappedValue: prefs.oneHanded, "vime.oneHanded", store: store)
     }
+    private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
     /// Japanese in the romaji layout, the only one with the long-vowel key.
     private var romaji: Bool { (japaneseInput || !(chineseInput && RimeEngine.bundledData != nil)) && !kanaLayout }
     var body: some View {
         Form {
             Section {
                 Toggle("按键声音", isOn: $sound)
-                VStack(alignment: .leading, spacing: 0) {
+                // iPad has no Taptic Engine.
+                if !Self.isPad { VStack(alignment: .leading, spacing: 0) {
                     HStack {
                         Text("振动强度")
                         Spacer()
@@ -632,7 +634,7 @@ struct KeyboardFeedbackSettingsView: View {
                     AppHapticSlider(value: $intensity).frame(height: 44)
                     AppHapticScale().frame(height: scaleHeight)
                         .accessibilityHidden(true)
-                }.padding(.vertical, 4)
+                }.padding(.vertical, 4) }
             } header: { Text("按键反馈") } footer: {
                 Text("靠近关闭、中、强时松手会吸附，档位之间可连续调节\n声音与振动需要允许完全访问\n静音时不播放按键声，振动效果以实际设备为准")
             }
@@ -644,8 +646,11 @@ struct KeyboardFeedbackSettingsView: View {
                         Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                     }
                 }.accessibilityIdentifier("vime.settings.height")
-                Picker("数字布局", selection: $nineKeyNumbers) {
-                    Text("九宫格").tag(true); Text("全键盘").tag(false)
+                // The docked iPad keyboard has a single number page.
+                if !Self.isPad {
+                    Picker("数字布局", selection: $nineKeyNumbers) {
+                        Text("九宫格").tag(true); Text("全键盘").tag(false)
+                    }
                 }
                 Toggle("按键预览", isOn: $previews)
                 VStack(alignment: .leading, spacing: 0) {
