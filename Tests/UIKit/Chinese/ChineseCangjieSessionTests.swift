@@ -60,6 +60,28 @@ final class ChineseCangjieSessionTests: XCTestCase {
         session.reset(preservingContext: false)
     }
 
+    /// 仓颉 codes are no pinyin, so suggestions come from the pinyin
+    /// dictionary by the committed word's readings, in the chosen script.
+    func testCangjieWordGetsSuggestionsInTheChosenScript() throws {
+        for traditional in [true, false] {
+            let session = try makeSession(layout: .cangjie)
+            session.setTraditionalChinese(traditional)
+            type(session, "etcu")
+            let token = try XCTUnwrap(session.candidatePresentations.first?.selectionToken)
+            _ = session.chooseCandidate(token)
+            waitUntilCurrent(session)
+            let deadline = Date().addingTimeInterval(5)
+            while session.suggestionTexts.isEmpty && Date() < deadline {
+                RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+            }
+            let texts = session.suggestionTexts
+            XCTAssertFalse(texts.isEmpty, "港 should be continued, traditional: \(traditional)")
+            XCTAssertTrue(texts.contains("口"), "\(texts)")
+            XCTAssertFalse(texts.contains(traditional ? "湾" : "灣"), "\(texts)")
+            session.reset(preservingContext: false)
+        }
+    }
+
     func testQuickComposeAndSpaceSelectsLead() throws {
         let session = try makeSession(layout: .quick)
         var committed: [KeyboardEdit] = []

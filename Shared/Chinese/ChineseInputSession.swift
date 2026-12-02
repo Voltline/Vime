@@ -838,8 +838,7 @@ final class ChineseInputSession: KeyboardInputSession {
     private func requestSuggestions() {
         guard let (word, code) = pendingContinuation, received == sent else { return }
         pendingContinuation = nil
-        // Rime's continuation lookup indexes multi-character phrases by pinyin syllables.
-        guard suggestionsEnabled, !english, !isComposing, !isShapeCode else { return }
+        guard suggestionsEnabled, !english, !isComposing else { return }
         lookUpContinuations(of: word, code: code)
     }
 
@@ -849,7 +848,7 @@ final class ChineseInputSession: KeyboardInputSession {
         guard LearningExclusionPolicy.allowsLearning(word, active: active, list: exclusions),
               !blocklist.matches(word) else { return }
         let request = suggestionGeneration, list = exclusions, blocklist = blocklist
-        engine.continuations(of: word, code: code, limit: Self.suggestionLimit) { [weak self] found in
+        let deliver: @Sendable ([RimeContinuation]) -> Void = { [weak self] found in
             MainActor.assumeIsolated {
                 guard let self, self.suggestionGeneration == request, self.suggestionsEnabled,
                       !self.english, !self.isComposing else { return }
@@ -860,6 +859,13 @@ final class ChineseInputSession: KeyboardInputSession {
                 guard !allowed.isEmpty else { return }
                 self.showSuggestions(allowed)
             }
+        }
+        // Rime indexes phrases by pinyin syllables. 仓颉 and 速成 codes are no
+        // pinyin: their words are looked up by their characters' readings.
+        if isShapeCode {
+            engine.textContinuations(of: word, limit: Self.suggestionLimit, deliver: deliver)
+        } else {
+            engine.continuations(of: word, code: code, limit: Self.suggestionLimit, deliver: deliver)
         }
     }
 
@@ -900,7 +906,10 @@ final class ChineseInputSession: KeyboardInputSession {
             if let commit = result.commit, !commit.isEmpty {
                 edits.append(.insert(commit))
                 commitIsForgettable = true
-                pendingContinuation = result.commitWord.flatMap { word in result.commitCode.map { (word, $0) } }
+                // Shape-code words are continued by their text, pinyin ones by their code.
+                pendingContinuation = result.commitWord.flatMap { word in
+                    isShapeCode ? (word, result.commitCode ?? "") : result.commitCode.map { (word, $0) }
+                }
                 if !english {
                     let prevText = leftContextProvider?() ?? ""
                     let inputForCommit = pendingCommitInput

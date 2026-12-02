@@ -321,13 +321,15 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         step(0, [])
     }
 
-    private func lookUp(_ spelling: String, limit: Int) -> [RimeCandidate] {
-        guard !reopens, !(Self.heldClosed && session == 0), prepare(checkingReset: false) else { return [] }
+    /// The second session, on the pinyin schema whatever the typing session's
+    /// is, with its options; false when it cannot be made.
+    private func prepareLookupSession() -> Bool {
+        guard !reopens, !(Self.heldClosed && session == 0), prepare(checkingReset: false) else { return false }
         if lookupSession == 0 || lookupStart != sessionStart {
             lookupSession = vime_rime_create_session()
             lookupStart = sessionStart
             lookupOptions = nil
-            guard lookupSession != 0 else { return [] }
+            guard lookupSession != 0 else { return false }
         }
         // Follows the typing session's schema and options.
         if lookupOptions?.schema != fuzzy.schema || lookupOptions?.traditional != traditional {
@@ -335,6 +337,33 @@ nonisolated final class RimeEngine: @unchecked Sendable {
             vime_rime_set_option(lookupSession, "traditionalization", traditional)
             lookupOptions = (fuzzy.schema, traditional)
         }
+        return true
+    }
+
+    /// Phrases continuing `word` in the pinyin dictionary, found from its
+    /// characters' readings: for words typed by 仓颉 or 速成, whose codes are
+    /// no pinyin and whose tables are traditional (the word is simplified
+    /// first). Text turns traditional while `traditional` is on.
+    func textContinuations(of word: String, limit: Int,
+                           deliver: @escaping @Sendable ([RimeContinuation]) -> Void) {
+        queue.async { [self] in
+            var found: [RimeContinuation] = []
+            if prepareLookupSession() {
+                let word = Self.convertOpenCC(word, config: "t2s.json") ?? word
+                var raw = vime_rime_text_continuations(lookupSession, word, Int32(limit), traditional)
+                found = (0..<Int(raw.count)).map { index in
+                    let item = raw.items[index]
+                    return RimeContinuation(text: String(cString: item.text), genuine: String(cString: item.genuine),
+                                            code: String(cString: item.code))
+                }
+                vime_rime_continuations_free(&raw)
+            }
+            DispatchQueue.main.async { deliver(found) }
+        }
+    }
+
+    private func lookUp(_ spelling: String, limit: Int) -> [RimeCandidate] {
+        guard prepareLookupSession() else { return [] }
         _ = vime_rime_set_input(lookupSession, spelling)
         let (state, _) = Self.snapshot(lookupSession, limit: limit)
         return state.candidates

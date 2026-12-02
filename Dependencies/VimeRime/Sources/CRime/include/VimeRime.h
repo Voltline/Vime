@@ -50,7 +50,8 @@ typedef struct {
     int32_t pageSize;
     /// The last dictionary word of `commit`, before display filters, and its
     /// syllable code for vime_rime_continuations. NULL when the commit did
-    /// not end with a dictionary word, such as raw input.
+    /// not end with a dictionary word, such as raw input; the code alone is
+    /// NULL for a table word that carries none.
     char *commitWord;
     char *commitCode;
 } VimeRimeSnapshot;
@@ -114,6 +115,11 @@ void vime_rime_snapshot_free(VimeRimeSnapshot *snapshot);
 /// `limit`. `traditional` converts their text as the simplifier would.
 VimeRimeContinuations vime_rime_continuations(VimeRimeSession session, const char *word, const char *code,
                                               int32_t limit, bool traditional);
+/// Phrases continuing `word` (simplified characters) in `session`'s
+/// dictionary, spelled from the readings of its characters, for a word typed
+/// without pinyin, such as by 仓颉 or 速成. As vime_rime_continuations.
+VimeRimeContinuations vime_rime_text_continuations(VimeRimeSession session, const char *word,
+                                                   int32_t limit, bool traditional);
 void vime_rime_continuations_free(VimeRimeContinuations *continuations);
 
 /// Every single-character entry of a compiled table (`*.table.bin`) as
