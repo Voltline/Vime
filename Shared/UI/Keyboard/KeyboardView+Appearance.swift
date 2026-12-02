@@ -5,6 +5,7 @@ extension KeyboardView {
     func playFeedback(_ style: KeyboardHaptics.Style = .letter) {
         let sound = appliedPreferences?.sound ?? preferences.sound
         let intensity = appliedPreferences?.hapticIntensity ?? preferences.hapticIntensity
+        haptics.preset = appliedPreferences?.hapticPreset ?? preferences.hapticPreset
         switch style {
         case .tick, .cursorTick:
             haptics.play(intensity: intensity, style: style)

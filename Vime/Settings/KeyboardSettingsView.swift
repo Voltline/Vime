@@ -594,6 +594,8 @@ struct KeyboardFeedbackSettingsView: View {
     @ScaledMetric(relativeTo: .caption) private var scaleHeight = 24.0
     @AppStorage private var sound: Bool
     @AppStorage private var intensity: Double
+    @AppStorage private var hapticPreset: HapticPreset
+    @State private var sampler = KeyboardHaptics()
     @AppStorage private var nineKeyNumbers: Bool
     @AppStorage private var kanaLayout: Bool
     @AppStorage private var japaneseInput: Bool
@@ -607,6 +609,7 @@ struct KeyboardFeedbackSettingsView: View {
         let prefs = KeyboardPreferences(), store = prefs.store
         _sound = AppStorage(wrappedValue: prefs.sound, "vime.sound", store: store)
         _intensity = AppStorage(wrappedValue: prefs.hapticIntensity, "vime.hapticIntensity", store: store)
+        _hapticPreset = AppStorage(wrappedValue: prefs.hapticPreset, "vime.hapticPreset", store: store)
         _nineKeyNumbers = AppStorage(wrappedValue: prefs.nineKeyNumbers, "vime.nineKeyNumbers", store: store)
         _kanaLayout = AppStorage(wrappedValue: prefs.kanaLayout, "vime.kanaLayout", store: store)
         _japaneseInput = AppStorage(wrappedValue: true, "vime.japaneseInputEnabled", store: store)
@@ -633,8 +636,17 @@ struct KeyboardFeedbackSettingsView: View {
                     AppHapticScale().frame(height: scaleHeight)
                         .accessibilityHidden(true)
                 }.padding(.vertical, 4)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("振动风格")
+                    HapticPresetGrid(selection: hapticPreset) { preset in
+                        hapticPreset = preset
+                        playSample(preset)
+                    }
+                }
+                .padding(.vertical, 4)
+                .disabled(intensity == 0)
             } header: { Text("按键反馈") } footer: {
-                Text("靠近关闭、中、强时松手会吸附，档位之间可连续调节\n声音与振动需要允许完全访问\n静音时不播放按键声，振动效果以实际设备为准")
+                Text("靠近关闭、中、强时松手会吸附，档位之间可连续调节\n点按振动风格可试一下手感，强度对每种风格都有效\n声音与振动需要允许完全访问\n静音时不播放按键声，振动效果以实际设备为准")
             }
             Section {
                 Button { router.present(.height) } label: {
@@ -688,6 +700,16 @@ struct KeyboardFeedbackSettingsView: View {
         .navigationTitle("手感与布局").navigationBarTitleDisplayMode(.inline)
     }
 
+    /// A few presses as they feel while typing: two letters, then a utility key.
+    private func playSample(_ preset: HapticPreset) {
+        let sampler = sampler, strength = intensity
+        sampler.preset = preset
+        sampler.prepare()
+        sampler.play(intensity: strength, style: .letter)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) { sampler.play(intensity: strength, style: .letter) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) { sampler.play(intensity: strength, style: .utility) }
+    }
+
     /// How long a key preview stays after the finger lifts.
     static func previewHoldDescription(_ seconds: Double) -> String {
         let milliseconds = Int((seconds * 1000).rounded())
@@ -712,6 +734,32 @@ private struct AppHapticSlider: View {
             case .increment: value = HapticIntensity.levels.first { $0.value > value + 1e-6 }?.value ?? 1
             case .decrement: value = HapticIntensity.levels.last { $0.value < value - 1e-6 }?.value ?? 0
             @unknown default: break
+            }
+        }
+    }
+}
+
+/// The haptic presets as chips; tapping one picks it and plays a sample.
+private struct HapticPresetGrid: View {
+    let selection: HapticPreset
+    let choose: (HapticPreset) -> Void
+    private let columns = [GridItem(.adaptive(minimum: 88), spacing: 8)]
+    var body: some View {
+        LazyVGrid(columns: columns, spacing: 8) {
+            ForEach(HapticPreset.allCases, id: \.self) { preset in
+                let selected = preset == selection
+                Button { choose(preset) } label: {
+                    Text(preset.title)
+                        .font(.subheadline.weight(selected ? .semibold : .regular))
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity, minHeight: 36)
+                        .foregroundStyle(selected ? Color.white : Color.primary)
+                        .background(selected ? Color(cgColor: VimeLogo.blue) : Color(.tertiarySystemFill),
+                                    in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityIdentifier("vime.settings.hapticPreset.\(preset.rawValue)")
             }
         }
     }

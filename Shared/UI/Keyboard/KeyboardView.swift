@@ -993,7 +993,10 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     func finishLearningFeedback() { session.finishLearningFeedback() }
     func prepareForInput() {
         session.prepareForInput()
-        if (appliedPreferences?.hapticIntensity ?? preferences.hapticIntensity) > 0 { haptics.prepare() }
+        if (appliedPreferences?.hapticIntensity ?? preferences.hapticIntensity) > 0 {
+            haptics.preset = appliedPreferences?.hapticPreset ?? preferences.hapticPreset
+            haptics.prepare()
+        }
     }
 
     func resetComposition() {
