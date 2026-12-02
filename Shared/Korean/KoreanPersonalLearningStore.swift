@@ -170,7 +170,9 @@ nonisolated final class KoreanPersonalLearningStore: @unchecked Sendable {
         ensureLoadedLocked()
         let removedWord = words.removeValue(forKey: word) != nil
         let before = bigrams.count
-        bigrams = bigrams.filter { $0.value.next != word }
+        // Both directions: what followed the word, and what the word was learned to follow.
+        let wordHash = KoreanLexicon.hash(word)
+        bigrams = bigrams.filter { $0.value.next != word && $0.value.prevHash != wordHash }
         guard removedWord || bigrams.count != before else {
             lock.unlock()
             return
@@ -318,7 +320,9 @@ nonisolated final class KoreanPersonalLearningStore: @unchecked Sendable {
         ensureLoadedLocked()
         let removedWord = words.removeValue(forKey: word) != nil
         let before = bigrams.count
-        bigrams = bigrams.filter { $0.value.next != word }
+        // Both directions: what followed the word, and what the word was learned to follow.
+        let wordHash = KoreanLexicon.hash(word)
+        bigrams = bigrams.filter { $0.value.next != word && $0.value.prevHash != wordHash }
         if removedWord || bigrams.count != before {
             dirty = true
             scheduleFlushLocked()
@@ -441,8 +445,10 @@ nonisolated final class KoreanPersonalLearningStore: @unchecked Sendable {
             return
         }
         lastResetID = archive.resetID
-        words = Dictionary(uniqueKeysWithValues: archive.words.map { ($0.surface, $0) })
-        bigrams = Dictionary(uniqueKeysWithValues: archive.bigrams.map { ("\($0.prevHash)|\($0.next)", $0) })
+        // The file is read back as data: a repeated key (two spellings of one
+        // canonically equal word, say) keeps its higher count instead of crashing.
+        words = Dictionary(archive.words.map { ($0.surface, $0) }) { $0.count >= $1.count ? $0 : $1 }
+        bigrams = Dictionary(archive.bigrams.map { ("\($0.prevHash)|\($0.next)", $0) }) { $0.count >= $1.count ? $0 : $1 }
     }
 
     private static func diskState(at url: URL) -> (exists: Bool, mtime: Date?) {

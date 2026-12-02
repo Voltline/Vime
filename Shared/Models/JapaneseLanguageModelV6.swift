@@ -682,7 +682,8 @@ nonisolated final class JapaneseLanguageModelV6 {
 
         var indexByText: [String: Int] = [:]
         for (i, t) in union.enumerated() { indexByText[t] = i }
-        let rescored = genTexts.enumerated().sorted { a, b in
+        // `union` drops empty texts, so only non-empty ones have an index.
+        let rescored = genTexts.filter { !$0.isEmpty }.enumerated().sorted { a, b in
             let ia = indexByText[a.element]!, ib = indexByText[b.element]!
             let ka: Double = {
                 if let g = genScores[ia], let l = lmScores[ia] { return g + Self.rescoreWeight * l }

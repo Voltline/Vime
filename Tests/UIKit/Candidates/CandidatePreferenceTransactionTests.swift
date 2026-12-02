@@ -142,6 +142,29 @@ final class CandidatePreferenceTransactionTests: XCTestCase {
         XCTAssertEqual(CandidatePreferenceMemory(directory: url).rememberedNextWords(context: "本を", now: date), ["読む"])
     }
 
+    func testExcludedTermsAreNotLearnedWhileTheExclusionListApplies() throws {
+        let url = try directory()
+        let engine = JapaneseCandidateEngine(memoryDirectoryURL: url, learningEnabled: true)
+        engine.learningExclusionList = LearningExclusionList(data: LearningExclusionList.encode(blocked: ["読む"], allowed: []))
+        engine.learningExclusionsActive = { true }
+        // Two accepted choices are what makes a next word remembered.
+        func choose() {
+            let event = CandidateLearningFeedback(id: UUID(), kind: .nextWord, rank: 1, context: "本を", selectedAt: date)
+            engine.stageNextWord("読む", event: event)
+            engine.resolveFeedback(event.id, accepted: true)
+        }
+        choose(); choose()
+        engine.completeNextWord("読む", context: "本を")
+        XCTAssertEqual(engine.feedbackAccepted, 0)
+        XCTAssertEqual(engine.feedbackCancelled, 2)
+        XCTAssertEqual(CandidatePreferenceMemory(directory: url).rememberedNextWords(context: "本を", now: date), [])
+        // Outside mainland China the same choices are learned.
+        engine.learningExclusionsActive = { false }
+        choose(); choose()
+        XCTAssertEqual(engine.feedbackAccepted, 2)
+        XCTAssertEqual(CandidatePreferenceMemory(directory: url).rememberedNextWords(context: "本を", now: date), ["読む"])
+    }
+
     func testStaleWritersMergeSameKeyExactlyOnceAcrossRepeatedFlushAndReload() throws {
         let url = try directory()
         let first = CandidatePreferenceMemory(directory: url), second = CandidatePreferenceMemory(directory: url)

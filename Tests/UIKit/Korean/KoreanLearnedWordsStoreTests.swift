@@ -66,6 +66,17 @@ final class KoreanLearnedWordsStoreTests: XCTestCase {
         XCTAssertFalse(surfaces.contains("친구"))
     }
 
+    func testForgettingAWordDropsTheNextWordsLearnedAfterIt() {
+        let store = KoreanPersonalLearningStore(directory: tempDir)
+        XCTAssertTrue(store.record(word: "친구", exclusionsActive: false))
+        XCTAssertTrue(store.record(word: "만나요", previousWord: "친구", exclusionsActive: false))
+        XCTAssertTrue(store.record(word: "학교", previousWord: "만나요", exclusionsActive: false))
+        XCTAssertEqual(store.nextWords(after: "친구").map(\.next), ["만나요"])
+        store.forgetAndPersist(word: "친구")
+        XCTAssertTrue(store.nextWords(after: "친구").isEmpty)
+        XCTAssertEqual(store.nextWords(after: "만나요").map(\.next), ["학교"])
+    }
+
     func testCrossProcessClearAllIsObservedByKeyboard() {
         let keyboardStore = KoreanPersonalLearningStore(directory: tempDir)
         XCTAssertTrue(keyboardStore.record(word: "한국어"))
@@ -79,5 +90,25 @@ final class KoreanLearnedWordsStoreTests: XCTestCase {
         keyboardStore.reloadIfModified()
         XCTAssertEqual(keyboardStore.frequency(of: "한국어"), 0)
         XCTAssertTrue(keyboardStore.allWords().isEmpty)
+    }
+
+    func testArchiveWithRepeatedWordsLoadsKeepingTheHigherCount() throws {
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        // The same word precomposed and as conjoining jamo: equal Swift strings.
+        let precomposed = "학교", decomposed = precomposed.decomposedStringWithCanonicalMapping
+        XCTAssertNotEqual(Array(precomposed.unicodeScalars), Array(decomposed.unicodeScalars))
+        let words: [[String: Any]] = [
+            ["surface": precomposed, "jamo": "ㅎㅏㄱㄱㅛ", "count": 2, "updatedAt": 1],
+            ["surface": decomposed, "jamo": "ㅎㅏㄱㄱㅛ", "count": 5, "updatedAt": 2],
+        ]
+        let bigrams: [[String: Any]] = [
+            ["prevHash": 7, "next": precomposed, "count": 1, "updatedAt": 1],
+            ["prevHash": 7, "next": decomposed, "count": 3, "updatedAt": 2],
+        ]
+        let data = try JSONSerialization.data(withJSONObject: ["version": 1, "words": words, "bigrams": bigrams])
+        try data.write(to: tempDir.appendingPathComponent("KoreanPersonalLearning.json"))
+
+        let store = KoreanPersonalLearningStore(directory: tempDir)
+        XCTAssertEqual(store.frequency(of: precomposed), 5)
     }
 }

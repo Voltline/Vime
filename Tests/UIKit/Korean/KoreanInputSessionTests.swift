@@ -297,4 +297,15 @@ final class KoreanInputSessionTests: XCTestCase {
         session.releaseLanguageModels()
         XCTAssertFalse(KoreanLexicon.shared.isLoaded)
     }
+
+    func testRepeatedChatJamoAreNotTreatedAsSlips() throws {
+        // ㅎㅎ and ㅠㅠ are not in the lexicon (it holds only full syllables), so the
+        // structure alone must keep a graze toward ㅗ or ㅍ from changing them.
+        let hieut = try XCTUnwrap(KoreanKeyPrior.prior(afterJamos: ["ㅎ"], activeState: .consonant(cho: 18)))
+        XCTAssertGreaterThanOrEqual(hieut("ㅎ"), KeyHitCorrection.implausible)
+        XCTAssertLessThan(hieut("ㅇ"), KeyHitCorrection.implausible)
+        let yu = try XCTUnwrap(KoreanKeyPrior.prior(afterJamos: ["ㅠ"], activeState: .vowel(jung: 17)))
+        XCTAssertGreaterThanOrEqual(yu("ㅠ"), KeyHitCorrection.implausible)
+        XCTAssertLessThan(yu("ㅜ"), KeyHitCorrection.implausible)
+    }
 }

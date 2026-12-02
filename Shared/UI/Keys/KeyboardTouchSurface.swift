@@ -386,6 +386,9 @@ final class KeyboardTouchSurface: UIView {
         if !cancelled { updatePress(id: id, to: point, allowsActivation: false) }
         spaceTimer?.invalidate(); spaceTimer = nil
         if gestureOwner == id {
+            // A language key dragged into a cursor gesture is not a tap; touch
+            // identities are addresses and get reused, so drop its context.
+            pendingLanguageContexts.removeValue(forKey: id)
             let press = presses.removeValue(forKey: id)
             if let press { finish(press, cancelled: true) }
             let ended = gesture

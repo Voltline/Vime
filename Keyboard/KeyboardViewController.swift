@@ -346,9 +346,10 @@ class KeyboardViewController: UIInputViewController {
     }
 
     private func rememberContext() {
+        // A candidate delivery after viewDidDisappear lands here too.
+        guard let proxy = attachedProxy else { return }
         // UIKit's disconnected proxy can return nil for documentIdentifier,
         // despite its nonoptional Swift UUID signature. Never bridge that value.
-        let proxy = textDocumentProxy
         knownDocument = documentIdentity(proxy)
         knownBefore = proxy.documentContextBeforeInput
         knownAfter = proxy.documentContextAfterInput
@@ -377,6 +378,7 @@ class KeyboardViewController: UIInputViewController {
     }
 
     private func apply(_ edits: [KeyboardEdit]) {
+        guard hostAttached else { return }
         orphanedMark.cancel()
         partialCommitReceipt = nil
         if edits.contains(.undoLineDeletion) { consumedLineContext = nil }
@@ -388,6 +390,7 @@ class KeyboardViewController: UIInputViewController {
     }
 
     private func replaceText(_ replacement: KeyboardTextReplacement) -> Bool {
+        guard hostAttached else { return false }
         isApplyingEdits = true
         defer { isApplyingEdits = false }
         guard host.replaceText(replacement) else { return false }
@@ -398,7 +401,7 @@ class KeyboardViewController: UIInputViewController {
     }
 
     private func apply(_ edits: [KeyboardEdit], preedit: KeyboardPreedit?) {
-        let proxy = textDocumentProxy
+        guard let proxy = attachedProxy else { return }
         partialCommitReceipt = KeyboardPartialCommitReceipt(document: documentIdentity(proxy),
             before: proxy.documentContextBeforeInput, after: proxy.documentContextAfterInput,
             selection: proxy.selectedText, ownedMark: host.markedText, edits: edits, preedit: preedit)
@@ -483,6 +486,7 @@ class KeyboardViewController: UIInputViewController {
     }
 
     private func updatePreedit(_ preedit: KeyboardPreedit?) {
+        guard hostAttached else { return }
         if let preedit { orphanedMark.cancel(); partialCommitReceipt?.updatePreedit(preedit) }
         else { partialCommitReceipt = nil }
         isApplyingEdits = true

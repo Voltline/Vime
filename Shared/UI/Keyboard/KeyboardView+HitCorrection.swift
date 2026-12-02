@@ -42,8 +42,21 @@ extension KeyboardView {
         }
     }
 
+    /// False while UITextChecker's English data is unavailable: it then flags
+    /// nothing as misspelled, so every letter string would pass as a word.
+    var englishCheckerWorks: Bool {
+        if englishCheckerReady { return true }
+        let probe = "qzxvj"
+        englishCheckerReady = sharedTextChecker().rangeOfMisspelledWord(in: probe, range: NSRange(location: 0, length: probe.utf16.count),
+                                                                        startingAt: 0, wrap: false, language: "en_US").location != NSNotFound
+        return englishCheckerReady
+    }
+
     private func beginsEnglishWord(_ text: String) -> Bool {
         if let cached = englishPrefixCache[text] { return cached }
+        // Without English data nothing is known to be a word; nothing is cached
+        // either, so the answers are right once the data loads.
+        guard englishCheckerWorks else { return false }
         let checker = sharedTextChecker()
         let range = NSRange(location: 0, length: text.utf16.count)
         let result = text.count < 2

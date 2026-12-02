@@ -228,12 +228,13 @@ final class ChineseInputSession: KeyboardInputSession {
             return KeyboardPreedit(text: chosen + reading.joined(separator: Self.syllableGap) + echo)
         }
         if let keyed {
-            let (chosen, rest) = Self.unchosen(state).map { ($0.chosen, String(state.preedit.dropFirst($0.chosen.count))) }
+            let (chosen, rest) = Self.unchosen(state, keys: keyed != nil).map { ($0.chosen, String(state.preedit.dropFirst($0.chosen.count))) }
                 ?? ("", state.preedit.isEmpty ? state.input : state.preedit)
             let displayedEcho = isShapeCode ? CangjieRadicals.radicals(forCode: echo) : echo
             return KeyboardPreedit(text: chosen + keyed.readings(ofPreedit: rest).joined(separator: Self.syllableGap) + displayedEcho)
         }
-        let text = Self.recased(state.preedit.isEmpty ? state.input : state.preedit, as: casedInput)
+        // Rime's 拆字 preedit leaves out the u prefix; the letters show as typed.
+        let text = Self.recased(state.preedit.isEmpty || isRadicalLookup ? state.input : state.preedit, as: casedInput)
         return KeyboardPreedit(text: text.replacingOccurrences(of: " ", with: Self.syllableGap) + echo)
     }
     var candidatePresentations: [CandidatePresentation] { isComposing ? presentations : [] }
@@ -645,7 +646,10 @@ final class ChineseInputSession: KeyboardInputSession {
         }
         english = false
         suppressesEnglishCompletions = false
-        let edits = isComposing ? commitTyped() : []
+        // A digit run (wo123, v123) is committed as typed, like Return does.
+        let edits = literalBuffer != nil ? commitLiteralBuffer()
+            : !vBuffer.isEmpty ? commitVBuffer(lead: false)
+            : isComposing ? commitTyped() : []
         hostEpoch += 1
         return edits
     }
@@ -680,8 +684,11 @@ final class ChineseInputSession: KeyboardInputSession {
     /// Full pinyin input starting with u, which no syllable does: 拆字, a
     /// character looked up by its components' pinyin (radical_lookup in
     /// vime_pinyin). The model, corrections and mixed input leave it alone.
+    /// The letters typed are offered too, so a word starting with u can be
+    /// typed; with 拆字 off they are all there is.
     private var isRadicalLookup: Bool { isRadicalLookup(state.input) }
     private func isRadicalLookup(_ input: String) -> Bool { !nineKey && keyed == nil && input.hasPrefix("u") }
+    private var radicalLookupEnabled = true
     var neuralModeSuspendedForMemoryPressure: Bool {
         usesModel && JapaneseCandidateWorker.LanguageModelStorage.shared.isSuspended
     }
@@ -730,6 +737,8 @@ final class ChineseInputSession: KeyboardInputSession {
     }
 
     func setCorrectionSpellingHints(_ enabled: Bool) { spellingHints = enabled }
+
+    func setRadicalLookup(_ enabled: Bool) { radicalLookupEnabled = enabled }
 
     func setChineseLayout(_ layout: ChineseKeyboardLayout, shuangpin scheme: ShuangpinScheme = .flypy) {
         let nextNineKey = layout == .nineKey
@@ -1114,7 +1123,9 @@ final class ChineseInputSession: KeyboardInputSession {
         let personalPrev = personalContext
         let personalInput = negativeFeedbackInputKey
         let radical = isRadicalLookup(next.input)
-        if radical {
+        if radical && !radicalLookupEnabled {
+            rimeOrder = []
+        } else if radical {
             // 拆字: characters with a reading (in the pinyin dictionary, so
             // fonts likely have them) before the rarest ones, else in Rime's order.
             let reads = { (index: Int) in !(next.candidates[index].comment ?? "").isEmpty }
@@ -1439,7 +1450,7 @@ final class ChineseInputSession: KeyboardInputSession {
     /// after it, which every source reads; the chosen text goes out in front
     /// of whatever is chosen for the rest.
     private var open: (chosen: String, input: String) {
-        guard let (chosen, rest) = Self.unchosen(state, digits: nineKey), !chosen.isEmpty else { return ("", state.input) }
+        guard let (chosen, rest) = Self.unchosen(state, digits: nineKey, keys: keyed != nil), !chosen.isEmpty else { return ("", state.input) }
         // Nine-key input keeps its breaks, which end picked syllables.
         return (chosen, nineKey ? Self.suffix(of: state.input, spelling: rest.count) : rest)
     }
@@ -1523,6 +1534,10 @@ final class ChineseInputSession: KeyboardInputSession {
     private func specialConversionCandidates() -> [ChineseSpecialConversions.Candidate] {
         // 双拼 keys spell no conversion keywords.
         guard !hasCapitals, keyed == nil else { return [] }
+        if isRadicalLookup {
+            // The letters as typed: choosing a 拆字 character leaves the u out, this keeps it.
+            return [ChineseSpecialConversions.Candidate(text: state.input.replacingOccurrences(of: "'", with: ""), annotation: nil)]
+        }
         let options = ChineseSpecialConversions.Options(
             dateFormat: specialDateFormat,
             timeFormat: specialTimeFormat,
@@ -1594,7 +1609,7 @@ final class ChineseInputSession: KeyboardInputSession {
     /// Mixed readings change when the input does, its case included, and
     /// when part of it is chosen.
     private var mixedKey: String {
-        casedInput + "\u{0}" + (Self.unchosen(state)?.chosen ?? "")
+        casedInput + "\u{0}" + (Self.unchosen(state, keys: keyed != nil)?.chosen ?? "")
     }
 
     /// The input's letters as typed (cased without the echo's).
@@ -1607,7 +1622,7 @@ final class ChineseInputSession: KeyboardInputSession {
 
     /// `unchosen` with the letters as typed.
     private var casedUnchosen: (chosen: String, rest: String)? {
-        guard let (chosen, rest) = Self.unchosen(state) else { return nil }
+        guard let (chosen, rest) = Self.unchosen(state, keys: keyed != nil) else { return nil }
         let typed = casedInput
         guard typed.count >= rest.count else { return (chosen, rest) }
         return (chosen, String(typed.suffix(rest.count)))
@@ -1660,13 +1675,13 @@ final class ChineseInputSession: KeyboardInputSession {
 
     private var typedLiteralBase: String {
         if let keyed {
-            let chosen = Self.unchosen(state)?.chosen ?? ""
+            let chosen = Self.unchosen(state, keys: keyed != nil)?.chosen ?? ""
             let rest = String((state.preedit.isEmpty ? state.input : state.preedit).dropFirst(chosen.count))
             // Return commits the raw ASCII codes in Cangjie/Quick, not radical glyphs.
             if isShapeCode { return chosen + rest.filter { $0 != " " && $0 != "'" } }
             return chosen + keyed.readings(ofPreedit: rest).joined()
         }
-        return (Self.unchosen(state)?.chosen ?? "") + (casedUnchosen?.rest ?? Self.recased(state.input, as: casedInput))
+        return (Self.unchosen(state, keys: keyed != nil)?.chosen ?? "") + (casedUnchosen?.rest ?? Self.recased(state.input, as: casedInput))
     }
 
     private func commitTyped() -> [KeyboardEdit] {
@@ -1687,15 +1702,22 @@ final class ChineseInputSession: KeyboardInputSession {
     /// and the letters after it, which Rime's preedit spells with spaces.
     /// Nil unless those letters are what the input ends with.
     /// With `digits`, nine-key digits stand for letters.
-    static func unchosen(_ state: RimeState, digits: Bool = false) -> (chosen: String, rest: String)? {
+    /// With `keys`, every ASCII character is a typed key: 注音 types ㄅ as 1 and ㄝ as a comma.
+    static func unchosen(_ state: RimeState, digits: Bool = false, keys: Bool = false) -> (chosen: String, rest: String)? {
         let chosen = String(state.preedit.prefix {
-            !$0.isASCII || !($0.isLetter || $0 == " " || $0 == "'" || (digits && NineKeyPinyin.isDigit($0)))
+            !$0.isASCII || (!keys && !($0.isLetter || $0 == " " || $0 == "'" || (digits && NineKeyPinyin.isDigit($0))))
         })
         let rest = String(state.preedit.dropFirst(chosen.count).filter {
-            ("a"..."z").contains($0) || (digits && NineKeyPinyin.isDigit($0))
+            keys ? $0.isASCII && $0 != " " && $0 != "'"
+                : ("a"..."z").contains($0) || (digits && NineKeyPinyin.isDigit($0))
         })
-        guard !rest.isEmpty, state.input.filter({ $0 != "'" }).hasSuffix(rest) else { return nil }
-        return (chosen, rest)
+        guard !rest.isEmpty else { return nil }
+        let typed = state.input.filter { $0 != "'" }
+        if typed.hasSuffix(rest) { return (chosen, rest) }
+        // The preedit spells lue and nue as lve and nve; the input keeps what was typed.
+        let u: (String) -> String = { $0.replacingOccurrences(of: "v", with: "u") }
+        guard !keys, u(typed).hasSuffix(u(rest)) else { return nil }
+        return (chosen, String(typed.suffix(rest.count)))
     }
 
     /// The end of `input` holding its last `count` letters and digits, with
@@ -1718,7 +1740,7 @@ final class ChineseInputSession: KeyboardInputSession {
 
     /// The input the syllable column reads: from before a pick while it stands.
     private var leadingBase: (input: String, natural: String?) {
-        if let leadingPick, leadingPick.picked == state.input, Self.unchosen(state)?.chosen.isEmpty != false {
+        if let leadingPick, leadingPick.picked == state.input, Self.unchosen(state, keys: keyed != nil)?.chosen.isEmpty != false {
             return (leadingPick.original, leadingPick.natural)
         }
         return (open.input, currentLeadingSyllable)
@@ -1761,7 +1783,7 @@ final class ChineseInputSession: KeyboardInputSession {
         if nineKey { return nineKeyNatural }
         if keyed != nil { return nil }
         if let picked = pickedSyllables(state).first { return picked }
-        let chosen = Self.unchosen(state)?.chosen ?? ""
+        let chosen = Self.unchosen(state, keys: keyed != nil)?.chosen ?? ""
         return PinyinLeadingSyllable.first(ofPreedit: String(state.preedit.dropFirst(chosen.count)))
     }
 
@@ -1803,7 +1825,7 @@ final class ChineseInputSession: KeyboardInputSession {
                 if case .letters(let syllable) = $0 { syllable } else { nil }
             }
         }
-        guard let leadingPick, leadingPick.picked == next.input, Self.unchosen(next)?.chosen.isEmpty != false,
+        guard let leadingPick, leadingPick.picked == next.input, Self.unchosen(next, keys: keyed != nil)?.chosen.isEmpty != false,
               let syllable = next.input.split(separator: "'").first else { return [] }
         return [String(syllable)]
     }
@@ -1827,7 +1849,7 @@ final class ChineseInputSession: KeyboardInputSession {
             return NineKeyPinyin.reading(of: input, hint: next.candidates.first?.comment).first
         }
         guard keyed == nil, !next.input.contains(where: \.isUppercase) else { return nil }
-        let chosen = Self.unchosen(next)?.chosen ?? ""
+        let chosen = Self.unchosen(next, keys: keyed != nil)?.chosen ?? ""
         return PinyinLeadingSyllable.first(ofPreedit: String(next.preedit.dropFirst(chosen.count)))
     }
 

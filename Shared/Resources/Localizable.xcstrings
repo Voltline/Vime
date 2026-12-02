@@ -863,6 +863,34 @@
         }
       }
     },
+    "u 拆字" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "u Component Lookup"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "u 部品検索"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "u 부건 검색"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "u 拆字"
+          }
+        }
+      }
+    },
     "Rime 用户词典存储" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3130,6 +3158,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "允許完整取用"
+          }
+        }
+      }
+    },
+    "先打 u，再打各部件的拼音查字，如 uwuniao 得到“鹜”" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type u, then the pinyin of each component to find a character: uwuniao gives “鹜”"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "u に続けて各部品のピンインを入力すると字を探せます。例：uwuniao で「鹜」"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "u 다음에 각 부건의 병음을 입력해 글자를 찾습니다. 예: uwuniao → “鹜”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先打 u，再打各部件的拼音查字，如 uwuniao 得到「鶩」"
           }
         }
       }
@@ -12922,6 +12978,34 @@
         }
       }
     },
+    "替换光标前的单词" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace the word before the cursor"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カーソル前の単語を置き換え"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "커서 앞의 단어 바꾸기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取代游標前的單字"
+          }
+        }
+      }
+    },
     "替换光标前的完整算式" : {
       "localizations" : {
         "en" : {
@@ -16506,6 +16590,34 @@
         }
       }
     },
+    "继续" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "continue"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "続ける"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계속"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "繼續"
+          }
+        }
+      }
+    },
     "编辑" : {
       "localizations" : {
         "en" : {
@@ -18533,6 +18645,34 @@
         }
       }
     },
+    "路线" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "route"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "経路"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "경로"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "路線"
+          }
+        }
+      }
+    },
     "转换、纠错、排序和联想在设备上完成，不上传输入或剪贴板内容。" : {
       "localizations" : {
         "en" : {
@@ -18979,6 +19119,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "輸入第一個候選"
+          }
+        }
+      }
+    },
+    "输入表情" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insert emoji"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "絵文字を入力"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이모지 입력"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸入表情符號"
           }
         }
       }

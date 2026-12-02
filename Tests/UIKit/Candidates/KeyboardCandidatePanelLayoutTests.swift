@@ -89,4 +89,11 @@ final class KeyboardCandidatePanelLayoutTests: XCTestCase {
         XCTAssertEqual(value.items.map(\.frame.width), [295, 295])
         XCTAssertEqual(value.items.map(\.lines), [1, 2])
     }
+
+    func testZeroWidthPitchLaysOutWithoutTrapping() {
+        // A layout pass before the keyboard has its width: no column pitch.
+        let layout = KeyboardCandidatePanelLayout(widths: [40, 0, .infinity], left: 0, cellWidth: 0, gap: 0,
+                                                  columns: 3, extraLineHeight: 10)
+        XCTAssertEqual(layout.items.count, 3)
+    }
 }

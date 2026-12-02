@@ -50,7 +50,10 @@ nonisolated struct KeyboardCandidatePanelLayout: Equatable {
         }
 
         for width in widths {
-            let span = min(columns, max(1, Int(((width + gap) / cellWidth).rounded(.up))))
+            // A zero or negative pitch (a layout pass before the keyboard has
+            // its width) would make the quotient infinite or NaN, which Int traps on.
+            let fraction = cellWidth > 0 ? ((width + gap) / cellWidth).rounded(.up) : CGFloat(columns)
+            let span = fraction.isFinite ? min(columns, max(1, Int(min(fraction, CGFloat(columns))))) : columns
             if column > 0 && column + span > columns { finishRow() }
             let lines = span == columns && width > rowWidth ? Self.maximumLines : 1
             rowLines = max(rowLines, lines)

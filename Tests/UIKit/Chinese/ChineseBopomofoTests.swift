@@ -76,6 +76,16 @@ final class ChineseBopomofoSessionTests: XCTestCase {
         XCTAssertEqual(session.enter(), [.insert("ㄋㄧˇㄏㄠˇ")], "Return commits the symbols")
     }
 
+    func testSymbolsTypedOnDigitKeysShowAsSymbols() throws {
+        // ㄅ, ㄉ and ㄓ sit on 1, 2 and 5; before a tone the preedit is only keys.
+        for (symbols, shown) in [("ㄅㄨ", "ㄅㄨ"), ("ㄓㄜ", "ㄓㄜ")] {
+            let session = try session()
+            type(session, symbols)
+            XCTAssertEqual(session.markedText?.text, shown)
+            XCTAssertEqual(session.enter(), [.insert(shown)], "Return commits the symbols")
+        }
+    }
+
     func testTonesAreOptional() throws {
         let session = try session()
         type(session, "ㄓㄨㄥㄍㄨㄛ")

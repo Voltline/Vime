@@ -72,6 +72,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         session.setFuzzyPinyin(next.fuzzyPinyin)
         session.setChineseLayout(next.chineseLayout, shuangpin: next.shuangpinScheme)
         session.setCorrectionSpellingHints(next.correctionSpellingHints)
+        session.setRadicalLookup(next.chineseRadicalLookup)
         session.setSpecialConversionFormats(date: next.chineseDateFormat, time: next.chineseTimeFormat)
         applyNeuralRetry()
         if next.learningResetID != previous?.learningResetID {
@@ -239,6 +240,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         session.setFuzzyPinyin(preferences.fuzzyPinyin)
         session.setChineseLayout(preferences.chineseLayout, shuangpin: preferences.shuangpinScheme)
         session.setCorrectionSpellingHints(preferences.correctionSpellingHints)
+        session.setRadicalLookup(preferences.chineseRadicalLookup)
         session.setSpecialConversionFormats(date: preferences.chineseDateFormat, time: preferences.chineseTimeFormat)
         session.setLiveConversion(preferences.liveConversion)
         applyNeuralRetry()
@@ -485,6 +487,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     /// iPad's docked keyboard draws candidates larger, like its keys.
     var candidateFontScale: CGFloat = 1
     var textChecker: UITextChecker?
+    /// Set once UITextChecker has shown it has English data.
+    var englishCheckerReady = false
     func sharedTextChecker() -> UITextChecker {
         if let textChecker { return textChecker }
         let checker = UITextChecker()

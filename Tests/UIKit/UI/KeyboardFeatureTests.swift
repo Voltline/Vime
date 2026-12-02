@@ -350,6 +350,15 @@ final class KeyboardFeatureTests: XCTestCase {
         XCTAssertEqual(key.fillColor, UIColor(cgColor: VimeLogo.blue))
         keyboard.returnKeyType = .default
         XCTAssertNotEqual(key.fillColor, UIColor(cgColor: VimeLogo.blue))
+        // Every action key says what it does, not 换行 on a blue key.
+        for (type, title) in [(UIReturnKeyType.continue, "继续"), (.route, "路线"), (.google, "搜索"), (.yahoo, "搜索")] {
+            keyboard.returnKeyType = type
+            XCTAssertEqual(key.title(for: .normal), title)
+            XCTAssertEqual(key.fillColor, UIColor(cgColor: VimeLogo.blue))
+        }
+        keyboard.returnKeyType = .emergencyCall
+        XCTAssertEqual(key.title(for: .normal), "换行")
+        XCTAssertNotEqual(key.fillColor, UIColor(cgColor: VimeLogo.blue))
     }
 
     func testCategorizedSymbolsFromBothNumericLayouts() throws {
@@ -1199,6 +1208,8 @@ final class KeyboardFeatureTests: XCTestCase {
         XCTAssertEqual(text.text, items[0].title + " ")
         XCTAssertTrue(keyboard.quickCandidateItems().isEmpty, "A finished word has nothing to complete")
         XCTAssertTrue(keyboard.completions(for: "HEL").allSatisfy { $0 == $0.uppercased() })
+        let contractions = keyboard.completions(for: "I'")
+        XCTAssertTrue(contractions.allSatisfy { $0.hasPrefix("I'") && $0 != $0.uppercased() }, "\(contractions)")
         XCTAssertTrue(keyboard.completions(for: "h").isEmpty, "One letter is too little to guess from")
 
         preferences.englishCompletion = false; keyboard.reloadPreferences()

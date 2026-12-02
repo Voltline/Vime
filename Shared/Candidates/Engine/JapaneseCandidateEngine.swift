@@ -18,6 +18,9 @@ nonisolated final class JapaneseCandidateEngine {
     let textReplacer = TextReplacer.withDefaultEmojiDictionary()
     /// Predictions complete what was typed; conversions of the typed reading stay.
     var predictionBlocklist = PredictionBlocklist.japanese
+    /// Terms that may be typed but never learned (mainland China storefront), as for Chinese and Korean.
+    var learningExclusionsActive: () -> Bool = { LearningExclusionPolicy.isActive() }
+    var learningExclusionList = LearningExclusionList.shared
     let specialProviders: [any SpecialCandidateProvider] = [
         CalendarSpecialCandidateProvider(), TimeExpressionSpecialCandidateProvider(),
         CommaSeparatedNumberSpecialCandidateProvider()

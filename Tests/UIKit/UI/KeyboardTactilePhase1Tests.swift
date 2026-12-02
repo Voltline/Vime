@@ -270,4 +270,28 @@ final class KeyboardTactilePhase1Tests: XCTestCase {
         XCTAssertTrue(returnKey.fillColor.resolvedColor(with: keyboard.traitCollection)
             .isEqual(UIColor(cgColor: VimeLogo.blue).resolvedColor(with: keyboard.traitCollection)))
     }
+
+    func testLanguageKeyDraggedIntoCursorLeavesNoContextForAReusedTouch() {
+        let surface = KeyboardTouchSurface(frame: CGRect(x: 0, y: 0, width: 300, height: 60))
+        let language = KeyboardKey(title: "中")
+        language.accessibilityIdentifier = "vime.key.language"
+        let letter = KeyboardKey(title: "a")
+        letter.correctionLetter = "a"
+        surface.regions = [
+            .init(key: language, body: CGRect(x: 4, y: 5, width: 40, height: 50), cell: CGRect(x: 0, y: 0, width: 48, height: 60)),
+            .init(key: letter, body: CGRect(x: 52, y: 5, width: 40, height: 50), cell: CGRect(x: 48, y: 0, width: 48, height: 60)),
+        ]
+        var contexts: [String] = []
+        surface.onLanguageKeyPressContext = { contexts.append($0.keyIdentifier) }
+
+        // Touch identities are addresses: the next touch may reuse this one's.
+        let id: AnyHashable = 1
+        XCTAssertTrue(surface.beginPress(id: id, at: CGPoint(x: 24, y: 30)))
+        surface.movePress(id: id, to: CGPoint(x: 120, y: 30))
+        surface.endPress(id: id, at: CGPoint(x: 120, y: 30))
+        XCTAssertTrue(surface.beginPress(id: id, at: CGPoint(x: 72, y: 30)))
+        surface.endPress(id: id, at: CGPoint(x: 72, y: 30))
+
+        XCTAssertEqual(contexts, [])
+    }
 }

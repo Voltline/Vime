@@ -100,7 +100,7 @@ final class KeyboardQuickInputTests: XCTestCase {
     func testDecimalArithmeticPrecedenceNegativeParenthesesPercentAndFullWidth() throws {
         let examples = ["1+1": "2", "1+2*3": "7", "(1+2)*3": "9", "0.1+0.2": "0.3",
             "-2*-3": "6", "10/4": "2.5", "200*10%": "20", "50%": "0.5",
-            "１＋２×（３−１）": "5", "1+1=": "2", ".5+.25": "0.75", "1--2": "3"]
+            "１＋２×（３−１）": "5", "1+1=": "2", ".5+.25": "0.75", "1--2": "3", "0.5*2": "1", "0+1": "1"]
         for (expression, expected) in examples {
             XCTAssertEqual(KeyboardCalculation.evaluate(expression)?.result, expected, expression)
         }
@@ -111,7 +111,7 @@ final class KeyboardQuickInputTests: XCTestCase {
 
     func testIncompleteUnsafeAndOverlongExpressionsDoNotOfferPartialResults() {
         for expression in ["", "123", "1+", "1/0", "(1+2", "1..2+3", "1+1=2", "1e2+1",
-            "1+foo()", "pow(2,3)", String(repeating: "(", count: 17) + "1+2" + String(repeating: ")", count: 17),
+            "1+foo()", "pow(2,3)", "2026-12-03", "138-0013-8000", "010-1234-5678", "12/03", String(repeating: "(", count: 17) + "1+2" + String(repeating: ")", count: 17),
             String(repeating: "1+", count: 70) + "2"] {
             XCTAssertNil(KeyboardCalculation.evaluate(expression), expression)
         }
@@ -793,5 +793,22 @@ final class KeyboardQuickInputTests: XCTestCase {
             keyboard.stopInteractions(); keyboard.setClipboardActive(false); window.isHidden = true
             preferences.store.removePersistentDomain(forName: suite)
         }
+    }
+
+    func testQuickCandidateHintsSayWhatEachItemDoes() throws {
+        let anchor = KeyboardLearningContext(document: "A", before: "1+1", after: nil)
+        let strip = KeyboardQuickCandidateStrip()
+        strip.present([
+            .init(title: "2", action: .replacement(KeyboardTextReplacement(anchor: anchor, markedText: nil,
+                committedSuffix: "1+1", text: "2"))),
+            .init(title: "hello", action: .replacement(KeyboardTextReplacement(anchor: anchor, markedText: nil,
+                committedSuffix: "hel", text: "hello ", kind: .word))),
+            .init(title: "😀", action: .emoji("😀")),
+        ])
+        let buttons = strip.subviews.compactMap { $0 as? UIButton }
+        XCTAssertEqual(buttons.map(\.accessibilityHint), [
+            String(localized: "替换光标前的完整算式"), String(localized: "替换光标前的单词"), String(localized: "输入表情"),
+        ])
+        XCTAssertEqual(buttons.prefix(2).map(\.accessibilityIdentifier), ["vime.calculation.0", "vime.calculation.1"])
     }
 }

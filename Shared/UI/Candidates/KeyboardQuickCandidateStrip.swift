@@ -61,10 +61,11 @@ final class KeyboardQuickCandidateStrip: UIScrollView {
             button.accessibilityLabel = items[index].title
             button.isEnabled = items[index].action != .prompt
             switch items[index].action {
-            case .replacement:
+            case .replacement(let replacement):
                 button.primaryResult = index == 0
                 button.accessibilityIdentifier = "vime.calculation.\(index)"
-                button.accessibilityHint = String(localized: "替换光标前的完整算式")
+                button.accessibilityHint = replacement.kind == .word
+                    ? String(localized: "替换光标前的单词") : String(localized: "替换光标前的完整算式")
             case .symbol:
                 button.primaryResult = false
                 button.accessibilityIdentifier = "vime.quickSymbol.\(items[index].title)"
@@ -72,7 +73,7 @@ final class KeyboardQuickCandidateStrip: UIScrollView {
             case .emoji:
                 button.primaryResult = false
                 button.accessibilityIdentifier = "vime.emojiResult.\(items[index].title)"
-                button.accessibilityHint = String(localized: "输入符号")
+                button.accessibilityHint = String(localized: "输入表情")
             case .prompt:
                 button.primaryResult = false
                 button.accessibilityIdentifier = "vime.emojiSearch.prompt"

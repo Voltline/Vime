@@ -770,6 +770,38 @@ final class ChineseInputSessionTests: XCTestCase {
         session.reset()
     }
 
+    func testPartialPickBeforeLueKeepsTheChosenText() throws {
+        let session = try session()
+        session.setChineseLanguageModel(false)
+        var inserted: [String] = []
+        session.onCommittedEdits = { batch in for case .insert(let text) in batch.edits { inserted.append(text) } }
+        _ = session.type("zhanlue")
+        waitUntilCurrent(session)
+        let zhan = try XCTUnwrap(session.candidatePresentations.first { $0.text == "战" }, "\(session.candidatePresentations.map(\.text))")
+        inserted += session.chooseCandidate(try XCTUnwrap(zhan.selectionToken)).compactMap { if case .insert(let t) = $0 { t } else { nil } }
+        waitUntilCurrent(session)
+        XCTAssertTrue(session.isComposing)
+        _ = session.type("1")
+        XCTAssertEqual(session.markedText?.text.hasPrefix("战"), true, session.markedText?.text ?? "")
+    }
+
+    func testLanguageRoundTripCommitsTheDigitLiteralOnce() throws {
+        let session = try session()
+        session.setChineseLanguageModel(false)
+        var inserted: [String] = []
+        session.onCommittedEdits = { batch in for case .insert(let text) in batch.edits { inserted.append(text) } }
+        func record(_ edits: [KeyboardEdit]) { for case .insert(let text) in edits { inserted.append(text) } }
+        _ = session.type("wo")
+        waitUntilCurrent(session)
+        for digit in "123" { record(session.type(String(digit))) }
+        record(session.toggleEnglish())
+        // Back in Chinese the typed text is committed as it stands, once.
+        record(session.toggleEnglish())
+        waitUntilCurrent(session)
+        XCTAssertEqual(inserted.joined(), "wo123", "\(inserted)")
+        XCTAssertFalse(session.isComposing)
+    }
+
     func testDigitsMidCompositionKeepLiteralAlphanumericAndRestoreOnBackspace() throws {
         let session = try session()
         session.setChineseLanguageModel(false)
