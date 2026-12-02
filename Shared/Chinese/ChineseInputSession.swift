@@ -148,6 +148,9 @@ final class ChineseInputSession: KeyboardInputSession {
     var onCandidatesChange: (() -> Void)?
     var onCommittedEdits: ((KeyboardCommitBatch) -> Void)?
     var leftContextProvider: (() -> String?)?
+    /// The message just sent from this field (KeyboardSentMessage), which the
+    /// first sentence of the next message is generated after.
+    var sentMessageProvider: () -> String? = { KeyboardSentMessage.shared.text() }
     var learningContextProvider: (() -> KeyboardLearningContext?)?
 
     init(engine: RimeEngine, exclusions: LearningExclusionList = .shared,
@@ -1370,6 +1373,15 @@ final class ChineseInputSession: KeyboardInputSession {
         VimeLanguageModel.sentenceContext((leftContextProvider?() ?? "") + open.chosen)
     }
 
+    /// Generation's left context: `modelContext`, or at the start of an empty
+    /// field the message just sent from it (offline, +2 points full pinyin and
+    /// +3.5 abbreviations on adjacent chat messages). Ranking keeps `modelContext`.
+    private var generationContext: String {
+        let left = (leftContextProvider?() ?? "") + open.chosen
+        guard left.allSatisfy(\.isWhitespace), let message = sentMessageProvider() else { return modelContext }
+        return KeyboardSentMessage.generationContext(after: message)
+    }
+
     /// Commits `text` (for the open input) after the chosen text, in place
     /// of the composition; Rime learns nothing from it.
     private func commitInstead(_ text: String) -> [KeyboardEdit] {
@@ -2077,7 +2089,7 @@ final class ChineseInputSession: KeyboardInputSession {
         generationRequest = request
         generationInput = key
         let scheduledSent = sent
-        let context = modelContext
+        let context = generationContext
         let personalPrev = personalContext
         let personalInput = negativeFeedbackInputKey
         let active = exclusionsActive, list = exclusions, blocklist = blocklist

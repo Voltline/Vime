@@ -14,6 +14,11 @@ class KeyboardViewController: UIInputViewController {
     private var knownAfter: String?
     private var knownSelected: String?
     private var isApplyingEdits = false
+    /// Vime's own return key is being applied: a chat app may send (and empty
+    /// the field) right inside it, which `KeyboardSentMessage` should see.
+    private var returnPending = false
+    /// The last edit Vime made deleted text, so an empty field is Vime's doing.
+    private var lastEditDeleted = false
     private var clipboardVisible = false
     /// Between viewWillAppear and viewDidDisappear. Outside it UIKit may have
     /// torn down the proxy's connection, and reading it crashed in
@@ -214,6 +219,7 @@ class KeyboardViewController: UIInputViewController {
         recordOrphanedMarkedTextIfNeeded()
         host.abandon()
         keyboard.resetComposition()
+        KeyboardSentMessage.shared.forget()
         super.viewWillDisappear(animated)
     }
 
@@ -344,6 +350,8 @@ class KeyboardViewController: UIInputViewController {
         knownBefore = proxy.documentContextBeforeInput
         knownAfter = proxy.documentContextAfterInput
         knownSelected = proxy.selectedText
+        KeyboardSentMessage.shared.observe(document: knownDocument ?? "", before: knownBefore, after: knownAfter,
+            ownDeletion: lastEditDeleted || (isApplyingEdits && !returnPending))
         if let consumedLineContext, deletionUndoAnchor() != consumedLineContext {
             self.consumedLineContext = nil
         }
@@ -369,8 +377,9 @@ class KeyboardViewController: UIInputViewController {
         orphanedMark.cancel()
         partialCommitReceipt = nil
         if edits.contains(.undoLineDeletion) { consumedLineContext = nil }
+        noteOwnEdits(edits)
         isApplyingEdits = true
-        defer { isApplyingEdits = false }
+        defer { isApplyingEdits = false; returnPending = false }
         host.apply(edits)
         rememberContext()
     }
@@ -379,6 +388,7 @@ class KeyboardViewController: UIInputViewController {
         isApplyingEdits = true
         defer { isApplyingEdits = false }
         guard host.replaceText(replacement) else { return false }
+        lastEditDeleted = true
         partialCommitReceipt = KeyboardPartialCommitReceipt(replacement: replacement)
         rememberContext()
         return true
@@ -389,10 +399,22 @@ class KeyboardViewController: UIInputViewController {
         partialCommitReceipt = KeyboardPartialCommitReceipt(document: documentIdentity(proxy),
             before: proxy.documentContextBeforeInput, after: proxy.documentContextAfterInput,
             selection: proxy.selectedText, ownedMark: host.markedText, edits: edits, preedit: preedit)
+        noteOwnEdits(edits)
         isApplyingEdits = true
-        defer { isApplyingEdits = false }
+        defer { isApplyingEdits = false; returnPending = false }
         host.apply(edits, preedit: preedit)
         rememberContext()
+    }
+
+    private func noteOwnEdits(_ edits: [KeyboardEdit]) {
+        returnPending = edits.contains(.returnKey)
+        for edit in edits {
+            switch edit {
+            case .deleteBackward, .deleteToLineStart: lastEditDeleted = true
+            case .insert, .insertPair, .returnKey, .undoLineDeletion: lastEditDeleted = false
+            case .moveCursor: break
+            }
+        }
     }
 
     private func documentIdentity(_ proxy: any UITextDocumentProxy) -> String {

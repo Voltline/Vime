@@ -1,8 +1,8 @@
 # Vime Privacy Policy
 
-Updated: 2026-11-30
+Updated: 2026-12-02
 
-Effective: 2026-11-30
+Effective: 2026-12-02
 
 This policy applies to the Vime app (the “app”) and its iOS keyboard extension (the “keyboard”), together “Vime”.
 
@@ -37,6 +37,7 @@ Vime is a multilingual keyboard for Japanese, Chinese, Korean and English provid
 | --- | --- | --- | --- |
 | Typing and conversion | The keys, kana and pinyin you type; part of the text around the cursor that the host app provides to keyboards through iOS | Generate conversion candidates, corrections and segmented conversion | Processed in memory only; not stored separately |
 | Smart ranking and next-word suggestions | The text before the cursor in the current sentence, and candidate words | Let the on-device language model order candidates and suggest following words | Processed in memory only; not stored separately |
+| Chinese sentence generation | The message you just sent from the same text field (at most its last 64 characters) | When nothing precedes the cursor at the start of a new message, give the on-device language model context for generating whole sentences | Kept in memory only; discarded when the keyboard closes, when you switch text fields, or after 10 minutes; never stored or learned from |
 | Personal learning (Japanese) | Words and readings you confirm, how often and when; preceding text is kept only as hashes | Rank the words you use often higher | On this device; up to 2,048 preference records and 8,192 conversion records, kept until you clear them or delete the app |
 | Personal learning (Chinese) | Words you choose in pinyin input, their pinyin and how often you choose them | Rank the words you use often higher; you can view, delete, import or export them in the app | On this device; kept until you clear or delete them or delete the app |
 | Personal learning (Korean) | Korean words you commit, how often and when, and hashed adjacent-word pairs | Rank frequently used words higher and offer next-word suggestions; you can view, delete or export them in the app | On this device; up to 1,024 words and 512 adjacent-word pairs, kept until you clear them or delete the app |
