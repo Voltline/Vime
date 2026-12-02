@@ -51,10 +51,11 @@ cp "$work/SOURCE.txt" "$out/"
 # Simplified to traditional conversion for the traditional option, from the
 # OpenCC data in Dependencies/VimeRime/OpenCC (same commit as the vendored code).
 mkdir -p "$out/opencc"
-# s2tw adds Taiwan character forms after s2t, for 注音; t2s turns the
+# s2twp adds Taiwan phrasing (软件 → 軟體) and character forms after s2t,
+# for 注音; s2tw keeps only the character forms; t2s turns the
 # traditional 仓颉 and 速成 tables simplified.
-cp Dependencies/VimeRime/OpenCC/{s2t,s2tw,t2s}.json "$out/opencc/"
-for dict in STPhrases STCharacters TWVariants TSCharacters; do
+cp Dependencies/VimeRime/OpenCC/{s2t,s2tw,s2twp,t2s}.json "$out/opencc/"
+for dict in STPhrases STCharacters TWVariants TWPhrases TSCharacters; do
   "$(swift build -c release --package-path Dependencies/VimeRime --show-bin-path)/vime-rime-build" \
     --opencc "Dependencies/VimeRime/OpenCC/$dict.txt" "$out/opencc/$dict.ocd2"
 done

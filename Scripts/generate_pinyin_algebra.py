@@ -427,7 +427,7 @@ def render_bopomofo(text):
         ("  alphabet: zyxwvutsrqponmlkjihgfedcba\n", f"  alphabet: \"{keys}'\"\n"),
         ("  initials: zyxwvutsrqponmlkjihgfedcba\n", f"  initials: \"{DAQIAN_KEYS}\"\n"),
         ("  delimiter: \" '\"\n", f"  delimiter: \" '{DAQIAN_TONES}\"\n"),
-        ("  opencc_config: s2t.json\n", "  opencc_config: s2tw.json\n"),
+        ("  opencc_config: s2t.json\n", "  opencc_config: s2twp.json\n"),
         # The preedit is keys, which the pinyin ü rules would rewrite.
         ("  preedit_format:\n    - xform/([jqxy])v/$1u/\n    - xform/([nl])ue/$1ve/\n", ""),
     ]

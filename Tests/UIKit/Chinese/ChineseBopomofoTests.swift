@@ -121,6 +121,15 @@ final class ChineseBopomofoSessionTests: XCTestCase {
         XCTAssertFalse(session.isComposing)
     }
 
+    func testTraditionalUsesTaiwanPhrasing() throws {
+        let session = try session()
+        session.setTraditionalChinese(true)
+        defer { session.setTraditionalChinese(false) }
+        type(session, "ㄖㄨㄢˇㄐㄧㄢˋ")
+        XCTAssertTrue(session.candidatePresentations.prefix(3).contains { $0.text == "軟體" })
+        XCTAssertFalse(session.candidatePresentations.contains { $0.text == "軟件" })
+    }
+
     func testBackspaceTakesOneSymbol() throws {
         let session = try session()
         type(session, "ㄋㄧˇㄏㄠ")
