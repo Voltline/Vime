@@ -848,25 +848,73 @@ final class ChineseInputSession: KeyboardInputSession {
         guard LearningExclusionPolicy.allowsLearning(word, active: active, list: exclusions),
               !blocklist.matches(word) else { return }
         let request = suggestionGeneration, list = exclusions, blocklist = blocklist
+        let allows: @Sendable (RimeContinuation) -> Bool = {
+            LearningExclusionPolicy.allowsLearning(word + $0.genuine, active: active, list: list)
+                && !blocklist.matches(word + $0.genuine)
+        }
         let deliver: @Sendable ([RimeContinuation]) -> Void = { [weak self] found in
             MainActor.assumeIsolated {
                 guard let self, self.suggestionGeneration == request, self.suggestionsEnabled,
                       !self.english, !self.isComposing else { return }
-                let allowed = found.filter {
-                    LearningExclusionPolicy.allowsLearning(word + $0.genuine, active: active, list: list)
-                        && !blocklist.matches(word + $0.genuine)
+                let allowed = found.filter(allows)
+                guard self.chineseModelEnabled,
+                      JapaneseCandidateWorker.LanguageModelStorage.shared.isReady(for: .chinese) else {
+                    if !allowed.isEmpty { self.showSuggestions(allowed) }
+                    return
                 }
-                guard !allowed.isEmpty else { return }
-                self.showSuggestions(allowed)
+                self.rankSuggestions(allowed, after: word, request: request, allows: allows)
             }
         }
         // Rime indexes phrases by pinyin syllables. 仓颉 and 速成 codes are no
-        // pinyin: their words are looked up by their characters' readings.
-        if isShapeCode {
+        // pinyin, and the model's own words have none: their words are looked
+        // up by their characters' readings.
+        if isShapeCode || code.isEmpty {
             engine.textContinuations(of: word, limit: Self.suggestionLimit, deliver: deliver)
         } else {
             engine.continuations(of: word, code: code, limit: Self.suggestionLimit, deliver: deliver)
         }
+    }
+
+    /// Reorders Rime's phrases by the model and adds its own next words
+    /// (`ChineseModelSuggestions`); Rime's list shows when the model is late,
+    /// and a late answer never reorders a list already shown.
+    private func rankSuggestions(_ rime: [RimeContinuation], after word: String, request: Int,
+                                 allows: @escaping @Sendable (RimeContinuation) -> Bool) {
+        var left = leftContextProvider?() ?? ""
+        // The host may already show the committed word before the caret.
+        if left.hasSuffix(word) { left.removeLast(word.count) }
+        let config = traditional ? engine.activeOpenCCConfig : nil
+        let display: @Sendable (String) -> String = { text in
+            config.flatMap { RimeEngine.convertOpenCC(text, config: $0) } ?? text
+        }
+        // Whichever comes first, the deadline or the model, shows the list.
+        let pending = SuggestionRound(request)
+        DispatchQueue.main.asyncAfter(deadline: .now() + ChineseModelSuggestions.deadline) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.takes(pending) else { return }
+                if !rime.isEmpty { self.showSuggestions(rime) }
+            }
+        }
+        ChineseModelSuggestions.rank(word: word, context: left, rime: rime, limit: Self.suggestionLimit,
+                                     display: display) { [weak self] ranked in
+            guard let self, self.takes(pending) else { return }
+            let shown = (ranked ?? rime).filter(allows)
+            if !shown.isEmpty { self.showSuggestions(shown) }
+        }
+    }
+
+    private final class SuggestionRound: @unchecked Sendable {
+        let request: Int
+        var settled = false
+        init(_ request: Int) { self.request = request }
+    }
+
+    /// Whether `round` may still show its list; the first caller settles it.
+    private func takes(_ round: SuggestionRound) -> Bool {
+        guard !round.settled, suggestionGeneration == round.request, suggestionsEnabled,
+              !english, !isComposing else { return false }
+        round.settled = true
+        return true
     }
 
     private func showSuggestions(_ found: [RimeContinuation]) {
