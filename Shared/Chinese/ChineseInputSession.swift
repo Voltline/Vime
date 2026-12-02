@@ -2036,6 +2036,23 @@ final class ChineseInputSession: KeyboardInputSession {
         return edits
     }
 
+    /// Full pinyin keys eligible for whole-sentence generation: plain pinyin as
+    /// typed, Shuangpin complete syllables only (no trailing half-syllable), or
+    /// Bopomofo complete syllables (tones ignored). Shape layouts (Cangjie/Quick)
+    /// return nil and never trigger generation.
+    private var generationPinyinKeys: String? {
+        guard !hasCapitals else { return nil }
+        let input = open.input
+        guard let keyed else { return input }
+        if let shuangpin = keyed as? ShuangpinScheme {
+            return shuangpin.completePinyin(ofKeys: input)
+        }
+        if let bopomofo = keyed as? Bopomofo {
+            return bopomofo.pinyin(ofKeys: input)
+        }
+        return nil
+    }
+
     /// Returns the current lead candidate text (nil when Rime's lead stops short of the input)
     /// and whether it is protected from being displaced (user phrase, learned word, or
     /// whole-input Rime dictionary word).
@@ -2075,11 +2092,13 @@ final class ChineseInputSession: KeyboardInputSession {
     /// whole-sentence generation and weighs its candidates against the current
     /// lead. Any new keystroke, candidate change, or commit cancels it immediately.
     private func scheduleSentenceGeneration() {
-        let input = open.input, key = openKey
+        let key = openKey
         let storage = JapaneseCandidateWorker.LanguageModelStorage.shared
-        guard !nineKey, keyed == nil, !traditional, generationInput != key,
+        guard !nineKey, !traditional, generationInput != key,
               isComposing, echo.isEmpty, round == nil, usesModel, !hasCapitals,
-              ChineseSentenceGeneration.isEnabled, ChineseSentenceGeneration.wants(input),
+              ChineseSentenceGeneration.isEnabled,
+              let pinyinKeys = generationPinyinKeys,
+              ChineseSentenceGeneration.wants(pinyinKeys),
               storage.isReady(for: .chinese), !storage.isSuspended,
               storage.chineseModelVersion == .v2,
               let lead = currentGenerationLead() else { return }
@@ -2104,7 +2123,7 @@ final class ChineseInputSession: KeyboardInputSession {
                 deadline: ProcessInfo.processInfo.systemUptime + self.generationWindow)
             self.generationRequest = timedRequest
             ChineseSentenceGeneration.generateAndWeigh(
-                keys: input,
+                keys: pinyinKeys,
                 leftContext: context,
                 personalContext: personalPrev,
                 personalInput: personalInput,
@@ -2126,8 +2145,8 @@ final class ChineseInputSession: KeyboardInputSession {
         generationRequest = nil
         guard let decision else { return }
         generatedCandidates = decision.candidates.map(\.text)
-        generatedLeads = decision.leads
-        if decision.leads { leadBeforeLateCorrection = presentations.first?.text }
+        generatedLeads = decision.leads && !sentenceLeads
+        if generatedLeads { leadBeforeLateCorrection = presentations.first?.text }
         show(shownCandidates, order: order)
         if received == sent { onCandidatesChange?() }
     }
