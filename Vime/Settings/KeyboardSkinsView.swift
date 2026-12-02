@@ -112,6 +112,7 @@ struct KeyboardSkinsView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("vime.skin.height")
+            KeyboardFontRow()
             if theme != .custom { cornerRadiusRow }
         }
         .padding(16)

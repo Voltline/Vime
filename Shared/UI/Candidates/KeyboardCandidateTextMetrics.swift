@@ -38,7 +38,8 @@ nonisolated enum KeyboardCandidateTextMetrics {
 
     static func prepareFonts() {
         guard cache.beginFontPreparation() else { return }
-        let fonts = [UIFont.systemFont(ofSize: 18), UIFont.systemFont(ofSize: 18, weight: .medium),
+        let custom = KeyboardCustomFonts.shared
+        let fonts = [custom.font(.candidates, size: 18), custom.font(.candidates, size: 18, weight: .medium),
             UIFont.systemFont(ofSize: 10)]
         fontQueue.async {
             // UIFont is immutable and Sendable; Core Text supports background
@@ -57,16 +58,17 @@ nonisolated enum KeyboardCandidateTextMetrics {
     }
 
     static func prepare(_ presentation: CandidatePresentation, first: Bool) {
-        _ = width(of: presentation.text, font: .systemFont(ofSize: 18))
+        let custom = KeyboardCustomFonts.shared
+        _ = width(of: presentation.text, font: custom.font(.candidates, size: 18))
         // Supplements retain the displayed order. A newly proposed first item
         // may instead be appended, so cache its regular weight as well.
-        if first { _ = width(of: presentation.text, font: .systemFont(ofSize: 18, weight: .medium)) }
+        if first { _ = width(of: presentation.text, font: custom.font(.candidates, size: 18, weight: .medium)) }
         if let note = presentation.annotation { _ = width(of: note, font: .systemFont(ofSize: 10)) }
         // A word with a ruby reading uses a smaller title (KeyboardCandidateButton).
         if let ruby = presentation.rubyReading {
             _ = width(of: ruby, font: .systemFont(ofSize: 10))
             let size = KeyboardCandidateButton.rubyTitleFontSize
-            _ = width(of: presentation.text, font: .systemFont(ofSize: size, weight: first ? .medium : .regular))
+            _ = width(of: presentation.text, font: custom.font(.candidates, size: size, weight: first ? .medium : .regular))
         }
     }
 

@@ -38,7 +38,7 @@ final class KeyboardQuickCandidateStrip: UIScrollView {
         didSet {
             guard fontScale != oldValue else { return }
             for (index, button) in buttons.enumerated() {
-                button.titleLabel?.font = .systemFont(ofSize: 18 * fontScale, weight: index == 0 ? .medium : .regular)
+                button.titleLabel?.font = KeyboardCustomFonts.shared.font(.candidates, size: 18 * fontScale, weight: index == 0 ? .medium : .regular)
             }
             setNeedsLayout()
         }
@@ -56,7 +56,7 @@ final class KeyboardQuickCandidateStrip: UIScrollView {
         for (index, button) in buttons.enumerated() {
             button.item = items[index]
             button.setTitle(items[index].title, for: .normal)
-            button.titleLabel?.font = .systemFont(ofSize: 18 * fontScale, weight: index == 0 ? .medium : .regular)
+            button.titleLabel?.font = KeyboardCustomFonts.shared.font(.candidates, size: 18 * fontScale, weight: index == 0 ? .medium : .regular)
             button.titleLabel?.lineBreakMode = .byTruncatingTail
             button.accessibilityLabel = items[index].title
             button.isEnabled = items[index].action != .prompt
@@ -135,7 +135,8 @@ final class KeyboardQuickCandidateStrip: UIScrollView {
             super.layoutSubviews()
             let padding = KeyboardCandidateButton.highlightPadding
             let width = min(titleLabel?.intrinsicContentSize.width ?? 0, max(0, bounds.width - 24)) + padding.width * 2
-            let lineHeight = ceil(titleLabel?.font.lineHeight ?? 22)
+            if let titleLabel { KeyboardCustomFonts.shared.alignBaseline(titleLabel) }
+            let lineHeight = ceil(titleLabel?.font.map(KeyboardCustomFonts.shared.layoutLineHeight) ?? 22)
             let top = max(1, floor((bounds.height - lineHeight) / 2 - padding.height))
             let bottom = min(bounds.height - 1, ceil((bounds.height + lineHeight) / 2 + padding.height))
             highlight.frame = CGRect(x: (bounds.width - width) / 2, y: top, width: width, height: max(0, bottom - top))
