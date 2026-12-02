@@ -595,6 +595,7 @@ struct KeyboardFeedbackSettingsView: View {
     @AppStorage private var sound: Bool
     @AppStorage private var intensity: Double
     @AppStorage private var hapticPreset: HapticPreset
+    @AppStorage private var keySound: KeySoundScheme
     @State private var sampler = KeyboardHaptics()
     @AppStorage private var nineKeyNumbers: Bool
     @AppStorage private var kanaLayout: Bool
@@ -610,6 +611,7 @@ struct KeyboardFeedbackSettingsView: View {
         _sound = AppStorage(wrappedValue: prefs.sound, "vime.sound", store: store)
         _intensity = AppStorage(wrappedValue: prefs.hapticIntensity, "vime.hapticIntensity", store: store)
         _hapticPreset = AppStorage(wrappedValue: prefs.hapticPreset, "vime.hapticPreset", store: store)
+        _keySound = AppStorage(wrappedValue: prefs.keySound, "vime.keySound", store: store)
         _nineKeyNumbers = AppStorage(wrappedValue: prefs.nineKeyNumbers, "vime.nineKeyNumbers", store: store)
         _kanaLayout = AppStorage(wrappedValue: prefs.kanaLayout, "vime.kanaLayout", store: store)
         _japaneseInput = AppStorage(wrappedValue: true, "vime.japaneseInputEnabled", store: store)
@@ -626,6 +628,16 @@ struct KeyboardFeedbackSettingsView: View {
         Form {
             Section {
                 Toggle("按键声音", isOn: $sound)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("声音方案")
+                    ChoiceChips(values: KeySoundScheme.allCases, selection: keySound, title: \.title,
+                                identifier: { "vime.settings.keySound.\($0.rawValue)" }) { scheme in
+                        keySound = scheme
+                        playSoundSample(scheme)
+                    }
+                }
+                .padding(.vertical, 4)
+                .disabled(!sound)
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {
                         Text("振动强度")
@@ -638,7 +650,8 @@ struct KeyboardFeedbackSettingsView: View {
                 }.padding(.vertical, 4)
                 VStack(alignment: .leading, spacing: 10) {
                     Text("振动风格")
-                    HapticPresetGrid(selection: hapticPreset) { preset in
+                    ChoiceChips(values: HapticPreset.allCases, selection: hapticPreset, title: \.title,
+                                identifier: { "vime.settings.hapticPreset.\($0.rawValue)" }) { preset in
                         hapticPreset = preset
                         playSample(preset)
                     }
@@ -646,7 +659,7 @@ struct KeyboardFeedbackSettingsView: View {
                 .padding(.vertical, 4)
                 .disabled(intensity == 0)
             } header: { Text("按键反馈") } footer: {
-                Text("靠近关闭、中、强时松手会吸附，档位之间可连续调节\n点按振动风格可试一下手感，强度对每种风格都有效\n声音与振动需要允许完全访问\n静音时不播放按键声，振动效果以实际设备为准")
+                Text("点按声音方案或振动风格可试听、试振，振动强度对每种风格都有效\n靠近关闭、中、强时松手会吸附，档位之间可连续调节\n声音与振动需要允许完全访问\n静音时不播放按键声，振动效果以实际设备为准")
             }
             Section {
                 Button { router.present(.height) } label: {
@@ -710,6 +723,15 @@ struct KeyboardFeedbackSettingsView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.42) { sampler.play(intensity: strength, style: .utility) }
     }
 
+    /// A few presses as they sound while typing.
+    private func playSoundSample(_ scheme: KeySoundScheme) {
+        let player = KeySoundPlayer.shared
+        player.prepare(scheme)
+        for delay in [0, 0.14, 0.27, 0.45] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { player.play(scheme) }
+        }
+    }
+
     /// How long a key preview stays after the finger lifts.
     static func previewHoldDescription(_ seconds: Double) -> String {
         let milliseconds = Int((seconds * 1000).rounded())
@@ -739,17 +761,20 @@ private struct AppHapticSlider: View {
     }
 }
 
-/// The haptic presets as chips; tapping one picks it and plays a sample.
-private struct HapticPresetGrid: View {
-    let selection: HapticPreset
-    let choose: (HapticPreset) -> Void
+/// Choices as chips; tapping one picks it (and lets the caller play a sample).
+private struct ChoiceChips<Value: Hashable>: View {
+    let values: [Value]
+    let selection: Value
+    let title: (Value) -> String
+    let identifier: (Value) -> String
+    let choose: (Value) -> Void
     private let columns = [GridItem(.adaptive(minimum: 88), spacing: 8)]
     var body: some View {
         LazyVGrid(columns: columns, spacing: 8) {
-            ForEach(HapticPreset.allCases, id: \.self) { preset in
-                let selected = preset == selection
-                Button { choose(preset) } label: {
-                    Text(preset.title)
+            ForEach(values, id: \.self) { value in
+                let selected = value == selection
+                Button { choose(value) } label: {
+                    Text(title(value))
                         .font(.subheadline.weight(selected ? .semibold : .regular))
                         .lineLimit(1).minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity, minHeight: 36)
@@ -759,7 +784,7 @@ private struct HapticPresetGrid: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selected ? .isSelected : [])
-                .accessibilityIdentifier("vime.settings.hapticPreset.\(preset.rawValue)")
+                .accessibilityIdentifier(identifier(value))
             }
         }
     }

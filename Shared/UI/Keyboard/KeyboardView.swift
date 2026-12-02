@@ -997,6 +997,9 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             haptics.preset = appliedPreferences?.hapticPreset ?? preferences.hapticPreset
             haptics.prepare()
         }
+        if (appliedPreferences?.sound ?? preferences.sound) && hasFullAccess {
+            KeySoundPlayer.shared.prepare(appliedPreferences?.keySound ?? preferences.keySound)
+        }
     }
 
     func resetComposition() {
@@ -1043,6 +1046,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         completionCache = nil
         if panel != .symbols { symbolPanel?.isHidden = true; symbolPanel?.removeFromSuperview(); symbolPanel = nil }
         haptics.release()
+        KeySoundPlayer.shared.release()
         session.handleMemoryPressure()
         refresh()
     }

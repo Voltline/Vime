@@ -12,17 +12,21 @@ extension KeyboardView {
         case .repeatDelete:
             let allowed = haptics.play(intensity: intensity, style: .repeatDelete)
             if allowed && sound && hasFullAccess {
-                UIDevice.current.playInputClick()
+                playKeySound()
             }
         case .letter, .utility:
             if sound && hasFullAccess {
                 // Apple documents audio (including input clicks) as an open-access
                 // capability for extensions. Never invoke a denied audio path that
                 // could stall input. Visual feedback and haptic attempts are separate.
-                UIDevice.current.playInputClick()
+                playKeySound()
             }
             haptics.play(intensity: intensity, style: style)
         }
+    }
+
+    func playKeySound() {
+        KeySoundPlayer.shared.play(appliedPreferences?.keySound ?? preferences.keySound)
     }
 
     @objc func toolbarFeedback() { playFeedback(.utility) }

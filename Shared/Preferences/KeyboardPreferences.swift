@@ -55,7 +55,7 @@ struct KeyboardPreferences {
         }
         return cachedSharedStore
     }
-    private static let sharedKeys = ["vime.sound", "vime.hapticLevel", "vime.hapticIntensity", "vime.hapticPreset", "vime.nineKeyNumbers", "vime.kanaLayout",
+    private static let sharedKeys = ["vime.sound", "vime.hapticLevel", "vime.hapticIntensity", "vime.hapticPreset", "vime.keySound", "vime.nineKeyNumbers", "vime.kanaLayout",
         "vime.prolongedKey", "vime.previews", "vime.previewHold", "vime.theme", "vime.candidateRanking", "vime.phraseSuggestions", "vime.clipboardSuggestions", "vime.autoPairBrackets", "vime.autoCapitalize", "vime.doubleSpacePeriod", "vime.undoConversionOnBackspace", "vime.fullWidthSpace", "vime.liveConversion", "vime.textReplacements", "vime.englishCompletion", "vime.oneHanded", "vime.customSkinID", "vime.skinRevision", "vime.numberSymbols", "vime.inputLanguage",
         "vime.chineseInputEnabled", "vime.japaneseInputEnabled", "vime.koreanInputEnabled", "vime.pinyinLookupInJapanese", "vime.traditionalChinese", "vime.traditionalChineseTraditionalLayouts", "vime.chineseLanguageModel", "vime.chineseModelVersion", "vime.japaneseModelVersion",
         "vime.fuzzyRetroflex", "vime.fuzzyNasal", "vime.fuzzyInitials", "vime.chinesePunctuation", "vime.japaneseFullWidthSymbols", "vime.correctionSpellingHints",
@@ -67,6 +67,7 @@ struct KeyboardPreferences {
         let sound: Bool
         let hapticIntensity: Double
         let hapticPreset: HapticPreset
+        let keySound: KeySoundScheme
         let nineKeyNumbers: Bool
         let kanaLayout: Bool
         let prolongedKey: Bool
@@ -109,7 +110,7 @@ struct KeyboardPreferences {
         let shuangpinScheme: ShuangpinScheme
     }
     var snapshot: Snapshot {
-        Snapshot(heightFactor: heightFactor, keyCornerRadius: keyCornerRadius, sound: sound, hapticIntensity: hapticIntensity, hapticPreset: hapticPreset,
+        Snapshot(heightFactor: heightFactor, keyCornerRadius: keyCornerRadius, sound: sound, hapticIntensity: hapticIntensity, hapticPreset: hapticPreset, keySound: keySound,
             nineKeyNumbers: nineKeyNumbers, kanaLayout: kanaLayout, prolongedKey: prolongedKey, previews: previews,
             previewHold: previewHold,
             theme: theme, customSkinID: customSkinID, skinRevision: skinRevision, candidateRanking: candidateRanking, phraseSuggestions: phraseSuggestions,
@@ -155,6 +156,11 @@ struct KeyboardPreferences {
     var sound: Bool {
         get { defaults.object(forKey: "vime.sound") as? Bool ?? true }
         nonmutating set { defaults.set(newValue, forKey: "vime.sound") }
+    }
+    /// Which clicks play when `sound` is on.
+    var keySound: KeySoundScheme {
+        get { defaults.string(forKey: "vime.keySound").flatMap(KeySoundScheme.init(rawValue:)) ?? .system }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: "vime.keySound") }
     }
     /// Continuous requested strength; actual feedback depends on device hardware.
     var hapticIntensity: Double {
