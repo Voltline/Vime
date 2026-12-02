@@ -105,6 +105,8 @@ final class ChineseInputSession: KeyboardInputSession {
     /// The 双拼, 注音 or shape code layout in use; Rime's preedit then shows
     /// its keys, read back by the layout.
     private var keyed: (any ChineseKeyedLayout)?
+    /// The layout a reconversion's pinyin set aside (ChineseInputSession+Reconversion).
+    var reconversionLayout: ChineseReconversionLayout?
     /// Whether a correction shows the pinyin it was found by. Off by default.
     private var spellingHints = false
     /// Special conversion candidates (date/time/weekday/lunar) placed right after the lead candidate.
@@ -271,6 +273,7 @@ final class ChineseInputSession: KeyboardInputSession {
     }
 
     func type(_ text: String) -> [KeyboardEdit] {
+        if let edits = typeEndingReconversion(text) { return edits }
         clearSuggestions()
         if english {
             commitIsForgettable = false
