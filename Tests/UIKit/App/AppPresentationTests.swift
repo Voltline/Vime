@@ -280,7 +280,7 @@ final class AppPresentationTests: XCTestCase {
         XCTAssertTrue(clipboardPolicy.contains("最近 24 小时"))
         XCTAssertTrue(paragraphs.contains { $0.contains("删除词典条目也不会同时删除已有学习记录") })
         XCTAssertTrue(paragraphs.contains { $0.contains("键盘状态") }, "The status record shown in Settings is disclosed")
-        XCTAssertTrue(paragraphs.contains { $0.contains("清空学习记录") }, "The in-app learning reset is the documented deletion path")
+        XCTAssertTrue(paragraphs.contains { $0.contains("清空全部学习记录") }, "The in-app learning reset is the documented deletion path")
         let licenseComponent = try XCTUnwrap(catalog.components.first { $0.id == "azookey" })
         for (name, page) in [("试打-未检测", AnyView(Vime.KeyboardHomeView(keyboardReady: false))),
                              ("试打", AnyView(Vime.KeyboardHomeView(keyboardReady: true))),
