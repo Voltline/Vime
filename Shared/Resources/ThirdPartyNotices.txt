@@ -4148,8 +4148,6 @@ whether future versions of the GNU Lesser General Public License shall
 apply, that proxy's public statement of acceptance of any version is
 permanent authorization for you to choose that version for the
 Library.
-
-
 rime-radical-pinyin (GPL-3.0)
 Copyright 2026 Mirtle (mirtlecn).
 Source: https://github.com/mirtlecn/rime-radical-pinyin at revision 87e73d7182916f3db9dbc0b6a4d18a78a775b298
