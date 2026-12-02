@@ -238,8 +238,20 @@ def t9_rules():
     return out
 
 
+
+def without_radical_lookup(text):
+    """The pinyin schema without 拆字, for layouts where u types something else."""
+    start, end = text.index("# BEGIN radical lookup\n"), text.index("# END radical lookup\n") + len("# END radical lookup\n")
+    text = text[:start] + text[end:]
+    for line in ("    - vime_radical\n", "    - recognizer\n", "    - matcher\n", "    - affix_segmentor@radical_lookup\n",
+                 "    - reverse_lookup_translator@radical_lookup\n"):
+        assert text.count(line) == 1, line
+        text = text.replace(line, "", 1)
+    return text
+
 def render_t9(text):
     """The nine-key schema, from the pinyin schema's text."""
+    text = without_radical_lookup(text)
     start, end = text.index(BEGIN), text.index(END) + len(END)
     lines = [BEGIN] + [f"    {r}" if r.startswith("#") else f"    - {r}" for r in t9_rules()] + [END]
     schema = text[:start] + "\n".join(lines) + text[end:]
@@ -331,6 +343,7 @@ def shuangpin_rules(scheme):
 
 def render_shuangpin(text, scheme):
     """A 双拼 schema, from the pinyin schema's text."""
+    text = without_radical_lookup(text)
     name = f"vime_shuangpin_{scheme}"
     start, end = text.index(BEGIN), text.index(END) + len(END)
     lines = [BEGIN] + [f"    {r}" if r.startswith("#") else f"    - {r}" for r in shuangpin_rules(scheme)] + [END]
@@ -410,6 +423,7 @@ def bopomofo_rules():
 
 def render_bopomofo(text):
     """The 注音 schema, from the pinyin schema's text."""
+    text = without_radical_lookup(text)
     name = "vime_bopomofo"
     start, end = text.index(BEGIN), text.index(END) + len(END)
     lines = [BEGIN] + [f"    {r}" if r.startswith("#") else f"    - {r}" for r in bopomofo_rules()] + [END]
@@ -427,7 +441,7 @@ def render_bopomofo(text):
         ("  alphabet: zyxwvutsrqponmlkjihgfedcba\n", f"  alphabet: \"{keys}'\"\n"),
         ("  initials: zyxwvutsrqponmlkjihgfedcba\n", f"  initials: \"{DAQIAN_KEYS}\"\n"),
         ("  delimiter: \" '\"\n", f"  delimiter: \" '{DAQIAN_TONES}\"\n"),
-        ("  opencc_config: s2t.json\n", "  opencc_config: s2tw.json\n"),
+        ("  opencc_config: s2t.json\n", "  opencc_config: s2twp.json\n"),
         # The preedit is keys, which the pinyin ü rules would rewrite.
         ("  preedit_format:\n    - xform/([jqxy])v/$1u/\n    - xform/([nl])ue/$1ve/\n", ""),
     ]

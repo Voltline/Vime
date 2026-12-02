@@ -1,0 +1,70 @@
+# Cantonese Jyutping (粵拼) for Vime, on the QWERTY letters.
+# Scripts/build_rime_cantonese.py generates the dictionary from
+# rime/rime-cantonese (CC BY 4.0); see Dependencies/VimeRime/UPSTREAM.md.
+# The spelling rules follow rime-cantonese's jyut6ping3 schema: tones are
+# optional and typed as letters after a syllable (1 v, 2 x, 3 q, 4 vv, 5 xx,
+# 6 qq); the keyboard turns the digits 1 to 6 into them.
+schema:
+  schema_id: vime_jyutping
+  name: 粵拼
+  version: "1"
+# Hong Kong character forms (爲 → 為) are on from the start.
+switches:
+  - name: variants_hk
+    reset: 1
+engine:
+  processors:
+    - speller
+    - selector
+    - navigator
+    - express_editor
+  segmentors:
+    - abc_segmentor
+    - fallback_segmentor
+  translators:
+    - script_translator
+  filters:
+    - simplifier@variants_hk
+    - simplifier
+    - uniquifier
+# The dictionary is in OpenCC's traditional forms. Hong Kong forms first;
+# the simplification option (the app's 简 mode) turns the result simplified.
+variants_hk:
+  opencc_config: t2hk.json
+  option_name: variants_hk
+simplifier:
+  opencc_config: t2s.json
+  option_name: simplification
+speller:
+  alphabet: zyxwvutsrqponmlkjihgfedcba
+  delimiter: " '"
+  algebra:
+    - derive/^jy?([aeiou])/y$1/
+    - derive/^jyu/ju/
+    - derive/yu(?!ng|k)/y/
+    - derive/(g|k)u(?!ng|k)/$1wu/
+    - derive/eoi(?=\d)/eoy/
+    - derive/eo/oe/
+    - derive/oe/eo/
+    - derive/aa(?=\d)/a/
+    - derive/\d//
+    - abbrev/^([a-z]).+$/$1/
+    - xform/1/v/
+    - xform/4/vv/
+    - xform/2/x/
+    - xform/5/xx/
+    - xform/3/q/
+    - xform/6/qq/
+translator:
+  dictionary: vime_jyutping
+  enable_word_completion: true
+  max_homophones: 4
+  preedit_format:
+    - xform/([aeiouymngptk])vv/${1}4/
+    - xform/([aeiouymngptk])xx/${1}5/
+    - xform/([aeiouymngptk])qq/${1}6/
+    - xform/([aeiouymngptk])v/${1}1/
+    - xform/([aeiouymngptk])x/${1}2/
+    - xform/([aeiouymngptk])q/${1}3/
+menu:
+  page_size: 9

@@ -1,10 +1,10 @@
 __build_info:
   rime_version: vime
   timestamps:
-    default: 1796097132
+    default: 1796209506
     default.custom: 0
     vime_bopomofo.custom: 0
-    vime_bopomofo.schema: 1796097131
+    vime_bopomofo.schema: 1796209506
 engine:
   filters:
     - simplifier
@@ -26,7 +26,7 @@ schema:
   schema_id: vime_bopomofo
   version: 1
 simplifier:
-  opencc_config: s2tw.json
+  opencc_config: s2twp.json
   option_name: traditionalization
 speller:
   algebra:

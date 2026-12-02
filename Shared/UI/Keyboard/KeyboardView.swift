@@ -292,10 +292,25 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var compact = false { didSet { if oldValue != compact { setNeedsLayout(); invalidateIntrinsicContentSize(); onHeightChange?() } } }
     /// Running on an iPad; a docked, full-width keyboard uses the iPad layout.
     var pad = false { didSet { if oldValue != pad { setNeedsLayout(); invalidateIntrinsicContentSize(); onHeightChange?() } } }
+    /// A 13" iPad, whose docked keyboard uses the full-size layout.
+    var padLarge = false { didSet { if oldValue != padLarge { setNeedsLayout(); invalidateIntrinsicContentSize(); onHeightChange?() } } }
     func preferredHeight(for width: CGFloat) -> CGFloat {
         KeyboardMetrics(width: width > 0 ? width : 440, compact: compact, showsFooter: showsFooter, heightFactor: heightFactor,
-            pad: pad).height
+            pad: pad, padLarge: padLarge).height
     }
+    /// The iPad plan for the current width, or nil for the phone plan.
+    var wantedPadStyle: KeyboardMetrics.PadStyle? {
+        KeyboardMetrics(width: bounds.width > 0 ? bounds.width : 440, compact: compact, showsFooter: showsFooter,
+            pad: pad, padLarge: padLarge).padStyle
+    }
+    /// How the current rows are laid out on an iPad, set when they are built.
+    var padPlan: PadPlan?
+    /// Where the iPad rows leave room for the globe, once laid out.
+    var padGlobeFrame: CGRect?
+    /// The right Shift of the iPad rows; `shiftKey` is the left one.
+    var padShiftKey: KeyboardKey?
+    /// iPad keys with a second symbol above the first: Shift or a pull down types it.
+    var padShiftedKeys: [KeyboardKey] = []
     var returnKeyType: UIReturnKeyType = .default { didSet { if oldValue != returnKeyType { refresh() } } }
     var keyboardType: UIKeyboardType = .default {
         didSet {
@@ -365,6 +380,13 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var completionCache: (word: String, values: [String])?
     /// Whether an English spelling begins some word, for hit correction.
     var englishPrefixCache: [String: Bool] = [:]
+    /// The glided word last typed, for its space, delete and alternatives.
+    var glideCommit: GlideCommit?
+    var applyingGlide = false
+    /// The finger's recent positions while gliding, with when it was there.
+    var glideTrailPoints: [(point: CGPoint, time: CFTimeInterval)] = []
+    var glideTrail: GlideTrailLayer?
+    var glideTrailLink: CADisplayLink?
     var hitCalibration: KeyHitCalibration = .shared
     var hitCalibrationTracker = HitCalibrationTracker()
     /// Whether the built letters page has the prolonged-sound key (ー) in its
@@ -406,6 +428,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     /// Shown after a long press on a learned candidate.
     var forgetPrompt: KeyboardForgetPrompt?
     var displayedReconversion: String?
+    /// The host text a reconversion replaced, until its composition ends.
+    var reconversionOriginal: String?
     var displayedLanguage: KeyboardInputLanguage?
     var displayedAlternateLanguage: KeyboardInputLanguage?
     let brandButton = KeyboardToolbarButton(type: .custom)
@@ -446,6 +470,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         let size: CGSize
         let compact: Bool
         let pad: Bool
+        let padLarge: Bool
         let showsFooter: Bool
         let heightFactor: CGFloat
         let page: Page
@@ -457,6 +482,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var keyGridGeneration = 0
     var laidOutKeyGrid: KeyGridLayout?
     var laidOutCandidateStripHeight: CGFloat = -1
+    /// iPad's docked keyboard draws candidates larger, like its keys.
+    var candidateFontScale: CGFloat = 1
     var textChecker: UITextChecker?
     func sharedTextChecker() -> UITextChecker {
         if let textChecker { return textChecker }
@@ -477,7 +504,13 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var returnKey: KeyboardKey?
     var numberSymbolRail: KeyboardNumberSymbolRail?
     var numberBackKey: KeyboardKey?
-    var usesNumberPad: Bool { page == .numbers && preferences.nineKeyNumbers }
+    /// On a docked iPad, .?123 keeps the full rows; the nine-key number pad
+    /// serves only fields that take numbers alone.
+    var usesNumberPad: Bool {
+        page == .numbers && preferences.nineKeyNumbers
+            && (wantedPadStyle == nil || Self.numericKeyboardTypes.contains(keyboardType))
+    }
+    static let numericKeyboardTypes: [UIKeyboardType] = [.numberPad, .decimalPad, .phonePad, .asciiCapableNumberPad]
     /// Chinese input on the nine-key pad; English keeps QWERTY.
     var prefersChineseNineKey: Bool {
         preferences.chineseLayout == .nineKey && session.inputTraits.language == .chinese
@@ -688,7 +721,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             }
             for row in self.rows { for (key, _) in row { key.alpha = gesture == .horizontalCursor || gesture == .spaceCursor ? 0 : 1 } }
             self.gestureHint.text = gesture == .spaceCursor ? String(localized: "上下左右移动光标") : String(localized: "左右移动光标")
-            self.gestureHint.isHidden = gesture == nil || gesture == .deleteLine
+            self.gestureHint.isHidden = gesture == nil || gesture == .deleteLine || gesture == .glide
             self.bringSubviewToFront(self.gestureHint)
         }
         keysContainer.letterPrior = { [weak self] held in self?.hitCorrectionPrior(held: held) }
@@ -698,6 +731,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         }
         keysContainer.onLetterTapComplete = { [weak self] outcome in self?.recordCalibratedLetterTap(outcome) }
         keysContainer.allowsSwipeCursor = { [weak self] in !(self?.session.isComposing ?? false) }
+        keysContainer.allowsGlide = { [weak self] in self?.glideTypingActive ?? false }
+        keysContainer.onGlide = { [weak self] in self?.handleGlide($0) }
         keysContainer.onCursorMove = { [weak self] x, y in
             guard let self else { return }
             self.session.finishLearningFeedback()
@@ -795,10 +830,21 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         let width = bounds.width
         guard width > 0 else { return }
         let metrics = KeyboardMetrics(width: width, compact: compact, showsFooter: showsFooter,
-            heightFactor: heightFactor, availableHeight: bounds.height, pad: pad)
+            heightFactor: heightFactor, availableHeight: bounds.height, pad: pad, padLarge: padLarge)
+        // Rotation, docking or undocking can change the iPad plan.
+        if !rebuildingKeys, padRowsStyle(for: metrics.padStyle) != padPlan?.style { rebuildKeys() }
+        let fontScale: CGFloat = metrics.padStyle == nil ? 1 : 1.2
+        if fontScale != candidateFontScale {
+            candidateFontScale = fontScale
+            for button in stripButtons + spareCandidateButtons + panelCandidates + sparePanelButtons {
+                button.fontScale = fontScale
+            }
+            quickCandidates.fontScale = fontScale
+            laidOutCandidateStripHeight = -1
+        }
         // A phone without the system globe bar gets ours in the toolbar, like the
         // docked iPad, rather than a footer band that holds nothing else.
-        let globeInToolbar = metrics.showsToolbarGlobe || (needsGlobe && !showsFooter)
+        let globeInToolbar = (metrics.showsToolbarGlobe && padPlan == nil) || (needsGlobe && !showsFooter && metrics.padStyle == nil)
         let scale = metrics.scale
         let xScale = width / 440
         let aligned = metrics.alignsToolbarToKeys
@@ -877,7 +923,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         clipboardHistoryPanel?.frame = CGRect(x: 0, y: 0, width: width, height: metrics.contentHeight)
         settingsPanel?.setContentMargins(left: listInset ?? (compact ? metrics.contentLeft : 12),
             right: listInset ?? (compact ? width - metrics.contentRight : 12))
-        let keyGrid = KeyGridLayout(size: bounds.size, compact: compact, pad: pad, showsFooter: showsFooter,
+        let keyGrid = KeyGridLayout(size: bounds.size, compact: compact, pad: pad, padLarge: padLarge, showsFooter: showsFooter,
             heightFactor: heightFactor, page: page, numberPad: padGridActive, kana: kanaLayoutActive,
             oneHanded: activeOneHandedSide, generation: keyGridGeneration)
         if keyGrid != laidOutKeyGrid {
@@ -886,17 +932,28 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         }
         layoutOneHandedButton(keysTop: headerHeight, keysBottom: metrics.contentHeight)
         globeButton.isHidden = !(showsFooter || globeInToolbar) || panel == .symbols || (globeInToolbar && header.isHidden)
-        if globeInToolbar {
+        if let slot = padGlobeFrame {
+            // The iPad rows leave the globe a key's place at the bottom left.
+            globeButton.isHidden = !needsGlobe || panel != .keyboard
+            globeButton.frame = slot
+            globeButton.layer.cornerRadius = KeyboardKey.baseCornerRadius * metrics.scale
+            globeButton.backgroundColor = KeyboardPalette.utility
+            if globeButton.image(for: .normal) !== Self.padGlobe { globeButton.setImage(Self.padGlobe, for: .normal) }
+            globeButton.tintColor = KeyboardPalette.text
+            bringSubviewToFront(globeButton)
+        } else if globeInToolbar {
             globeButton.frame = metrics.leadingToolbarFrame(index: 0)
             globeButton.layer.cornerRadius = diameter / 2
         } else {
             globeButton.frame = CGRect(x: 22 * xScale, y: metrics.contentHeight + (compact ? 0 : 17 * scale), width: 40 * scale, height: compact ? 34 : 40 * scale)
             globeButton.layer.cornerRadius = 0
         }
-        globeButton.backgroundColor = globeInToolbar ? KeyboardPalette.key : .clear
-        let globe = globeInToolbar ? Self.toolbarGlobe : Self.footerGlobe
-        if globeButton.image(for: .normal) !== globe { globeButton.setImage(globe, for: .normal) }
-        globeButton.tintColor = globeInToolbar ? .secondaryLabel : .label
+        if padGlobeFrame == nil {
+            globeButton.backgroundColor = globeInToolbar ? KeyboardPalette.key : .clear
+            let globe = globeInToolbar ? Self.toolbarGlobe : Self.footerGlobe
+            if globeButton.image(for: .normal) !== globe { globeButton.setImage(globe, for: .normal) }
+            globeButton.tintColor = globeInToolbar ? .secondaryLabel : .label
+        }
         bringSubviewToFront(header)
         if globeInToolbar { bringSubviewToFront(globeButton) }
         if !deletePrompt.isHidden { bringSubviewToFront(deletePrompt) }
@@ -919,7 +976,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             let cellWidth = aligned ? (panelWidth + 8) / CGFloat(columns) : panelWidth / CGFloat(columns)
             // Long sentences take wider slots, up to a whole row and two lines;
             // short words keep the column grid (KeyboardCandidatePanelLayout).
-            let lineHeight = ceil(UIFont.systemFont(ofSize: KeyboardCandidateButton.titleFontSize).lineHeight)
+            let lineHeight = ceil(UIFont.systemFont(ofSize: KeyboardCandidateButton.titleFontSize * candidateFontScale).lineHeight)
             let panelLayout = KeyboardCandidatePanelLayout(widths: panelCandidates.map(\.presentationWidth),
                 left: panelLeft, cellWidth: cellWidth, gap: aligned ? 8 : 5, columns: columns, extraLineHeight: lineHeight)
             for (button, item) in zip(panelCandidates, panelLayout.items) {
@@ -939,10 +996,16 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
 
     static let footerGlobe = UIImage(systemName: "globe", withConfiguration: UIImage.SymbolConfiguration(pointSize: 27, weight: .regular))
     static let toolbarGlobe = UIImage(systemName: "globe", withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .regular))
+    static let padGlobe = UIImage(systemName: "globe", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .regular))
     /// Settings and clipboard history stay this wide on an iPad.
     static let padListWidth: CGFloat = 640
 
     func apply(_ edits: [KeyboardEdit]) {
+        var edits = edits
+        if !applyingGlide {
+            if glideCommit != nil { edits = glidePunctuationEdits(edits) }
+            if !edits.isEmpty { glideCommit = nil }
+        }
         // The paste suggestion is offered for the moment the keyboard opens.
         // Typing, a commit or a delete passes it by, and it does not return
         // when the composition is deleted again. Moving the cursor keeps it.
@@ -993,7 +1056,13 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     func finishLearningFeedback() { session.finishLearningFeedback() }
     func prepareForInput() {
         session.prepareForInput()
-        if (appliedPreferences?.hapticIntensity ?? preferences.hapticIntensity) > 0 { haptics.prepare() }
+        if (appliedPreferences?.hapticIntensity ?? preferences.hapticIntensity) > 0 {
+            haptics.preset = appliedPreferences?.hapticPreset ?? preferences.hapticPreset
+            haptics.prepare()
+        }
+        if (appliedPreferences?.sound ?? preferences.sound) && hasFullAccess {
+            KeySoundPlayer.shared.prepare(appliedPreferences?.keySound ?? preferences.keySound)
+        }
     }
 
     func resetComposition() {
@@ -1022,6 +1091,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         textChecker = nil
         englishPrefixCache.removeAll(keepingCapacity: false)
         completionCache = nil
+        GlideLexicon.shared.release()
         symbolPanel?.isHidden = true // Cancel this panel's preparation; retain the bounded shared bitmaps.
         symbolPanel?.removeFromSuperview(); symbolPanel = nil
         haptics.release()
@@ -1038,8 +1108,10 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         textChecker = nil
         englishPrefixCache.removeAll(keepingCapacity: false)
         completionCache = nil
+        GlideLexicon.shared.release()
         if panel != .symbols { symbolPanel?.isHidden = true; symbolPanel?.removeFromSuperview(); symbolPanel = nil }
         haptics.release()
+        KeySoundPlayer.shared.release()
         session.handleMemoryPressure()
         refresh()
     }

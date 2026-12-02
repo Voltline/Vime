@@ -1,10 +1,10 @@
 __build_info:
   rime_version: vime
   timestamps:
-    default: 1796097132
+    default: 1796209506
     default.custom: 0
     vime_cangjie5.custom: 0
-    vime_cangjie5.schema: 1796097131
+    vime_cangjie5.schema: 1796209506
 engine:
   filters:
     - simplifier

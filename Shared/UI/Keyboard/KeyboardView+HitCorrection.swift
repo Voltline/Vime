@@ -76,7 +76,12 @@ extension KeyboardView {
     }
 
     var hitCalibrationBucket: KeyHitCalibration.LayoutBucket {
-        if pad { return .pad }
+        // A floating iPad keyboard has the phone's keys, and learns as one.
+        switch padPlan?.style {
+        case .standard: return .pad
+        case .full: return .padLarge
+        case nil: break
+        }
         switch activeOneHandedSide {
         case .left: return .oneHandedLeft
         case .right: return .oneHandedRight

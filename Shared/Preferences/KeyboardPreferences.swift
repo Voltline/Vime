@@ -55,8 +55,8 @@ struct KeyboardPreferences {
         }
         return cachedSharedStore
     }
-    private static let sharedKeys = ["vime.sound", "vime.hapticLevel", "vime.hapticIntensity", "vime.nineKeyNumbers", "vime.kanaLayout",
-        "vime.prolongedKey", "vime.previews", "vime.previewHold", "vime.theme", "vime.candidateRanking", "vime.phraseSuggestions", "vime.clipboardSuggestions", "vime.autoPairBrackets", "vime.autoCapitalize", "vime.doubleSpacePeriod", "vime.undoConversionOnBackspace", "vime.fullWidthSpace", "vime.liveConversion", "vime.textReplacements", "vime.englishCompletion", "vime.oneHanded", "vime.customSkinID", "vime.skinRevision", "vime.numberSymbols", "vime.inputLanguage",
+    private static let sharedKeys = ["vime.sound", "vime.hapticLevel", "vime.hapticIntensity", "vime.hapticPreset", "vime.keySound", "vime.nineKeyNumbers", "vime.kanaLayout",
+        "vime.prolongedKey", "vime.previews", "vime.previewHold", "vime.theme", "vime.candidateRanking", "vime.phraseSuggestions", "vime.clipboardSuggestions", "vime.autoPairBrackets", "vime.autoCapitalize", "vime.doubleSpacePeriod", "vime.undoConversionOnBackspace", "vime.fullWidthSpace", "vime.liveConversion", "vime.textReplacements", "vime.englishCompletion", "vime.glideTyping", "vime.oneHanded", "vime.customSkinID", "vime.skinRevision", "vime.numberSymbols", "vime.inputLanguage",
         "vime.chineseInputEnabled", "vime.japaneseInputEnabled", "vime.koreanInputEnabled", "vime.pinyinLookupInJapanese", "vime.traditionalChinese", "vime.traditionalChineseTraditionalLayouts", "vime.chineseLanguageModel", "vime.chineseModelVersion", "vime.japaneseModelVersion",
         "vime.fuzzyRetroflex", "vime.fuzzyNasal", "vime.fuzzyInitials", "vime.chinesePunctuation", "vime.japaneseFullWidthSymbols", "vime.correctionSpellingHints",
         "vime.chineseDateFormat", "vime.chineseTimeFormat", "vime.chineseLayout", "vime.shuangpinScheme"]
@@ -66,6 +66,8 @@ struct KeyboardPreferences {
         let keyCornerRadius: Double
         let sound: Bool
         let hapticIntensity: Double
+        let hapticPreset: HapticPreset
+        let keySound: KeySoundScheme
         let nineKeyNumbers: Bool
         let kanaLayout: Bool
         let prolongedKey: Bool
@@ -85,6 +87,7 @@ struct KeyboardPreferences {
         let liveConversion: Bool
         let textReplacements: Bool
         let englishCompletion: Bool
+        let glideTyping: Bool
         let oneHanded: KeyboardOneHandedSide
         let numberSymbols: [String]
         let neuralRetryID: String?
@@ -108,14 +111,14 @@ struct KeyboardPreferences {
         let shuangpinScheme: ShuangpinScheme
     }
     var snapshot: Snapshot {
-        Snapshot(heightFactor: heightFactor, keyCornerRadius: keyCornerRadius, sound: sound, hapticIntensity: hapticIntensity,
+        Snapshot(heightFactor: heightFactor, keyCornerRadius: keyCornerRadius, sound: sound, hapticIntensity: hapticIntensity, hapticPreset: hapticPreset, keySound: keySound,
             nineKeyNumbers: nineKeyNumbers, kanaLayout: kanaLayout, prolongedKey: prolongedKey, previews: previews,
             previewHold: previewHold,
             theme: theme, customSkinID: customSkinID, skinRevision: skinRevision, candidateRanking: candidateRanking, phraseSuggestions: phraseSuggestions,
             clipboardSuggestions: clipboardSuggestions, autoPairBrackets: autoPairBrackets,
             autoCapitalize: autoCapitalize, doubleSpacePeriod: doubleSpacePeriod,
             undoConversionOnBackspace: undoConversionOnBackspace, fullWidthSpace: fullWidthSpace, liveConversion: liveConversion, textReplacements: textReplacements,
-            englishCompletion: englishCompletion, oneHanded: oneHanded, numberSymbols: numberSymbols,
+            englishCompletion: englishCompletion, glideTyping: glideTyping, oneHanded: oneHanded, numberSymbols: numberSymbols,
             neuralRetryID: neuralRetryID,
             learningResetID: [learningResetRequests.requestID, learningResetRequests.chinese.requestID]
                 .map { $0 ?? "" }.joined(separator: "|"),
@@ -155,10 +158,20 @@ struct KeyboardPreferences {
         get { defaults.object(forKey: "vime.sound") as? Bool ?? true }
         nonmutating set { defaults.set(newValue, forKey: "vime.sound") }
     }
+    /// Which clicks play when `sound` is on.
+    var keySound: KeySoundScheme {
+        get { defaults.string(forKey: "vime.keySound").flatMap(KeySoundScheme.init(rawValue:)) ?? .system }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: "vime.keySound") }
+    }
     /// Continuous requested strength; actual feedback depends on device hardware.
     var hapticIntensity: Double {
         get { HapticIntensity.normalized(defaults.double(forKey: "vime.hapticIntensity")) }
         nonmutating set { defaults.set(HapticIntensity.normalized(newValue), forKey: "vime.hapticIntensity") }
+    }
+    /// The feel of a key press; the intensity slider scales it.
+    var hapticPreset: HapticPreset {
+        get { defaults.string(forKey: "vime.hapticPreset").flatMap(HapticPreset.init(rawValue:)) ?? .standard }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: "vime.hapticPreset") }
     }
     /// Compatibility for callers using the original six-level setting.
     var hapticLevel: Int {
@@ -380,6 +393,13 @@ struct KeyboardPreferences {
         get { defaults.object(forKey: "vime.englishCompletion") as? Bool ?? true }
         nonmutating set { defaults.set(newValue, forKey: "vime.englishCompletion") }
     }
+    /// English letters: dragging across the keys types a word, instead of
+    /// a sideways swipe on a letter moving the caret. Off by default, so the
+    /// caret swipe people know stays until they choose glide typing.
+    var glideTyping: Bool {
+        get { defaults.object(forKey: "vime.glideTyping") as? Bool ?? false }
+        nonmutating set { defaults.set(newValue, forKey: "vime.glideTyping") }
+    }
     /// Upright iPhone only; narrows the keys toward one side.
     var oneHanded: KeyboardOneHandedSide {
         get { defaults.string(forKey: "vime.oneHanded").flatMap(KeyboardOneHandedSide.init(rawValue:)) ?? .off }
@@ -412,11 +432,13 @@ nonisolated enum ChineseKeyboardLayout: String, CaseIterable, Sendable {
     case fullPinyin, nineKey, shuangpin, bopomofo
     /// 仓颉 and 速成 (shape codes); their schemas come with their own data.
     case cangjie, quick
+    /// Cantonese 粤拼 on QWERTY, with its own dictionary.
+    case jyutping
 
     /// The layouts the data in this build can type.
     static var available: [ChineseKeyboardLayout] {
         allCases.filter { layout in
-            guard let schema = layout.shapeSchema else { return true }
+            guard let schema = layout.shapeSchema ?? (layout == .jyutping ? Jyutping.shared.schema : nil) else { return true }
             return RimeEngine.bundledData.map {
                 FileManager.default.fileExists(atPath: $0.appendingPathComponent(schema + ".schema.yaml").path)
             } ?? false
@@ -432,6 +454,7 @@ nonisolated enum ChineseKeyboardLayout: String, CaseIterable, Sendable {
         case .bopomofo: String(localized: "注音")
         case .cangjie: String(localized: "仓颉")
         case .quick: String(localized: "速成")
+        case .jyutping: String(localized: "粤拼")
         }
     }
 
@@ -444,14 +467,15 @@ nonisolated enum ChineseKeyboardLayout: String, CaseIterable, Sendable {
         case .bopomofo: String(localized: "大千排列，默认繁体")
         case .cangjie: String(localized: "仓颉五代，按字形取码，默认繁体")
         case .quick: String(localized: "取仓颉首尾两码，默认繁体")
+        case .jyutping: String(localized: "粤语拼音，默认港式繁体")
         }
     }
 
-    /// 注音, 仓颉 and 速成 are used in Taiwan and Hong Kong, so they start in
-    /// traditional characters; the pinyin layouts start simplified.
+    /// 注音, 仓颉, 速成 and 粤拼 are used in Taiwan and Hong Kong, so they
+    /// start in traditional characters; the pinyin layouts start simplified.
     var traditionalByDefault: Bool {
         switch self {
-        case .bopomofo, .cangjie, .quick: true
+        case .bopomofo, .cangjie, .quick, .jyutping: true
         case .fullPinyin, .nineKey, .shuangpin: false
         }
     }
@@ -486,5 +510,23 @@ struct KeySwipeSelection {
                 && up >= sideways * Policy.activationDominance
         }
     }
-    mutating func reset() { alternate = false }
+    /// iPad keys type their corner symbol on a pull down, as Apple's do. It
+    /// starts at a fraction of the key's height and lets go at a smaller one,
+    /// so the symbol does not flicker near the threshold.
+    private(set) var downward = false
+    mutating func movePullDown(x: Double, y: Double, keyHeight: Double, allowActivation: Bool = true) {
+        let down = y, sideways = abs(x)
+        if alternate {
+            alternate = down >= keyHeight * PullDown.retention && down >= sideways * Policy.retentionDominance
+        } else {
+            alternate = allowActivation && down >= keyHeight * PullDown.activation
+                && down >= sideways * Policy.activationDominance
+        }
+        downward = alternate
+    }
+    enum PullDown {
+        static let activation = 0.3
+        static let retention = 0.18
+    }
+    mutating func reset() { alternate = false; downward = false }
 }

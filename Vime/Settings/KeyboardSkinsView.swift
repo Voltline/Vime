@@ -73,6 +73,14 @@ struct KeyboardSkinsView: View {
                 Text(currentName).font(.title3.weight(.bold))
                     .accessibilityIdentifier("vime.skin.currentName")
                 Spacer()
+                ShareLink(item: currentShareItem, preview: currentShareItem.preview) {
+                    Image(systemName: "square.and.arrow.up").font(.body.weight(.semibold))
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("分享当前皮肤")
+                .accessibilityIdentifier("vime.skin.shareCurrent")
                 Text("使用中").font(.footnote.weight(.semibold)).foregroundStyle(Color.vimeBlue)
                     .padding(.horizontal, 10).padding(.vertical, 6)
                     .background(Color.vimeBlue.opacity(0.12), in: Capsule())
@@ -104,6 +112,7 @@ struct KeyboardSkinsView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("vime.skin.height")
+            KeyboardFontRow()
             if theme != .custom { cornerRadiusRow }
         }
         .padding(16)
@@ -160,6 +169,11 @@ struct KeyboardSkinsView: View {
                         .contentShape(RoundedRectangle(cornerRadius: 20))
                     }
                     .buttonStyle(.plain)
+                    .contextMenu {
+                        Button("以此新建", systemImage: "plus.square.on.square") { router.present(.skin(starterDocument(item))) }
+                        let share = KeyboardSkinShareItem(name: item.title, source: .document(builtInDocument(item)))
+                        ShareLink(item: share, preview: share.preview) { Label("分享", systemImage: "square.and.arrow.up") }
+                    }
                     .accessibilityIdentifier("vime.skin.builtin." + item.rawValue)
                     .accessibilityLabel(item.title)
                     .accessibilityValue(theme == item ? "当前使用" : "")
@@ -235,6 +249,10 @@ struct KeyboardSkinsView: View {
                 if selected { AppSelectionMark(selected: true) }
                 Menu {
                     Button("编辑") { perform { router.present(.skin(try store.load(skin.id))) } }
+                    if let file = store.file(skin.id) {
+                        let share = KeyboardSkinShareItem(name: skin.name, source: .stored(file))
+                        ShareLink(item: share, preview: share.preview) { Label("分享", systemImage: "square.and.arrow.up") }
+                    }
                     Button("导出") { perform {
                         exportFile = KeyboardSkinFile(try store.load(skin.id)); router.beginFilePicker(); exporting = true
                     } }
@@ -265,6 +283,18 @@ struct KeyboardSkinsView: View {
         }.value
         palettes = loaded
     }
+    private var currentShareItem: KeyboardSkinShareItem {
+        if theme == .custom, let file = store.file(selectedID) {
+            return KeyboardSkinShareItem(name: currentName, source: .stored(file))
+        }
+        return KeyboardSkinShareItem(name: theme.title, source: .document(builtInDocument(theme)))
+    }
+    /// A built-in look copied into the editor as the start of a new skin.
+    private func starterDocument(_ item: KeyboardTheme) -> KeyboardSkinDocument {
+        var document = builtInDocument(item)
+        document.name = String(localized: "我的\(item.title)")
+        return document
+    }
     private var currentName: String {
         theme == .custom ? skins.first { $0.id == selectedID }?.name ?? String(localized: "自定义") : theme.title
     }
@@ -286,6 +316,12 @@ struct KeyboardSkinsView: View {
         document.palette.background = hex(item == .system ? .systemGray5 : item.background)
         document.palette.key = hex(item.key); document.palette.text = hex(item.text)
         document.palette.utility = hex(item.utility); document.palette.accent = hex(item.accent)
+        // Pattern and pressed colors are not shown in the card, but an exported
+        // built-in look should still press like the original.
+        document.palette.pattern = document.palette.background
+        let pressed: UIColor = item == .midnight ? UIColor(white: 0.40, alpha: 1)
+            : UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.40, alpha: 1) : UIColor(white: 0.85, alpha: 1) }
+        document.palette.pressed = hex(pressed)
         document.style.cornerRadius = KeyboardPreferences().keyCornerRadius
         return document
     }
@@ -356,6 +392,20 @@ struct KeyboardSkinEditor: View {
                     slider(String(localized: "阴影"), value: $draft.style.shadowOpacity, range: 0...0.5)
                 }
                 Section {
+                    VStack(alignment: .leading) {
+                        Text("字母位置")
+                        Picker("字母位置", selection: $draft.style.captionPosition) {
+                            Text("下方").tag("below"); Text("右下角").tag("corner"); Text("不显示").tag("hidden")
+                        }
+                        .pickerStyle(.segmented).labelsHidden()
+                        .accessibilityIdentifier("vime.skin.captionPosition")
+                    }
+                    Toggle("空格显示文字", isOn: $draft.style.spaceCaption)
+                    Toggle("回车显示为图标", isOn: $draft.style.returnIcon)
+                } header: { Text("按键文字") } footer: {
+                    Text("只影响贴了图片的按键。语言切换键贴图后仍会显示地球标记。")
+                }
+                Section {
                     Toggle("逐字母图片", isOn: $advancedImages)
                         .onChange(of: advancedImages) { if !advancedImages && imageTarget.hasPrefix("letter.") { imageTarget = "letter" } }
                     Picker("图片位置", selection: $imageTarget) {
@@ -364,6 +414,7 @@ struct KeyboardSkinEditor: View {
                         Text("空格").tag("space"); Text("退格").tag("backspace")
                         Text("回车").tag("return"); Text("Shift").tag("shift")
                         Text("表情").tag("emoji"); Text("数字切换").tag("numbers")
+                        Text("语言切换").tag("language")
                         if advancedImages { ForEach(Array("abcdefghijklmnopqrstuvwxyz").map(String.init), id: \.self) { Text("字母 \($0.uppercased())").tag("letter." + $0) } }
                     }
                     PhotosPicker("从照片选择图片", selection: $photo, matching: .images)
@@ -420,7 +471,8 @@ struct KeyboardSkinEditor: View {
                       let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                         kCGImageSourceCreateThumbnailFromImageAlways: true,
                         kCGImageSourceCreateThumbnailWithTransform: true,
-                        kCGImageSourceThumbnailMaxPixelSize: 1024
+                        // Key art is drawn at most 512 px wide; larger copies only bloat shared files.
+                        kCGImageSourceThumbnailMaxPixelSize: target == "background" ? 1024 : 512
                       ] as CFDictionary) else { throw KeyboardSkinDocument.SkinError.image }
                 let bytes = NSMutableData()
                 let opaque = [CGImageAlphaInfo.none, .noneSkipFirst, .noneSkipLast].contains(image.alphaInfo)
@@ -443,13 +495,72 @@ struct KeyboardSkinEditor: View {
 }
 
 /// Preview caches decoded artwork when the draft changes, independently of the live keyboard palette.
-private struct SkinPreview: UIViewRepresentable {
+/// It draws the whole keyboard, function keys included, so key artwork and label options show up.
+struct SkinPreview: UIViewRepresentable {
     let document: KeyboardSkinDocument
+    /// One preview key: fill, artwork and a label (text or symbol) laid out like the keyboard's.
+    final class Key: UIView {
+        let role: String
+        let text: String?
+        let symbol: String?
+        let artwork = UIImageView()
+        let caption = KeyboardSkinCaption()
+        let icon = UIImageView()
+        let badge = UIImageView(image: UIImage(systemName: "globe"))
+        var style = KeyboardSkinDocument.Style()
+        var baseSize: CGFloat = 16
+        var appearance: KeyboardSkinAppearance?
+        init(role: String, text: String? = nil, symbol: String? = nil) {
+            self.role = role; self.text = text; self.symbol = symbol
+            super.init(frame: .zero)
+            clipsToBounds = true
+            artwork.contentMode = .scaleAspectFit; icon.contentMode = .scaleAspectFit; badge.contentMode = .scaleAspectFit
+            [artwork, caption, icon, badge].forEach(addSubview)
+        }
+        required init?(coder: NSCoder) { fatalError() }
+        var isLetter: Bool { role.hasPrefix("letter.") }
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            guard let appearance else { return }
+            let decorated = artwork.image != nil
+            // Labels over artwork follow the skin's options; plain keys keep theirs centered.
+            var labelText = text, labelSymbol = symbol
+            // As on the keyboard, artwork replaces icon keys' symbols; the language key keeps a badge.
+            if decorated { labelSymbol = nil }
+            if decorated && role == "space" && !style.spaceCaption { labelText = nil }
+            if decorated && role == "return" && style.returnIcon { labelText = nil; labelSymbol = "return" }
+            let position = decorated ? style.captionPosition : "below"
+            let size = decorated ? KeyboardSkinKeyLayout.captionSize(min(baseSize, 18), position: position) : baseSize
+            caption.font = appearance.font(size: size)
+            caption.text = labelText
+            icon.image = labelSymbol.flatMap { UIImage(systemName: $0, withConfiguration: UIImage.SymbolConfiguration(pointSize: size)) }
+            caption.isHidden = labelText == nil; icon.isHidden = labelSymbol == nil
+            let label: UIView? = labelSymbol != nil ? icon : labelText != nil ? caption : nil
+            let ink = labelSymbol != nil ? icon.image?.size : labelText != nil ? caption.glyphSize : nil
+            let content = bounds.insetBy(dx: 2, dy: 2)
+            badge.isHidden = !(decorated && role == "language")
+            badge.frame = KeyboardSkinKeyLayout.languageBadge(in: content)
+            guard decorated else {
+                artwork.isHidden = true
+                label?.frame = content
+                return
+            }
+            let frames = KeyboardSkinKeyLayout.frames(content: content, caption: ink, position: position, letter: isLetter)
+            artwork.isHidden = frames.artwork == nil
+            artwork.frame = frames.artwork ?? .zero
+            if let frame = frames.caption { label?.frame = frame } else { caption.isHidden = true; icon.isHidden = true }
+        }
+    }
     final class Preview: UIView {
         let canvas = KeyboardSkinCanvas()
-        let letters = Array("QWERTYUIOPASDFGHJKLZXCVBNM").map { String($0) }
-        var keys: [KeyboardSkinCaption] = []
-        var pictures: [UIImageView] = []
+        let rows: [[Key]] = [
+            Array("QWERTYUIOP").map { Key(role: "letter." + $0.lowercased(), text: String($0)) },
+            Array("ASDFGHJKL").map { Key(role: "letter." + $0.lowercased(), text: String($0)) },
+            [Key(role: "shift", symbol: "shift")] + Array("ZXCVBNM").map { Key(role: "letter." + $0.lowercased(), text: String($0)) }
+                + [Key(role: "backspace", symbol: "delete.left")],
+            [Key(role: "numbers", text: "123"), Key(role: "language", symbol: "globe"),
+             Key(role: "space", text: String(localized: "空格")), Key(role: "return", text: String(localized: "换行"))],
+        ]
         /// A sample candidate strip, so the accent color is visible in context.
         let candidates = ["日本語", "にほんご", "二本後"].map { text in
             let label = UILabel(); label.text = text; return label
@@ -459,21 +570,21 @@ private struct SkinPreview: UIViewRepresentable {
         override init(frame: CGRect) {
             super.init(frame: frame); addSubview(canvas); clipsToBounds = true
             candidates.forEach(addSubview); addSubview(selection)
-            for text in letters {
-                let image = UIImageView(); image.contentMode = .scaleAspectFit; addSubview(image); pictures.append(image)
-                let label = KeyboardSkinCaption(); label.text = text; addSubview(label); keys.append(label)
-            }
+            rows.joined().forEach(addSubview)
         }
         required init?(coder: NSCoder) { fatalError() }
         func apply(_ doc: KeyboardSkinDocument) {
             guard document != doc else { return }; document = doc
             let appearance = KeyboardSkinAppearance(doc, reusing: canvas.appearance); canvas.appearance = appearance
-            for (index, key) in keys.enumerated() {
-                key.textColor = KeyboardSkinAppearance.color(doc.palette.text)
-                key.font = appearance.font(size: 16)
-                pictures[index].image = appearance.image(for: "letter." + letters[index].lowercased()) ?? appearance.image(for: "letter")
-                key.backgroundColor = KeyboardSkinAppearance.color(doc.palette.key).withAlphaComponent(doc.style.keyOpacity)
-                key.layer.cornerRadius = doc.style.cornerRadius; key.clipsToBounds = true
+            let text = KeyboardSkinAppearance.color(doc.palette.text)
+            for key in rows.joined() {
+                key.appearance = appearance; key.style = doc.style
+                key.caption.textColor = text; key.icon.tintColor = text; key.badge.tintColor = text
+                key.artwork.image = appearance.image(for: key.role) ?? (key.isLetter ? appearance.image(for: "letter") : nil)
+                let fill = key.isLetter || key.role == "space" ? doc.palette.key : doc.palette.utility
+                key.backgroundColor = KeyboardSkinAppearance.color(fill).withAlphaComponent(doc.style.keyOpacity)
+                key.layer.cornerRadius = doc.style.cornerRadius
+                key.setNeedsLayout()
             }
             for (index, label) in candidates.enumerated() {
                 label.font = appearance.font(size: 14)
@@ -484,7 +595,7 @@ private struct SkinPreview: UIViewRepresentable {
         }
         override func layoutSubviews() {
             super.layoutSubviews(); canvas.frame = bounds
-            let stripHeight = min(30, bounds.height * 0.2)
+            let stripHeight = min(30, bounds.height * 0.18)
             var left: CGFloat = 12
             for label in candidates {
                 let width = ceil(label.intrinsicContentSize.width)
@@ -492,21 +603,22 @@ private struct SkinPreview: UIViewRepresentable {
                 left += width + 18
             }
             selection.frame = CGRect(x: candidates[0].frame.minX, y: stripHeight - 3, width: candidates[0].frame.width, height: 2)
-            let rowHeight = max(1, (bounds.height - stripHeight - 6) / 3)
-            var index = 0
-            for (row, count) in [10, 9, 7].enumerated() {
-                let width = (bounds.width - 12) / 10
-                let offset = (bounds.width - CGFloat(count) * width) / 2
-                for column in 0..<count {
-                    let rect = CGRect(x: offset + CGFloat(column) * width, y: stripHeight + CGFloat(row) * rowHeight, width: width - 3, height: max(1, rowHeight - 6))
-                    let decorated = pictures[index].image != nil
-                    let captionHeight = min(22, rect.height * 0.38)
-                    if let appearance = canvas.appearance {
-                        keys[index].font = appearance.font(size: max(9, 16 * min(1, rowHeight / 65)))
-                    }
-                    keys[index].frame = decorated ? CGRect(x: rect.minX, y: rect.maxY - captionHeight, width: rect.width, height: captionHeight) : rect
-                    pictures[index].frame = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: max(1, rect.height - captionHeight - 2))
-                    index += 1
+            let rowHeight = max(1, (bounds.height - stripHeight - 4) / 4)
+            let unit = (bounds.width - 12) / 10
+            // Slots in units of a letter key, as on the iPhone keyboard.
+            let widths: [[CGFloat]] = [Array(repeating: 1, count: 10), Array(repeating: 1, count: 9),
+                                       [1.4] + Array(repeating: 1, count: 7) + [1.4], [1.25, 1.25, 5, 2.5]]
+            let gaps: [[CGFloat]] = [[], [], [0.1] + Array(repeating: 0, count: 6) + [0.1], []]
+            for (row, keys) in rows.enumerated() {
+                let total = widths[row].reduce(0, +) + gaps[row].reduce(0, +)
+                var x = (bounds.width - total * unit) / 2
+                for (index, key) in keys.enumerated() {
+                    let width = widths[row][index] * unit
+                    key.frame = CGRect(x: x + 1.5, y: stripHeight + CGFloat(row) * rowHeight,
+                                       width: max(1, width - 3), height: max(1, rowHeight - 5))
+                    key.baseSize = max(9, 16 * min(1, rowHeight / 52))
+                    key.setNeedsLayout()
+                    x += width + (index < gaps[row].count ? gaps[row][index] * unit : 0)
                 }
             }
         }

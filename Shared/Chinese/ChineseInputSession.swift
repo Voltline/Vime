@@ -1,3 +1,4 @@
+import CoreText
 import Foundation
 import os
 
@@ -105,6 +106,8 @@ final class ChineseInputSession: KeyboardInputSession {
     /// The 双拼, 注音 or shape code layout in use; Rime's preedit then shows
     /// its keys, read back by the layout.
     private var keyed: (any ChineseKeyedLayout)?
+    /// The layout a reconversion's pinyin set aside (ChineseInputSession+Reconversion).
+    var reconversionLayout: ChineseReconversionLayout?
     /// Whether a correction shows the pinyin it was found by. Off by default.
     private var spellingHints = false
     /// Special conversion candidates (date/time/weekday/lunar) placed right after the lead candidate.
@@ -271,6 +274,7 @@ final class ChineseInputSession: KeyboardInputSession {
     }
 
     func type(_ text: String) -> [KeyboardEdit] {
+        if let edits = typeEndingReconversion(text) { return edits }
         clearSuggestions()
         if english {
             commitIsForgettable = false
@@ -317,7 +321,9 @@ final class ChineseInputSession: KeyboardInputSession {
             let committed = commitLiteralBuffer()
             return committed + insertLiteral(text)
         }
-        if !nineKey, isComposing, Self.isASCIIDigits(text) {
+        // 粵拼 reads the digits 1 to 6 after a syllable as its tone.
+        let jyutpingTone = isComposing && keyed is Jyutping ? Jyutping.toneKeys(for: text) : nil
+        if !nineKey, isComposing, jyutpingTone == nil, Self.isASCIIDigits(text) {
             let edits = spaceWaits ? commitWaitingSpace() : settle()
             guard isComposing else { return edits + insertLiteral(text) }
             round?.cancel()
@@ -335,7 +341,7 @@ final class ChineseInputSession: KeyboardInputSession {
         // A keyed layout (双拼, 注音) types its own codes only.
         let rimeText: String?
         if let keyed {
-            rimeText = text == "'" && isComposing ? text : keyed.rimeKeys(for: text)
+            rimeText = text == "'" && isComposing ? text : jyutpingTone ?? keyed.rimeKeys(for: text)
         } else {
             let pinyin = text.unicodeScalars.allSatisfy {
                 ("a"..."z").contains($0) || ("A"..."Z").contains($0) || ($0 == "'" && isComposing)
@@ -667,9 +673,15 @@ final class ChineseInputSession: KeyboardInputSession {
     private var isShapeCode: Bool { keyed is ChineseShapeLayout }
 
     /// The model reorders candidates: Chinese smart ranking is on (Japanese
-    /// ranking is a separate setting), not in shape-code mode, and memory
-    /// pressure has not paused it.
-    private var usesModel: Bool { chineseModelEnabled && !isShapeCode }
+    /// ranking is a separate setting), not in shape-code mode or 粵拼 (the
+    /// model knows Mandarin, not Cantonese), and memory pressure has not paused it.
+    private var usesModel: Bool { chineseModelEnabled && !isShapeCode && !(keyed is Jyutping) }
+
+    /// Full pinyin input starting with u, which no syllable does: 拆字, a
+    /// character looked up by its components' pinyin (radical_lookup in
+    /// vime_pinyin). The model, corrections and mixed input leave it alone.
+    private var isRadicalLookup: Bool { isRadicalLookup(state.input) }
+    private func isRadicalLookup(_ input: String) -> Bool { !nineKey && keyed == nil && input.hasPrefix("u") }
     var neuralModeSuspendedForMemoryPressure: Bool {
         usesModel && JapaneseCandidateWorker.LanguageModelStorage.shared.isSuspended
     }
@@ -724,14 +736,17 @@ final class ChineseInputSession: KeyboardInputSession {
         let nextKeyed: (any ChineseKeyedLayout)? = switch layout {
         case .shuangpin: scheme
         case .bopomofo: Bopomofo.shared
+        case .jyutping: Jyutping.shared
         case .cangjie, .quick: layout.shapeSchema.map(ChineseShapeLayout.init(schema:))
         case .fullPinyin, .nineKey: nil
         }
         guard nextNineKey != nineKey || nextKeyed?.schema != keyed?.schema else { return }
+        let wasRanking = usesModel
         nineKey = nextNineKey
         keyed = nextKeyed
         leadingPick = nil
         enqueue(.setLayoutSchema(nineKey ? RimeEngine.nineKeySchema : keyed?.schema))
+        modelRankingChanged(from: wasRanking)
     }
 
     func setSpecialConversionFormats(date: ChineseSpecialConversions.DateFormat, time: ChineseSpecialConversions.TimeFormat) {
@@ -848,25 +863,73 @@ final class ChineseInputSession: KeyboardInputSession {
         guard LearningExclusionPolicy.allowsLearning(word, active: active, list: exclusions),
               !blocklist.matches(word) else { return }
         let request = suggestionGeneration, list = exclusions, blocklist = blocklist
+        let allows: @Sendable (RimeContinuation) -> Bool = {
+            LearningExclusionPolicy.allowsLearning(word + $0.genuine, active: active, list: list)
+                && !blocklist.matches(word + $0.genuine)
+        }
         let deliver: @Sendable ([RimeContinuation]) -> Void = { [weak self] found in
             MainActor.assumeIsolated {
                 guard let self, self.suggestionGeneration == request, self.suggestionsEnabled,
                       !self.english, !self.isComposing else { return }
-                let allowed = found.filter {
-                    LearningExclusionPolicy.allowsLearning(word + $0.genuine, active: active, list: list)
-                        && !blocklist.matches(word + $0.genuine)
+                let allowed = found.filter(allows)
+                guard self.chineseModelEnabled,
+                      JapaneseCandidateWorker.LanguageModelStorage.shared.isReady(for: .chinese) else {
+                    if !allowed.isEmpty { self.showSuggestions(allowed) }
+                    return
                 }
-                guard !allowed.isEmpty else { return }
-                self.showSuggestions(allowed)
+                self.rankSuggestions(allowed, after: word, request: request, allows: allows)
             }
         }
         // Rime indexes phrases by pinyin syllables. 仓颉 and 速成 codes are no
-        // pinyin: their words are looked up by their characters' readings.
-        if isShapeCode {
+        // pinyin, and the model's own words have none: their words are looked
+        // up by their characters' readings.
+        if isShapeCode || code.isEmpty {
             engine.textContinuations(of: word, limit: Self.suggestionLimit, deliver: deliver)
         } else {
             engine.continuations(of: word, code: code, limit: Self.suggestionLimit, deliver: deliver)
         }
+    }
+
+    /// Reorders Rime's phrases by the model and adds its own next words
+    /// (`ChineseModelSuggestions`); Rime's list shows when the model is late,
+    /// and a late answer never reorders a list already shown.
+    private func rankSuggestions(_ rime: [RimeContinuation], after word: String, request: Int,
+                                 allows: @escaping @Sendable (RimeContinuation) -> Bool) {
+        var left = leftContextProvider?() ?? ""
+        // The host may already show the committed word before the caret.
+        if left.hasSuffix(word) { left.removeLast(word.count) }
+        let config = traditional ? engine.activeOpenCCConfig : nil
+        let display: @Sendable (String) -> String = { text in
+            config.flatMap { RimeEngine.convertOpenCC(text, config: $0) } ?? text
+        }
+        // Whichever comes first, the deadline or the model, shows the list.
+        let pending = SuggestionRound(request)
+        DispatchQueue.main.asyncAfter(deadline: .now() + ChineseModelSuggestions.deadline) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.takes(pending) else { return }
+                if !rime.isEmpty { self.showSuggestions(rime) }
+            }
+        }
+        ChineseModelSuggestions.rank(word: word, context: left, rime: rime, limit: Self.suggestionLimit,
+                                     display: display) { [weak self] ranked in
+            guard let self, self.takes(pending) else { return }
+            let shown = (ranked ?? rime).filter(allows)
+            if !shown.isEmpty { self.showSuggestions(shown) }
+        }
+    }
+
+    private final class SuggestionRound: @unchecked Sendable {
+        let request: Int
+        var settled = false
+        init(_ request: Int) { self.request = request }
+    }
+
+    /// Whether `round` may still show its list; the first caller settles it.
+    private func takes(_ round: SuggestionRound) -> Bool {
+        guard !round.settled, suggestionGeneration == round.request, suggestionsEnabled,
+              !english, !isComposing else { return false }
+        round.settled = true
+        return true
     }
 
     private func showSuggestions(_ found: [RimeContinuation]) {
@@ -1047,10 +1110,21 @@ final class ChineseInputSession: KeyboardInputSession {
         roundKey = key
         let active = exclusionsActive, list = exclusions
         let run = ChineseCandidateRanking.sentenceRun(next.candidates)
-        let rimeOrder = ChineseCandidateRanking.order(count: next.candidates.count, sentences: run)
+        var rimeOrder = ChineseCandidateRanking.order(count: next.candidates.count, sentences: run)
         let personalPrev = personalContext
         let personalInput = negativeFeedbackInputKey
-        let slots = usesModel ? ChineseCandidateRanking.slots(
+        let radical = isRadicalLookup(next.input)
+        if radical {
+            // 拆字: characters with a reading (in the pinyin dictionary, so
+            // fonts likely have them) before the rarest ones, else in Rime's order.
+            let reads = { (index: Int) in !(next.candidates[index].comment ?? "").isEmpty }
+            // Components and rare extension characters the system fonts lack
+            // would show as empty boxes, so they are left out.
+            rimeOrder = rimeOrder.filter { SystemGlyphs.draws(next.candidates[$0].text) }
+            rimeOrder = rimeOrder.filter(reads) + rimeOrder.filter { !reads($0) }
+        }
+        let ranks = usesModel && !radical
+        let slots = ranks ? ChineseCandidateRanking.slots(
             next.candidates,
             sentenceLimit: sentenceLimit,
             penalized: {
@@ -1059,7 +1133,7 @@ final class ChineseInputSession: KeyboardInputSession {
         ) {
             LearningExclusionPolicy.allowsLearning($0, active: active, list: list)
         } : ChineseCandidateRanking.Slots()
-        let splits = next.isComposing && !nineKey && keyed == nil ? casedUnchosen.map { ChineseMixedInput.splits(for: $0.rest) } ?? [] : []
+        let splits = next.isComposing && !nineKey && keyed == nil && !radical ? casedUnchosen.map { ChineseMixedInput.splits(for: $0.rest) } ?? [] : []
         let context = modelContext
         let storage = JapaneseCandidateWorker.LanguageModelStorage.shared
         let warm = usesModel && storage.isReady(for: .chinese) && !storage.isSuspended
@@ -1335,6 +1409,7 @@ final class ChineseInputSession: KeyboardInputSession {
             }
         }
         markLateCorrection()
+        guard !isRadicalLookup else { return }
         scheduleCorrections()
         scheduleSentenceCorrection()
         scheduleSentenceGeneration()
@@ -2203,5 +2278,34 @@ nonisolated final class RimeResultInbox: @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         defer { items.removeAll() }
         return items.sorted { $0.0.sequence < $1.0.sequence }
+    }
+}
+
+/// Whether the system font cascade draws every character of a text, as
+/// Scripts/ios_han_glyphs.swift decides it for the dictionaries: the font
+/// picked for it is not LastResort and has a glyph. Cached per text.
+@MainActor
+enum SystemGlyphs {
+    private static let base = CTFontCreateUIFontForLanguage(.system, 17, "zh-Hans" as CFString)
+    private static var cache: [String: Bool] = [:]
+
+    static func draws(_ text: String) -> Bool {
+        if let known = cache[text] { return known }
+        let value = text.unicodeScalars.allSatisfy { scalar in
+            scalar.isASCII || draws(scalar)
+        }
+        if cache.count >= 4096 { cache = [:] }
+        cache[text] = value
+        return value
+    }
+
+    private static func draws(_ scalar: Unicode.Scalar) -> Bool {
+        guard let base else { return true }
+        let text = String(Character(scalar))
+        let font = CTFontCreateForString(base, text as CFString, CFRange(location: 0, length: text.utf16.count))
+        if (CTFontCopyPostScriptName(font) as String).hasPrefix("LastResort") { return false }
+        var units = Array(text.utf16)
+        var glyphs = [CGGlyph](repeating: 0, count: units.count)
+        return CTFontGetGlyphsForCharacters(font, &units, &glyphs, units.count) && glyphs[0] != 0
     }
 }

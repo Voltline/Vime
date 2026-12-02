@@ -106,6 +106,52 @@ final class KeyboardSkinTests: XCTestCase {
         }
     }
 
+    func testKeyLabelOptionsDecodeWithDefaultsAndLayOutArtworkKeys() throws {
+        // Files written before these options existed keep the old look.
+        var legacy = try JSONSerialization.jsonObject(with: KeyboardSkinDocument().encoded()) as! [String: Any]
+        var style = legacy["style"] as! [String: Any]
+        for key in ["captionPosition", "spaceCaption", "returnIcon"] { style.removeValue(forKey: key) }
+        legacy["style"] = style
+        let decoded = try KeyboardSkinDocument.decode(JSONSerialization.data(withJSONObject: legacy))
+        XCTAssertEqual(decoded.style.captionPosition, "below")
+        XCTAssertTrue(decoded.style.spaceCaption); XCTAssertFalse(decoded.style.returnIcon)
+        var invalid = KeyboardSkinDocument(); invalid.style.captionPosition = "top"
+        XCTAssertThrowsError(try invalid.encoded())
+
+        var document = KeyboardSkinDocument()
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 30, height: 30)).image { ctx in
+            UIColor.orange.setFill(); ctx.fill(CGRect(x: 0, y: 0, width: 30, height: 30))
+        }
+        document.images["art"] = try XCTUnwrap(image.pngData())
+        for id in ["letter.q", "space", "return", "language"] { document.keyImages[id] = "art" }
+        document.style.captionPosition = "corner"; document.style.spaceCaption = false; document.style.returnIcon = true
+        let skin = KeyboardSkinAppearance(try KeyboardSkinDocument.decode(document.encoded()))
+        func layout(_ id: String, title: String?, width: CGFloat) -> KeyboardKey {
+            let key = KeyboardKey(); key.frame = CGRect(x: 0, y: 0, width: width, height: 46)
+            key.setTitle(title, for: .normal); key.applySkin(skin, key: id)
+            key.applySkinMetrics(size: 23, scale: 1); key.layoutIfNeeded()
+            return key
+        }
+        func visible<T: UIView>(_ key: KeyboardKey, _ type: T.Type) -> [T] {
+            key.subviews.compactMap { $0 as? T }.filter { !$0.isHidden && $0 !== key.imageView }
+        }
+        let letter = layout("letter.q", title: "Q", width: 36)
+        let caption = try XCTUnwrap(visible(letter, KeyboardSkinCaption.self).first)
+        let art = try XCTUnwrap(visible(letter, UIImageView.self).first { $0.image?.isSymbolImage != true })
+        XCTAssertEqual(art.frame, letter.bounds.insetBy(dx: 2, dy: 2), "Corner labels leave the artwork the whole key")
+        XCTAssertLessThan(caption.font.pointSize, 18)
+        XCTAssertEqual(caption.frame.maxX, art.frame.maxX, accuracy: 0.5)
+        XCTAssertEqual(caption.frame.maxY, art.frame.maxY, accuracy: 0.5)
+
+        XCTAssertTrue(visible(layout("space", title: "确认", width: 140), KeyboardSkinCaption.self).isEmpty)
+        let returnKey = layout("return", title: "换行", width: 86)
+        XCTAssertTrue(visible(returnKey, KeyboardSkinCaption.self).isEmpty)
+        XCTAssertEqual(visible(returnKey, UIImageView.self).filter { $0.image?.isSymbolImage == true }.count, 1)
+        let language = layout("language", title: nil, width: 44)
+        XCTAssertEqual(visible(language, UIImageView.self).filter { $0.image?.isSymbolImage == true }.count, 1,
+                       "A decorated language key keeps its globe")
+    }
+
     func testSelectedSkinReloadsAndRendersKeyboard() throws {
         var document = KeyboardSkinDocument(); document.style.pattern = "diamonds"
         // Optional local fixture for visual review; not shipped with the App.

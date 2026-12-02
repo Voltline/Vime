@@ -372,10 +372,11 @@ final class ChinesePauseGenerationTests: XCTestCase {
         XCTAssertEqual(engine.activeOpenCCConfig, "s2t.json")
 
         _ = engine.sendAndWait(.setLayoutSchema(Bopomofo.shared.schema))
-        XCTAssertEqual(engine.activeOpenCCConfig, "s2tw.json")
+        XCTAssertEqual(engine.activeOpenCCConfig, "s2twp.json")
 
         XCTAssertEqual(RimeEngine.convertOpenCC("我们下个月底", config: "s2t.json"), "我們下個月底")
         XCTAssertEqual(RimeEngine.convertOpenCC("台湾软件", config: "s2tw.json"), "臺灣軟件")
+        XCTAssertEqual(RimeEngine.convertOpenCC("台湾软件", config: "s2twp.json"), "臺灣軟體")
         XCTAssertNil(RimeEngine.convertOpenCC("我们", config: "../bad.json"))
         XCTAssertNil(RimeEngine.convertOpenCC("我们", config: "nonexistent.json"))
     }

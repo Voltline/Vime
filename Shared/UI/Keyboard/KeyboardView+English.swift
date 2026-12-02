@@ -7,6 +7,7 @@ extension KeyboardView {
     func space(at now: TimeInterval = Date.timeIntervalSinceReferenceDate) {
         let quick = now - lastSpaceTap < Self.doubleSpaceInterval
         lastSpaceTap = now
+        if glideCommit != nil, consumeSpaceAfterGlide() { return }
         if quick, appliedPreferences?.doubleSpacePeriod == true, session.inputTraits.isEnglish, !session.isComposing,
            let context = leftContextProvider?(), context.hasSuffix(" "),
            let word = context.dropLast().last, word.isLetter || word.isNumber {

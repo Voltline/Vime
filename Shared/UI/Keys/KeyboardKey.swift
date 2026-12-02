@@ -81,6 +81,10 @@ final class KeyboardKey: UIButton {
     static let repeatStage2CharInterval: TimeInterval = 0.035
     private let artwork = UIImageView()
     private let skinCaption = KeyboardSkinCaption()
+    /// The return arrow drawn instead of the return key's name, when the skin asks for it.
+    private let skinIcon = UIImageView()
+    /// Keeps a decorated language key recognizable whatever its artwork shows.
+    private let skinBadge = UIImageView(image: UIImage(systemName: "globe"))
     private var skin: KeyboardSkinAppearance?
     private var skinKeyID = ""
     private var isSkinLetter: Bool { skinKeyID.hasPrefix("letter.") || skinKeyID == "letter" }
@@ -96,6 +100,12 @@ final class KeyboardKey: UIButton {
             skinCaption.isAccessibilityElement = false
             skinCaption.accessibilityIdentifier = "vime.skin.caption"
             addSubview(skinCaption)
+            for view in [skinIcon, skinBadge] {
+                view.contentMode = .scaleAspectFit
+                view.isUserInteractionEnabled = false
+                view.isAccessibilityElement = false
+                addSubview(view)
+            }
         }
         layer.shadowOpacity = Float(skin?.document.style.shadowOpacity ?? 0.30)
         setNeedsLayout()
@@ -192,6 +202,7 @@ final class KeyboardKey: UIButton {
         case (false, true): titleLabel?.center.y = bounds.height * 0.42
         case (false, false): break
         }
+        if let titleLabel { KeyboardCustomFonts.shared.alignBaseline(titleLabel) }
         // An image (the language key's 中/A) sits below the hint like a title
         // does; a short or narrow key (iPhone SE) shrinks it rather than overlap.
         if hint != nil, !hasSkinArtwork, let imageView, let image = imageView.image,
@@ -209,35 +220,39 @@ final class KeyboardKey: UIButton {
         titleLabel?.isHidden = hasSkinArtwork
         titleLabel?.alpha = hasSkinArtwork ? 0 : 1
         skinCaption.isHidden = !hasSkinArtwork
+        skinIcon.isHidden = true
+        skinBadge.isHidden = true
         if hasSkinArtwork {
             let content = bounds.insetBy(dx: 2, dy: 2)
-            artwork.isHidden = false
-            artwork.frame = content
-            skinCaption.text = title(for: .normal)
-            skinCaption.font = titleLabel?.font ?? .systemFont(ofSize: 17)
-            skinCaption.textColor = titleColor(for: .normal) ?? KeyboardPalette.text
-            if let title = title(for: .normal), !title.isEmpty {
-                let label = skinCaption
-                let gap: CGFloat = 2
-                let height = min(content.height, label.glyphSize.height + 4)
-                let width = label.glyphSize.width + 4
-                // Wide action keys keep useful artwork beside a full-height caption.
-                // Letter keys keep captions below; reserve actual glyph height and a gap.
-                if !isSkinLetter && content.width >= width + gap + 24 {
-                    label.frame = CGRect(x: content.maxX - width, y: content.midY - height / 2,
-                                         width: width, height: height)
-                    artwork.frame.size.width = label.frame.minX - gap - content.minX
-                } else {
-                    label.frame = CGRect(x: content.minX, y: content.maxY - height,
-                                         width: content.width, height: height)
-                    artwork.frame.size.height = max(0, label.frame.minY - gap - content.minY)
-                    // At small heights, the action name takes priority over decoration.
-                    if artwork.frame.height < 10 {
-                        artwork.isHidden = true
-                        label.frame = content
-                    }
-                }
+            let style = skin?.document.style ?? KeyboardSkinDocument.Style()
+            let color = titleColor(for: .normal) ?? KeyboardPalette.text
+            let base = titleLabel?.font ?? .systemFont(ofSize: 17)
+            let font = base.withSize(KeyboardSkinKeyLayout.captionSize(base.pointSize, position: style.captionPosition))
+            var title = title(for: .normal)
+            if skinKeyID == "space" && !style.spaceCaption { title = nil }
+            let usesIcon = skinKeyID == "return" && style.returnIcon
+            skinCaption.text = usesIcon ? nil : title
+            skinCaption.font = font
+            skinCaption.textColor = color
+            skinIcon.image = usesIcon ? UIImage(systemName: "return", withConfiguration: UIImage.SymbolConfiguration(font: font)) : nil
+            skinIcon.tintColor = color
+            let ink: CGSize? = usesIcon ? skinIcon.image?.size : (title?.isEmpty == false ? skinCaption.glyphSize : nil)
+            let frames = KeyboardSkinKeyLayout.frames(content: content, caption: ink,
+                                                      position: style.captionPosition, letter: isSkinLetter)
+            artwork.isHidden = frames.artwork == nil
+            artwork.frame = frames.artwork ?? content
+            let label: UIView = usesIcon ? skinIcon : skinCaption
+            skinCaption.isHidden = usesIcon || frames.caption == nil
+            skinIcon.isHidden = !usesIcon || frames.caption == nil
+            if let frame = frames.caption {
+                label.frame = frame
                 bringSubviewToFront(label)
+            }
+            if skinKeyID == "language" {
+                skinBadge.isHidden = false
+                skinBadge.tintColor = color
+                skinBadge.frame = KeyboardSkinKeyLayout.languageBadge(in: content)
+                bringSubviewToFront(skinBadge)
             }
             hintLabel.isHidden = true
             footnoteLabel.isHidden = true

@@ -5,23 +5,28 @@ extension KeyboardView {
     func playFeedback(_ style: KeyboardHaptics.Style = .letter) {
         let sound = appliedPreferences?.sound ?? preferences.sound
         let intensity = appliedPreferences?.hapticIntensity ?? preferences.hapticIntensity
+        haptics.preset = appliedPreferences?.hapticPreset ?? preferences.hapticPreset
         switch style {
         case .tick, .cursorTick:
             haptics.play(intensity: intensity, style: style)
         case .repeatDelete:
             let allowed = haptics.play(intensity: intensity, style: .repeatDelete)
             if allowed && sound && hasFullAccess {
-                UIDevice.current.playInputClick()
+                playKeySound()
             }
         case .letter, .utility:
             if sound && hasFullAccess {
                 // Apple documents audio (including input clicks) as an open-access
                 // capability for extensions. Never invoke a denied audio path that
                 // could stall input. Visual feedback and haptic attempts are separate.
-                UIDevice.current.playInputClick()
+                playKeySound()
             }
             haptics.play(intensity: intensity, style: style)
         }
+    }
+
+    func playKeySound() {
+        KeySoundPlayer.shared.play(appliedPreferences?.keySound ?? preferences.keySound)
     }
 
     @objc func toolbarFeedback() { playFeedback(.utility) }
@@ -53,6 +58,8 @@ extension KeyboardView {
         invalidateKeyGrid()
     }
     func applyTheme() {
+        // Font choices bump the skin revision, which brings the keyboard here.
+        KeyboardCustomFonts.shared.sync()
         KeyboardPalette.theme = preferences.theme
         let document = preferences.theme == .custom ? try? KeyboardSkinStore().load(preferences.customSkinID) : nil
         KeyboardPalette.skin = document.map { KeyboardSkinAppearance($0, reusing: skinCanvas.appearance) }

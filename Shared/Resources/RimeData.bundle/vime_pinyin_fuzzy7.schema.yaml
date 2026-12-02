@@ -1,25 +1,29 @@
 __build_info:
   rime_version: vime
   timestamps:
-    default: 1796097132
+    default: 1796209506
     default.custom: 0
     vime_pinyin_fuzzy7.custom: 0
-    vime_pinyin_fuzzy7.schema: 1796097131
+    vime_pinyin_fuzzy7.schema: 1796209506
 engine:
   filters:
     - simplifier
     - uniquifier
   processors:
+    - recognizer
     - speller
     - selector
     - navigator
     - express_editor
   segmentors:
+    - matcher
+    - "affix_segmentor@radical_lookup"
     - abc_segmentor
     - fallback_segmentor
   translators:
     - script_translator
     - "table_translator@english"
+    - "reverse_lookup_translator@radical_lookup"
 english:
   dictionary: vime_english
   enable_completion: false
@@ -29,9 +33,18 @@ english:
   initial_quality: "-1"
 menu:
   page_size: 9
+radical_lookup:
+  dictionary: vime_radical
+  enable_completion: true
+  prefix: u
+  tag: radical_lookup
+recognizer:
+  patterns:
+    radical_lookup: "^u[a-z']*$"
 schema:
   dependencies:
     - vime_english
+    - vime_radical
   name: "Vime 拼音"
   schema_id: vime_pinyin_fuzzy7
   version: 1

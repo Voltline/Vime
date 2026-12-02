@@ -7,23 +7,41 @@ schema:
   version: "1"
   dependencies:
     - vime_english
+    - vime_radical
 engine:
   processors:
+    - recognizer
     - speller
     - selector
     - navigator
     - express_editor
   segmentors:
+    - matcher
+    - affix_segmentor@radical_lookup
     - abc_segmentor
     - fallback_segmentor
   translators:
     - script_translator
     - table_translator@english
+    - reverse_lookup_translator@radical_lookup
   filters:
     - simplifier
     - uniquifier
 # Traditional characters while the app sets this option (OpenCC s2t, in the
 # data's opencc folder). Learning stays on the simplified words underneath.
+# BEGIN radical lookup
+# 拆字: "u" and a character's components in pinyin (u wu niao → 鹜), each
+# candidate with its readings from vime_pinyin as the comment. Full pinyin
+# only: the other layouts drop this block (generate_pinyin_algebra.py).
+recognizer:
+  patterns:
+    radical_lookup: "^u[a-z']*$"
+radical_lookup:
+  tag: radical_lookup
+  prefix: "u"
+  dictionary: vime_radical
+  enable_completion: true
+# END radical lookup
 simplifier:
   opencc_config: s2t.json
   option_name: traditionalization

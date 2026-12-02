@@ -99,6 +99,7 @@ extension KeyboardView {
         neuralStatusLabel.isHidden = state.hidesNeuralStatus
         if panel == .settings {
             settingsPanel?.showsOneHanded = !pad && !compact
+            settingsPanel?.showsNumberLayout = padPlan == nil
             settingsPanel?.showsLiveConversion = !(session is ChineseInputSession) && !(session is KoreanInputSession)
             settingsPanel?.layoutLanguage = layoutLanguage
             settingsPanel?.enabledLanguages = enabledPrimaryLanguages
@@ -134,10 +135,15 @@ extension KeyboardView {
                     && pair.0.selectionToken == pair.1.selectionToken
             }
         let selectionChanged = displayedSelection != session.selectedIndex
-        let reconversion = session.reconvertibleCommit
-        let reconversionChanged = displayedReconversion != reconversion?.text
+        if !session.isComposing, reconversionOriginal != nil {
+            reconversionOriginal = nil
+            session.endReconversion()
+        }
+        let reconversion: ReconvertChip? = reconversionOriginal.map { .original($0) }
+            ?? session.reconvertibleCommit.map { .commit(text: $0.text, reading: $0.reading) }
+        let reconversionChanged = displayedReconversion != reconversion?.key
         if candidatesChanged || selectionChanged || reconversionChanged {
-            displayedReconversion = reconversion?.text
+            displayedReconversion = reconversion?.key
             presentReconvertChip(reconversion)
             displayedCandidates = presentations
             displayedSelection = session.selectedIndex

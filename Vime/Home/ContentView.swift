@@ -40,6 +40,8 @@ struct ContentView: View {
             case .skin(let document): KeyboardSkinEditor(document: document, store: KeyboardSkinStore())
             // On iPad the page-sized sheet is wide enough to preview the docked keyboard.
             case .height: KeyboardHeightEditor().presentationSizing(.page)
+            case .importSkin(let document, let fileSize):
+                KeyboardSkinImportView(router: router, document: document, fileSize: fileSize)
             }
         }
         .alert("皮肤导入失败", isPresented: Binding(get: { router.error != nil }, set: { if !$0 { router.acknowledgeError() } })) {

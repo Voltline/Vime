@@ -17,9 +17,14 @@ struct KeyboardMetrics {
     var availableHeight: CGFloat? = nil
     /// The keyboard runs on an iPad. Only a docked, full-width keyboard uses the iPad layout.
     var pad = false
-    /// iPad's docked keyboard: the phone's key plan stretched across the width,
-    /// with taller rows, tighter gaps and a toolbar that does not grow with the width.
+    /// A 13" iPad (screen's short side at least 1000 pt): the full-size layout
+    /// with its own number row, as on Apple's keyboard for that size.
+    var padLarge = false
+    /// iPad's docked keyboard: its own key plan (`padStyle`), taller rows and
+    /// a toolbar that does not grow with the width.
     var regular: Bool { pad && !compact && width >= Self.padMinimumWidth }
+    enum PadStyle: Equatable { case standard, full }
+    var padStyle: PadStyle? { regular ? (padLarge ? .full : .standard) : nil }
     var scale: CGFloat { min(width / 440, 1.3) }
     var toolbarButtonDiameter: CGFloat { compact ? 30 : regular ? 36 : 34.5 * scale }
     /// Compact and iPad toolbars align to the painted key edges with fixed gaps;
@@ -27,8 +32,8 @@ struct KeyboardMetrics {
     var alignsToolbarToKeys: Bool { compact || regular }
     // Use the painted first-row edges for every compact header and panel.
     // Toolbar gaps stay fixed even when UIKit changes the keyboard's width.
-    var contentLeft: CGFloat { frame(row: 0, column: 0).minX }
-    var contentRight: CGFloat { frame(row: 0, column: 9).maxX }
+    var contentLeft: CGFloat { padStyle == nil ? frame(row: 0, column: 0).minX : padPlane.minX }
+    var contentRight: CGFloat { padStyle == nil ? frame(row: 0, column: 9).maxX : padPlane.maxX }
     var contentWidth: CGFloat { contentRight - contentLeft }
     static let toolbarGap: CGFloat = 8
     /// iPad has no system globe below the keyboard; it sits at the toolbar's leading edge.
@@ -53,7 +58,15 @@ struct KeyboardMetrics {
     }
     /// iPad keys grow with the screen: about 64 pt on an 11" iPad in portrait and
     /// 76 pt on a 13" iPad in landscape, with a fixed 10 pt gap between rows.
-    private var padKeyHeight: CGFloat { min(76, 44 + width * 0.024) }
+    private var padKeyHeight: CGFloat {
+        // The full-size plane adds a number row, so its rows start lower.
+        padStyle == .full ? min(76, 20 + width * 0.04) : min(76, 44 + width * 0.024)
+    }
+    /// Rows of the key plane in units of a letter row: the full-size layout's
+    /// number row is shorter than the others.
+    private var planeRowUnits: CGFloat { padStyle == .full ? 4 + Self.padNumberRowRatio : 4 }
+    private var planeGaps: CGFloat { padStyle == .full ? 4 : 3 }
+    static let padNumberRowRatio: CGFloat = 0.75
     private var baseKeyHeight: CGFloat { compact ? 39 : regular ? padKeyHeight : 46.5 * scale }
     private var baseRowStep: CGFloat { compact ? 48 : regular ? padKeyHeight + 10 : 56 * scale }
     /// Space below the last row. iPad has no system bar there, so its keys need their own margin.
@@ -67,31 +80,73 @@ struct KeyboardMetrics {
             // Lay out all four rows in that actual space, while preferredHeight
             // continues to use the user's factor without a feedback loop.
             let keyPlane = availableHeight - headerHeight - footerHeight - bottomInset
-            return max(0.1, keyPlane / (baseRowStep * 3 + baseKeyHeight))
+            return max(0.1, keyPlane / basePlaneHeight)
         }
         guard let availableHeight, availableHeight > 0 else { return max(1, heightFactor) }
         // UIKit keeps the input view's height through a rotation, so a shorter
         // portrait height can arrive in landscape (or a taller one). Fill that
         // actual key plane without feeding its imposed size into our intrinsic height.
         let keyPlane = availableHeight - headerHeight - footerHeight - bottomInset
-        return max(0.1, keyPlane / (baseRowStep * 3 + baseKeyHeight))
+        return max(0.1, keyPlane / basePlaneHeight)
+    }
+    private var basePlaneHeight: CGFloat {
+        baseKeyHeight * planeRowUnits + (baseRowStep - baseKeyHeight) * planeGaps
     }
     var keyHeight: CGFloat { baseKeyHeight * effectiveHeightFactor }
     var rowStep: CGFloat { baseRowStep * effectiveHeightFactor }
-    var contentHeight: CGFloat { headerHeight + rowStep * 3 + keyHeight + bottomInset }
+    /// Rows, gaps included, from the first row's top to the last row's bottom.
+    var keyPlaneHeight: CGFloat { basePlaneHeight * effectiveHeightFactor }
+    var contentHeight: CGFloat { headerHeight + keyPlaneHeight + bottomInset }
+    /// Four rows spread over the key plane: the flick and nine-key pads keep
+    /// their four rows when the full-size iPad plane holds five.
+    var gridRowStep: CGFloat { (keyPlaneHeight + rowStep - keyHeight) / 4 }
+    var gridKeyHeight: CGFloat { gridRowStep - (rowStep - keyHeight) }
     // Reserve a footer only for our own globe. UIKit owns the system controls
     // outside this view; reserving them here again leaves a blank bottom band.
     // The iPad globe lives in the toolbar instead.
     var footerHeight: CGFloat { showsFooter && !regular ? (compact ? 36 : 78 * scale) : 0 }
     var height: CGFloat { contentHeight + footerHeight }
 
-    /// Stretching the phone plan across an iPad would also stretch its gaps.
-    /// Widen each key around its center instead, so gaps stay near 11 pt.
-    func stretched(_ frame: CGRect) -> CGRect {
-        let xScale = width / 440
-        guard regular, xScale > 1.6 else { return frame }
-        let grow = 7 * (xScale - 1.6)
-        return frame.insetBy(dx: -grow / 2, dy: 0)
+    // MARK: iPad key plane
+
+    static let padGap: CGFloat = 10
+    /// Row width in key units: the standard iPad rows are 11.5 keys wide,
+    /// the full-size ones 14.5 (numbers, tab, and the brackets on the right).
+    var padRowUnits: CGFloat { padStyle == .full ? 14.5 : 11.5 }
+    /// The standard layout's keys stop growing at this pitch; the extra
+    /// width becomes margins. The full-size layout spans the screen like Apple's.
+    static let padMaximumUnit: CGFloat = 96
+    /// The painted span of the iPad rows.
+    var padPlane: CGRect {
+        let available = width - 12 + Self.padGap
+        var unit = available / padRowUnits
+        if padStyle == .standard { unit = min(unit, Self.padMaximumUnit) }
+        let span = unit * padRowUnits - Self.padGap
+        return CGRect(x: (width - span) / 2, y: headerHeight, width: span, height: keyPlaneHeight)
+    }
+    /// The phone's flick and nine-key pads keep their plan on an iPad: no
+    /// wider than this, centered under the toolbar.
+    static let padGridMaximumWidth: CGFloat = 660
+    private var gridSpan: (width: CGFloat, left: CGFloat) {
+        guard regular, width > Self.padGridMaximumWidth else { return (width, 0) }
+        return (Self.padGridMaximumWidth, (width - Self.padGridMaximumWidth) / 2)
+    }
+
+    /// One iPad row of keys measured in units (`weights`), after `indent`
+    /// units of empty space. `heights` are the relative heights of all rows.
+    func padRowFrames(row: Int, heights: [CGFloat], indent: CGFloat, weights: [CGFloat], units: CGFloat) -> [CGRect] {
+        let plane = padPlane
+        let gap = rowStep - keyHeight
+        let total = heights.reduce(0, +)
+        let rowsHeight = keyPlaneHeight - gap * CGFloat(heights.count - 1)
+        let y = plane.minY + heights[..<row].reduce(0, +) / total * rowsHeight + CGFloat(row) * gap
+        let height = heights[row] / total * rowsHeight
+        let unit = (plane.width + Self.padGap) / units
+        var x = plane.minX + indent * unit
+        return weights.map { weight in
+            defer { x += weight * unit }
+            return CGRect(x: x, y: y, width: weight * unit - Self.padGap, height: height)
+        }
     }
 
     func numberPadFrame(row: Int, column: Int, equalColumns: Bool = false) -> CGRect {
@@ -100,8 +155,9 @@ struct KeyboardMetrics {
         // columns are 10% narrower than an even fifth, the digits share the rest.
         let positions: [CGFloat] = equalColumns ? [5, 84.08, 176.69, 269.3, 361.92] : [5, 74, 173.3, 272.7, 372]
         let widths: [CGFloat] = equalColumns ? [73.08, 86.61, 86.61, 86.61, 73.08] : [63, 93.3, 93.3, 93.3, 63]
-        return stretched(CGRect(x: positions[column] * width / 440, y: headerHeight + CGFloat(row) * rowStep,
-                                width: widths[column] * width / 440, height: keyHeight))
+        let span = gridSpan
+        return CGRect(x: span.left + positions[column] * span.width / 440, y: headerHeight + CGFloat(row) * gridRowStep,
+                      width: widths[column] * span.width / 440, height: gridKeyHeight)
     }
 
     /// Flick kana: a 3 × 4 grid of kana keys between two utility columns.
@@ -109,8 +165,9 @@ struct KeyboardMetrics {
     func kanaFrame(row: Int, column: Int, rows span: Int = 1) -> CGRect {
         let positions: [CGFloat] = [5, 74, 173.3, 272.7, 372]
         let widths: [CGFloat] = [63, 93.3, 93.3, 93.3, 63]
-        return stretched(CGRect(x: positions[column] * width / 440, y: headerHeight + CGFloat(row) * rowStep,
-                                width: widths[column] * width / 440, height: keyHeight + CGFloat(span - 1) * rowStep))
+        let grid = gridSpan
+        return CGRect(x: grid.left + positions[column] * grid.width / 440, y: headerHeight + CGFloat(row) * gridRowStep,
+                      width: widths[column] * grid.width / 440, height: gridKeyHeight + CGFloat(span - 1) * gridRowStep)
     }
 
     /// `bottomKeys` is 5 on the number and symbol pages, which have no
@@ -142,6 +199,6 @@ struct KeyboardMetrics {
             x = 5 + CGFloat(column) * 43.8
             keyWidth = 36.8
         }
-        return stretched(CGRect(x: x * xScale, y: y, width: keyWidth * xScale, height: keyHeight))
+        return CGRect(x: x * xScale, y: y, width: keyWidth * xScale, height: keyHeight)
     }
 }

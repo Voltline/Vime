@@ -6,6 +6,21 @@ final class KeyboardCandidateScrollView: UIScrollView {
     override func touchesShouldCancel(in view: UIView) -> Bool { true }
 }
 
+/// What the chip leading the candidate strip offers.
+enum ReconvertChip: Equatable {
+    /// Returns the conversion just committed to its reading.
+    case commit(text: String, reading: String)
+    /// Puts back the host text a reconversion replaced.
+    case original(String)
+
+    var key: String {
+        switch self {
+        case .commit(let text, _): "commit:" + text
+        case .original(let text): "original:" + text
+        }
+    }
+}
+
 // Candidate strip, expanded panel, conversion range and quick candidates.
 extension KeyboardView {
     func layoutCandidateStrip() {
@@ -28,6 +43,7 @@ extension KeyboardView {
 
     func candidateButton(_ presentation: CandidatePresentation, index: Int) -> KeyboardCandidateButton {
         let button = KeyboardCandidateButton(frame: .zero)
+        button.fontScale = candidateFontScale
         button.addTarget(self, action: #selector(selectCandidate(_:)), for: .touchUpInside)
         button.addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(longPressCandidate(_:))))
         presentCandidate(button, presentation: presentation, index: index)
@@ -90,31 +106,52 @@ extension KeyboardView {
         forgetPrompt?.token = nil
     }
 
-    func presentReconvertChip(_ commit: (text: String, reading: String)?) {
-        guard let commit else { reconvertChip?.isHidden = true; return }
-        let chip = reconvertChip ?? {
-            let chip = UIButton(type: .custom)
-            chip.accessibilityIdentifier = "vime.reconvertCommit"
-            chip.addTarget(self, action: #selector(reconvertCommit), for: .touchUpInside)
-            candidateRow.addSubview(chip)
-            reconvertChip = chip
-            return chip
+    func presentReconvertChip(_ chip: ReconvertChip?) {
+        guard let chip else { reconvertChip?.isHidden = true; return }
+        let button = reconvertChip ?? {
+            let button = UIButton(type: .custom)
+            button.addTarget(self, action: #selector(reconvertCommit), for: .touchUpInside)
+            candidateRow.addSubview(button)
+            reconvertChip = button
+            return button
         }()
         var configuration = UIButton.Configuration.plain()
-        configuration.image = UIImage(systemName: "arrow.uturn.backward")
         configuration.preferredSymbolConfigurationForImage = .init(pointSize: 13, weight: .semibold)
         configuration.imagePadding = 4
         configuration.contentInsets = .init(top: 0, leading: 10, bottom: 0, trailing: 10)
-        configuration.attributedTitle = AttributedString(commit.reading, attributes: .init([.font: UIFont.systemFont(ofSize: 17)]))
+        switch chip {
+        case .commit(let text, let reading):
+            button.accessibilityIdentifier = "vime.reconvertCommit"
+            configuration.image = UIImage(systemName: "arrow.uturn.backward")
+            configuration.attributedTitle = AttributedString(reading, attributes: .init([.font: UIFont.systemFont(ofSize: 17 * candidateFontScale)]))
+            button.accessibilityLabel = String(localized: "重新转换「\(text)」")
+        case .original(let text):
+            button.accessibilityIdentifier = "vime.reconvertOriginal"
+            configuration.image = UIImage(systemName: "arrow.counterclockwise")
+            configuration.attributedTitle = AttributedString(String(localized: "原文"), attributes: .init([.font: UIFont.systemFont(ofSize: 17 * candidateFontScale)]))
+            button.accessibilityLabel = String(localized: "恢复原文「\(text)」")
+        }
         configuration.baseForegroundColor = KeyboardPalette.accent
-        chip.configuration = configuration
-        chip.accessibilityLabel = String(localized: "重新转换「\(commit.text)」")
-        chip.isHidden = false
+        button.configuration = configuration
+        button.isHidden = false
     }
 
     @objc func reconvertCommit() {
         playFeedback()
-        apply(session.reconvertCommit())
+        guard let original = reconversionOriginal else { apply(session.reconvertCommit()); return }
+        // Inserting over the marked reading puts the selection's text back.
+        reconversionOriginal = nil
+        session.invalidateLearningFeedback()
+        session.reset(preservingContext: true)
+        session.endReconversion()
+        if panel == .candidates { panel = .keyboard }
+        apply([.insert(original)])
+    }
+
+    /// The reconversion entry's title, short enough to leave the row its room.
+    static func reconversionTitle(_ selection: String) -> String {
+        let shown = selection.count > 8 ? selection.prefix(8) + "…" : selection
+        return String(localized: "重新转换「\(shown)」")
     }
 
     func rebuildCandidatePanel() {
@@ -157,7 +194,7 @@ extension KeyboardView {
         while syllableButtons.count > syllables.count { syllableButtons.removeLast().removeFromSuperview() }
         while syllableButtons.count < syllables.count {
             let button = UIButton(type: .custom)
-            button.titleLabel?.font = .systemFont(ofSize: 17)
+            button.titleLabel?.font = .systemFont(ofSize: 17 * candidateFontScale)
             button.titleLabel?.adjustsFontSizeToFitWidth = true
             button.titleLabel?.minimumScaleFactor = 0.7
             button.layer.cornerRadius = 6
@@ -200,11 +237,13 @@ extension KeyboardView {
 
     func quickCandidateItems() -> [KeyboardQuickCandidate] {
         if emojiSearchActive && panel == .keyboard { return emojiSearchItems() }
+        let glided = glideCandidateItems()
+        if !glided.isEmpty { return glided }
         let words = englishWordItems()
         if !words.isEmpty { return words }
-        if panel == .keyboard, !session.isComposing, session.inputTraits.language == .japanese,
-           let selection = selectedTextProvider?(), KeyboardReconversion.reading(for: selection) != nil {
-            return [.init(title: String(localized: "重新转换「\(selection)」"), action: .reconvert(selection))]
+        if panel == .keyboard, !session.isComposing, let selection = selectedTextProvider?(), !selection.isEmpty,
+           KeyboardReconversion.reading(for: selection, language: session.inputTraits.language) != nil {
+            return [.init(title: Self.reconversionTitle(selection), action: .reconvert(selection))]
         }
         guard page == .numbers else { return [] }
         // A word being converted keeps its full candidate strip. Pure numeric
@@ -247,12 +286,16 @@ extension KeyboardView {
             break
         case .reconvert(let selection):
             // Marked text replaces the host's selection.
-            guard selectedTextProvider?() == selection, let reading = KeyboardReconversion.reading(for: selection) else { refresh(); return }
-            apply(session.type(reading))
+            guard selectedTextProvider?() == selection,
+                  let reading = KeyboardReconversion.reading(for: selection, language: session.inputTraits.language)
+            else { refresh(); return }
+            reconversionOriginal = selection
+            apply(session.reconvert(reading, chineseLayout: preferences.chineseLayout, shuangpin: preferences.shuangpinScheme))
         case .replacement(let replacement):
             guard learningContextProvider?() == replacement.anchor,
                   session.markedText?.text == replacement.markedText,
                   onReplaceText?(replacement) == true else { refresh(); return }
+            didReplaceGlideWord(replacement)
             session.invalidateLearningFeedback()
             session.reset()
             if panel == .candidates { panel = .keyboard }

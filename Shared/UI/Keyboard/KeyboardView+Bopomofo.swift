@@ -6,22 +6,26 @@ extension KeyboardView {
         for (index, symbols) in Bopomofo.rows.enumerated() {
             var row: [(KeyboardKey, CGFloat)] = []
             for symbol in symbols {
-                let value = String(symbol)
-                let item = key(value) { [weak self] in
-                    guard let self else { return }
-                    KeyboardPerformance.record(.touchUpToType, since: self.keysContainer.releaseStartedAt)
-                    self.apply(self.session.type(value))
-                }
-                item.0.showsPreview = previewsEnabled
-                item.0.previewHold = previewHold
-                item.0.accessibilityIdentifier = "vime.key." + value
-                item.0.accessibilityLabel = Self.bopomofoAccessibilityLabel(symbol)
-                letterKeys.append(item.0)
-                row.append(item)
+                row.append(bopomofoKey(symbol))
             }
             if index == Bopomofo.rows.count - 1 { row.append(deleteKey(weight: 1)) }
             rows.append(row)
         }
+    }
+
+    func bopomofoKey(_ symbol: Character) -> (KeyboardKey, CGFloat) {
+        let value = String(symbol)
+        let item = key(value) { [weak self] in
+            guard let self else { return }
+            KeyboardPerformance.record(.touchUpToType, since: self.keysContainer.releaseStartedAt)
+            self.apply(self.session.type(value))
+        }
+        item.0.showsPreview = previewsEnabled
+        item.0.previewHold = previewHold
+        item.0.accessibilityIdentifier = "vime.key." + value
+        item.0.accessibilityLabel = Self.bopomofoAccessibilityLabel(symbol)
+        letterKeys.append(item.0)
+        return item
     }
 
     /// VoiceOver reads a symbol as itself; a tone mark by its tone.
@@ -54,6 +58,6 @@ extension KeyboardMetrics {
         let keyWidth: CGFloat = (430 - 10 * 5.5) / 11
         let step = keyWidth + 5.5
         let x = 5 + CGFloat(11 - count) * step / 2 + CGFloat(column) * step
-        return stretched(CGRect(x: x * xScale, y: y, width: keyWidth * xScale, height: height))
+        return CGRect(x: x * xScale, y: y, width: keyWidth * xScale, height: height)
     }
 }
