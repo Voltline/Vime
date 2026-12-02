@@ -317,19 +317,21 @@ final class KeyboardCandidateButton: UIButton {
         guard fresh else { correctionMark?.show(); correctionRing?.show(); setNeedsLayout(); return }
         markPending = true
         // The characters return to the text colour; the mark stays.
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.correctedTextDuration + 0.02) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.correctedTextDuration) { [weak self] in
             guard let self, self.presentedPresentation?.lateCorrection?.id == mark.id, let label = self.titleLabel else { return }
             UIView.transition(with: label, duration: 0.4, options: .transitionCrossDissolve) {
-                self.colorCorrectedCharacters()
+                self.colorCorrectedCharacters(settled: true)
             }
         }
     }
 
-    private func colorCorrectedCharacters() {
+    /// `settled` draws the text colour once the blue's time is up, without
+    /// relying on the timer firing after `correctedTextDuration` has passed.
+    private func colorCorrectedCharacters(settled: Bool = false) {
         guard let presentation = presentedPresentation, let mark = presentation.lateCorrection,
               let font = titleLabel?.font else { return }
         let blue = UIColor(cgColor: VimeLogo.blue)
-        let recent = Self.playedCorrection.map { $0.id == mark.id && CACurrentMediaTime() - $0.at < Self.correctedTextDuration } ?? false
+        let recent = !settled && Self.playedCorrection.map { $0.id == mark.id && CACurrentMediaTime() - $0.at < Self.correctedTextDuration } ?? false
         let title = NSMutableAttributedString()
         for (offset, character) in presentation.text.enumerated() {
             title.append(NSAttributedString(string: String(character), attributes: [

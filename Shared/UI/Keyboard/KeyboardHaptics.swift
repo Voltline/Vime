@@ -93,8 +93,8 @@ final class KeyboardHaptics {
         didSet { if preset != oldValue { release() } }
     }
 
-    private let makeImpact: (ImpactStyle) -> Generator
-    private let makeSelectionGenerator: () -> SelectionGenerator
+    private let makeImpact: @MainActor (ImpactStyle) -> Generator
+    private let makeSelectionGenerator: @MainActor () -> SelectionGenerator
     private let now: () -> TimeInterval
     private let schedule: (TimeInterval, @escaping @MainActor () -> Void) -> Void
 
@@ -107,8 +107,8 @@ final class KeyboardHaptics {
     private var lastCursorTickAt: TimeInterval = -.infinity
 
     init(
-        makeImpact: @escaping (ImpactStyle) -> Generator = { UIImpactFeedbackGenerator(style: $0) },
-        makeSelectionGenerator: @escaping () -> SelectionGenerator = { UISelectionFeedbackGenerator() },
+        makeImpact: @escaping @MainActor (ImpactStyle) -> Generator = { UIImpactFeedbackGenerator(style: $0) },
+        makeSelectionGenerator: @escaping @MainActor () -> SelectionGenerator = { UISelectionFeedbackGenerator() },
         now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
         schedule: @escaping (TimeInterval, @escaping @MainActor () -> Void) -> Void = { delay, work in
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { MainActor.assumeIsolated(work) }

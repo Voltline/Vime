@@ -67,21 +67,10 @@ nonisolated enum KoreanLayout {
         return map
     }()
 
-    /// Whether `a` and `b` are adjacent (or share the same physical key via Shift) on KS X 5002.
-    static func areNeighbors(_ a: Character, _ b: Character) -> Bool {
-        neighbors[a]?.contains(b) ?? false
-    }
-
     /// Returns the jamo for a physical QWERTY letter key under the given Shift state.
     static func jamo(forQWERTY key: Character, shifted: Bool) -> Character? {
         guard let pair = byQWERTY[Character(String(key).lowercased())] else { return nil }
         return shifted ? pair.shifted : pair.normal
-    }
-
-    /// Whether Shift changes this physical QWERTY key's displayed jamo (q, w, e, r, t, o, p).
-    static func hasShiftedVariant(forQWERTY key: Character) -> Bool {
-        guard let pair = byQWERTY[Character(String(key).lowercased())] else { return false }
-        return pair.normal != pair.shifted
     }
 
     /// Standard Korean letter names for VoiceOver accessibility labels.

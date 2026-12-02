@@ -305,6 +305,17 @@ class KeyboardViewController: UIInputViewController {
 
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
+        hostTextDidChange(updatingTraits: true)
+    }
+
+    override func selectionDidChange(_ textInput: UITextInput?) {
+        super.selectionDidChange(textInput)
+        hostTextDidChange(updatingTraits: false)
+    }
+
+    /// The host's text or selection changed: an edit Vime did not make drops
+    /// the composition.
+    private func hostTextDidChange(updatingTraits: Bool) {
         clearOrphanedMarkIfNeeded()
         // The caret drag confirmed the composition when it began, and each of
         // its steps reports here. Reading the context and refreshing for each
@@ -316,23 +327,7 @@ class KeyboardViewController: UIInputViewController {
             host.abandon()
             keyboard.resetComposition()
         }
-        updateTraits()
-        rememberContext()
-        if !isApplyingEdits { keyboard.hostContextDidChange() }
-    }
-
-    override func selectionDidChange(_ textInput: UITextInput?) {
-        super.selectionDidChange(textInput)
-        clearOrphanedMarkIfNeeded()
-        // The caret drag confirmed the composition when it began, and each of
-        // its steps reports here. Reading the context and refreshing for each
-        // step lagged the caret; the drag's end catches up once.
-        if keyboard.isMovingCursor { keyboard.hostContextDidChange(); return }
-        if !isApplyingEdits && contextChanged {
-            partialCommitReceipt = nil
-            recordOrphanedMarkedTextIfNeeded()
-            host.abandon(); keyboard.resetComposition()
-        }
+        if updatingTraits { updateTraits() }
         rememberContext()
         if !isApplyingEdits { keyboard.hostContextDidChange() }
     }

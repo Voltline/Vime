@@ -152,15 +152,6 @@ final class JapaneseCandidateWorker {
             cachedChinese = model
             setReady(.chinese, chineseVersion: model.version)
         }
-        /// Uses `model` as the loaded Japanese V6 model, for tests.
-        func useJapaneseV6(_ model: JapaneseLanguageModelV6) {
-            dispatchPrecondition(condition: .onQueue(JapaneseCandidateWorker.modelQueue))
-            release()
-            cachedLanguage = .japanese
-            attempted = true
-            cachedJapaneseV6 = model
-            setReady(.japanese, japaneseVersion: .v6)
-        }
         private func load(_ language: Language) {
             dispatchPrecondition(condition: .onQueue(JapaneseCandidateWorker.modelQueue))
             guard !isSuspended else { return }

@@ -14,7 +14,7 @@ import Foundation
 /// and stops once the user types.
 @MainActor
 final class KeyboardOrphanedMark {
-    static let defaultsKey = "vime.host.orphanedMark"
+    nonisolated static let defaultsKey = "vime.host.orphanedMark"
     /// Delays after appearing at which a clear is retried.
     static let retryDelays: [TimeInterval] = [0.1, 0.3]
     /// Where the keyboard keeps the flag. Tests point this at a private suite.

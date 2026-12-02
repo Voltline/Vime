@@ -16,7 +16,7 @@ final class GlideTypingTests: XCTestCase {
     // MARK: - Classifier
 
     /// An iPhone-sized QWERTY: 393 pt wide, rows offset by half a key.
-    private static let layout: GlideTypingClassifier.Layout = {
+    nonisolated private static let layout: GlideTypingClassifier.Layout = {
         let cell: CGFloat = 39.3, pitch: CGFloat = 54
         var centers: [Character: CGPoint] = [:]
         for (row, (letters, offset)) in [("qwertyuiop", 0.0), ("asdfghjkl", 0.5), ("zxcvbnm", 1.5)].enumerated() {

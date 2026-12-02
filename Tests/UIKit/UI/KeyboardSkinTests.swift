@@ -3,6 +3,10 @@ import UIKit
 
 @MainActor
 final class KeyboardSkinTests: XCTestCase {
+    func testRunStartsWithoutASkinPickedOnTheSimulator() {
+        // VimeTestEnvironment empties the App Group settings for the run.
+        XCTAssertEqual(KeyboardPreferences().customSkinID, "")
+    }
     func testPaletteEditsReuseArtworkWhileImageAndRoleChangesRefreshIt() throws {
         let format = UIGraphicsImageRendererFormat(); format.scale = 1
         func artwork(_ color: UIColor) throws -> Data {

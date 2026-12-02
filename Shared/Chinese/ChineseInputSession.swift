@@ -808,7 +808,7 @@ final class ChineseInputSession: KeyboardInputSession {
         sent += 1
         let ticket = RimeResultInbox.Ticket(sequence: sent, era: era, echo: count)
         let inbox = inbox
-        engine.submit(command) { state in
+        engine.submit(command) { [weak self] state in
             inbox.append(ticket, state)
             DispatchQueue.main.async { [weak self] in
                 MainActor.assumeIsolated { self?.deliver() }

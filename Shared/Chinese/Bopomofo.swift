@@ -34,8 +34,6 @@ nonisolated struct Bopomofo: ChineseKeyedLayout, Equatable {
         return table
     }()
 
-    static func isTone(_ character: Character) -> Bool { tones.contains(character) }
-
     func rimeKeys(for text: String) -> String? {
         var keys = ""
         for character in text {

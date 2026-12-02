@@ -12,7 +12,6 @@ final class KeyboardClipboard {
     /// How long a new copy is offered. Typing, a commit or a delete ends the
     /// offer sooner (`KeyboardView.apply`).
     nonisolated static let suggestionLifetime: TimeInterval = 10
-    static let maximumUTF8Bytes = ClipboardHistoryStore.maximumTextBytes
     let history: ClipboardHistoryStore
     private let changeCount: () -> Int
     private let loadText: TextLoader

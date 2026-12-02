@@ -123,7 +123,7 @@ final class ChineseSpecialConversionsTests: XCTestCase {
             if session.candidatesAreCurrent && session.candidatePresentations.count >= 2 {
                 exp.fulfill()
             } else {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: poll)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { poll() }
             }
         }
         poll()

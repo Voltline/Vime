@@ -372,17 +372,4 @@ nonisolated struct HangulComposer: Equatable, Sendable {
         }
         return result
     }
-
-    /// Re-composes a sequence of 2-beolsik jamo into rendered Hangul text.
-    static func composeFromJamo(_ jamos: [Character]) -> String {
-        var composer = HangulComposer()
-        for jamo in jamos {
-            if !composer.input(jamo) {
-                // Preserve non-jamo scalars if any appear.
-                let prefix = composer.flush()
-                return prefix + String(jamo)
-            }
-        }
-        return composer.text
-    }
 }
