@@ -21,8 +21,16 @@ extension KeyboardView {
 
     func layoutKeyGrid(metrics: KeyboardMetrics) {
         let scale = metrics.scale
+        let pad = padPlan.map { padFrames($0, metrics: metrics) }
+        padGlobeFrame = pad?.globe
+        keysContainer.pullDownSymbols = padPlan != nil
         for (rowIndex, row) in rows.enumerated() {
             for (column, pair) in row.enumerated() {
+                if let pad {
+                    pair.0.frame = pad.rows[rowIndex][column]
+                    layoutPadKey(pair.0, bottomRow: rowIndex == rows.count - 1)
+                    continue
+                }
                 if kanaLayoutActive {
                     pair.0.frame = metrics.kanaFrame(row: rowIndex, column: column, rows: pair.0 === returnKey ? 2 : 1)
                 } else if bopomofoActive {
@@ -82,6 +90,27 @@ extension KeyboardView {
             deletePrompt.keySize = key.frame.size
             deletePrompt.frame = CGRect(x: left, y: top, width: key.frame.maxX - left, height: key.frame.maxY - top)
         }
+    }
+
+    /// iPad keys: type sized to the key, which is taller than any phone key.
+    private func layoutPadKey(_ key: KeyboardKey, bottomRow: Bool) {
+        let height = key.frame.height
+        let textScale = min(1.3, height / 46.5)
+        key.layer.cornerRadius = KeyboardKey.baseCornerRadius * min(1.3, max(1, height / 46.5))
+        let isLetter = letterKeys.contains { $0 === key }
+        // Labels follow the key height, from a 56 pt mini key to a 76 pt 13" one.
+        let utilitySize = min(21, max(17, height * 0.29))
+        let fontSize: CGFloat
+        if key === numberBackKey || bottomRow || key.isUtility || key === returnKey { fontSize = utilitySize }
+        else if bopomofoActive && isLetter { fontSize = min(28, height * 0.44) }
+        else if key.hint != nil && !isLetter { fontSize = min(26, height * 0.39) }
+        else { fontSize = min(30, height * 0.44) }
+        key.hintLabel.font = .systemFont(ofSize: min(16, max(12, height * 0.22)))
+        key.titleLabel?.font = key === numberBackKey || key === returnKey
+            ? .systemFont(ofSize: fontSize, weight: .medium) : .systemFont(ofSize: fontSize)
+        key.setPreferredSymbolConfiguration(UIImage.SymbolConfiguration(pointSize: utilitySize + 2), forImageIn: .normal)
+        key.applySkinMetrics(size: fontSize, scale: textScale)
+        if cangjieActive { CangjieKeycapView.updateMetrics(on: key, scale: textScale, compact: false) }
     }
 
     func updateTouchBounds(metrics: KeyboardMetrics) {
@@ -182,6 +211,14 @@ extension KeyboardView {
         cangjieActive = usesCangjie
         shuangpinHints = shuangpinActive?.keyHints
         kanaToggle = nil
+        padPlan = nil
+        padShiftKey = nil
+        padShiftedKeys = []
+        padGlobeFrame = nil
+        if let style = padRowsStyle(for: wantedPadStyle) {
+            buildPadRows(style)
+            applyKeySkins(); updateKeyLabels(); refresh(); setNeedsLayout(); return
+        }
         if kanaLayoutActive {
             buildKanaKeys()
             applyKeySkins(); updateKeyLabels(); refresh(); setNeedsLayout(); return
@@ -204,48 +241,7 @@ extension KeyboardView {
                     row.append(shift)
                 }
                 for character in letters {
-                    let value = String(character)
-                    let displayTitle: String
-                    if isKorean, let jamo = KoreanLayout.jamo(forQWERTY: character, shifted: shifted) {
-                        displayTitle = String(jamo)
-                    } else {
-                        displayTitle = value.uppercased()
-                    }
-                    let item = key(displayTitle) { [weak self] in
-                        guard let self else { return }
-                        KeyboardPerformance.record(.touchUpToType, since: self.keysContainer.releaseStartedAt)
-                        self.lastShiftTap = 0
-                        if self.session.inputTraits.language == .korean,
-                           let jamo = KoreanLayout.jamo(forQWERTY: character, shifted: self.shifted) {
-                            if self.shifted && !self.capsLocked { self.shifted = false; self.updateKeyLabels() }
-                            self.apply(self.session.type(String(jamo)))
-                            return
-                        }
-                        let upper = self.shifted && self.shiftTypesCapitals
-                        // Consume Shift first, so auto-capitalization decides the next letter.
-                        if self.shifted && !self.capsLocked { self.shifted = false; self.updateKeyLabels() }
-                        self.apply(self.session.type(upper ? value.uppercased() : value))
-                    }
-                    item.0.showsPreview = previewsEnabled
-                    item.0.previewHold = previewHold
-                    item.0.accessibilityIdentifier = "vime.key." + value
-                    if isKorean, let baseJamo = KoreanLayout.jamo(forQWERTY: character, shifted: false),
-                       let activeJamo = KoreanLayout.jamo(forQWERTY: character, shifted: shifted) {
-                        item.0.correctionLetter = baseJamo
-                        item.0.accessibilityLabel = KoreanLayout.voiceOverLabel(for: activeJamo)
-                    } else if cangjieActive {
-                        CangjieKeycapView.configureKey(item.0, letter: character)
-                    } else {
-                        item.0.correctionLetter = character
-                    }
-                    let swipeSymbol = swipeSymbol(for: value)
-                    item.0.hint = swipeSymbol
-                    item.0.footnote = cangjieActive ? nil : shuangpinHints?[character]
-                    item.0.alternateTitle = swipeSymbol
-                    item.0.alternateAction = { [weak self] in
-                        guard let self, let swipeSymbol else { return }
-                        self.insertSymbol(swipeSymbol)
-                    }
+                    let item = letterKey(character, isKorean: isKorean)
                     letterKeys.append(item.0)
                     row.append(item)
                 }
@@ -362,16 +358,8 @@ extension KeyboardView {
                 rows.append(row)
             }
         }
-        var bottom = [key(page == .letters ? "123" : prefersKanaLayout ? "かな" : "ABC", utility: true, weight: 1.25) { [weak self] in
-            guard let self else { return }
-            self.page = self.page == .letters ? .numbers : .letters
-            self.rebuildKeys()
-        }]
-        // Back to the letters stands out like the number pad's return (refreshActionKeys).
-        if page != .letters { numberBackKey = bottom[0].0 }
-        let emoji = symbol("face.smiling", label: String(localized: "表情"), weight: 1) { [weak self] in self?.tapEmojiKey() }
-        emoji.0.accessibilityIdentifier = "vime.key.emoji"
-        bottom.append(emoji)
+        var bottom = [pageToggleKey(weight: 1.25)]
+        bottom.append(emojiKeyItem(weight: 1))
         // An email or web address field gets @ or / where the comma is; the
         // period stays on the swipe. English taps the period and swipes the
         // comma (refreshPunctuationKey).
@@ -397,36 +385,115 @@ extension KeyboardView {
         refreshPunctuationKey()
         // The number pages put 符号 right of the space bar, in the language key's place.
         if page == .letters { bottom.append(comma) }
-        let space = key("", weight: 1) { [weak self] in self?.space() }
+        bottom.append(spaceKeyItem(weight: 1))
+        if page != .letters { bottom.append(comma) }
+        // The number and symbol pages leave the language switch to the letters.
+        if page == .letters { bottom.append(languageKeyItem(weight: 1)) } else { languageKey = nil }
+        bottom.append(returnKeyItem(weight: 1.55))
+        rows.append(bottom)
+        applyKeySkins()
+        updateKeyLabels()
+        refresh()
+        setNeedsLayout()
+    }
+
+    /// A letter key of the QWERTY plane: its letter (or jamo, or 仓颉 radical),
+    /// the swipe symbol, and the 双拼 finals.
+    func letterKey(_ character: Character, isKorean: Bool) -> (KeyboardKey, CGFloat) {
+        let value = String(character)
+        let displayTitle: String
+        if isKorean, let jamo = KoreanLayout.jamo(forQWERTY: character, shifted: shifted) {
+            displayTitle = String(jamo)
+        } else {
+            displayTitle = value.uppercased()
+        }
+        let item = key(displayTitle) { [weak self] in
+            guard let self else { return }
+            KeyboardPerformance.record(.touchUpToType, since: self.keysContainer.releaseStartedAt)
+            self.lastShiftTap = 0
+            if self.session.inputTraits.language == .korean,
+               let jamo = KoreanLayout.jamo(forQWERTY: character, shifted: self.shifted) {
+                if self.shifted && !self.capsLocked { self.shifted = false; self.updateKeyLabels() }
+                self.apply(self.session.type(String(jamo)))
+                return
+            }
+            let upper = self.shifted && self.shiftTypesCapitals
+            // Consume Shift first, so auto-capitalization decides the next letter.
+            if self.shifted && !self.capsLocked { self.shifted = false; self.updateKeyLabels() }
+            self.apply(self.session.type(upper ? value.uppercased() : value))
+        }
+        item.0.showsPreview = previewsEnabled
+        item.0.previewHold = previewHold
+        item.0.accessibilityIdentifier = "vime.key." + value
+        if isKorean, let baseJamo = KoreanLayout.jamo(forQWERTY: character, shifted: false),
+           let activeJamo = KoreanLayout.jamo(forQWERTY: character, shifted: shifted) {
+            item.0.correctionLetter = baseJamo
+            item.0.accessibilityLabel = KoreanLayout.voiceOverLabel(for: activeJamo)
+        } else if cangjieActive {
+            CangjieKeycapView.configureKey(item.0, letter: character)
+        } else {
+            item.0.correctionLetter = character
+        }
+        let swipeSymbol = swipeSymbol(for: value)
+        item.0.hint = swipeSymbol
+        item.0.footnote = cangjieActive ? nil : shuangpinHints?[character]
+        item.0.alternateTitle = swipeSymbol
+        item.0.alternateAction = { [weak self] in
+            guard let self, let swipeSymbol else { return }
+            self.insertSymbol(swipeSymbol)
+        }
+        return item
+    }
+
+    /// 123 on the letters, ABC (or かな) back from the number pages.
+    func pageToggleKey(weight: CGFloat, title: String? = nil) -> (KeyboardKey, CGFloat) {
+        let item = key(title ?? (page == .letters ? "123" : prefersKanaLayout ? "かな" : "ABC"), utility: true, weight: weight) { [weak self] in
+            guard let self else { return }
+            self.page = self.page == .letters ? .numbers : .letters
+            self.rebuildKeys()
+        }
+        // Back to the letters stands out like the number pad's return (refreshActionKeys).
+        if page != .letters { numberBackKey = item.0 }
+        return item
+    }
+
+    func emojiKeyItem(weight: CGFloat) -> (KeyboardKey, CGFloat) {
+        let emoji = symbol("face.smiling", label: String(localized: "表情"), weight: weight) { [weak self] in self?.tapEmojiKey() }
+        emoji.0.accessibilityIdentifier = "vime.key.emoji"
+        return emoji
+    }
+
+    func spaceKeyItem(weight: CGFloat) -> (KeyboardKey, CGFloat) {
+        let space = key("", weight: weight) { [weak self] in self?.space() }
         space.0.feedback = { [weak self] in self?.playFeedback(.utility) }
         space.0.accessibilityLabel = String(localized: "空格，转换候选")
         space.0.accessibilityIdentifier = "vime.key.space"
         spaceKey = space.0
-        bottom.append(space)
-        if page != .letters { bottom.append(comma) }
-        // The number and symbol pages leave the language switch to the letters.
-        if page == .letters {
-            let language = key("", weight: 1) { [weak self] in
-                guard let self else { return }
-                guard self.consumeLanguageSwitchGuardDecision().shouldToggleLanguage else { return }
-                self.apply(self.session.toggleEnglish())
-                self.restoresLanguageAfterLatinField = false
-                self.shifted = false
-                self.capsLocked = false
-                self.rebuildKeys()
-                self.updateAutoCapitalization()
-            }
-            language.0.feedback = { [weak self] in self?.playFeedback(.utility) }
-            language.0.setImage(KeyboardGlyphs.language(active: session.inputTraits.language, other: session.inputTraits.alternateLanguage), for: .normal)
-            languageKey = language.0
-            language.0.accessibilityLabel = session.inputTraits.languageSwitchAccessibilityLabel
-            language.0.accessibilityIdentifier = "vime.key.language"
-            configureQuickSwitch(language.0)
-            bottom.append(language)
-        } else {
-            languageKey = nil
+        return space
+    }
+
+    func languageKeyItem(weight: CGFloat) -> (KeyboardKey, CGFloat) {
+        let language = key("", weight: weight) { [weak self] in
+            guard let self else { return }
+            guard self.consumeLanguageSwitchGuardDecision().shouldToggleLanguage else { return }
+            self.apply(self.session.toggleEnglish())
+            self.restoresLanguageAfterLatinField = false
+            self.shifted = false
+            self.capsLocked = false
+            self.rebuildKeys()
+            self.updateAutoCapitalization()
         }
-        let enter = key(String(localized: "换行"), weight: 1.55) { [weak self] in
+        language.0.feedback = { [weak self] in self?.playFeedback(.utility) }
+        language.0.setImage(KeyboardGlyphs.language(active: session.inputTraits.language, other: session.inputTraits.alternateLanguage), for: .normal)
+        languageKey = language.0
+        language.0.accessibilityLabel = session.inputTraits.languageSwitchAccessibilityLabel
+        language.0.accessibilityIdentifier = "vime.key.language"
+        configureQuickSwitch(language.0)
+        return language
+    }
+
+    func returnKeyItem(weight: CGFloat) -> (KeyboardKey, CGFloat) {
+        let enter = key(String(localized: "换行"), weight: weight) { [weak self] in
             guard let self else { return }
             self.apply(self.session.enter())
             DispatchQueue.main.async { [weak self] in self?.refresh() }
@@ -438,12 +505,7 @@ extension KeyboardView {
         enter.0.accessibilityIdentifier = "vime.key.return"
         configureReturnHold(enter.0)
         returnKey = enter.0
-        bottom.append(enter)
-        rows.append(bottom)
-        applyKeySkins()
-        updateKeyLabels()
-        refresh()
-        setNeedsLayout()
+        return enter
     }
 
     /// Holding a Send key starts a new line instead of sending: what is being
@@ -557,11 +619,23 @@ extension KeyboardView {
 
     func updateKeyLabels() {
         let active = shifted
-        shiftKey?.setImage(UIImage(systemName: capsLocked && shiftTypesCapitals ? "capslock.fill" : active ? "shift.fill" : "shift"), for: .normal)
-        shiftKey?.tintColor = KeyboardPalette.text
         let locked = capsLocked && shiftTypesCapitals
-        shiftKey?.accessibilityValue = locked ? String(localized: "大写锁定") : active ? String(localized: "已开启") : nil
-        shiftKey?.accessibilityTraits = active ? [.keyboardKey, .selected] : .keyboardKey
+        for shiftKey in [shiftKey, padShiftKey] {
+            shiftKey?.setImage(UIImage(systemName: locked ? "capslock.fill" : active ? "shift.fill" : "shift"), for: .normal)
+            shiftKey?.tintColor = KeyboardPalette.text
+            shiftKey?.accessibilityValue = locked ? String(localized: "大写锁定") : active ? String(localized: "已开启") : nil
+            shiftKey?.accessibilityTraits = active ? [.keyboardKey, .selected] : .keyboardKey
+        }
+        // iPad letters read lowercase until Shift makes them capitals, as Apple's do.
+        if padPlan != nil && page == .letters && !koreanLayoutActive && !cangjieActive && !bopomofoActive {
+            let upper = active && shiftTypesCapitals
+            for key in letterKeys {
+                guard let id = key.accessibilityIdentifier, id.hasPrefix("vime.key.") else { continue }
+                let letter = String(id.dropFirst("vime.key.".count))
+                let title = upper ? letter.uppercased() : letter
+                if key.title(for: .normal) != title { key.setTitle(title, for: .normal) }
+            }
+        }
         if koreanLayoutActive && page == .letters {
             for key in letterKeys {
                 guard let id = key.accessibilityIdentifier, id.hasPrefix("vime.key."),
@@ -598,14 +672,7 @@ extension KeyboardView {
     /// punctuation when its setting is on.
     func swipeSymbol(for letter: String) -> String? {
         guard let hint = Self.letterHints[letter] else { return nil }
-        switch session.inputTraits.language {
-        case .chinese:
-            return preferences.chinesePunctuation ? (Self.chinesePunctuation[hint] ?? hint) : hint
-        case .japanese:
-            return preferences.japaneseFullWidthSymbols ? (Self.japaneseFullWidthSymbols[hint] ?? hint) : hint
-        case .korean, .english:
-            return hint
-        }
+        return localizedSymbol(hint)
     }
 
     static let chinesePunctuation: [String: String] = [

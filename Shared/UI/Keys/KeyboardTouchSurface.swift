@@ -89,6 +89,8 @@ final class KeyboardTouchSurface: UIView {
     private var gesture: Gesture?
     private var gestureOwner: AnyHashable?
     private var cursorPoint = CGPoint.zero
+    /// The iPad rows: a pull down on a key types its corner symbol too.
+    var pullDownSymbols = false
     private var spaceTimer: Timer?
     private var deleteArmed = false
     private(set) var releaseStartedAt: TimeInterval?
@@ -316,8 +318,14 @@ final class KeyboardTouchSurface: UIView {
             return
         }
         if press.key.alternateAction != nil {
-            press.swipe.move(x: Double(delta.x), y: Double(delta.y), scale: Double(scale),
-                allowActivation: allowsActivation && point.y <= (press.touched ?? press.key).frame.minY - 2 * scale)
+            let wasUp = press.swipe.alternate && !press.swipe.downward
+            if pullDownSymbols, !wasUp, press.swipe.downward || delta.y > 0 {
+                press.swipe.movePullDown(x: Double(delta.x), y: Double(delta.y),
+                    keyHeight: Double((press.touched ?? press.key).frame.height), allowActivation: allowsActivation)
+            } else {
+                press.swipe.move(x: Double(delta.x), y: Double(delta.y), scale: Double(scale),
+                    allowActivation: allowsActivation && point.y <= (press.touched ?? press.key).frame.minY - 2 * scale)
+            }
         }
         press.alternateLocked = press.alternateLocked || press.swipe.alternate
         // A swipe-up symbol is aimed at the key under the finger: undo the

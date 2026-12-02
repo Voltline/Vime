@@ -27,6 +27,19 @@ final class KeyboardCandidateButton: UIButton {
     /// so the pair fits the compact landscape strip as well.
     nonisolated static let rubyTitleFontSize: CGFloat = 17
     nonisolated static let titleFontSize: CGFloat = 18
+    /// Larger type for iPad's docked keyboard (KeyboardView.candidateFontScale).
+    var fontScale: CGFloat = 1 {
+        didSet {
+            guard fontScale != oldValue else { return }
+            annotation.font = .systemFont(ofSize: 10 * fontScale)
+            ruby.font = annotation.font
+            guard let presentation = presentedPresentation, let index = presentedIndex,
+                  pendingPresentation == nil else { return }
+            // Forget the shown index so `present` reapplies and remeasures.
+            presentedIndex = nil
+            present(presentation, index: index, highlighted: presentedHighlight ?? false)
+        }
+    }
     private var presentedPresentation: CandidatePresentation?
     private var presentedRuby: Bool?
     private var presentedIndex: Int?
@@ -160,7 +173,7 @@ final class KeyboardCandidateButton: UIButton {
         }
         if !needsMeasurement && !indexChanged && !highlightChanged && !colorChanged { return }
         if indexChanged {
-            titleLabel?.font = .systemFont(ofSize: hasRuby ? Self.rubyTitleFontSize : Self.titleFontSize,
+            titleLabel?.font = .systemFont(ofSize: (hasRuby ? Self.rubyTitleFontSize : Self.titleFontSize) * fontScale,
                 weight: index == 0 && !suggestion ? .medium : .regular)
             presentedIndex = index
             presentedRuby = hasRuby

@@ -23,6 +23,12 @@ final class KeyboardHeightAdjustmentView: UIView {
         grip.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(drag(_:))))
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        let screen = window?.windowScene?.screen.bounds.size ?? .zero
+        keyboard.padLarge = keyboard.pad && min(screen.width, screen.height) >= 1000
+        setNeedsLayout()
+    }
     override func layoutSubviews() {
         super.layoutSubviews()
         let height = keyboard.preferredHeight(for: bounds.width)
@@ -32,7 +38,7 @@ final class KeyboardHeightAdjustmentView: UIView {
     }
     func beginAdjustment() { startingFactor = factor }
     func adjust(translationY: CGFloat) {
-        let metrics = KeyboardMetrics(width: max(1, bounds.width), compact: false, showsFooter: true, pad: keyboard.pad)
+        let metrics = KeyboardMetrics(width: max(1, bounds.width), compact: false, showsFooter: true, pad: keyboard.pad, padLarge: keyboard.padLarge)
         let keyPlane = metrics.rowStep * 3 + metrics.keyHeight
         let range = KeyboardPreferences.heightRange
         factor = min(CGFloat(range.upperBound), max(CGFloat(range.lowerBound), startingFactor - translationY / keyPlane))

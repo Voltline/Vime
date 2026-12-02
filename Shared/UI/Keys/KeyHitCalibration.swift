@@ -19,7 +19,11 @@ nonisolated final class KeyHitCalibration: @unchecked Sendable {
         case oneHandedLeft
         case oneHandedRight
         case landscape
-        case pad
+        /// The standard iPad rows. Taps learned on the old stretched iPad
+        /// keys ("pad") do not carry over to its square keys.
+        case pad = "pad2"
+        /// The full-size 13" iPad rows.
+        case padLarge
 
         /// Key into `Snapshot.buckets`. Layouts whose middle row carries the
         /// prolonged-sound key (ー) sit half a key away from the plain

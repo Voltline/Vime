@@ -28,6 +28,7 @@ extension KeyboardView {
 
     func candidateButton(_ presentation: CandidatePresentation, index: Int) -> KeyboardCandidateButton {
         let button = KeyboardCandidateButton(frame: .zero)
+        button.fontScale = candidateFontScale
         button.addTarget(self, action: #selector(selectCandidate(_:)), for: .touchUpInside)
         button.addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(longPressCandidate(_:))))
         presentCandidate(button, presentation: presentation, index: index)
@@ -105,7 +106,7 @@ extension KeyboardView {
         configuration.preferredSymbolConfigurationForImage = .init(pointSize: 13, weight: .semibold)
         configuration.imagePadding = 4
         configuration.contentInsets = .init(top: 0, leading: 10, bottom: 0, trailing: 10)
-        configuration.attributedTitle = AttributedString(commit.reading, attributes: .init([.font: UIFont.systemFont(ofSize: 17)]))
+        configuration.attributedTitle = AttributedString(commit.reading, attributes: .init([.font: UIFont.systemFont(ofSize: 17 * candidateFontScale)]))
         configuration.baseForegroundColor = KeyboardPalette.accent
         chip.configuration = configuration
         chip.accessibilityLabel = String(localized: "重新转换「\(commit.text)」")
@@ -157,7 +158,7 @@ extension KeyboardView {
         while syllableButtons.count > syllables.count { syllableButtons.removeLast().removeFromSuperview() }
         while syllableButtons.count < syllables.count {
             let button = UIButton(type: .custom)
-            button.titleLabel?.font = .systemFont(ofSize: 17)
+            button.titleLabel?.font = .systemFont(ofSize: 17 * candidateFontScale)
             button.titleLabel?.adjustsFontSizeToFitWidth = true
             button.titleLabel?.minimumScaleFactor = 0.7
             button.layer.cornerRadius = 6

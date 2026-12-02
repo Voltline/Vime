@@ -486,5 +486,23 @@ struct KeySwipeSelection {
                 && up >= sideways * Policy.activationDominance
         }
     }
-    mutating func reset() { alternate = false }
+    /// iPad keys type their corner symbol on a pull down, as Apple's do. It
+    /// starts at a fraction of the key's height and lets go at a smaller one,
+    /// so the symbol does not flicker near the threshold.
+    private(set) var downward = false
+    mutating func movePullDown(x: Double, y: Double, keyHeight: Double, allowActivation: Bool = true) {
+        let down = y, sideways = abs(x)
+        if alternate {
+            alternate = down >= keyHeight * PullDown.retention && down >= sideways * Policy.retentionDominance
+        } else {
+            alternate = allowActivation && down >= keyHeight * PullDown.activation
+                && down >= sideways * Policy.activationDominance
+        }
+        downward = alternate
+    }
+    enum PullDown {
+        static let activation = 0.3
+        static let retention = 0.18
+    }
+    mutating func reset() { alternate = false; downward = false }
 }
