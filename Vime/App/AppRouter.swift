@@ -8,8 +8,14 @@ final class AppRouter: ObservableObject {
     enum SettingsDestination: Hashable { case numberSymbols }
     enum Sheet: Identifiable {
         case skin(KeyboardSkinDocument), height
+        /// An opened .vimeskin waiting for the user to add it; nothing is saved yet.
+        case importSkin(KeyboardSkinDocument, fileSize: Int?)
         var id: String {
-            switch self { case .skin(let doc): "skin-" + doc.id; case .height: "height" }
+            switch self {
+            case .skin(let doc): "skin-" + doc.id
+            case .height: "height"
+            case .importSkin(let doc, _): "import-" + doc.id
+            }
         }
     }
     @Published var tab: Tab = .typing
@@ -64,21 +70,39 @@ final class AppRouter: ObservableObject {
         importing = true
         Task {
             do {
-                let document = try await Task.detached(priority: .userInitiated) {
-                    var document = try KeyboardSkinDocument.read(from: url)
-                    // Imported files never overwrite an existing skin by ID.
-                    document.id = UUID().uuidString
-                    return document
+                let (document, fileSize) = try await Task.detached(priority: .userInitiated) {
+                    let document = try KeyboardSkinDocument.read(from: url)
+                    let access = url.startAccessingSecurityScopedResource()
+                    defer { if access { url.stopAccessingSecurityScopedResource() } }
+                    let fileSize = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize
+                    Self.removeInboxCopy(url)
+                    return (document, fileSize)
                 }.value
-                // Save only after validation; a failed import leaves the selection intact.
-                try store.save(document)
-                importing = false; skinRevision += 1; tab = .customize
-                present(.skin(document))
+                importing = false; tab = .customize
+                present(.importSkin(document, fileSize: fileSize))
             } catch {
                 importing = false; self.error = error.localizedDescription
                 // Keep subsequent files queued until the error is acknowledged.
             }
         }
+    }
+    /// AirDrop and "Open in" copy files into Documents/Inbox; the skin is kept in the store instead.
+    nonisolated private static func removeInboxCopy(_ url: URL) {
+        guard let inbox = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("Inbox", isDirectory: true).standardizedFileURL,
+              url.standardizedFileURL.deletingLastPathComponent() == inbox else { return }
+        try? FileManager.default.removeItem(at: url)
+    }
+    func hasSkin(_ id: String) -> Bool { store.summaries().contains { $0.id == id } }
+    /// Saves a previewed skin. An existing skin with the same ID is replaced unless
+    /// the user keeps both, in which case the copy gets a new ID.
+    func addImported(_ document: KeyboardSkinDocument, keepingBoth: Bool, select: Bool) throws {
+        var document = document
+        if keepingBoth { document.id = UUID().uuidString }
+        // Save only after validation; a failed import leaves the selection intact.
+        try store.save(document)
+        if select { store.select(document) }
+        skinRevision += 1
     }
     func acknowledgeError() { error = nil; processPendingFiles() }
 }

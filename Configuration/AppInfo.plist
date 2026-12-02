@@ -43,6 +43,10 @@
 				<array>
 					<string>vimeskin</string>
 				</array>
+				<key>public.mime-type</key>
+				<array>
+					<string>application/x-vimeskin</string>
+				</array>
 			</dict>
 		</dict>
 	</array>

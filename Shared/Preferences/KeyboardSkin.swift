@@ -29,6 +29,28 @@ nonisolated struct KeyboardSkinDocument: Codable, Identifiable, Equatable, Senda
         var keyOpacity = 1.0
         var cornerRadius = 7.0
         var shadowOpacity = 0.18
+        /// Where a key's label sits beside its artwork: below / corner / hidden.
+        var captionPosition = "below"
+        /// The space key's label ("空格", "确认"…) over artwork.
+        var spaceCaption = true
+        /// The return key shows a ↵ symbol instead of its label over artwork.
+        var returnIcon = false
+        static let captionPositions = ["below", "corner", "hidden"]
+
+        init() {}
+        // Options added after v1 shipped decode with their defaults, so older files still open.
+        init(from decoder: Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            let defaults = Style()
+            font = try values.decodeIfPresent(String.self, forKey: .font) ?? defaults.font
+            pattern = try values.decodeIfPresent(String.self, forKey: .pattern) ?? defaults.pattern
+            keyOpacity = try values.decodeIfPresent(Double.self, forKey: .keyOpacity) ?? defaults.keyOpacity
+            cornerRadius = try values.decodeIfPresent(Double.self, forKey: .cornerRadius) ?? defaults.cornerRadius
+            shadowOpacity = try values.decodeIfPresent(Double.self, forKey: .shadowOpacity) ?? defaults.shadowOpacity
+            captionPosition = try values.decodeIfPresent(String.self, forKey: .captionPosition) ?? defaults.captionPosition
+            spaceCaption = try values.decodeIfPresent(Bool.self, forKey: .spaceCaption) ?? defaults.spaceCaption
+            returnIcon = try values.decodeIfPresent(Bool.self, forKey: .returnIcon) ?? defaults.returnIcon
+        }
     }
     static let maximumFileBytes = 8 * 1024 * 1024
     static let maximumImagePixels = 5_000_000
@@ -42,6 +64,7 @@ nonisolated struct KeyboardSkinDocument: Codable, Identifiable, Equatable, Senda
               style.keyOpacity.isFinite, (0...1).contains(style.keyOpacity),
               style.cornerRadius.isFinite, (0...24).contains(style.cornerRadius),
               style.shadowOpacity.isFinite, (0...0.5).contains(style.shadowOpacity),
+              Style.captionPositions.contains(style.captionPosition),
               images.count <= 40, keyImages.count <= 64 else { throw SkinError.invalid }
         for value in [palette.background, palette.pattern, palette.key, palette.utility,
                       palette.text, palette.accent, palette.pressed] {
@@ -200,6 +223,47 @@ final class KeyboardSkinAppearance {
             ?? UIFont.systemFont(ofSize: size).fontDescriptor, size: size)
         default: .systemFont(ofSize: size)
         }
+    }
+}
+
+/// Places a key's artwork and its label (text or symbol), shared by the keyboard and the
+/// App's skin preview so both follow the skin's caption options the same way.
+enum KeyboardSkinKeyLayout {
+    struct Frames: Equatable { var artwork: CGRect?; var caption: CGRect? }
+    /// The label font for a key whose regular label size is `size`; corner labels are small.
+    static func captionSize(_ size: CGFloat, position: String) -> CGFloat {
+        position == "corner" ? max(8, (size * 0.62).rounded()) : size
+    }
+    /// `caption` is the ink size of the label, or nil when the key shows none.
+    static func frames(content: CGRect, caption: CGSize?, position: String, letter: Bool) -> Frames {
+        guard let caption, caption.width > 0, caption.height > 0, position != "hidden" else {
+            return Frames(artwork: content, caption: nil)
+        }
+        let gap: CGFloat = 2
+        let height = min(content.height, caption.height + 4)
+        let width = min(content.width, caption.width + 4)
+        if position == "corner" {
+            // Like printed keycaps: the artwork keeps the whole key, the label sits in its corner.
+            return Frames(artwork: content, caption: CGRect(x: content.maxX - width, y: content.maxY - height,
+                                                            width: width, height: height))
+        }
+        // Wide action keys keep useful artwork beside a full-height caption.
+        // Letter keys keep captions below; reserve actual glyph height and a gap.
+        if !letter && content.width >= width + gap + 24 {
+            let label = CGRect(x: content.maxX - width, y: content.midY - height / 2, width: width, height: height)
+            var artwork = content; artwork.size.width = label.minX - gap - content.minX
+            return Frames(artwork: artwork, caption: label)
+        }
+        let label = CGRect(x: content.minX, y: content.maxY - height, width: content.width, height: height)
+        var artwork = content; artwork.size.height = max(0, label.minY - gap - content.minY)
+        // At small heights, the action name takes priority over decoration.
+        if artwork.height < 10 { return Frames(artwork: nil, caption: content) }
+        return Frames(artwork: artwork, caption: label)
+    }
+    /// The small globe that keeps a decorated language key recognizable.
+    static func languageBadge(in content: CGRect) -> CGRect {
+        let side = max(8, min(14, content.height * 0.32, content.width * 0.4))
+        return CGRect(x: content.maxX - side, y: content.minY, width: side, height: side)
     }
 }
 
