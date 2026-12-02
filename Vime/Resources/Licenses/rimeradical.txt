@@ -1,0 +1,5 @@
+rime-radical-pinyin (GPL-3.0)
+Copyright 2026 Mirtle (mirtlecn).
+Source: https://github.com/mirtlecn/rime-radical-pinyin at revision 87e73d7182916f3db9dbc0b6a4d18a78a775b298
+Files: radical_pinyin.dict.yaml
+Vime modifications: renamed the dictionary to vime_radical via Scripts/build_rime_radical.py and looked it up after "u" in full pinyin. The GNU General Public License version 3 is included in Vime's own notice.

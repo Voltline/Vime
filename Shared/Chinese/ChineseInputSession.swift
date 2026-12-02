@@ -670,6 +670,12 @@ final class ChineseInputSession: KeyboardInputSession {
     /// ranking is a separate setting), not in shape-code mode, and memory
     /// pressure has not paused it.
     private var usesModel: Bool { chineseModelEnabled && !isShapeCode }
+
+    /// Full pinyin input starting with u, which no syllable does: 拆字, a
+    /// character looked up by its components' pinyin (radical_lookup in
+    /// vime_pinyin). The model, corrections and mixed input leave it alone.
+    private var isRadicalLookup: Bool { isRadicalLookup(state.input) }
+    private func isRadicalLookup(_ input: String) -> Bool { !nineKey && keyed == nil && input.hasPrefix("u") }
     var neuralModeSuspendedForMemoryPressure: Bool {
         usesModel && JapaneseCandidateWorker.LanguageModelStorage.shared.isSuspended
     }
@@ -1095,10 +1101,18 @@ final class ChineseInputSession: KeyboardInputSession {
         roundKey = key
         let active = exclusionsActive, list = exclusions
         let run = ChineseCandidateRanking.sentenceRun(next.candidates)
-        let rimeOrder = ChineseCandidateRanking.order(count: next.candidates.count, sentences: run)
+        var rimeOrder = ChineseCandidateRanking.order(count: next.candidates.count, sentences: run)
         let personalPrev = personalContext
         let personalInput = negativeFeedbackInputKey
-        let slots = usesModel ? ChineseCandidateRanking.slots(
+        let radical = isRadicalLookup(next.input)
+        if radical {
+            // 拆字: characters with a reading (in the pinyin dictionary, so
+            // fonts likely have them) before the rarest ones, else in Rime's order.
+            let reads = { (index: Int) in !(next.candidates[index].comment ?? "").isEmpty }
+            rimeOrder = rimeOrder.filter(reads) + rimeOrder.filter { !reads($0) }
+        }
+        let ranks = usesModel && !radical
+        let slots = ranks ? ChineseCandidateRanking.slots(
             next.candidates,
             sentenceLimit: sentenceLimit,
             penalized: {
@@ -1107,7 +1121,7 @@ final class ChineseInputSession: KeyboardInputSession {
         ) {
             LearningExclusionPolicy.allowsLearning($0, active: active, list: list)
         } : ChineseCandidateRanking.Slots()
-        let splits = next.isComposing && !nineKey && keyed == nil ? casedUnchosen.map { ChineseMixedInput.splits(for: $0.rest) } ?? [] : []
+        let splits = next.isComposing && !nineKey && keyed == nil && !radical ? casedUnchosen.map { ChineseMixedInput.splits(for: $0.rest) } ?? [] : []
         let context = modelContext
         let storage = JapaneseCandidateWorker.LanguageModelStorage.shared
         let warm = usesModel && storage.isReady(for: .chinese) && !storage.isSuspended
@@ -1383,6 +1397,7 @@ final class ChineseInputSession: KeyboardInputSession {
             }
         }
         markLateCorrection()
+        guard !isRadicalLookup else { return }
         scheduleCorrections()
         scheduleSentenceCorrection()
         scheduleSentenceGeneration()

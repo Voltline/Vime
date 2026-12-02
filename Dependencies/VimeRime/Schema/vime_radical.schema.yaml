@@ -1,0 +1,30 @@
+# 拆字 (radical lookup) for Vime: type a character's components in pinyin
+# after "u" in full pinyin, e.g. u + wu niao → 鹜. Data: radical_pinyin from
+# mirtlecn/rime-radical-pinyin (GPL-3.0); see Scripts/build_rime_radical.py.
+# Only vime_pinyin's reverse_lookup_translator uses it; it is no layout.
+schema:
+  schema_id: vime_radical
+  name: 拆字
+  version: "1"
+engine:
+  processors:
+    - speller
+    - selector
+    - navigator
+    - express_editor
+  segmentors:
+    - abc_segmentor
+  translators:
+    - table_translator
+speller:
+  alphabet: zyxwvutsrqponmlkjihgfedcba
+  delimiter: " '"
+  algebra:
+    - xform/'//
+    - derive/^([nl])ue$/$1ve/
+    - derive/'([nl])ue$/'$1ve/
+    - derive/^([jqxy])u/$1v/
+    - derive/'([jqxy])u/'$1v/
+translator:
+  dictionary: vime_radical
+  enable_user_dict: false

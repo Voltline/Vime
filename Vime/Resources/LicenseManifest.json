@@ -480,6 +480,18 @@
     "noticeFile": "rimequick"
   },
   {
+    "id": "rimeradical",
+    "name": "rime-radical-pinyin",
+    "use": "拆字（u 加部件拼音）字表",
+    "category": "语言与表情数据",
+    "license": "GPL-3.0",
+    "copyright": "Mirtle (mirtlecn)",
+    "source": "https://github.com/mirtlecn/rime-radical-pinyin",
+    "revision": "87e73d7182916f3db9dbc0b6a4d18a78a775b298",
+    "modified": "取 radical_pinyin.dict.yaml，由 Scripts/build_rime_radical.py 改名为 vime_radical 后编译",
+    "noticeFile": "rimeradical"
+  },
+  {
     "id": "rimeessay",
     "name": "rime-essay",
     "use": "倉頡與速成繁體單字頻次",
