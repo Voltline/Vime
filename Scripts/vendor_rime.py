@@ -206,6 +206,27 @@ def patch_extra_code_credibility(dictionary: Path):
     dictionary.write_text(text)
 
 
+def patch_lookup_words_order(dictionary: Path):
+    """Ranks the first candidate of a table lookup like the rest.
+
+    Dictionary::LookupWords adds one chunk per syllable the prism gives and
+    never sorts them, so the first candidate is the head of whichever chunk
+    came first; only later candidates are merged by weight. With speller
+    algebra one input spells many table codes (速成 derives first + last
+    Cangjie radical), and a rare character such as 儑 came before 你 for "of".
+    """
+    old = ("  }\n  if (blacklist && !blacklist->empty()) {\n"
+           "    result->AddFilter([blacklist](an<DictEntry> entry) {\n")
+    new = ("  }\n"
+           "  // Vime: put the best chunk first, as Lookup does.\n"
+           "  if (!result->exhausted())\n    result->Sort();\n"
+           "  if (blacklist && !blacklist->empty()) {\n"
+           "    result->AddFilter([blacklist](an<DictEntry> entry) {\n")
+    text = dictionary.read_text()
+    assert text.count(old) == 1, "librime changed Dictionary::LookupWords; update the patch"
+    dictionary.write_text(text.replace(old, new))
+
+
 def patch_sentence_learning(translator: Path):
     """Learns a composed sentence as a whole only while it is short.
 
@@ -254,6 +275,7 @@ def main():
     patch_corrections(VENDOR / "librime/src/rime/gear/script_translator.cc")
     patch_sentence_learning(VENDOR / "librime/src/rime/gear/script_translator.cc")
     patch_extra_code_credibility(VENDOR / "librime/src/rime/dict/dictionary.cc")
+    patch_lookup_words_order(VENDOR / "librime/src/rime/dict/dictionary.cc")
     # utfcpp, darts-clone and X11 key symbols ship in librime's include/.
     copy(rime / "include", VENDOR / "librime/include", lambda r: r.suffix == ".h")
     shutil.copy2(rime / "LICENSE", LICENSES / "librime.txt")
@@ -330,13 +352,14 @@ def main():
     upstream.write_text(
         "# Upstream sources\n\n"
         "Copied by `Scripts/vendor_rime.py`; do not edit files under `Sources/CRime/vendor`.\n"
-        "Four changes to upstream code are applied by the script: a learning filter\n"
+        "Five changes to upstream code are applied by the script: a learning filter\n"
         "hook in `librime/src/rime/gear/memory.cc`; in\n"
         "`librime/src/rime/gear/script_translator.cc`, how spelling corrections rank\n"
         "(`patch_corrections`) and which committed sentences are learned whole\n"
         "(`patch_sentence_learning`); and in `librime/src/rime/dict/dictionary.cc`,\n"
         "spelling penalties past a phrase's third syllable\n"
-        "(`patch_extra_code_credibility`).\n\n"
+        "(`patch_extra_code_credibility`) and the order of a table lookup's first\n"
+        "candidate (`patch_lookup_words_order`).\n\n"
         "| Project | Commit | License |\n| --- | --- | --- |\n"
         f"| [librime](https://github.com/rime/librime) | `{head(rime)}` | BSD-3-Clause |\n"
         f"| [yaml-cpp](https://github.com/jbeder/yaml-cpp) | `{head(deps / 'yaml-cpp')}` | MIT |\n"

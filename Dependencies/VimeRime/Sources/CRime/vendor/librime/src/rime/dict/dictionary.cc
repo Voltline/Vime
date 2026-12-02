@@ -353,6 +353,9 @@ size_t Dictionary::LookupWords(DictEntryIterator* result,
       }
     }
   }
+  // Vime: put the best chunk first, as Lookup does.
+  if (!result->exhausted())
+    result->Sort();
   if (blacklist && !blacklist->empty()) {
     result->AddFilter([blacklist](an<DictEntry> entry) {
       return entry && !blacklist->count(entry->text);

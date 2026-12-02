@@ -22,6 +22,17 @@ final class RimeEngineTests: XCTestCase {
         XCTAssertNil(engine.sendAndWait(.clear).commit)
     }
 
+    func testEnglishWordsIncludeFormsListedAfterArchaicVariants() throws {
+        // SCOWL lists "be" as "(was | @: wast), were, been, …"; the forms after
+        // the marked variant used to be dropped from the English dictionary.
+        let engine = try engine()
+        for word in ["been", "having", "getting"] {
+            let texts = engine.sendAndWait(.type(word)).candidates.map(\.text)
+            XCTAssertTrue(texts.contains(word), "\(word): \(texts.prefix(8))")
+            _ = engine.sendAndWait(.clear)
+        }
+    }
+
     func testLoneVowelSyllablesAlsoListWhatTheirShorterStartSpells() throws {
         XCTAssertEqual(PinyinVowelSplit.spelling(for: "ei"), "e'i")
         XCTAssertEqual(PinyinVowelSplit.spelling(for: "en"), "e'n")

@@ -36,6 +36,8 @@ nonisolated struct GlideTypingClassifier: Sendable {
     struct Candidate: Equatable, Sendable {
         let text: String
         let score: Float
+        /// The word's natural-log frequency, for the alternatives' filter.
+        var logFrequency: Float = 0
     }
 
     struct Parameters: Sendable {
@@ -53,6 +55,17 @@ nonisolated struct GlideTypingClassifier: Sendable {
         var frequencyWeight: Float = 0.25
         /// Keys nearest the glide's ends whose words are considered.
         var extremityKeys = 2
+        /// Standard deviation, in key radii, of the distance between the
+        /// glide's ends and the word's first and last key: shape and mean
+        /// location barely tell neighbors apart in a short glide ("us" from
+        /// "is", "am" from "an"), its ends do. 0 leaves it out.
+        var endpointStd: Float = 1
+        /// Alternatives scoring more than this below the best are dropped.
+        var alternativeMargin: Float = 6
+        /// A capitalized word rarer than this natural-log frequency (about
+        /// 1 in 300,000 words) is offered only when it scores best, so
+        /// "keyboard" is not followed by "Kierkegaard".
+        var rareNameLogFrequency: Float = -12.6
     }
 
     let layout: Layout
@@ -93,12 +106,17 @@ nonisolated struct GlideTypingClassifier: Sendable {
         let shapeScale = 1 / (2 * parameters.shapeStd * parameters.shapeStd)
         let locationStd = parameters.locationStd * radius
         let locationScale = 1 / (2 * locationStd * locationStd)
+        let endpointStd = parameters.endpointStd * radius
+        let endpointScale = endpointStd > 0 ? 1 / (2 * endpointStd * endpointStd) : 0
 
         var best: [Candidate] = []
         var ideal: [CGPoint] = []
         ideal.reserveCapacity(64)
         for start in nearestKeys(to: first) {
             for end in nearestKeys(to: last) {
+                let startDistance = layout.centers[start].map { Self.distance($0, first) } ?? 0
+                let endDistance = layout.centers[end].map { Self.distance($0, last) } ?? 0
+                let endpoint = -(startDistance * startDistance + endDistance * endDistance) * endpointScale
                 for word in lexicon.words(first: start, last: end) {
                     var bestScore = -Float.infinity
                     for loops in [false, true] {
@@ -108,15 +126,26 @@ nonisolated struct GlideTypingClassifier: Sendable {
                         let shape = Self.shapeDistance(Self.normalized(path), userNormalized)
                         let location = Self.locationDistance(path, user)
                         let score = -shape * shape * shapeScale - location * location * locationScale
-                            + parameters.frequencyWeight * word.logFrequency
+                            + parameters.frequencyWeight * word.logFrequency + endpoint
                         bestScore = max(bestScore, score)
                     }
                     guard bestScore > -.infinity else { continue }
-                    Self.insert(Candidate(text: word.text, score: bestScore), into: &best, limit: limit)
+                    Self.insert(Candidate(text: word.text, score: bestScore, logFrequency: word.logFrequency),
+                                into: &best, limit: limit + 4)
                 }
             }
         }
-        return best
+        return Array(filteredAlternatives(best).prefix(limit))
+    }
+
+    /// Keeps the best word and the alternatives close enough to it that are
+    /// not rare names.
+    func filteredAlternatives(_ ranked: [Candidate]) -> [Candidate] {
+        guard let top = ranked.first else { return [] }
+        return [top] + ranked.dropFirst().filter { candidate in
+            guard top.score - candidate.score <= parameters.alternativeMargin else { return false }
+            return candidate.text.first?.isUppercase != true || candidate.logFrequency >= parameters.rareNameLogFrequency
+        }
     }
 
     // MARK: - Pruning and ideal paths
