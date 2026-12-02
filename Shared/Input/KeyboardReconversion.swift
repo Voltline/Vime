@@ -1,9 +1,21 @@
 import Foundation
 
-/// Reconversion (再変換): selected Japanese text returns to its reading, which
+/// Reconversion (再変換): selected text returns to its reading, which
 /// replaces the selection as marked text and is converted again.
 enum KeyboardReconversion {
-    static let maximumLength = 24
+    static let maximumLength = 30
+
+    /// What types `text` back in `language`: one hiragana reading for
+    /// Japanese, toneless pinyin syllables for Chinese; nil when the text is
+    /// not short enough or has characters the reading cannot spell.
+    static func reading(for text: String, language: KeyboardInputLanguage) -> [String]? {
+        guard (1...maximumLength).contains(text.count) else { return nil }
+        switch language {
+        case .japanese: return reading(for: text).map { [$0] }
+        case .chinese: return ChineseReconversion.syllables(for: text)
+        case .korean, .english: return nil
+        }
+    }
 
     /// The hiragana reading of `text`, or nil when it is not short Japanese
     /// text the keyboard can type back.
@@ -20,9 +32,40 @@ enum KeyboardReconversion {
             if token.allSatisfy(isKana) { reading += RomajiConverter.hiragana(token); continue }
             guard let latin = CFStringTokenizerCopyCurrentTokenAttribute(tokenizer, kCFStringTokenizerAttributeLatinTranscription) as? String,
                   let kana = latin.applyingTransform(.latinToHiragana, reverse: false) else { return nil }
-            reading += kana
+            reading += keepingWrittenKana(token, reading: kana) ?? kana
         }
         return !reading.isEmpty && reading.allSatisfy(isKana) ? reading : nil
+    }
+
+    /// `reading` with the kana `surface` writes taken as written, so a long
+    /// mark stays ー rather than the vowel the transcription spells.
+    /// Nil when the written kana cannot be found in the reading.
+    static func keepingWrittenKana(_ surface: String, reading: String) -> String? {
+        var runs: [(kana: Bool, text: [Character])] = []
+        for character in surface {
+            if let last = runs.last, last.kana == isKana(character) { runs[runs.count - 1].text.append(character) }
+            else { runs.append((isKana(character), [character])) }
+        }
+        guard runs.contains(where: \.kana) else { return nil }
+        let spoken = Array(reading)
+        func matches(_ written: Character, _ said: Character) -> Bool {
+            written == said || (written == "ー" && "あいうえおぁぃぅぇぉ".contains(said))
+        }
+        func align(_ run: Int, _ position: Int) -> String? {
+            guard run < runs.count else { return position == spoken.count ? "" : nil }
+            if runs[run].kana {
+                let written = Array(RomajiConverter.hiragana(String(runs[run].text)))
+                guard position + written.count <= spoken.count,
+                      written.indices.allSatisfy({ matches(written[$0], spoken[position + $0]) }) else { return nil }
+                return align(run + 1, position + written.count).map { String(written) + $0 }
+            }
+            // A kanji run reads as at least one kana; the shortest that fits wins.
+            for end in stride(from: position + 1, through: spoken.count, by: 1) {
+                if let rest = align(run + 1, end) { return String(spoken[position..<end]) + rest }
+            }
+            return nil
+        }
+        return align(0, 0)
     }
 
     private static func isKana(_ character: Character) -> Bool {

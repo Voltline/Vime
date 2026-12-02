@@ -428,6 +428,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     /// Shown after a long press on a learned candidate.
     var forgetPrompt: KeyboardForgetPrompt?
     var displayedReconversion: String?
+    /// The host text a reconversion replaced, until its composition ends.
+    var reconversionOriginal: String?
     var displayedLanguage: KeyboardInputLanguage?
     var displayedAlternateLanguage: KeyboardInputLanguage?
     let brandButton = KeyboardToolbarButton(type: .custom)
