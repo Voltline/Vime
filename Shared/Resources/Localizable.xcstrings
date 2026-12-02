@@ -2399,6 +2399,34 @@
         }
       }
     },
+    "使用位置" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use For"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使う場所"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용 위치"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用位置"
+          }
+        }
+      }
+    },
     "使用方式" : {
       "localizations" : {
         "en" : {
@@ -2623,6 +2651,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "修改一個原始檔，編譯為靜態函式庫；隨附的 darts-clone、UTF8-CPP 與 X11 聲明保留在下方"
+          }
+        }
+      }
+    },
+    "候选栏" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Candidate Bar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "候補バー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "후보 막대"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "候選列"
           }
         }
       }
@@ -3389,6 +3445,258 @@
         }
       }
     },
+    "删除这个字体？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete This Font?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このフォントを削除しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 글꼴을 삭제할까요?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除這個字體？"
+          }
+        }
+      }
+    },
+    "字体操作失败" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Font Action Failed"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォントを処理できませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "글꼴 작업 실패"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字體操作失敗"
+          }
+        }
+      }
+    },
+    "字体文件不能超过 64 MB" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Font files can't be larger than 64 MB."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォントファイルは 64 MB 以下にしてください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "글꼴 파일은 64MB를 넘을 수 없습니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字體檔案不能超過 64 MB"
+          }
+        }
+      }
+    },
+    "字体较大，键盘首次显示可能稍慢" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This font is large, so the keyboard may take a moment to appear the first time."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォントが大きいため、キーボードの最初の表示が少し遅くなることがあります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "글꼴 용량이 커서 키보드가 처음 표시될 때 조금 느릴 수 있습니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字體較大，鍵盤首次顯示可能稍慢"
+          }
+        }
+      }
+    },
+    "导入字体" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import Font"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォントを読み込む"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "글꼴 가져오기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯入字體"
+          }
+        }
+      }
+    },
+    "已导入" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imported"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み込みました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가져옴"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已匯入"
+          }
+        }
+      }
+    },
+    "按键文字" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key Labels"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キーの文字"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키 문자"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按鍵文字"
+          }
+        }
+      }
+    },
+    "无中文字形，中文用苹方显示" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Chinese glyphs; Chinese uses PingFang."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中国語の字形がないため、中国語は PingFang で表示されます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "중국어 글리프가 없어 중국어는 PingFang으로 표시됩니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無中文字形，中文以蘋方顯示"
+          }
+        }
+      }
+    },
+    "无法读取这个字体文件，请选择 TTF、OTF 或 TTC 字体" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't read this font file. Choose a TTF, OTF, or TTC font."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このフォントファイルを読み込めません。TTF、OTF、TTC のフォントを選んでください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 글꼴 파일을 읽을 수 없습니다. TTF, OTF 또는 TTC 글꼴을 선택하세요"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取這個字體檔案，請選擇 TTF、OTF 或 TTC 字體"
+          }
+        }
+      }
+    },
     "最多保存 100 条记录、文本合计最多 1 MB，超出时先删除最旧记录。" : {
       "localizations" : {
         "en" : {
@@ -3413,6 +3721,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最多儲存 100 筆記錄、文字合計最多 1 MB，超出時先刪除最舊的記錄。"
+          }
+        }
+      }
+    },
+    "最多保留 10 个字体，请先删除不需要的字体" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can keep up to 10 fonts. Delete one you don't need first."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォントは 10 個まで保存できます。不要なフォントを先に削除してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "글꼴은 최대 10개까지 보관할 수 있습니다. 필요 없는 글꼴을 먼저 삭제하세요"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最多保留 10 個字體，請先刪除不需要的字體"
           }
         }
       }
@@ -4960,6 +5296,118 @@
         }
       }
     },
+    "系统圆体" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System Rounded"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システム丸ゴシック"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시스템 둥근 글꼴"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系統圓體"
+          }
+        }
+      }
+    },
+    "系统字体" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System Font"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システムフォント"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시스템 글꼴"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系統字體"
+          }
+        }
+      }
+    },
+    "系统等宽" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System Monospaced"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システム等幅"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시스템 고정폭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系統等寬"
+          }
+        }
+      }
+    },
+    "苹方" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PingFang"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PingFang"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PingFang"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "蘋方"
+          }
+        }
+      }
+    },
     "语言" : {
       "localizations" : {
         "en" : {
@@ -5320,6 +5768,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "注音"
+          }
+        }
+      }
+    },
+    "请只导入你有权使用的字体。单个文件不超过 64 MB，最多 10 个。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only import fonts you're licensed to use. Up to 64 MB per file, and 10 fonts in all."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用する権利のあるフォントだけを読み込んでください。1 ファイル 64 MB まで、最大 10 個です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용 권한이 있는 글꼴만 가져오세요. 파일당 64MB 이하, 최대 10개입니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請只匯入你有權使用的字體。單個檔案不超過 64 MB，最多 10 個。"
+          }
+        }
+      }
+    },
+    "选用 iOS 自带的字体，或导入 TTF、OTF、TTC 字体，用在按键文字和候选栏上。字体里没有的字会用系统字体显示。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a font built into iOS, or import a TTF, OTF, or TTC font, for key labels and the candidate bar. Characters the font lacks use the system font."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS に内蔵のフォントを選ぶか、TTF、OTF、TTC のフォントを読み込んで、キーの文字や候補バーに使えます。フォントにない文字はシステムフォントで表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS 기본 글꼴을 선택하거나 TTF, OTF 또는 TTC 글꼴을 가져와 키 문자와 후보 막대에 사용합니다. 글꼴에 없는 글자는 시스템 글꼴로 표시됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選用 iOS 內建的字體，或匯入 TTF、OTF、TTC 字體，用在按鍵文字和候選列上。字體裡沒有的字會用系統字體顯示。"
           }
         }
       }
@@ -12511,6 +13015,34 @@
         }
       }
     },
+    "部分中文用苹方显示" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some Chinese characters use PingFang."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一部の中国語は PingFang で表示されます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일부 중국어는 PingFang으로 표시됩니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分中文以蘋方顯示"
+          }
+        }
+      }
+    },
     "重置所有语言的词语偏好与转换学习" : {
       "localizations" : {
         "en" : {
@@ -17885,6 +18417,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "鍵盤運作正常"
+          }
+        }
+      }
+    },
+    "键盘需要“允许完全访问”才能使用这里选的字体，否则使用系统字体。所选字体优先于皮肤自带的字体样式，分享皮肤时不会附带字体。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The keyboard needs Allow Full Access to use the fonts chosen here; otherwise it uses the system font. The chosen font takes priority over a skin's font style, and shared skins never include fonts."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ここで選んだフォントをキーボードで使うには「フルアクセスを許可」が必要です。許可していない場合はシステムフォントになります。選んだフォントはスキンのフォント設定より優先され、スキンを共有してもフォントは含まれません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여기에서 선택한 글꼴을 키보드에서 사용하려면 전체 접근 허용이 필요하며, 허용하지 않으면 시스템 글꼴을 사용합니다. 선택한 글꼴은 스킨의 글꼴 스타일보다 우선하며, 스킨을 공유할 때 글꼴은 포함되지 않습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鍵盤需要「允許完整取用」才能使用這裡選的字體，否則使用系統字體。所選字體優先於主題內建的字體樣式，分享主題時不會附帶字體。"
           }
         }
       }

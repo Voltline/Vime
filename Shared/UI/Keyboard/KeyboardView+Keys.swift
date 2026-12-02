@@ -61,6 +61,12 @@ extension KeyboardView {
                 pair.0.titleLabel?.font = pair.0 === numberBackKey
                     ? Self.backKeyFont(compact: compact, scale: textScale) : .systemFont(ofSize: fontSize)
                 pair.0.applySkinMetrics(size: fontSize, scale: textScale)
+                // An imported font takes priority over the skin's own font style.
+                if KeyboardCustomFonts.shared.face(for: .keys) != nil {
+                    let size = pair.0 === numberBackKey ? (compact ? 14 : 16 * textScale)
+                        : pair.0.hasSkinArtwork ? min(fontSize, 18 * textScale) : fontSize
+                    pair.0.titleLabel?.font = KeyboardCustomFonts.shared.font(.keys, size: size)
+                }
                 if cangjieActive {
                     CangjieKeycapView.updateMetrics(on: pair.0, scale: textScale, compact: compact)
                 }

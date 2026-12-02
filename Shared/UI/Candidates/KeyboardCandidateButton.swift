@@ -160,8 +160,7 @@ final class KeyboardCandidateButton: UIButton {
         }
         if !needsMeasurement && !indexChanged && !highlightChanged && !colorChanged { return }
         if indexChanged {
-            titleLabel?.font = .systemFont(ofSize: hasRuby ? Self.rubyTitleFontSize : Self.titleFontSize,
-                weight: index == 0 && !suggestion ? .medium : .regular)
+            titleLabel?.font = titleFont(index: index, ruby: hasRuby)
             presentedIndex = index
             presentedRuby = hasRuby
             invalidateIntrinsicContentSize()
@@ -176,21 +175,28 @@ final class KeyboardCandidateButton: UIButton {
             ruby.textColor = annotation.textColor
         }
         if presentation.lateCorrection != nil, indexChanged || colorChanged { colorCorrectedCharacters() }
-        if needsMeasurement {
-            let startedAt = KeyboardPerformance.start()
-            let mainWidth = KeyboardCandidateTextMetrics.width(of: presentation.text, font: titleLabel!.font!)
-            let noteWidth = annotation.isHidden ? 0
-                : KeyboardCandidateTextMetrics.width(of: presentation.annotation ?? "", font: annotation.font!)
-            let rubyWidth = KeyboardCandidateTextMetrics.width(of: presentation.rubyReading ?? "", font: ruby.font!)
-            measuredTextWidth = max(mainWidth, noteWidth, rubyWidth)
-            (measuredTitleWidth, measuredRubyWidth) = (mainWidth, rubyWidth)
-            KeyboardPerformance.record(.candidateTitleMeasurement, since: startedAt)
-        }
+        if needsMeasurement { measure(presentation) }
         setNeedsLayout()
     }
 
+    private func titleFont(index: Int, ruby: Bool) -> UIFont {
+        KeyboardCustomFonts.shared.font(.candidates, size: ruby ? Self.rubyTitleFontSize : Self.titleFontSize,
+            weight: index == 0 && !suggestion ? .medium : .regular)
+    }
+
+    private func measure(_ presentation: CandidatePresentation) {
+        let startedAt = KeyboardPerformance.start()
+        let mainWidth = KeyboardCandidateTextMetrics.width(of: presentation.text, font: titleLabel!.font!)
+        let noteWidth = annotation.isHidden ? 0
+            : KeyboardCandidateTextMetrics.width(of: presentation.annotation ?? "", font: annotation.font!)
+        let rubyWidth = KeyboardCandidateTextMetrics.width(of: presentation.rubyReading ?? "", font: ruby.font!)
+        measuredTextWidth = max(mainWidth, noteWidth, rubyWidth)
+        (measuredTitleWidth, measuredRubyWidth) = (mainWidth, rubyWidth)
+        KeyboardPerformance.record(.candidateTitleMeasurement, since: startedAt)
+    }
+
     override var intrinsicContentSize: CGSize {
-        CGSize(width: presentationWidth, height: ceil(titleLabel?.font.lineHeight ?? 22)
+        CGSize(width: presentationWidth, height: ceil(titleLabel?.font.map(KeyboardCustomFonts.shared.layoutLineHeight) ?? 22)
             + (annotation.isHidden ? 0 : ceil(annotation.font.lineHeight) + 1)
             + (ruby.isHidden ? 0 : ceil(ruby.font.lineHeight) + 1) + 4)
     }
@@ -202,13 +208,15 @@ final class KeyboardCandidateButton: UIButton {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let titleHeight = ceil(titleLabel?.font.lineHeight ?? 22)
+        // A custom font keeps the system font's line height and baseline, so
+        // the strip and its highlight do not move when the font changes.
+        let titleHeight = ceil(titleLabel?.font.map(KeyboardCustomFonts.shared.layoutLineHeight) ?? 22)
         var textTop = (bounds.height - titleHeight) / 2
         var textBottom = (bounds.height + titleHeight) / 2
         if titleLines > 1 && annotation.isHidden && ruby.isHidden {
             // Wrapped text fills the slot's width; the label truncates the
             // last line in the middle if even two lines are not enough.
-            let height = titleHeight * CGFloat(titleLines)
+            let height = max(titleHeight, ceil(titleLabel?.font.lineHeight ?? 0)) * CGFloat(titleLines)
             let top = max(0, floor((bounds.height - height) / 2))
             titleLabel?.frame = CGRect(x: 12, y: top, width: max(0, bounds.width - 24), height: height)
             (textTop, textBottom) = (top, top + height)
@@ -232,6 +240,7 @@ final class KeyboardCandidateButton: UIButton {
                 width: titleWidth, height: titleHeight)
             (textTop, textBottom) = (top, titleLabel?.frame.maxY ?? textBottom)
         }
+        if let titleLabel { KeyboardCustomFonts.shared.alignBaseline(titleLabel) }
         // Follow the text, not the strip: a full-height box would otherwise
         // run into the first key row.
         let padding = Self.highlightPadding
@@ -255,6 +264,15 @@ final class KeyboardCandidateButton: UIButton {
         separator.frame = CGRect(x: -1, y: (bounds.height - separatorHeight) / 2, width: 1 / max(1, traitCollection.displayScale), height: separatorHeight)
     }
     func applyTheme() {
+        if let index = presentedIndex, let presentation = presentedPresentation {
+            let font = titleFont(index: index, ruby: presentedRuby == true)
+            if font != titleLabel?.font {
+                titleLabel?.font = font
+                measure(presentation)
+                invalidateIntrinsicContentSize()
+                setNeedsLayout()
+            }
+        }
         highlight.backgroundColor = KeyboardPalette.key
         separator.backgroundColor = KeyboardPalette.text.withAlphaComponent(0.18)
         setTitleColor(KeyboardPalette.text, for: .normal)

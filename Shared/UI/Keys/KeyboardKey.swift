@@ -192,6 +192,7 @@ final class KeyboardKey: UIButton {
         case (false, true): titleLabel?.center.y = bounds.height * 0.42
         case (false, false): break
         }
+        if let titleLabel { KeyboardCustomFonts.shared.alignBaseline(titleLabel) }
         // An image (the language key's 中/A) sits below the hint like a title
         // does; a short or narrow key (iPhone SE) shrinks it rather than overlap.
         if hint != nil, !hasSkinArtwork, let imageView, let image = imageView.image,
