@@ -3585,6 +3585,146 @@
         }
       }
     },
+    "厚重" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heavy"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重め"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "묵직한"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "厚重"
+          }
+        }
+      }
+    },
+    "双击感" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダブル"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더블 탭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "雙擊感"
+          }
+        }
+      }
+    },
+    "声音方案" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key Sound"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キー音のタイプ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키 소리"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聲音方案"
+          }
+        }
+      }
+    },
+    "打字机" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typewriter"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タイプライター"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "타자기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打字機"
+          }
+        }
+      }
+    },
+    "振动风格" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haptic Style"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "振動のタイプ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "햅틱 스타일"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "震動風格"
+          }
+        }
+      }
+    },
     "分享" : {
       "localizations" : {
         "en" : {
@@ -5632,6 +5772,174 @@
         }
       }
     },
+    "木质" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wood"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウッド"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나무"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "木質"
+          }
+        }
+      }
+    },
+    "机械" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mechanical"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メカニカル"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기계식"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "機械"
+          }
+        }
+      }
+    },
+    "柔和" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soft"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ソフト"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "부드러운"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "柔和"
+          }
+        }
+      }
+    },
+    "泡泡" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bubble"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バブル"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "버블"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "泡泡"
+          }
+        }
+      }
+    },
+    "清脆" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crisp"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シャープ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "경쾌한"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清脆"
+          }
+        }
+      }
+    },
+    "点按声音方案或振动风格可试听、试振，振动强度对每种风格都有效\n靠近关闭、中、强时松手会吸附，档位之间可连续调节\n声音与振动需要允许完全访问\n静音时不播放按键声，振动效果以实际设备为准" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a sound or haptic style to try it; the haptic strength applies to every style\nReleasing near Off, Medium or Strong snaps to it; values in between adjust smoothly\nSounds and haptics need Full Access\nKey sounds don't play in silent mode; haptics depend on the device"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サウンドや振動のタイプをタップすると試せます。振動の強さはどのタイプにも反映されます\nオフ・中・強の近くで指を離すとその位置に合わせます。間は連続的に調整できます\nサウンドと振動にはフルアクセスが必要です\n消音モードではキー音は鳴りません。振動の感じ方は端末によって異なります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "소리 또는 햅틱 스타일을 탭하면 미리 들어 보고 느껴 볼 수 있으며, 햅틱 강도는 모든 스타일에 적용됩니다\n끔, 중간 또는 강하게 근처에서 손을 떼면 해당 값에 맞춰지고, 그 사이 값은 부드럽게 조절됩니다\n소리와 햅틱에는 전체 접근 허용이 필요합니다\n무음 모드에서는 키 소리가 재생되지 않으며, 햅틱은 기기에 따라 다릅니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點按聲音方案或震動風格可試聽、試震，震動強度對每種風格都有效\n靠近關閉、中、強時放開會吸附，檔位之間可連續調整\n聲音與震動需要允許完整取用\n靜音時不播放按鍵聲，震動效果以實際裝置為準"
+          }
+        }
+      }
+    },
     "粤拼" : {
       "localizations" : {
         "en" : {
@@ -6160,6 +6468,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "注音"
+          }
+        }
+      }
+    },
+    "轻点" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "軽め"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가벼운"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輕點"
           }
         }
       }
@@ -19408,34 +19744,6 @@
         }
       }
     },
-    "靠近关闭、中、强时松手会吸附，档位之间可连续调节\n声音与振动需要允许完全访问\n静音时不播放按键声，振动效果以实际设备为准" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Releasing near Off, Medium or Strong snaps to it; values in between adjust smoothly\nSounds and haptics need Full Access\nKey sounds don't play in silent mode; haptics depend on the device"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "オフ・中・強の近くで指を離すとその位置に合わせます。間は連続的に調整できます\nサウンドと振動にはフルアクセスが必要です\n消音モードではキー音は鳴りません。振動の感じ方は端末によって異なります"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "끔, 중간 또는 강하게 근처에서 손을 떼면 해당 값에 맞춰지고, 그 사이 값은 부드럽게 조절됩니다\n소리와 햅틱에는 전체 접근 허용이 필요합니다\n무음 모드에서는 키 소리가 재생되지 않으며, 햅틱은 기기에 따라 다릅니다"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "靠近關閉、中、強時放開會吸附，檔位之間可連續調整\n聲音與震動需要允許完整取用\n靜音時不播放按鍵聲，震動效果以實際裝置為準"
-          }
-        }
-      }
-    },
     "预览停留时间" : {
       "localizations" : {
         "en" : {
@@ -20189,6 +20497,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "操作失敗"
+          }
+        }
+      }
+    },
+    "默认" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "標準"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기본"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預設"
           }
         }
       }
