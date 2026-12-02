@@ -4960,6 +4960,62 @@
         }
       }
     },
+    "粤拼" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jyutping (Cantonese)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粵拼（広東語）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "광둥어 병음(Jyutping)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粵拼"
+          }
+        }
+      }
+    },
+    "粤语拼音，默认港式繁体" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cantonese romanization, Hong Kong Traditional by default"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "広東語のローマ字、初期設定は香港式繁体字"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "광둥어 로마자, 기본값 홍콩식 번체"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粵語拼音，預設港式繁體"
+          }
+        }
+      }
+    },
     "语言" : {
       "localizations" : {
         "en" : {

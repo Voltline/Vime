@@ -499,8 +499,10 @@ struct KeyboardInputSettingsView: View {
                 } header: { LanguageHeader(glyph: "あ", title: "日语") }
             }
             if chinese {
+                // Shape codes and 粤拼 have no pinyin and no model.
                 let isShapeLayout = chineseLayout == ChineseKeyboardLayout.cangjie.rawValue
                     || chineseLayout == ChineseKeyboardLayout.quick.rawValue
+                    || chineseLayout == ChineseKeyboardLayout.jyutping.rawValue
                 Section {
                     if !isShapeLayout {
                         Toggle(isOn: Binding(get: { chineseModel }, set: { value in

@@ -317,7 +317,9 @@ final class ChineseInputSession: KeyboardInputSession {
             let committed = commitLiteralBuffer()
             return committed + insertLiteral(text)
         }
-        if !nineKey, isComposing, Self.isASCIIDigits(text) {
+        // 粵拼 reads the digits 1 to 6 after a syllable as its tone.
+        let jyutpingTone = isComposing && keyed is Jyutping ? Jyutping.toneKeys(for: text) : nil
+        if !nineKey, isComposing, jyutpingTone == nil, Self.isASCIIDigits(text) {
             let edits = spaceWaits ? commitWaitingSpace() : settle()
             guard isComposing else { return edits + insertLiteral(text) }
             round?.cancel()
@@ -335,7 +337,7 @@ final class ChineseInputSession: KeyboardInputSession {
         // A keyed layout (双拼, 注音) types its own codes only.
         let rimeText: String?
         if let keyed {
-            rimeText = text == "'" && isComposing ? text : keyed.rimeKeys(for: text)
+            rimeText = text == "'" && isComposing ? text : jyutpingTone ?? keyed.rimeKeys(for: text)
         } else {
             let pinyin = text.unicodeScalars.allSatisfy {
                 ("a"..."z").contains($0) || ("A"..."Z").contains($0) || ($0 == "'" && isComposing)
@@ -667,9 +669,9 @@ final class ChineseInputSession: KeyboardInputSession {
     private var isShapeCode: Bool { keyed is ChineseShapeLayout }
 
     /// The model reorders candidates: Chinese smart ranking is on (Japanese
-    /// ranking is a separate setting), not in shape-code mode, and memory
-    /// pressure has not paused it.
-    private var usesModel: Bool { chineseModelEnabled && !isShapeCode }
+    /// ranking is a separate setting), not in shape-code mode or 粵拼 (the
+    /// model knows Mandarin, not Cantonese), and memory pressure has not paused it.
+    private var usesModel: Bool { chineseModelEnabled && !isShapeCode && !(keyed is Jyutping) }
     var neuralModeSuspendedForMemoryPressure: Bool {
         usesModel && JapaneseCandidateWorker.LanguageModelStorage.shared.isSuspended
     }
@@ -724,14 +726,17 @@ final class ChineseInputSession: KeyboardInputSession {
         let nextKeyed: (any ChineseKeyedLayout)? = switch layout {
         case .shuangpin: scheme
         case .bopomofo: Bopomofo.shared
+        case .jyutping: Jyutping.shared
         case .cangjie, .quick: layout.shapeSchema.map(ChineseShapeLayout.init(schema:))
         case .fullPinyin, .nineKey: nil
         }
         guard nextNineKey != nineKey || nextKeyed?.schema != keyed?.schema else { return }
+        let wasRanking = usesModel
         nineKey = nextNineKey
         keyed = nextKeyed
         leadingPick = nil
         enqueue(.setLayoutSchema(nineKey ? RimeEngine.nineKeySchema : keyed?.schema))
+        modelRankingChanged(from: wasRanking)
     }
 
     func setSpecialConversionFormats(date: ChineseSpecialConversions.DateFormat, time: ChineseSpecialConversions.TimeFormat) {

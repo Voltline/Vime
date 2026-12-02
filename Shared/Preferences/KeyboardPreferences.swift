@@ -412,11 +412,13 @@ nonisolated enum ChineseKeyboardLayout: String, CaseIterable, Sendable {
     case fullPinyin, nineKey, shuangpin, bopomofo
     /// 仓颉 and 速成 (shape codes); their schemas come with their own data.
     case cangjie, quick
+    /// Cantonese 粤拼 on QWERTY, with its own dictionary.
+    case jyutping
 
     /// The layouts the data in this build can type.
     static var available: [ChineseKeyboardLayout] {
         allCases.filter { layout in
-            guard let schema = layout.shapeSchema else { return true }
+            guard let schema = layout.shapeSchema ?? (layout == .jyutping ? Jyutping.shared.schema : nil) else { return true }
             return RimeEngine.bundledData.map {
                 FileManager.default.fileExists(atPath: $0.appendingPathComponent(schema + ".schema.yaml").path)
             } ?? false
@@ -432,6 +434,7 @@ nonisolated enum ChineseKeyboardLayout: String, CaseIterable, Sendable {
         case .bopomofo: String(localized: "注音")
         case .cangjie: String(localized: "仓颉")
         case .quick: String(localized: "速成")
+        case .jyutping: String(localized: "粤拼")
         }
     }
 
@@ -444,14 +447,15 @@ nonisolated enum ChineseKeyboardLayout: String, CaseIterable, Sendable {
         case .bopomofo: String(localized: "大千排列，默认繁体")
         case .cangjie: String(localized: "仓颉五代，按字形取码，默认繁体")
         case .quick: String(localized: "取仓颉首尾两码，默认繁体")
+        case .jyutping: String(localized: "粤语拼音，默认港式繁体")
         }
     }
 
-    /// 注音, 仓颉 and 速成 are used in Taiwan and Hong Kong, so they start in
-    /// traditional characters; the pinyin layouts start simplified.
+    /// 注音, 仓颉, 速成 and 粤拼 are used in Taiwan and Hong Kong, so they
+    /// start in traditional characters; the pinyin layouts start simplified.
     var traditionalByDefault: Bool {
         switch self {
-        case .bopomofo, .cangjie, .quick: true
+        case .bopomofo, .cangjie, .quick, .jyutping: true
         case .fullPinyin, .nineKey, .shuangpin: false
         }
     }

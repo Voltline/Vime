@@ -1,0 +1,15 @@
+{
+  "name": "Traditional Chinese (OpenCC Standard) to Traditional Chinese (Hong Kong variant)",
+  "conversion_chain": [
+    {
+      "dict": {
+        "type": "group",
+        "match_policy": "short_circuit",
+        "dicts": [
+          { "type": "ocd2", "file": "HKVariantsPhrases.ocd2" },
+          { "type": "ocd2", "file": "HKVariants.ocd2" }
+        ]
+      }
+    }
+  ]
+}

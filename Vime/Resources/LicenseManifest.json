@@ -360,6 +360,18 @@
     "noticeFile": "wanxiang"
   },
   {
+    "id": "rimecantonese",
+    "name": "rime-cantonese",
+    "use": "粤拼字词与词频",
+    "category": "语言与表情数据",
+    "license": "CC BY 4.0",
+    "copyright": "CanCLID and contributors",
+    "source": "https://github.com/rime/rime-cantonese",
+    "revision": "259f0e48bba840c3a2e0d117539e96937f3d89bc",
+    "modified": "取单字、词语、含字母词及有词频的短语，不含 OpenStreetMap 地名（ODbL）；经 Scripts/build_rime_cantonese.py 编译，以 OpenCC 转为港式字形",
+    "noticeFile": "rimecantonese"
+  },
+  {
     "id": "opencc",
     "name": "OpenCC",
     "use": "librime 依赖的简繁转换库",

@@ -292,11 +292,17 @@ nonisolated final class RimeEngine: @unchecked Sendable {
     private func continuations(_ word: String, code: String, limit: Int) -> [RimeContinuation] {
         // Arriving after the dictionaries closed for the background, it must not open them.
         guard !reopens, !(Self.heldClosed && session == 0), prepare(checkingReset: false) else { return [] }
-        var raw = vime_rime_continuations(session, word, code, Int32(limit), traditional)
+        // The 粤拼 table is traditional already: its text turns Hong Kong or
+        // simplified here, as the schema's filters turn its candidates.
+        let traditionalTable = layoutSchema == Jyutping.shared.schema
+        var raw = vime_rime_continuations(session, word, code, Int32(limit), traditional && !traditionalTable)
         defer { vime_rime_continuations_free(&raw) }
+        let config = traditional ? "t2hk.json" : "t2s.json"
         return (0..<Int(raw.count)).map { index in
             let item = raw.items[index]
-            return RimeContinuation(text: String(cString: item.text), genuine: String(cString: item.genuine),
+            var text = String(cString: item.text)
+            if traditionalTable { text = Self.convertOpenCC(text, config: config) ?? text }
+            return RimeContinuation(text: text, genuine: String(cString: item.genuine),
                                     code: String(cString: item.code))
         }
     }

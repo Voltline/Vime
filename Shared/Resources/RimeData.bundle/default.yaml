@@ -1,7 +1,7 @@
 __build_info:
   rime_version: vime
   timestamps:
-    default: 1796097132
+    default: 1796209174
     default.custom: 0
 config_version: 1
 menu:
@@ -21,3 +21,4 @@ schema_list:
   - schema: vime_bopomofo
   - schema: vime_cangjie5
   - schema: vime_quick5
+  - schema: vime_jyutping
