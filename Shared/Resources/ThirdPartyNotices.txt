@@ -2816,6 +2816,17 @@ Vime modifications: converted toned pinyin to toneless syllables, filtered Tradi
 and added supplementary Simplified characters and domain words (diming, mingren, yiren) to Vime's Rime pinyin
 dictionary by Scripts/build_rime_dicts.py.
 
+rime-cantonese / 粵語拼音 (CC BY 4.0)
+Author: Cantonese Computational Linguistics Infrastructure Development Workgroup (CanCLID) and contributors
+Project: https://github.com/rime/rime-cantonese
+Source: https://github.com/rime/rime-cantonese at commit 259f0e48bba840c3a2e0d117539e96937f3d89bc
+(jyut6ping3.chars.dict.yaml, jyut6ping3.words.dict.yaml, jyut6ping3.lettered.dict.yaml,
+jyut6ping3.phrase.dict.yaml, essay-cantonese.txt, and the spelling rules of jyut6ping3.schema.yaml)
+License: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Vime modifications: kept only the phrases of jyut6ping3.phrase that essay-cantonese counts, left out
+jyut6ping3.maps (OpenStreetMap data, ODbL), and compiled the rest into Vime's 粵拼 dictionary by
+Scripts/build_rime_cantonese.py, shown in Hong Kong character forms through OpenCC's HKVariants.
+
 OpenCC (Apache-2.0)
 Source: https://github.com/BYVoid/OpenCC
 Revision: 025f371dc76b598d77384fbdab90c937471844d8

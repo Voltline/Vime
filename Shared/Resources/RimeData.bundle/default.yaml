@@ -21,3 +21,4 @@ schema_list:
   - schema: vime_bopomofo
   - schema: vime_cangjie5
   - schema: vime_quick5
+  - schema: vime_jyutping
