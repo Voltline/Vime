@@ -30,6 +30,23 @@ final class KeyboardHaptics {
         func selectionChanged()
     }
 
+    typealias ImpactStyle = UIImpactFeedbackGenerator.FeedbackStyle
+
+    /// One impact of a press: a generator style, its strength relative to the
+    /// slider, and how long after the touch it plays.
+    struct Layer: Equatable, Sendable {
+        let style: ImpactStyle
+        let scale: Double
+        var delay: TimeInterval = 0
+    }
+
+    /// The layers a preset plays for a letter, a utility key and a repeat delete.
+    struct Recipe: Equatable, Sendable {
+        let letter: [Layer]
+        let utility: [Layer]
+        let repeatDelete: [Layer]
+    }
+
     /// Feedback events played across generators before they are rotated.
     static let impactsPerGenerator = 128
     static let repeatDeleteInterval: TimeInterval = 0.085
@@ -38,33 +55,77 @@ final class KeyboardHaptics {
     static let letterBodyScale = 0.55
     static let utilityBodyScale = 0.90
 
-    private let makeGenerator: () -> Generator
-    private let makeUtilityGenerator: () -> Generator
+    static func recipe(_ preset: HapticPreset) -> Recipe {
+        switch preset {
+        case .standard:
+            // Rigid alone is crisp but thin; a softer heavy layer gives it body.
+            Recipe(letter: [Layer(style: .rigid, scale: 1), Layer(style: .heavy, scale: letterBodyScale)],
+                   utility: [Layer(style: .rigid, scale: 1), Layer(style: .heavy, scale: utilityBodyScale)],
+                   repeatDelete: [Layer(style: .rigid, scale: 0.40)])
+        case .crisp:
+            // A sharp edge with only a light tail: a click, no thud.
+            Recipe(letter: [Layer(style: .rigid, scale: 1), Layer(style: .light, scale: 0.45)],
+                   utility: [Layer(style: .rigid, scale: 1), Layer(style: .medium, scale: 0.50)],
+                   repeatDelete: [Layer(style: .rigid, scale: 0.35)])
+        case .soft:
+            Recipe(letter: [Layer(style: .soft, scale: 0.85)],
+                   utility: [Layer(style: .soft, scale: 1), Layer(style: .medium, scale: 0.45)],
+                   repeatDelete: [Layer(style: .soft, scale: 0.45)])
+        case .heavy:
+            Recipe(letter: [Layer(style: .heavy, scale: 1), Layer(style: .medium, scale: 0.60)],
+                   utility: [Layer(style: .heavy, scale: 1), Layer(style: .rigid, scale: 0.70)],
+                   repeatDelete: [Layer(style: .heavy, scale: 0.45)])
+        case .light:
+            Recipe(letter: [Layer(style: .light, scale: 0.65)],
+                   utility: [Layer(style: .light, scale: 1)],
+                   repeatDelete: [Layer(style: .light, scale: 0.35)])
+        case .double:
+            // Bottom-out, then a lighter release a beat later.
+            Recipe(letter: [Layer(style: .rigid, scale: 0.90), Layer(style: .light, scale: 0.70, delay: 0.045)],
+                   utility: [Layer(style: .rigid, scale: 1), Layer(style: .heavy, scale: 0.60),
+                             Layer(style: .rigid, scale: 0.75, delay: 0.055)],
+                   repeatDelete: [Layer(style: .rigid, scale: 0.40)])
+        }
+    }
+
+    /// The preset in use; changing it lets the old generators go.
+    var preset: HapticPreset = .standard {
+        didSet { if preset != oldValue { release() } }
+    }
+
+    private let makeImpact: (ImpactStyle) -> Generator
     private let makeSelectionGenerator: () -> SelectionGenerator
     private let now: () -> TimeInterval
+    private let schedule: (TimeInterval, @escaping @MainActor () -> Void) -> Void
 
-    private var letterGenerator: Generator?
-    private var utilityGenerator: Generator?
+    private var impactGenerators: [ImpactStyle: Generator] = [:]
     private var selectionGenerator: SelectionGenerator?
     private var impacts = 0
+    /// Bumped on release so a delayed layer from before never plays.
+    private var epoch = 0
     private var lastRepeatDeleteAt: TimeInterval = -.infinity
     private var lastCursorTickAt: TimeInterval = -.infinity
 
     init(
-        makeGenerator: @escaping () -> Generator = { UIImpactFeedbackGenerator(style: .rigid) },
-        makeUtilityGenerator: @escaping () -> Generator = { UIImpactFeedbackGenerator(style: .heavy) },
+        makeImpact: @escaping (ImpactStyle) -> Generator = { UIImpactFeedbackGenerator(style: $0) },
         makeSelectionGenerator: @escaping () -> SelectionGenerator = { UISelectionFeedbackGenerator() },
-        now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+        now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
+        schedule: @escaping (TimeInterval, @escaping @MainActor () -> Void) -> Void = { delay, work in
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { MainActor.assumeIsolated(work) }
+        }
     ) {
-        self.makeGenerator = makeGenerator
-        self.makeUtilityGenerator = makeUtilityGenerator
+        self.makeImpact = makeImpact
         self.makeSelectionGenerator = makeSelectionGenerator
         self.now = now
+        self.schedule = schedule
     }
 
     /// Warms the Taptic Engine before typing starts. Never called after an impact.
     func prepare() {
-        currentLetter().prepare()
+        var warmed = Set<ImpactStyle>()
+        for layer in Self.recipe(preset).letter where warmed.insert(layer.style).inserted {
+            generator(layer.style).prepare()
+        }
     }
 
     /// One press at `intensity` (0...1); nothing when it is zero.
@@ -78,9 +139,7 @@ final class KeyboardHaptics {
             guard timestamp - lastRepeatDeleteAt >= Self.repeatDeleteInterval else { return false }
             lastRepeatDeleteAt = timestamp
             guard clamped > 0 else { return true }
-            rotateIfNeeded()
-            currentLetter().impactOccurred(intensity: CGFloat(min(1, clamped * 0.40)))
-            impacts += 1
+            play(Self.recipe(preset).repeatDelete, intensity: clamped)
             return true
         case .cursorTick:
             guard timestamp - lastCursorTickAt >= Self.cursorTickInterval else { return false }
@@ -98,29 +157,39 @@ final class KeyboardHaptics {
             return true
         case .utility:
             guard clamped > 0 else { return true }
-            rotateIfNeeded()
-            // Compound bottom-out: crisp rigid snap + a fuller heavy thud.
-            currentLetter().impactOccurred(intensity: CGFloat(clamped))
-            currentUtility().impactOccurred(intensity: CGFloat(min(1, clamped * Self.utilityBodyScale)))
-            impacts += 2
+            play(Self.recipe(preset).utility, intensity: clamped)
             return true
         case .letter:
             guard clamped > 0 else { return true }
-            rotateIfNeeded()
-            // Rigid alone is crisp but thin; a softer heavy layer gives it body.
-            currentLetter().impactOccurred(intensity: CGFloat(clamped))
-            currentUtility().impactOccurred(intensity: CGFloat(min(1, clamped * Self.letterBodyScale)))
-            impacts += 2
+            play(Self.recipe(preset).letter, intensity: clamped)
             return true
+        }
+    }
+
+    private func play(_ layers: [Layer], intensity: Double) {
+        rotateIfNeeded()
+        for layer in layers {
+            let strength = CGFloat(min(1, intensity * layer.scale))
+            if layer.delay <= 0 {
+                generator(layer.style).impactOccurred(intensity: strength)
+                impacts += 1
+            } else {
+                let started = epoch
+                schedule(layer.delay) { [weak self] in
+                    guard let self, self.epoch == started else { return }
+                    self.generator(layer.style).impactOccurred(intensity: strength)
+                    self.impacts += 1
+                }
+            }
         }
     }
 
     /// Lets all generators and their channels go; the next event makes fresh ones.
     func release() {
-        letterGenerator = nil
-        utilityGenerator = nil
+        impactGenerators = [:]
         selectionGenerator = nil
         impacts = 0
+        epoch += 1
     }
 
     private func rotateIfNeeded() {
@@ -129,17 +198,10 @@ final class KeyboardHaptics {
         }
     }
 
-    private func currentLetter() -> Generator {
-        if let letterGenerator { return letterGenerator }
-        let made = makeGenerator()
-        letterGenerator = made
-        return made
-    }
-
-    private func currentUtility() -> Generator {
-        if let utilityGenerator { return utilityGenerator }
-        let made = makeUtilityGenerator()
-        utilityGenerator = made
+    private func generator(_ style: ImpactStyle) -> Generator {
+        if let made = impactGenerators[style] { return made }
+        let made = makeImpact(style)
+        impactGenerators[style] = made
         return made
     }
 

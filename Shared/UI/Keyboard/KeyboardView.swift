@@ -1056,7 +1056,13 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     func finishLearningFeedback() { session.finishLearningFeedback() }
     func prepareForInput() {
         session.prepareForInput()
-        if (appliedPreferences?.hapticIntensity ?? preferences.hapticIntensity) > 0 { haptics.prepare() }
+        if (appliedPreferences?.hapticIntensity ?? preferences.hapticIntensity) > 0 {
+            haptics.preset = appliedPreferences?.hapticPreset ?? preferences.hapticPreset
+            haptics.prepare()
+        }
+        if (appliedPreferences?.sound ?? preferences.sound) && hasFullAccess {
+            KeySoundPlayer.shared.prepare(appliedPreferences?.keySound ?? preferences.keySound)
+        }
     }
 
     func resetComposition() {
@@ -1105,6 +1111,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         GlideLexicon.shared.release()
         if panel != .symbols { symbolPanel?.isHidden = true; symbolPanel?.removeFromSuperview(); symbolPanel = nil }
         haptics.release()
+        KeySoundPlayer.shared.release()
         session.handleMemoryPressure()
         refresh()
     }

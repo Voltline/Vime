@@ -24,8 +24,11 @@ final class KeyboardTactilePhase1Tests: XCTestCase {
         var clock: TimeInterval = 100.0
 
         let haptics = KeyboardHaptics(
-            makeGenerator: { let g = MockImpactGenerator(); letterGens.append(g); return g },
-            makeUtilityGenerator: { let g = MockImpactGenerator(); utilGens.append(g); return g },
+            makeImpact: { style in
+                let g = MockImpactGenerator()
+                if style == .rigid { letterGens.append(g) } else { utilGens.append(g) }
+                return g
+            },
             makeSelectionGenerator: { let g = MockSelectionGenerator(); selGens.append(g); return g },
             now: { clock }
         )
