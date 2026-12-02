@@ -146,6 +146,10 @@ protocol KeyboardInputSession: AnyObject {
     var reconvertibleCommit: (text: String, reading: String)? { get }
     /// Deletes that conversion and restores its reading.
     func reconvertCommit() -> [KeyboardEdit]
+    /// Types `reading` (KeyboardReconversion) over the host's selection.
+    func reconvert(_ reading: [String], chineseLayout: ChineseKeyboardLayout, shuangpin: ShuangpinScheme) -> [KeyboardEdit]
+    /// The reconversion's composition is gone; anything it set aside returns.
+    func endReconversion()
     /// The text of a candidate whose learning a long press can remove.
     func forgettableCandidate(_ token: CandidateSelectionToken) -> String?
     func forgetCandidate(_ token: CandidateSelectionToken)
@@ -181,6 +185,10 @@ extension KeyboardInputSession {
     func acceptsCompositionSymbol(_ text: String) -> Bool { false }
     var reconvertibleCommit: (text: String, reading: String)? { nil }
     func reconvertCommit() -> [KeyboardEdit] { [] }
+    func reconvert(_ reading: [String], chineseLayout: ChineseKeyboardLayout, shuangpin: ShuangpinScheme) -> [KeyboardEdit] {
+        type(reading.joined())
+    }
+    func endReconversion() {}
     func forgettableCandidate(_ token: CandidateSelectionToken) -> String? { nil }
     func forgetCandidate(_ token: CandidateSelectionToken) {}
     var leadingSyllables: [String] { [] }
