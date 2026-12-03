@@ -43,6 +43,25 @@ final class KeyboardKanaLayoutTests: XCTestCase {
         surface.endPress(id: id, at: end)
     }
 
+    func testKanaPadLanguageKeyWearsTheSkinsLanguageArt() throws {
+        let (keyboard, _, _) = makeKeyboard()
+        var document = KeyboardSkinDocument()
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 30, height: 30)).image { ctx in
+            UIColor.orange.setFill(); ctx.fill(CGRect(x: 0, y: 0, width: 30, height: 30))
+        }
+        document.images["art"] = try XCTUnwrap(image.pngData())
+        document.keyImages["language"] = "art"
+        let previous = KeyboardPalette.skin
+        defer { KeyboardPalette.skin = previous; keyboard.applyKeySkins() }
+        KeyboardPalette.skin = KeyboardSkinAppearance(try KeyboardSkinDocument.decode(document.encoded()))
+        keyboard.applyKeySkins()
+        keyboard.layoutIfNeeded()
+        // The pad's ABC key switches language, so it wears the language art, not the 123 key's.
+        XCTAssertTrue(try key("vime.key.language", in: keyboard).hasSkinArtwork)
+        let numbers = try XCTUnwrap(descendants(keyboard).compactMap { $0 as? KeyboardKey }.first { $0.title(for: .normal) == "123" })
+        XCTAssertFalse(numbers.hasSkinArtwork)
+    }
+
     func testFlickDirectionNeedsADeliberateDrag() {
         XCTAssertEqual(KeyFlick.resolve(x: 6, y: -8), .center)
         XCTAssertEqual(KeyFlick.resolve(x: -30, y: 4), .left)

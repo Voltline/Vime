@@ -51,6 +51,8 @@ extension KeyboardView {
             else if letterKeys.contains(where: { $0 === key }) { semantic = "letter." + identifier }
             else if key.repeats { semantic = "backspace" }
             else if key.accessibilityIdentifier == "vime.number.emoji" { semantic = "emoji" }
+            // The kana pad's ABC key switches language; only page keys are "numbers".
+            else if key.accessibilityIdentifier == "vime.key.language" { semantic = "language" }
             else if ["123", "ABC", "#+=", "かな"].contains(key.title(for: .normal) ?? "") { semantic = "numbers" }
             else { semantic = identifier }
             key.applySkin(KeyboardPalette.skin, key: semantic)

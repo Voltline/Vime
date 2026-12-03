@@ -40,7 +40,7 @@ extension KeyboardView {
         panelScroll.setContentOffset(.zero, animated: false)
         // Set up the panel before it shows, so it opens on `mode` in one go.
         showSymbolPanel()
-        symbolPanel?.chineseSymbols = session.inputTraits.language == .chinese
+        symbolPanel?.symbolLanguage = session.inputTraits.language
         symbolPanel?.selectMode(mode)
         refresh()
     }

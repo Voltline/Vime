@@ -24,10 +24,21 @@ enum KeyboardSymbolCatalog {
     /// Text symbols use text presentation even when Unicode also has an emoji
     /// form. In particular arrows must stay small monochrome arrow characters.
     /// The first group is the common page for the current input language:
-    /// one screen of 7 × 4 keys, read row by row, commonest first.
-    static func symbols(chinese: Bool) -> [Group] { [chinese ? commonChinese : commonJapanese] + symbolGroups }
+    /// one screen of 7 × 5 keys, read row by row, commonest first.
+    static func symbols(for language: KeyboardInputLanguage) -> [Group] {
+        let common = switch language {
+        case .japanese: commonJapanese
+        case .chinese: commonChinese
+        case .korean: commonKorean
+        case .english: commonEnglish
+        }
+        return [common] + symbolGroups
+    }
     /// 常用 fills the symbol panel's first page: 7 × 5 less ABC and delete.
     static let commonChinese = group("常用", "， | 。 | ？ | ！ | 、 | ： | ； | “ | ” | （ | ） | 《 | 》 | …… | —— | · | 【 | 】 | 「 | 」 | ～ | ℃ | % | ¥ | @ | # | & | → | ‘ | ’ | * | + | ×")
+    /// Korean writes half-width punctuation, plus the jamo and marks of ㅋㅋ, ㅠㅠ and ^^.
+    static let commonKorean = group("常用", ". | , | ? | ! | ~ | … | · | ' | \" | ( | ) | ^ | ♡ | ♥ | ★ | ☆ | ㅋ | ㅎ | ㅠ | ㅜ | @ | # | % | & | * | + | - | = | / | : | ; | ₩ | →")
+    static let commonEnglish = group("常用", ". | , | ? | ! | ' | \" | - | ( | ) | : | ; | / | @ | # | $ | % | & | * | + | = | _ | ~ | ^ | … | • | → | ← | ★ | ♥ | ° | € | £ | ¥")
     static let commonJapanese = group("常用", "、 | 。 | ？ | ！ | 「 | 」 | ・ | ー | 〜 | … | 『 | 』 | （ | ） | ： | ／ | ※ | ♪ | ☆ | 【 | 】 | 〒 | 々 | → | ＠ | ＃ | ％ | ＆ | ＊ | ＋ | ＝ | ○ | ★")
     private static let symbolGroups: [Group] = [
         group("括号", "( | ) | [ | ] | { | } | < | > | （ | ） | ［ | ］ | ｛ | ｝ | ＜ | ＞ | 「 | 」 | 『 | 』 | 【 | 】 | 〔 | 〕 | 〈 | 〉 | 《 | 》 | 〖 | 〗 | 〘 | 〙 | 〚 | 〛 | ⌈ | ⌉ | ⌊ | ⌋ | ⟨ | ⟩"),

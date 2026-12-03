@@ -144,6 +144,8 @@ protocol KeyboardInputSession: AnyObject {
     func setCorrectionSpellingHints(_ enabled: Bool)
     /// Chinese full pinyin: input starting with u looks characters up by their components.
     func setRadicalLookup(_ enabled: Bool)
+    /// Chinese mode writes its date and time conversions in these formats.
+    func setSpecialConversionFormats(date: ChineseSpecialConversions.DateFormat, time: ChineseSpecialConversions.TimeFormat)
     /// The conversion just committed, which the toolbar offers to reconvert.
     var reconvertibleCommit: (text: String, reading: String)? { get }
     /// Deletes that conversion and restores its reading.
