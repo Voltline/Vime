@@ -1,5 +1,5 @@
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 nonisolated enum CandidateWidthVariant: String, Codable, Sendable {
     case halfWidthKatakana, fullWidthAlphanumeric
@@ -83,7 +83,7 @@ nonisolated struct CandidateSnapshot: Sendable {
         .init(text: text, source: source, consumedInputCount: consumedInputCount, correction: correction,
             detailAnnotation: lookupNoteText ?? widthVariant.map { fullConsumption ? $0.annotation : String(localized: "\($0.annotation) · 部分转换") }
                 ?? (source == .specialConversion ? String(localized: "格式转换") : source == .emoji ? String(localized: "表情")
-                : source == .userDictionary ? "用户词典"
+                : source == .userDictionary ? String(localized: "用户词典")
                 : source == .rememberedConversion ? String(localized: "个人记忆")
                 : !fullConsumption ? String(localized: "\(Self.hiraganaAnnotation(reading)) · 部分转换") : nil),
             rubyReading: source == .pinyinLookup && lookupNote == nil ? Self.hiraganaAnnotation(reading) : nil,

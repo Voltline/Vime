@@ -130,8 +130,11 @@ nonisolated struct KeyboardCalculation: Equatable, Sendable {
                     else { break }
                     index += 1
                 }
-                guard digits > 0, digits <= 28, dots <= 1,
-                      let number = Decimal(string: String(characters[start..<index]), locale: Locale(identifier: "en_US_POSIX")) else { return nil }
+                let literal = characters[start..<index]
+                // 03, 0013: a date or phone number written with dashes/slashes, not arithmetic.
+                let leadingZero = literal.first == "0" && literal.dropFirst().first?.isNumber == true
+                guard digits > 0, digits <= 28, dots <= 1, !leadingZero,
+                      let number = Decimal(string: String(literal), locale: Locale(identifier: "en_US_POSIX")) else { return nil }
                 value = number
             }
             if take("%") {
@@ -165,4 +168,7 @@ nonisolated struct KeyboardTextReplacement: Equatable, Sendable {
     let markedText: String?
     let committedSuffix: String
     let text: String
+    /// What the replacement is, for VoiceOver: a calculation result or a word.
+    enum Kind: Equatable, Sendable { case calculation, word }
+    var kind = Kind.calculation
 }

@@ -1,5 +1,5 @@
 import XCTest
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// Locally authored development probes, not an independent accuracy benchmark.
 /// Drives the production worker for every key. Untimed scoring is a separate

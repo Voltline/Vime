@@ -1,5 +1,5 @@
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// All presentation policy is expressed here, in score units. Engine order is
 /// evidence too: raw values of sentence, prediction and fallback differ in scale.

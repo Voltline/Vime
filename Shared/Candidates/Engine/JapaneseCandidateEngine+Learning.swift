@@ -1,5 +1,5 @@
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 // Committed context, staged learning feedback and post-composition suggestions.
 nonisolated extension JapaneseCandidateEngine {
@@ -49,8 +49,18 @@ nonisolated extension JapaneseCandidateEngine {
         }
     }
 
+    /// Whether `text` may be learned: never a term of the learning exclusion list while it applies.
+    func learns(_ text: String) -> Bool {
+        LearningExclusionPolicy.allowsLearning(text, active: learningExclusionsActive(), list: learningExclusionList)
+    }
+
     func complete(_ snapshot: CandidateSnapshot, explicit: Bool = true) {
         completeConversionContext(snapshot)
+        guard learns(snapshot.text) else {
+            committedContext = String((committedContext + snapshot.text).suffix(96))
+            contextCandidate = nil
+            return
+        }
         if snapshot.learningEligible {
             converter.updateLearningData(snapshot.candidate)
             learningDirty = true
@@ -126,9 +136,11 @@ nonisolated extension JapaneseCandidateEngine {
 
     func completeNativePrediction(_ prediction: NativePostCompositionPrediction) {
         guard committedContext == prediction.expectedLeftContext else { return }
-        converter.updateLearningData(prediction.base, with: prediction.native)
-        learningDirty = true
-        invalidateNativeResults()
+        if learns(prediction.insertionText) {
+            converter.updateLearningData(prediction.base, with: prediction.native)
+            learningDirty = true
+            invalidateNativeResults()
+        }
         committedContext = String((String(committedContext.dropLast(prediction.replacedText.count)) + prediction.insertionText).suffix(96))
         contextCandidate = prediction.joined
         flushLearning()
@@ -138,7 +150,8 @@ nonisolated extension JapaneseCandidateEngine {
         guard let pending = pendingFeedback, pending.event.id == id else { return }
         pendingFeedback = nil
         if accepted { preferenceMemory?.refreshIfChanged() }
-        guard accepted, pending.learningEpoch == preferenceMemory?.clearEpoch else {
+        guard accepted, pending.learningEpoch == preferenceMemory?.clearEpoch,
+              learns(pending.text), pending.snapshot.map({ learns($0.text) }) ?? true else {
             preferenceMemory?.cancel(id); feedbackCancelled += 1; return
         }
         let started = KeyboardPerformance.start()
@@ -274,6 +287,7 @@ nonisolated extension JapaneseCandidateEngine {
         }
     }
     func completeNextWord(_ text: String, context: String) {
+        guard learns(text) else { return }
         preferenceMemory?.recordNextWord(text, context: context)
         preferenceMemory?.flush()
     }

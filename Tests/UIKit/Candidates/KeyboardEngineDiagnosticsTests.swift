@@ -1,5 +1,5 @@
 import XCTest
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 @MainActor
 final class KeyboardEngineDiagnosticsTests: XCTestCase {
@@ -12,7 +12,7 @@ final class KeyboardEngineDiagnosticsTests: XCTestCase {
              "data": candidate.data.map { ["word": $0.word, "ruby": $0.ruby] }, "inputable": candidate.inputable]
         }
         for (label, mixing) in [("manualMix", ConvertRequestOptions.PredictionMode.manualMix), ("autoMix", .autoMix)] {
-            let converter = KanaKanjiConverter.withDefaultDictionary()
+            let converter = KanaKanjiConverter(dicdataStore: AzooKeyResources.dictionary())
             let options = ConvertRequestOptions(N_best: 10, requireJapanesePrediction: mixing,
                 requireEnglishPrediction: .disabled, keyboardLanguage: .ja_JP,
                 learningType: .nothing, memoryDirectoryURL: directory, sharedContainerURL: directory,

@@ -1,5 +1,5 @@
 import XCTest
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// Authored contrast probes for personal-memory interference, not a blind benchmark.
 @MainActor

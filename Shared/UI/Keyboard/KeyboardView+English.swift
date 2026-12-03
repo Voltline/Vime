@@ -99,11 +99,11 @@ extension KeyboardView {
         if preferences.textReplacements {
             titles += systemTextReplacements.filter { $0.shortcut.caseInsensitiveCompare(word) == .orderedSame }.map(\.phrase)
         }
-        if appliedPreferences?.englishCompletion ?? preferences.englishCompletion { titles += completions(for: word) }
+        if preferences.englishCompletion { titles += completions(for: word) }
         var seen: Set<String> = [word]
         return titles.filter { seen.insert($0).inserted }.prefix(8).map {
             .init(title: $0, action: .replacement(KeyboardTextReplacement(anchor: anchor, markedText: nil,
-                committedSuffix: word, text: $0 + " ")))
+                committedSuffix: word, text: $0 + " ", kind: .word)))
         }
     }
 
@@ -114,7 +114,8 @@ extension KeyboardView {
         let found = sharedTextChecker().completions(forPartialWordRange: NSRange(location: 0, length: word.utf16.count),
             in: word, language: "en_US") ?? []
         let values = found.prefix(3).map { value -> String in
-            if word.allSatisfy({ !$0.isLetter || $0.isUppercase }) { return value.uppercased() }
+            // All caps takes two capitals: "I'" is just a capital I (I'm, not I'M).
+            if word.filter(\.isLetter).count >= 2, word.allSatisfy({ !$0.isLetter || $0.isUppercase }) { return value.uppercased() }
             if word.first?.isUppercase == true { return value.prefix(1).uppercased() + value.dropFirst() }
             return value
         }

@@ -207,7 +207,7 @@ extension KeyboardView {
     }
 
     func refreshActionKeys(_ traits: KeyboardInputTraits, composing: Bool) {
-        let spaceTitle = usesNumberPad ? "空格" : composing ? traits.compositionSpaceTitle
+        let spaceTitle = usesNumberPad ? String(localized: "空格") : composing ? traits.compositionSpaceTitle
             : kanaLayoutActive || chineseNineKeyActive ? String(localized: "空格") : ""
         if spaceKey?.title(for: .normal) != spaceTitle {
             spaceKey?.setTitle(spaceTitle, for: .normal)
@@ -217,7 +217,7 @@ extension KeyboardView {
             returnKey?.setTitle(nextReturnTitle, for: .normal)
         }
         let hasHostText = documentHasTextProvider?() ?? true
-        let actionReturn = !composing && hasHostText && [.send, .search, .go, .done, .next, .join, .route, .continue].contains(returnKeyType)
+        let actionReturn = !composing && hasHostText && returnKeyType != .default && returnKeyType != .emergencyCall
         let returnFill: UIColor = returnKey?.hasSkinArtwork == true ? KeyboardPalette.key
             : actionReturn ? UIColor(cgColor: VimeLogo.blue) : KeyboardPalette.utility
         let returnTitleColor: UIColor = returnKey?.hasSkinArtwork == true ? KeyboardPalette.text

@@ -1,6 +1,6 @@
 import XCTest
 import UIKit
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// Opt-in latency comparison of the actual candidate view and asynchronous
 /// session. These prompts exercise behavior, not conversion accuracy.

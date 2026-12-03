@@ -31,7 +31,8 @@ final class ChineseRadicalLookupTests: XCTestCase {
     func testComponentsSpellTheCharacterWithItsReading() throws {
         let session = try session()
         type(session, "uwuniao")
-        let shown = try XCTUnwrap(session.candidatePresentations.prefix(3).first { $0.text == "鹜" },
+        // Second is the letters typed; the characters come around them.
+        let shown = try XCTUnwrap(session.candidatePresentations.prefix(4).first { $0.text == "鹜" },
                                   "敄 + 鸟 = 鹜")
         XCTAssertTrue(shown.detailAnnotation?.contains("wu") ?? false, "reading: \(shown.detailAnnotation ?? "none")")
     }
@@ -39,7 +40,7 @@ final class ChineseRadicalLookupTests: XCTestCase {
     func testCharactersWithAReadingComeFirst() throws {
         let session = try session()
         type(session, "uwangyan")
-        let shown = session.candidatePresentations
+        let shown = session.candidatePresentations.filter { $0.text != "uwangyan" }
         XCTAssertTrue(shown.prefix(5).contains { $0.text == "琰" }, "王 + 炎 = 琰")
         let readings = shown.map { !($0.detailAnnotation ?? "").isEmpty }
         XCTAssertEqual(readings, readings.sorted { $0 && !$1 }, "no reading-less character before one with a reading")
@@ -66,6 +67,36 @@ final class ChineseRadicalLookupTests: XCTestCase {
         committed += session.chooseCandidate(token)
         waitUntilCurrent(session)
         XCTAssertEqual(committed, [.insert("颙")])
+        XCTAssertFalse(session.isComposing)
+    }
+
+    func testTheLettersTypedComeSecondAndKeepTheirU() throws {
+        let session = try session()
+        var committed: [KeyboardEdit] = []
+        session.onCommittedEdits = { committed += $0.edits }
+        type(session, "uwuniao")
+        XCTAssertEqual(session.markedText?.text, "uwuniao", "the marked text keeps the u")
+        let shown = session.candidatePresentations.map(\.text)
+        XCTAssertEqual(shown.dropFirst().first, "uwuniao", "\(shown.prefix(4))")
+        XCTAssertNotEqual(shown.first, "uwuniao", "a 拆字 character still leads")
+        let token = try XCTUnwrap(session.candidatePresentations.first { $0.text == "uwuniao" }?.selectionToken)
+        committed += session.chooseCandidate(token)
+        waitUntilCurrent(session)
+        XCTAssertEqual(committed, [.insert("uwuniao")])
+        XCTAssertFalse(session.isComposing)
+    }
+
+    func testWithLookupOffOnlyTheLettersAreOffered() throws {
+        let session = try session()
+        session.setRadicalLookup(false)
+        var committed: [KeyboardEdit] = []
+        session.onCommittedEdits = { committed += $0.edits }
+        type(session, "uwuniao")
+        XCTAssertEqual(session.candidatePresentations.map(\.text), ["uwuniao"])
+        XCTAssertEqual(session.markedText?.text, "uwuniao")
+        committed += session.space()
+        waitUntilCurrent(session)
+        XCTAssertEqual(committed.compactMap { if case .insert(let text) = $0 { text } else { nil } }.joined(), "uwuniao")
         XCTAssertFalse(session.isComposing)
     }
 

@@ -1,5 +1,5 @@
 import XCTest
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// Deterministic virtual-time storage simulation plus real converter feedback.
 /// These are behavioral scenarios, separate from clean-state corpus accuracy.

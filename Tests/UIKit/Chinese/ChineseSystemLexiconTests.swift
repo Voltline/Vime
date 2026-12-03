@@ -96,7 +96,7 @@ final class ChineseSystemLexiconTests: XCTestCase {
         let exp1 = expectation(description: "replacement ready")
         func poll1() {
             if session.candidatesAreCurrent && !session.candidatePresentations.isEmpty { exp1.fulfill() }
-            else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: poll1) }
+            else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { poll1() } }
         }
         poll1()
         wait(for: [exp1], timeout: 5.0)
@@ -110,7 +110,7 @@ final class ChineseSystemLexiconTests: XCTestCase {
         let exp2 = expectation(description: "wj ready")
         func poll2() {
             if session.candidatesAreCurrent && !session.candidatePresentations.isEmpty { exp2.fulfill() }
-            else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: poll2) }
+            else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { poll2() } }
         }
         poll2()
         wait(for: [exp2], timeout: 5.0)
@@ -124,7 +124,7 @@ final class ChineseSystemLexiconTests: XCTestCase {
         let exp3 = expectation(description: "lyt ready")
         func poll3() {
             if session.candidatesAreCurrent && session.candidatePresentations.count >= 3 { exp3.fulfill() }
-            else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: poll3) }
+            else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { poll3() } }
         }
         poll3()
         wait(for: [exp3], timeout: 5.0)

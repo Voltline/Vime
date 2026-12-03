@@ -3,7 +3,7 @@ import Foundation
 import Darwin
 import UIKit
 import CoreText
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// Test-only control for the removed bitmap path; never used by the keyboard.
 private enum LegacyEmojiRasterizer {

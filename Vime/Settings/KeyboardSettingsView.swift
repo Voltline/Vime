@@ -411,6 +411,7 @@ struct KeyboardInputSettingsView: View {
     @AppStorage private var chinesePunctuation: Bool
     @AppStorage private var japaneseFullWidthSymbols: Bool
     @AppStorage private var correctionSpellingHints: Bool
+    @AppStorage private var radicalLookup: Bool
     @AppStorage private var chineseDateFormat: String
     @AppStorage private var chineseTimeFormat: String
     @AppStorage private var chineseLayout: String
@@ -428,6 +429,7 @@ struct KeyboardInputSettingsView: View {
         _chinesePunctuation = AppStorage(wrappedValue: prefs.chinesePunctuation, "vime.chinesePunctuation", store: prefs.store)
         _japaneseFullWidthSymbols = AppStorage(wrappedValue: prefs.japaneseFullWidthSymbols, "vime.japaneseFullWidthSymbols", store: prefs.store)
         _correctionSpellingHints = AppStorage(wrappedValue: prefs.correctionSpellingHints, "vime.correctionSpellingHints", store: prefs.store)
+        _radicalLookup = AppStorage(wrappedValue: prefs.chineseRadicalLookup, "vime.chineseRadicalLookup", store: prefs.store)
         _ranking = AppStorage(wrappedValue: prefs.candidateRanking, "vime.candidateRanking", store: prefs.store)
         _suggestions = AppStorage(wrappedValue: prefs.phraseSuggestions, "vime.phraseSuggestions", store: prefs.store)
         _undoConversion = AppStorage(wrappedValue: prefs.undoConversionOnBackspace, "vime.undoConversionOnBackspace", store: prefs.store)
@@ -524,6 +526,11 @@ struct KeyboardInputSettingsView: View {
                         Toggle(isOn: $correctionSpellingHints) {
                             Text("纠错时显示正确拼音"); Text("在纠错候选上方标出改正后的拼音")
                         }.accessibilityIdentifier("vime.settings.correctionSpellingHints")
+                    }
+                    if chineseLayout == ChineseKeyboardLayout.fullPinyin.rawValue {
+                        Toggle(isOn: $radicalLookup) {
+                            Text("u 拆字"); Text("先打 u，再打各部件的拼音查字，如 uwuniao 得到“鹜”")
+                        }.accessibilityIdentifier("vime.settings.radicalLookup")
                     }
                     Toggle(isOn: $chinesePunctuation) {
                         Text("上滑输入中文标点"); Text(verbatim: "！？（）：；")

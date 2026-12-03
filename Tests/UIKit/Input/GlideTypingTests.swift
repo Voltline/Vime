@@ -16,7 +16,7 @@ final class GlideTypingTests: XCTestCase {
     // MARK: - Classifier
 
     /// An iPhone-sized QWERTY: 393 pt wide, rows offset by half a key.
-    private static let layout: GlideTypingClassifier.Layout = {
+    nonisolated private static let layout: GlideTypingClassifier.Layout = {
         let cell: CGFloat = 39.3, pitch: CGFloat = 54
         var centers: [Character: CGPoint] = [:]
         for (row, (letters, offset)) in [("qwertyuiop", 0.0), ("asdfghjkl", 0.5), ("zxcvbnm", 1.5)].enumerated() {
@@ -94,10 +94,44 @@ final class GlideTypingTests: XCTestCase {
     func testIdealGlidesFindTheirWordFirst() {
         let classifier = GlideTypingClassifier(layout: Self.layout)
         var generator = Generator(state: 1)
-        for word in ["hello", "world", "the", "thanks", "keyboard", "tomorrow", "people", "don't", "good", "looks"] {
+        for word in ["hello", "world", "the", "thanks", "keyboard", "tomorrow", "people", "don't", "good", "looks",
+                     "this", "glide", "typing", "has", "were", "been", "getting"] {
             let candidates = classifier.candidates(for: Self.glide(word, aim: 0, using: &generator)).map(\.text)
             XCTAssertEqual(candidates.first, word, "\(word): \(candidates)")
         }
+    }
+
+    /// Two-letter words are short glides between neighbors or across a row;
+    /// each, and its neighbor ("is"/"us", "of"/"if", "an"/"am"), comes first.
+    func testIdealGlidesOfTwoLetterWordsFindTheirWordFirst() {
+        let classifier = GlideTypingClassifier(layout: Self.layout)
+        var generator = Generator(state: 1)
+        for word in ["is", "in", "it", "on", "at", "to", "of", "an", "as", "us", "if", "am", "be", "we", "my", "up", "or"] {
+            let candidates = classifier.candidates(for: Self.glide(word, aim: 0, using: &generator)).map(\.text)
+            XCTAssertEqual(candidates.first, word, "\(word): \(candidates)")
+        }
+    }
+
+    /// A rare capitalized word is no alternative to a common word far ahead
+    /// of it, but still the word when it is glided.
+    func testAlternativesLeaveOutRareNamesUnlessGlided() {
+        let classifier = GlideTypingClassifier(layout: Self.layout)
+        var generator = Generator(state: 1)
+        let keyboard = classifier.candidates(for: Self.glide("keyboard", aim: 0, using: &generator)).map(\.text)
+        XCTAssertEqual(keyboard.first, "keyboard")
+        XCTAssertFalse(keyboard.contains("Kierkegaard"), "\(keyboard)")
+        let name = classifier.candidates(for: Self.glide("Kierkegaard", aim: 0, using: &generator)).map(\.text)
+        XCTAssertEqual(name.first, "Kierkegaard", "\(name)")
+        let ranked = [GlideTypingClassifier.Candidate(text: "keyboard", score: -3, logFrequency: -11),
+                      .init(text: "Gallo", score: -4, logFrequency: -13),
+                      .init(text: "keypad", score: -5, logFrequency: -12.8),
+                      .init(text: "Kierkegaard", score: -6, logFrequency: -14.6),
+                      .init(text: "Thames", score: -6.5, logFrequency: -11.5),
+                      .init(text: "jailed", score: -9.5, logFrequency: -12)]
+        XCTAssertEqual(classifier.filteredAlternatives(ranked).map(\.text), ["keyboard", "keypad", "Thames"],
+                       "Rare names and words far behind are left out; a common name stays")
+        XCTAssertEqual(classifier.filteredAlternatives(Array(ranked.dropFirst())).map(\.text), ["Gallo", "keypad", "Thames", "jailed"],
+                       "A rare name scoring best stays first")
     }
 
     /// Words drawn by frequency from the 5,000 most common, glided with a
@@ -223,6 +257,26 @@ final class GlideTypingTests: XCTestCase {
         XCTAssertEqual(text.text, "Hello ", "Space right after a glide is already there")
         try glide("world", on: surface)
         XCTAssertEqual(text.text, "Hello world ")
+    }
+
+    /// The walkthrough's sentence glided key center to key center: every
+    /// word first, and no rare name among the alternatives.
+    func testGlidedSentenceTypesEachWordFirst() throws {
+        let (keyboard, surface, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        let lexicon = GlideLexicon.shared
+        for word in ["hello", "world", "this", "is", "glide", "typing", "keyboard", "thanks"] {
+            let before = text.text!
+            try glide(word, on: surface)
+            let typed = String(text.text!.dropFirst(before.count)).trimmingCharacters(in: .whitespaces)
+            XCTAssertEqual(typed.lowercased(), word)
+            for title in keyboard.quickCandidateItems().map(\.title) where title.first?.isUppercase == true {
+                let letters = GlideLexicon.letters(of: title)
+                let entry = lexicon.words(first: Int(letters[0]), last: Int(letters[letters.count - 1])).first { $0.text == title }
+                XCTAssertGreaterThan(entry?.logFrequency ?? 0, -12.6, "\(word): rare name \(title)")
+            }
+        }
+        XCTAssertEqual(text.text, "Hello world this is glide typing keyboard thanks ")
     }
 
     func testGlideAddsSpaceAfterTypedWord() throws {

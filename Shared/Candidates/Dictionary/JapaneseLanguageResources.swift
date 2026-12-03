@@ -1,5 +1,5 @@
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// Small offline packs; source provenance and licenses ship alongside the data.
 /// Dynamic dictionary lookup installs only matching prefixes (never all 2,000).

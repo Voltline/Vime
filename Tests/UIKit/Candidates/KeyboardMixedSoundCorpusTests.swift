@@ -1,5 +1,5 @@
 import XCTest
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// Generated labels are intended readings, not an instruction to override a
 /// valid literal interpretation. Generation and dictionary admission are audited separately.

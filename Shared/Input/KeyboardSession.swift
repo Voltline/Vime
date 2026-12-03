@@ -1,6 +1,6 @@
 import Foundation
 import os
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 enum InputMode: String, CaseIterable {
     case hiragana, katakana, english

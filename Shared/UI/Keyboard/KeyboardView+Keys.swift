@@ -603,11 +603,13 @@ extension KeyboardView {
     var returnTitle: String {
         switch returnKeyType {
         case .send: String(localized: "发送")
-        case .search: String(localized: "搜索")
+        case .search, .google, .yahoo: String(localized: "搜索")
         case .go: String(localized: "前往")
         case .done: String(localized: "完成")
         case .next: String(localized: "下一项")
         case .join: String(localized: "加入")
+        case .route: String(localized: "路线")
+        case .continue: String(localized: "继续")
         default: String(localized: "换行")
         }
     }

@@ -247,4 +247,32 @@ final class KeyboardInputViewLifetimeTests: XCTestCase {
         XCTAssertEqual(oldHeight.constant, previousHeight, "An old root keeps only its own sizing state")
         XCTAssertNil(input.keyboard)
     }
+
+    func testLateCandidateDeliveriesLeaveTheDetachedProxyAlone() throws {
+        let controller = ProxyWatchingController()
+        controller.loadViewIfNeeded()
+        let keyboard = try XCTUnwrap((controller.view as? KeyboardInputView)?.keyboard)
+        controller.viewWillAppear(false)
+        controller.viewWillDisappear(false)
+        controller.viewDidDisappear(false)
+        controller.hidden = true
+        // What a candidate list arriving after the keyboard hid does.
+        keyboard.publishPreedit()
+        keyboard.onPreeditChange?(KeyboardPreedit(text: "ka"))
+        keyboard.onEdit?([.insert("a")])
+        XCTAssertEqual(controller.readsAfterHiding, 0, "UIKit may have torn the proxy down (_UITextDocumentInterface)")
+        controller.hidden = false
+        controller.viewWillAppear(false)
+        XCTAssertGreaterThan(controller.readsWhileShown, 0)
+    }
+}
+
+private final class ProxyWatchingController: KeyboardViewController {
+    var hidden = false
+    var readsAfterHiding = 0
+    var readsWhileShown = 0
+    override var textDocumentProxy: any UITextDocumentProxy {
+        if hidden { readsAfterHiding += 1 } else { readsWhileShown += 1 }
+        return super.textDocumentProxy
+    }
 }

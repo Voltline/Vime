@@ -26,7 +26,7 @@ nonisolated final class KoreanLexicon: @unchecked Sendable {
     /// Must match `SIPHASH_K0` / `SIPHASH_K1` in `Scripts/build_korean_lexicon.py`.
     static let hashKey: (UInt64, UInt64) = (0x564B_4C31_4B4F_5230, 0x9E37_79B9_7F4A_7C15)
 
-    static let shared = KoreanLexicon(bundle: .main, resource: "KoreanLexicon")
+    static let shared = KoreanLexicon(bundle: .keyboardResources, resource: "KoreanLexicon")
 
     private let lock = NSLock()
     private let bundle: Bundle?

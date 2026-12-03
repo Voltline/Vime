@@ -93,7 +93,7 @@ final class KeyboardReconversionTests: XCTestCase {
         let ready = expectation(description: "candidates")
         func poll() {
             if session.candidatesAreCurrent && !session.candidatePresentations.isEmpty { ready.fulfill() }
-            else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: poll) }
+            else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { poll() } }
         }
         poll()
         wait(for: [ready], timeout: 5)

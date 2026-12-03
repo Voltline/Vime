@@ -1,6 +1,6 @@
 import Foundation
 import os
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// Converter state stays on candidateQueue; the shared model and tokenizer stay
 /// on modelQueue. Only immutable request snapshots cross between the two.
@@ -151,15 +151,6 @@ final class JapaneseCandidateWorker {
             attempted = true
             cachedChinese = model
             setReady(.chinese, chineseVersion: model.version)
-        }
-        /// Uses `model` as the loaded Japanese V6 model, for tests.
-        func useJapaneseV6(_ model: JapaneseLanguageModelV6) {
-            dispatchPrecondition(condition: .onQueue(JapaneseCandidateWorker.modelQueue))
-            release()
-            cachedLanguage = .japanese
-            attempted = true
-            cachedJapaneseV6 = model
-            setReady(.japanese, japaneseVersion: .v6)
         }
         private func load(_ language: Language) {
             dispatchPrecondition(condition: .onQueue(JapaneseCandidateWorker.modelQueue))

@@ -1,5 +1,6 @@
 import XCTest
 import UIKit
+import UniformTypeIdentifiers
 
 @MainActor
 final class KeyboardClipboardHistoryTests: XCTestCase {
@@ -10,6 +11,17 @@ final class KeyboardClipboardHistoryTests: XCTestCase {
         let reads = try await store.beginRead(version: version, boot: "test-boot", at: date)
         guard reads else { return false }
         return try await store.record(value, version: version, boot: "test-boot", at: date)
+    }
+
+    func testPasswordManagerCopiesAreRecognisedAsPrivate() {
+        let pasteboard = UIPasteboard.withUniqueName()
+        defer { UIPasteboard.remove(withName: pasteboard.name) }
+        pasteboard.setItems([[UTType.utf8PlainText.identifier: "hunter2", "org.nspasteboard.ConcealedType": Data()]])
+        XCTAssertTrue(KeyboardClipboard.isPrivate(types: pasteboard.types))
+        pasteboard.setItems([[UTType.utf8PlainText.identifier: "one-time", "org.nspasteboard.TransientType": Data()]])
+        XCTAssertTrue(KeyboardClipboard.isPrivate(types: pasteboard.types))
+        pasteboard.string = "hello"
+        XCTAssertFalse(KeyboardClipboard.isPrivate(types: pasteboard.types))
     }
 
     func testOnlyAdjacentEqualTextIsSuppressedAndHistoryMergesRepeatedText() async throws {

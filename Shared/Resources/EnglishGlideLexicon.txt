@@ -3,6 +3,7 @@ to	158
 and	160
 of	161
 in	174
+is	194
 for	200
 that	200
 you	203
@@ -41,10 +42,12 @@ about	261
 up	262
 out	263
 what	263
+has	264
 when	264
 more	265
 do	266
 no	266
+were	267
 who	267
 had	268
 it's	268
@@ -54,6 +57,7 @@ her	271
 which	271
 time	272
 get	273
+been	274
 would	274
 she	275
 new	276
@@ -217,10 +221,12 @@ let	341
 real	341
 called	342
 different	342
+having	342
 set	342
 thought	342
 done	343
 however	343
+getting	344
 god	344
 government	344
 group	344
@@ -1769,6 +1775,7 @@ beauty	426
 believed	426
 billion	426
 busy	426
+buying	426
 cells	426
 concerned	426
 conversation	426
@@ -2711,6 +2718,7 @@ roof	446
 shame	446
 ships	446
 somewhat	446
+staying	446
 stronger	446
 surely	446
 tip	446
@@ -3389,6 +3397,7 @@ reveal	458
 romantic	458
 scores	458
 sisters	458
+speaks	458
 stages	458
 strategic	458
 swimming	458
@@ -3850,6 +3859,7 @@ transferred	465
 tube	465
 universities	465
 would've	465
+writes	465
 Ann	466
 Chelsea	466
 Detroit	466
@@ -6405,6 +6415,7 @@ pretending	495
 priorities	495
 pronounced	495
 prosecution	495
+proves	495
 pulse	495
 purchasing	495
 qualities	495
@@ -7062,6 +7073,7 @@ pledge	501
 portal	501
 prescription	501
 protesters	501
+proving	501
 publicity	501
 punished	501
 puppy	501
@@ -7114,6 +7126,7 @@ dancer	502
 deaf	502
 debts	502
 denial	502
+digging	502
 dock	502
 entrepreneur	502
 evident	502
@@ -7668,6 +7681,7 @@ councils	507
 cox	507
 decorated	507
 delegates	507
+dreaming	507
 dull	507
 enables	507
 fare	507
@@ -10382,6 +10396,7 @@ jewellery	527
 joker	527
 kisses	527
 laden	527
+learns	527
 limbs	527
 medicaid	527
 meta	527
@@ -10895,6 +10910,7 @@ programmed	530
 projections	530
 prophecy	530
 proudly	530
+rebuilding	530
 recorder	530
 recurring	530
 relaxation	530
@@ -11073,6 +11089,7 @@ premature	531
 psychiatrist	531
 quad	531
 quartz	531
+quitting	531
 residency	531
 resolutions	531
 responsive	531
@@ -13117,6 +13134,7 @@ seaside	543
 shampoo	543
 silently	543
 similarity	543
+smelling	543
 socio	543
 stabbing	543
 staircase	543
@@ -14283,6 +14301,7 @@ starvation	549
 starve	549
 stool	549
 stricken	549
+stripping	549
 subscriber	549
 systematically	549
 taxed	549
@@ -14740,6 +14759,7 @@ braces	552
 brag	552
 breakout	552
 bumped	552
+bursting	552
 car's	552
 catchy	552
 ceremonial	552
@@ -15193,6 +15213,7 @@ extremists	554
 fanny	554
 flashback	554
 fluctuations	554
+forecasting	554
 funnel	554
 gloss	554
 grading	554
@@ -15750,6 +15771,7 @@ blindness	557
 bragging	557
 brightly	557
 burglary	557
+busting	557
 cafeteria	557
 canary	557
 cannons	557
@@ -16511,6 +16533,7 @@ solemn	560
 spacious	560
 spheres	560
 spraying	560
+sprung	560
 substantive	560
 substitution	560
 sugars	560
@@ -16699,6 +16722,7 @@ semantic	561
 shear	561
 shedding	561
 sherry	561
+shitting	561
 silicone	561
 skepticism	561
 sly	561
@@ -16944,6 +16968,7 @@ stimuli	562
 subconscious	562
 thinker	562
 tonic	562
+tossing	562
 troublesome	562
 tumour	562
 twain	562
@@ -17358,6 +17383,7 @@ slippers	564
 smoker	564
 spartan	564
 speculated	564
+spilling	564
 squeezing	564
 stalled	564
 stimulated	564
@@ -18426,6 +18452,7 @@ intra	569
 irons	569
 jock	569
 jumpers	569
+kneeling	569
 knuckles	569
 lady's	569
 lifestyles	569
@@ -18602,6 +18629,7 @@ contra	570
 cosy	570
 coyotes	570
 crease	570
+cursing	570
 deadliest	570
 degraded	570
 dehydration	570
@@ -20025,6 +20053,7 @@ chemists	576
 chemo	576
 chipped	576
 collagen	576
+combating	576
 commencing	576
 commend	576
 complied	576
@@ -20154,6 +20183,7 @@ snowflake	576
 sod	576
 spectra	576
 spines	576
+spoiling	576
 stag	576
 stomp	576
 strangest	576
@@ -20607,6 +20637,7 @@ justifies	578
 lacy	578
 lair	578
 lambs	578
+leaping	578
 liberating	578
 lifeless	578
 lifeline	578
@@ -21382,6 +21413,7 @@ organisational	581
 palsy	581
 paramilitary	581
 partridge	581
+patrolling	581
 payers	581
 permissible	581
 phone's	581
@@ -21935,6 +21967,7 @@ scorers	583
 sewn	583
 shaggy	583
 shelling	583
+shrunk	583
 sitter	583
 slant	583
 slashed	583
@@ -23114,6 +23147,7 @@ firefly	588
 flotation	588
 focussed	588
 foraging	588
+forbids	588
 foreword	588
 fox's	588
 fy	588
@@ -23329,6 +23363,7 @@ breezy	589
 brunt	589
 burgeoning	589
 cadence	589
+cancels	589
 capitalization	589
 cashmere	589
 chaps	589
@@ -23503,6 +23538,7 @@ stockpile	589
 stone's	589
 strenuous	589
 strikingly	589
+strives	589
 stumps	589
 subordinates	589
 summarizes	589
@@ -24091,6 +24127,7 @@ tactile	591
 tangle	591
 thermodynamics	591
 thermostat	591
+thrives	591
 tiki	591
 tingling	591
 tonga	591
@@ -24301,6 +24338,7 @@ mitochondria	592
 mixtures	592
 motley	592
 mouthed	592
+mowing	592
 multiculturalism	592
 music's	592
 mussels	592
@@ -25120,6 +25158,7 @@ ester	595
 excitedly	595
 excruciating	595
 executes	595
+farthest	595
 fateful	595
 fatter	595
 fedora	595
@@ -26522,6 +26561,7 @@ bovine	600
 braids	600
 braille	600
 butchered	600
+bypassing	600
 candlelight	600
 cannibalism	600
 canoes	600
@@ -26761,7 +26801,6 @@ yoghurt	600
 ASL	601
 Barnsley	601
 Bergman	601
-Bv	601
 Chichester	601
 Corinne	601
 Dianne	601
@@ -27011,6 +27050,7 @@ snickers	601
 soloist	601
 soreness	601
 southerners	601
+sowing	601
 sphinx	601
 spore	601
 stances	601
@@ -28847,6 +28887,7 @@ teeming	607
 terrors	607
 tethered	607
 thefts	607
+thrusting	607
 tonnage	607
 torrents	607
 totes	607
@@ -30187,6 +30228,7 @@ virtuoso	611
 wail	611
 wedged	611
 welder	611
+wetting	611
 whitening	611
 whitewater	611
 whiz	611
@@ -30969,6 +31011,7 @@ crepe	614
 culling	614
 cycled	614
 dashes	614
+daydreaming	614
 decently	614
 decentralization	614
 decomposed	614
@@ -31809,6 +31852,7 @@ unnerving	616
 unpunished	616
 unrecognized	616
 untested	616
+upping	616
 urethra	616
 utilising	616
 vaudeville	616
@@ -33642,6 +33686,7 @@ frieze	622
 gatekeeper	622
 generation's	622
 golem	622
+gossiping	622
 grafting	622
 granules	622
 gridlock	622
@@ -34129,6 +34174,7 @@ roundhouse	623
 rowed	623
 sanctioning	623
 savour	623
+sawing	623
 scarab	623
 scoff	623
 scythe	623
@@ -34769,6 +34815,7 @@ osteoarthritis	625
 outcrop	625
 outlander	625
 overestimated	625
+overloading	625
 overthrowing	625
 pageants	625
 panning	625
@@ -35956,6 +36003,7 @@ askew	629
 assoc	629
 attendee	629
 authenticate	629
+awoken	629
 backtrack	629
 baffle	629
 baguio	629
@@ -35970,6 +36018,7 @@ bodybuilders	629
 braised	629
 breakups	629
 bulimia	629
+bureau's	629
 burrowing	629
 buyback	629
 byes	629
@@ -36329,6 +36378,7 @@ compressing	630
 condense	630
 condescension	630
 corkscrew	630
+counsels	630
 creamer	630
 creases	630
 cribs	630
@@ -37856,6 +37906,7 @@ ladybug	634
 layover	634
 leathers	634
 liens	634
+littlest	634
 loath	634
 longhorn	634
 loopy	634
@@ -38294,6 +38345,7 @@ resiliency	635
 retorted	635
 revivals	635
 revving	635
+ridding	635
 riddler	635
 rockabilly	635
 salivary	635
@@ -39946,55 +39998,3 @@ Godot	640
 Guinean	640
 Gwyn	640
 Habsburg	640
-Halliburton	640
-Hoyle	640
-Huerta	640
-Hummel	640
-Jaclyn	640
-Jefferson's	640
-Jon's	640
-Keith's	640
-Lennon's	640
-Lenore	640
-Leopoldo	640
-Longview	640
-Lutherans	640
-Luxemburg	640
-Manchurian	640
-Marie's	640
-Martel	640
-McCarthy's	640
-McCarty	640
-Micronesia	640
-Miro	640
-Montpelier	640
-Montreal's	640
-NEH	640
-Natchez	640
-Newman's	640
-Ocala	640
-Pavlov	640
-Persephone	640
-PhDs	640
-Poe's	640
-Puccini	640
-Rob's	640
-Romania's	640
-Roosevelt's	640
-Rosita	640
-Ruby's	640
-Ruth's	640
-Segway	640
-Selangor	640
-Sophocles	640
-Standish	640
-Steven's	640
-Texaco	640
-Ural	640
-Vassar	640
-Weill	640
-aced	640
-act's	640
-advantaged	640
-airspeed	640
-allocates	640

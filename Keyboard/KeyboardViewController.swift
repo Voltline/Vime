@@ -124,7 +124,7 @@ class KeyboardViewController: UIInputViewController {
         scene.open(url, options: nil) { [weak self] opened in
             guard let self, !opened, self.view.window != nil, self.presentedViewController == nil else { return }
             let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: "好", style: .cancel))
+            alert.addAction(UIAlertAction(title: String(localized: "好"), style: .cancel))
             self.present(alert, animated: true)
         }
     }
@@ -305,6 +305,17 @@ class KeyboardViewController: UIInputViewController {
 
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
+        hostTextDidChange(updatingTraits: true)
+    }
+
+    override func selectionDidChange(_ textInput: UITextInput?) {
+        super.selectionDidChange(textInput)
+        hostTextDidChange(updatingTraits: false)
+    }
+
+    /// The host's text or selection changed: an edit Vime did not make drops
+    /// the composition.
+    private func hostTextDidChange(updatingTraits: Bool) {
         clearOrphanedMarkIfNeeded()
         // The caret drag confirmed the composition when it began, and each of
         // its steps reports here. Reading the context and refreshing for each
@@ -316,23 +327,7 @@ class KeyboardViewController: UIInputViewController {
             host.abandon()
             keyboard.resetComposition()
         }
-        updateTraits()
-        rememberContext()
-        if !isApplyingEdits { keyboard.hostContextDidChange() }
-    }
-
-    override func selectionDidChange(_ textInput: UITextInput?) {
-        super.selectionDidChange(textInput)
-        clearOrphanedMarkIfNeeded()
-        // The caret drag confirmed the composition when it began, and each of
-        // its steps reports here. Reading the context and refreshing for each
-        // step lagged the caret; the drag's end catches up once.
-        if keyboard.isMovingCursor { keyboard.hostContextDidChange(); return }
-        if !isApplyingEdits && contextChanged {
-            partialCommitReceipt = nil
-            recordOrphanedMarkedTextIfNeeded()
-            host.abandon(); keyboard.resetComposition()
-        }
+        if updatingTraits { updateTraits() }
         rememberContext()
         if !isApplyingEdits { keyboard.hostContextDidChange() }
     }
@@ -346,9 +341,10 @@ class KeyboardViewController: UIInputViewController {
     }
 
     private func rememberContext() {
+        // A candidate delivery after viewDidDisappear lands here too.
+        guard let proxy = attachedProxy else { return }
         // UIKit's disconnected proxy can return nil for documentIdentifier,
         // despite its nonoptional Swift UUID signature. Never bridge that value.
-        let proxy = textDocumentProxy
         knownDocument = documentIdentity(proxy)
         knownBefore = proxy.documentContextBeforeInput
         knownAfter = proxy.documentContextAfterInput
@@ -377,6 +373,7 @@ class KeyboardViewController: UIInputViewController {
     }
 
     private func apply(_ edits: [KeyboardEdit]) {
+        guard hostAttached else { return }
         orphanedMark.cancel()
         partialCommitReceipt = nil
         if edits.contains(.undoLineDeletion) { consumedLineContext = nil }
@@ -388,6 +385,7 @@ class KeyboardViewController: UIInputViewController {
     }
 
     private func replaceText(_ replacement: KeyboardTextReplacement) -> Bool {
+        guard hostAttached else { return false }
         isApplyingEdits = true
         defer { isApplyingEdits = false }
         guard host.replaceText(replacement) else { return false }
@@ -398,7 +396,7 @@ class KeyboardViewController: UIInputViewController {
     }
 
     private func apply(_ edits: [KeyboardEdit], preedit: KeyboardPreedit?) {
-        let proxy = textDocumentProxy
+        guard let proxy = attachedProxy else { return }
         partialCommitReceipt = KeyboardPartialCommitReceipt(document: documentIdentity(proxy),
             before: proxy.documentContextBeforeInput, after: proxy.documentContextAfterInput,
             selection: proxy.selectedText, ownedMark: host.markedText, edits: edits, preedit: preedit)
@@ -483,6 +481,7 @@ class KeyboardViewController: UIInputViewController {
     }
 
     private func updatePreedit(_ preedit: KeyboardPreedit?) {
+        guard hostAttached else { return }
         if let preedit { orphanedMark.cancel(); partialCommitReceipt?.updatePreedit(preedit) }
         else { partialCommitReceipt = nil }
         isApplyingEdits = true

@@ -1,4 +1,4 @@
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// Presentation never changes or commits the underlying input. Unresolved
 /// roman suffixes (including ambiguous n) remain editable until the converter

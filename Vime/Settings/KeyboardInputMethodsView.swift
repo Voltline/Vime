@@ -58,6 +58,20 @@ struct KeyboardInputMethodsView: View {
         }
     }
 
+    /// The language the keyboard opens in, as KeyboardPreferences reads it:
+    /// the stored one while it is on, else the first language on. The stored
+    /// value outlives turning its language off, and as a picker selection it
+    /// would match no row.
+    private var openingLanguage: Binding<KeyboardInputLanguage> {
+        Binding(get: {
+            let on: [KeyboardInputLanguage] = [japaneseOn ? .japanese : nil, chineseOn ? .chinese : nil, korean ? .korean : nil].compactMap { $0 }
+            return Self.opening(inputLanguage, on: on)
+        }, set: { inputLanguage = $0 })
+    }
+    static func opening(_ stored: KeyboardInputLanguage, on: [KeyboardInputLanguage]) -> KeyboardInputLanguage {
+        on.contains(stored) ? stored : on.first ?? .japanese
+    }
+
     /// The last language on cannot be turned off.
     private func canToggle(_ language: Language) -> Bool { !isOn(language) || enabledCount > 1 }
 
@@ -125,7 +139,7 @@ struct KeyboardInputMethodsView: View {
             }
             if enabledCount >= 2 {
                 Section {
-                    Picker("输入语言", selection: $inputLanguage) {
+                    Picker("输入语言", selection: openingLanguage) {
                         if japaneseOn { Text("日语").tag(KeyboardInputLanguage.japanese) }
                         if chineseOn { Text("中文").tag(KeyboardInputLanguage.chinese) }
                         if korean { Text("韩语").tag(KeyboardInputLanguage.korean) }

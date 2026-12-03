@@ -1,5 +1,5 @@
 import XCTest
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// Opt-in candidate quality benchmark, run by Scripts/candidate_benchmark.sh
 /// (TEST_RUNNER_VIME_CANDIDATE_BENCHMARK=1). Each reading is typed as romaji one

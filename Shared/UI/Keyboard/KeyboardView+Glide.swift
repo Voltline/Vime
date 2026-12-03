@@ -105,7 +105,7 @@ extension KeyboardView {
               let anchor = learningContextProvider?() else { return [] }
         return commit.alternatives.map {
             .init(title: $0, action: .replacement(KeyboardTextReplacement(anchor: anchor, markedText: nil,
-                committedSuffix: commit.inserted, text: $0 + " ")))
+                committedSuffix: commit.inserted, text: $0 + " ", kind: .word)))
         }
     }
 

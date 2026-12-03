@@ -679,7 +679,8 @@ nonisolated final class VimeKVBatchLanguageModel {
 
         if arrays[count] == nil {
             let rows = NSNumber(value: count)
-            let newShape: [NSNumber] = [9, rows, 6, 1, 64]
+            let newShape: [NSNumber] = [NSNumber(value: Self.layers), rows, NSNumber(value: Self.heads), 1,
+                                        NSNumber(value: Self.headDimension)]
             arrays[count] = Arrays(
                 ids: try MLMultiArray(shape: [rows, 1], dataType: .int32),
                 positions: try MLMultiArray(shape: [rows], dataType: .int32),

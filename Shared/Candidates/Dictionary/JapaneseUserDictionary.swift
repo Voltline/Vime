@@ -1,5 +1,5 @@
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 nonisolated struct JapaneseUserDictionaryEntry: Codable, Identifiable, Equatable, Sendable {
     enum Kind: String, Codable, CaseIterable, Sendable { case word, shortcut }
@@ -26,6 +26,7 @@ nonisolated final class JapaneseUserDictionaryStore {
     struct Archive: Codable { var version = 1; var entries: [JapaneseUserDictionaryEntry] }
     static let maximumEntries = 1024
     static let maximumBytes = 1024 * 1024
+    static let revisionKey = "vime.userDictionaryRevision"
     private let defaults: UserDefaults
     private let url: URL
     private var revision: String?
@@ -42,7 +43,7 @@ nonisolated final class JapaneseUserDictionaryStore {
     }
 
     func entries() throws -> [JapaneseUserDictionaryEntry] {
-        let current = defaults.string(forKey: "vime.userDictionaryRevision")
+        let current = defaults.string(forKey: Self.revisionKey)
         if loaded && current == revision { return cached }
         let values: [JapaneseUserDictionaryEntry]
         if FileManager.default.fileExists(atPath: url.path) {
@@ -98,7 +99,7 @@ nonisolated final class JapaneseUserDictionaryStore {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: url, options: .atomic)
         let token = UUID().uuidString
-        defaults.set(token, forKey: "vime.userDictionaryRevision")
+        defaults.set(token, forKey: Self.revisionKey)
         cached = values; cachedNative = nil; revision = token; loaded = true
     }
     func importData(_ data: Data) throws { try save(try entries() + Self.decode(data)) }
@@ -127,7 +128,7 @@ nonisolated final class JapaneseUserDictionaryStore {
         catch {
             // A corrupt external file must not cause repeated disk work on typing.
             // Keep the last good worker snapshot until the App publishes a new revision.
-            loaded = true; revision = defaults.string(forKey: "vime.userDictionaryRevision")
+            loaded = true; revision = defaults.string(forKey: Self.revisionKey)
             entries = cached
         }
         if let cachedNative { return cachedNative }

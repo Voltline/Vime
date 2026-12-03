@@ -215,14 +215,6 @@ nonisolated final class KeyHitCalibration: @unchecked Sendable {
         return (model.dx, model.dy)
     }
 
-    /// Effective offset in points for `letter` given its painted `body`.
-    func effectivePointOffset(for letter: Character, body: CGRect, in bucket: LayoutBucket,
-                              prolongedRow: Bool = false, korean: Bool = false) -> CGPoint {
-        guard body.width > 0, body.height > 0 else { return .zero }
-        let model = effectiveModel(for: letter, in: bucket, prolongedRow: prolongedRow, korean: korean)
-        return CGPoint(x: CGFloat(model.dx) * body.width, y: CGFloat(model.dy) * body.height)
-    }
-
     /// Joint anisotropic 2D Gaussian spatial log-likelihood + optional language prior score.
     static func spatialLogLikelihood(point: CGPoint, body: CGRect, model: EffectiveModel) -> Double {
         guard body.width > 0, body.height > 0 else { return -.infinity }

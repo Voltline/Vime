@@ -47,6 +47,10 @@ struct ContentView: View {
         .alert("皮肤导入失败", isPresented: Binding(get: { router.error != nil }, set: { if !$0 { router.acknowledgeError() } })) {
             Button("好", role: .cancel) { router.acknowledgeError() }
         } message: { Text(router.error ?? "") }
+        .alert("已导入过这款皮肤", isPresented: Binding(get: { router.alreadyImported != nil },
+                                                   set: { if !$0 { router.acknowledgeAlreadyImported() } })) {
+            Button("好", role: .cancel) { router.acknowledgeAlreadyImported() }
+        } message: { Text("「\(router.alreadyImported ?? "")」已经在“我的皮肤”里。") }
     }
 }
 

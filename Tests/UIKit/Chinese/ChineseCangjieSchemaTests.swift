@@ -72,6 +72,22 @@ final class ChineseCangjieSchemaTests: XCTestCase {
         }
     }
 
+    func testQuick5PutsTheMostFrequentCharacterFirst() throws {
+        let engine = try engine(schema: "vime_quick5")
+        // One quick code spells many Cangjie codes (你 onf, 儑 oavf → of); the first
+        // candidate used to be a rare character ahead of the frequency order.
+        let cases: [(code: String, expected: String)] = [
+            ("of", "你"), ("vd", "好"), ("hi", "的"), ("ao", "是"), ("nn", "了"),
+            ("kg", "在"), ("mf", "不"), ("od", "他"), ("yr", "這"), ("kb", "有"),
+            ("on", "們"), ("or", "個"), ("do", "來"),
+        ]
+        for (code, expected) in cases {
+            let texts = engine.sendAndWait(.type(code)).candidates.map(\.text)
+            XCTAssertEqual(texts.first, expected, "vime_quick5 '\(code)' should rank '\(expected)' first, got \(texts.prefix(5))")
+            _ = engine.sendAndWait(.clear)
+        }
+    }
+
     func testCangjie5SelectionAndBackspace() throws {
         let engine = try engine(schema: "vime_cangjie5")
         let typed = engine.sendAndWait(.type("etcu"))

@@ -1,6 +1,6 @@
 import XCTest
 import CoreML
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 @MainActor
 final class VimeLanguageModelTests: XCTestCase {

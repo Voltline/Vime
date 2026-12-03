@@ -29,7 +29,7 @@ final class ClipboardHistoryPanel: UIView, UITableViewDataSource, UITableViewDel
         notice.text = String(localized: "最近 24 小时 · 仅本机保存")
         notice.font = .systemFont(ofSize: 12)
         addSubview(notice)
-        clearButton.setTitle("清空", for: .normal)
+        clearButton.setTitle(String(localized: "清空"), for: .normal)
         clearButton.titleLabel?.font = .systemFont(ofSize: 15)
         clearButton.accessibilityIdentifier = "vime.clipboard.history.clear"
         clearButton.addAction(UIAction { [weak self] _ in self?.onClear?() }, for: .touchUpInside)

@@ -34,8 +34,6 @@ nonisolated struct Bopomofo: ChineseKeyedLayout, Equatable {
         return table
     }()
 
-    static func isTone(_ character: Character) -> Bool { tones.contains(character) }
-
     func rimeKeys(for text: String) -> String? {
         var keys = ""
         for character in text {
@@ -92,14 +90,21 @@ nonisolated struct Bopomofo: ChineseKeyedLayout, Equatable {
         ("ai", "A"), ("ei", "I"), ("ao", "O"), ("ou", "U"), ("ang", "K"), ("eng", "G"),
         ("an", "M"), ("en", "N"), ("er", "R"), ("eh", "E"), ("([iv])e", "$1E"),
     ]
+    /// Compiled once: the table below runs every rule for some 400 syllables
+    /// on the first 注音 key, and compiling per call took 5× as long.
+    private static let compiledRules: [(NSRegularExpression, String)] = rules.map {
+        // The patterns are constants above, so compiling cannot fail.
+        (try! NSRegularExpression(pattern: $0.0), $0.1)
+    }
     private static let letters = Array("bpmfdtnlgkhjqxZCSrzcsiuvaoeEAIOUMNKGR")
 
     /// The 注音 symbols of a toneless pinyin syllable, nil for one with no vowel.
     static func zhuyin(of syllable: String) -> String? {
         guard syllable.contains(where: { "aeiouv".contains($0) }) else { return nil }
         var spelled = syllable
-        for (pattern, template) in rules {
-            spelled = spelled.replacingOccurrences(of: pattern, with: template, options: .regularExpression)
+        for (pattern, template) in compiledRules {
+            spelled = pattern.stringByReplacingMatches(in: spelled, range: NSRange(spelled.startIndex..., in: spelled),
+                                                       withTemplate: template)
         }
         var result = ""
         for letter in spelled {

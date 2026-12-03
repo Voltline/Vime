@@ -1,5 +1,5 @@
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// iOS text replacements with a kana shortcut, held for this process only.
 /// The keyboard supplies them; they are never saved or exported.

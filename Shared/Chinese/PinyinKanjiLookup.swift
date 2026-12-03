@@ -84,7 +84,7 @@ nonisolated final class PinyinKanjiLookup: @unchecked Sendable {
     static var shared: PinyinKanjiLookup? {
         loadLock.lock(); defer { loadLock.unlock() }
         if let loaded { return loaded }
-        let value = Bundle.main.url(forResource: "PinyinKanjiLookup", withExtension: "bin").flatMap(PinyinKanjiLookup.init(url:))
+        let value = Bundle.keyboardResources.url(forResource: "PinyinKanjiLookup", withExtension: "bin").flatMap(PinyinKanjiLookup.init(url:))
         loaded = .some(value)
         return value
     }

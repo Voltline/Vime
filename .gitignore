@@ -68,3 +68,7 @@ __pycache__/
 # Reviewed Rime downweight lists; only their hashes (*.sha256) are committed.
 /Scripts/rime_downweights.txt
 /Scripts/rime_soft_downweights.txt
+
+# Merge leftovers; synchronized folders would copy them into the app
+*.orig
+*.rej

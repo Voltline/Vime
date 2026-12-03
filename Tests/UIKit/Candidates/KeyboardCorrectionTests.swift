@@ -1,6 +1,6 @@
 import XCTest
 import UIKit
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 import Darwin
 
 @MainActor

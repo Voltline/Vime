@@ -62,7 +62,7 @@ final class PinyinKanjiLookupTests: XCTestCase {
     }
 
     func testTheTableIsMappedNotCopied() throws {
-        let url = try XCTUnwrap(Bundle.main.url(forResource: "PinyinKanjiLookup", withExtension: "bin"))
+        let url = try XCTUnwrap(Bundle.keyboardResources.url(forResource: "PinyinKanjiLookup", withExtension: "bin"))
         let size = try XCTUnwrap(url.resourceValues(forKeys: [.fileSizeKey]).fileSize)
         XCTAssertEqual(try lookup().byteCount, size)
         XCTAssertLessThan(size, 3_000_000)

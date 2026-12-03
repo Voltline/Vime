@@ -1,6 +1,6 @@
 import XCTest
 import Darwin
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 @testable import Vime
 
 /// Tests and on-device benchmarks for `vimeml-ja-v6-20m`:

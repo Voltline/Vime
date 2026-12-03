@@ -142,6 +142,8 @@ protocol KeyboardInputSession: AnyObject {
     func setChineseLayout(_ layout: ChineseKeyboardLayout, shuangpin: ShuangpinScheme)
     /// Chinese: show the corrected pinyin on a typo correction.
     func setCorrectionSpellingHints(_ enabled: Bool)
+    /// Chinese full pinyin: input starting with u looks characters up by their components.
+    func setRadicalLookup(_ enabled: Bool)
     /// The conversion just committed, which the toolbar offers to reconvert.
     var reconvertibleCommit: (text: String, reading: String)? { get }
     /// Deletes that conversion and restores its reading.
@@ -181,6 +183,7 @@ extension KeyboardInputSession {
     func setFuzzyPinyin(_ groups: FuzzyPinyin) {}
     func setChineseLayout(_ layout: ChineseKeyboardLayout, shuangpin: ShuangpinScheme) {}
     func setCorrectionSpellingHints(_ enabled: Bool) {}
+    func setRadicalLookup(_ enabled: Bool) {}
     func setSpecialConversionFormats(date: ChineseSpecialConversions.DateFormat, time: ChineseSpecialConversions.TimeFormat) {}
     func acceptsCompositionSymbol(_ text: String) -> Bool { false }
     var reconvertibleCommit: (text: String, reading: String)? { nil }

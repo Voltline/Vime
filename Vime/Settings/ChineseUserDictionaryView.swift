@@ -157,7 +157,7 @@ struct ChineseLearnedWordsList: View {
 
     private var note: LocalizedStringKey? {
         if resetPending { return "下次打开键盘时清空中文学习记录。" }
-        return !loading && words.isEmpty ? "用拼音输入选过的词语会出现在这里。" : nil
+        return !loading && words.isEmpty ? "用全拼、双拼、注音或九宫格选过的词语会出现在这里；仓颉、速成和粤拼不在此列。" : nil
     }
 
     var body: some View {

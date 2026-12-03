@@ -36,12 +36,14 @@ nonisolated enum KoreanKeyPrior {
             case nil:
                 // Start of syllable: consonants are normal, bare vowels are rare.
                 return isConsonant ? 1.0 : 0.1
-            case .consonant:
-                // After an initial consonant (e.g. ㄱ), a vowel forms a syllable; another consonant is rare.
-                return isVowel ? 1.0 : 0.05
-            case .vowel:
-                // After a bare vowel, a consonant starts a normal syllable; another bare vowel is rare.
-                return isConsonant ? 1.0 : 0.05
+            case .consonant(let cho):
+                // After an initial consonant (e.g. ㄱ), a vowel forms a syllable; another consonant is
+                // rare, except the same one again: ㅋㅋ, ㅎㅎ, ㅇㅇ are everyday chat.
+                return isVowel || HangulComposer.choseong[cho] == letter ? 1.0 : 0.05
+            case .vowel(let jung):
+                // After a bare vowel, a consonant starts a normal syllable; another bare vowel is rare,
+                // except the same one again (ㅠㅠ, ㅜㅜ).
+                return isConsonant || HangulComposer.jungseong[jung] == letter ? 1.0 : 0.05
             case .syllable(_, let jung, let jong):
                 if jong == 0 {
                     if isConsonant { return 1.0 }

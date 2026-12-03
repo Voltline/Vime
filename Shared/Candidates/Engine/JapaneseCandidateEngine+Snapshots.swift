@@ -1,5 +1,5 @@
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 // Request-scoped construction of CandidateSnapshot values from native results.
 nonisolated extension JapaneseCandidateEngine {

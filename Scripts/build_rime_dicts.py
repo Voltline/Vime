@@ -891,7 +891,10 @@ def load_scowl(cache):
         if not rest:
             continue
         lemma = rest[0].split(" <", 1)[0].split(" {", 1)[0].split(" (", 1)[0]
-        texts = [lemma] + ([t for t in re.split(r"[,|()]", rest[1])] if len(rest) > 1 else [])
+        # Inflections may hold marked variants, "(was | @: wast)": rejoin what
+        # ": " split so "is" and "been" after one stay, and skip the variants.
+        inflections = re.split(r"[,|()]", ": ".join(rest[1:]))
+        texts = [lemma] + [t for t in inflections if ": " not in t]
         for text in texts:
             text = text.strip().split(": ")[-1].strip().strip("-@!*~†").strip()
             if not re.fullmatch(r"[A-Za-z][A-Za-z'\-]*[A-Za-z]", text):
