@@ -1,8 +1,8 @@
 # Vime Privacy Policy
 
-Updated: 2026-12-02
+Updated: 2026-12-03
 
-Effective: 2026-12-02
+Effective: 2026-12-03
 
 This policy applies to the Vime app (the “app”) and its iOS keyboard extension (the “keyboard”), together “Vime”.
 
@@ -36,6 +36,7 @@ Vime is a multilingual keyboard for Japanese, Chinese, Korean and English provid
 | Feature | Information handled | Purpose | Storage and retention |
 | --- | --- | --- | --- |
 | Typing and conversion | The keys, kana and pinyin you type; part of the text around the cursor that the host app provides to keyboards through iOS | Generate conversion candidates, corrections and segmented conversion | Processed in memory only; not stored separately |
+| iOS text replacements and contact names | Text replacements, and the names of your contacts (no phone numbers, email addresses or other details), that iOS provides to keyboards as a supplementary lexicon | Offer them as conversion candidates | Used in memory only, never stored; turn off Use iOS Text Replacements in the app’s Settings › User Dictionary |
 | Smart ranking and next-word suggestions | The text before the cursor in the current sentence, and candidate words | Let the on-device language model order candidates and suggest following words | Processed in memory only; not stored separately |
 | Chinese sentence generation | The message you just sent from the same text field (at most its last 64 characters) | When nothing precedes the cursor at the start of a new message, give the on-device language model context for generating whole sentences | Kept in memory only; discarded when the keyboard closes, when you switch text fields, or after 10 minutes; never stored or learned from |
 | Personal learning (Japanese) | Words and readings you confirm, how often and when; preceding text is kept only as hashes | Rank the words you use often higher | On this device; up to 2,048 preference records and 8,192 conversion records, kept until you clear them or delete the app |
@@ -44,13 +45,14 @@ Vime is a multilingual keyboard for Japanese, Chinese, Korean and English provid
 | User dictionary | Readings or pinyin, words and phrases you add | Offer them as conversion candidates | On this device; up to 1,024 entries each for Japanese and Chinese, kept until you delete them |
 | Clipboard (off by default) | Text on the clipboard and when it was read | Offer paste suggestions in the candidate bar and keep recent history | On this device; only the last 24 hours, up to 100 entries and 1 MB in total; excluded from system backups |
 | Skins | Skins you create or import, and images you choose | Display the keyboard's appearance | On this device; kept until you delete them |
+| Custom fonts | Font files you import, and their names | Display the text on keys and candidates | On this device; up to 10, kept until you delete them |
 | Keyboard settings | Options such as keyboard height, sounds, haptics and ranking mode | Remember your preferences | On this device; kept until you change them or delete the app |
 | Keyboard status | When the keyboard was last used, whether Full Access is on, and the version and paused state of the on-device model | Show the keyboard's status on the app's Settings page | On this device; overwritten each time the keyboard is used, keeping only the latest |
 | Diagnostics | Text you type and events on the Diagnostics page | Let you copy a test log to report a problem yourself | Held in memory only while the page is open; never saved or uploaded automatically |
 
 1.3 **Preceding text in learning data**. To fit candidates to context, learning data is matched using SHA-256 hashes of the last 12 and the last 4 characters before the cursor; the text itself is not stored. Hashes are used for matching and are not the same as encryption or anonymization.
 
-1.4 **What we don't do**. We don't collect your name, phone number, location, contacts, device identifiers or advertising identifiers; we don't use your input, clipboard or personal data for advertising, profiling or cloud model training; and Vime includes no third-party SDKs.
+1.4 **What we don't do**. We don't collect your name, phone number, location, device identifiers or advertising identifiers, and we don't upload or store your contacts; we don't use your input, clipboard or personal data for advertising, profiling or cloud model training; and Vime includes no third-party SDKs.
 
 1.5 **Feedback you send**. When you send us a problem description, screenshots or test logs through the channel below, we use them only as needed to investigate, resolve and reply. Test logs may contain text you typed; please check them and remove anything sensitive before sending.
 
@@ -60,10 +62,10 @@ Vime is a multilingual keyboard for Japanese, Chinese, Korean and English provid
 
 | Permission | Purpose | Required | How to manage |
 | --- | --- | --- | --- |
-| Keyboard “Allow Full Access” | Play key sounds and haptics; share settings, the user dictionary, learning data, skins and keyboard status between the app and the keyboard; read the clipboard | No | iOS Settings › General › Keyboard › Keyboards › Vime |
+| Keyboard “Allow Full Access” | Play key sounds and haptics; share settings, the user dictionary, learning data, skins, fonts and keyboard status between the app and the keyboard; read the clipboard | No | iOS Settings › General › Keyboard › Keyboards › Vime |
 | Reading the clipboard | Offer paste suggestions and recent history in the candidate bar | No, off by default | Vime Settings › Clipboard; the iOS paste permission prompt |
 | Photos (only images you choose) | Set skin backgrounds and key images | No | Through the system photo picker, Vime receives only the images you select and cannot access your whole library |
-| Files | Import or export skins, user dictionaries and Chinese learning data | No | Through the system file picker, Vime handles only the files you select |
+| Files | Import or export skins, user dictionaries and Chinese learning data, and import fonts | No | Through the system file picker, Vime handles only the files you select |
 
 2.2 Turning on Allow Full Access does not change how information is used under this policy, and does not mean you agree to have your input uploaded. The clipboard may contain passwords, verification codes or other sensitive information; turn on the clipboard feature only if you need it.
 
@@ -73,7 +75,7 @@ Vime is a multilingual keyboard for Japanese, Chinese, Korean and English provid
 
 3.2 **How long**. Retention for each kind of information is listed in the table in Section 1. Records beyond their time or size limits are removed automatically when the feature runs; deleting the Vime app deletes all of its data on your device.
 
-3.3 **System backups**. If you use iCloud Backup or back up your device to a computer, Vime's settings, user dictionary, learning data, skins and keyboard status may be included in the backup and restored with it; backups are provided by Apple or the service you choose and follow their privacy terms. Clipboard history is excluded from backups.
+3.3 **System backups**. If you use iCloud Backup or back up your device to a computer, Vime's settings, user dictionary, learning data, skins, fonts and keyboard status may be included in the backup and restored with it; backups are provided by Apple or the service you choose and follow their privacy terms. Clipboard history is excluded from backups.
 
 ## 4. Sharing, Transfer and Disclosure
 
@@ -105,6 +107,7 @@ Vime is a multilingual keyboard for Japanese, Chinese, Korean and English provid
 | User dictionary | App: Settings › User Dictionary, entry by entry on the Japanese or Chinese page |
 | Clipboard history | App: Settings › Clipboard › Clear Clipboard History, or clear it from the keyboard's clipboard history; turning off the clipboard feature also deletes it |
 | Custom skins | Delete them on the app's Customize page |
+| Custom fonts | Delete them in the app's Customize › Font |
 | All data | Delete the Vime app |
 
 6.3 **Withdrawing consent**. You can turn off the clipboard, smart ranking or next-word suggestions at any time, turn off Allow Full Access in iOS Settings, or remove the keyboard. **Turning off smart ranking or next-word suggestions does not delete existing learning data, and deleting dictionary entries does not delete existing learning data either**. Withdrawing consent does not affect processing that took place before.

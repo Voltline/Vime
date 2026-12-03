@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-02",
-  "effective": "2026-12-02",
+  "updated": "2026-12-03",
+  "effective": "2026-12-03",
   "scope": "This policy applies to the Vime app (the “app”) and its iOS keyboard extension (the “keyboard”), together “Vime”.",
   "introduction": "Vime is a multilingual keyboard for Japanese, Chinese, Korean and English provided by the developer Voltline (“we”). We take your personal information seriously and handle it lawfully, fairly, only as necessary and in good faith. This policy explains what information Vime handles when you use it, why, where it is kept, for how long, and how you can manage it. **Please read this policy before using Vime, especially the parts in bold**. Declining or withdrawing optional permissions does not affect basic typing.",
   "highlights": [
@@ -28,6 +28,12 @@
               "The keys, kana and pinyin you type; part of the text around the cursor that the host app provides to keyboards through iOS",
               "Generate conversion candidates, corrections and segmented conversion",
               "Processed in memory only; not stored separately"
+            ],
+            [
+              "iOS text replacements and contact names",
+              "Text replacements, and the names of your contacts (no phone numbers, email addresses or other details), that iOS provides to keyboards as a supplementary lexicon",
+              "Offer them as conversion candidates",
+              "Used in memory only, never stored; turn off Use iOS Text Replacements in the app’s Settings › User Dictionary"
             ],
             [
               "Smart ranking and next-word suggestions",
@@ -78,6 +84,12 @@
               "On this device; kept until you delete them"
             ],
             [
+              "Custom fonts",
+              "Font files you import, and their names",
+              "Display the text on keys and candidates",
+              "On this device; up to 10, kept until you delete them"
+            ],
+            [
               "Keyboard settings",
               "Options such as keyboard height, sounds, haptics and ranking mode",
               "Remember your preferences",
@@ -98,7 +110,7 @@
           ]
         },
         "1.3 **Preceding text in learning data**. To fit candidates to context, learning data is matched using SHA-256 hashes of the last 12 and the last 4 characters before the cursor; the text itself is not stored. Hashes are used for matching and are not the same as encryption or anonymization.",
-        "1.4 **What we don't do**. We don't collect your name, phone number, location, contacts, device identifiers or advertising identifiers; we don't use your input, clipboard or personal data for advertising, profiling or cloud model training; and Vime includes no third-party SDKs.",
+        "1.4 **What we don't do**. We don't collect your name, phone number, location, device identifiers or advertising identifiers, and we don't upload or store your contacts; we don't use your input, clipboard or personal data for advertising, profiling or cloud model training; and Vime includes no third-party SDKs.",
         "1.5 **Feedback you send**. When you send us a problem description, screenshots or test logs through the channel below, we use them only as needed to investigate, resolve and reply. Test logs may contain text you typed; please check them and remove anything sensitive before sending."
       ]
     },
@@ -116,7 +128,7 @@
           "rows": [
             [
               "Keyboard “Allow Full Access”",
-              "Play key sounds and haptics; share settings, the user dictionary, learning data, skins and keyboard status between the app and the keyboard; read the clipboard",
+              "Play key sounds and haptics; share settings, the user dictionary, learning data, skins, fonts and keyboard status between the app and the keyboard; read the clipboard",
               "No",
               "iOS Settings › General › Keyboard › Keyboards › Vime"
             ],
@@ -134,7 +146,7 @@
             ],
             [
               "Files",
-              "Import or export skins, user dictionaries and Chinese learning data",
+              "Import or export skins, user dictionaries and Chinese learning data, and import fonts",
               "No",
               "Through the system file picker, Vime handles only the files you select"
             ]
@@ -148,7 +160,7 @@
       "paragraphs": [
         "3.1 **Where**. The information above is kept only on your device, in storage shared by the app and the keyboard. It is never sent to any server, and it is not transferred across borders.",
         "3.2 **How long**. Retention for each kind of information is listed in the table in Section 1. Records beyond their time or size limits are removed automatically when the feature runs; deleting the Vime app deletes all of its data on your device.",
-        "3.3 **System backups**. If you use iCloud Backup or back up your device to a computer, Vime's settings, user dictionary, learning data, skins and keyboard status may be included in the backup and restored with it; backups are provided by Apple or the service you choose and follow their privacy terms. Clipboard history is excluded from backups."
+        "3.3 **System backups**. If you use iCloud Backup or back up your device to a computer, Vime's settings, user dictionary, learning data, skins, fonts and keyboard status may be included in the backup and restored with it; backups are provided by Apple or the service you choose and follow their privacy terms. Clipboard history is excluded from backups."
       ]
     },
     {
@@ -194,6 +206,10 @@
             [
               "Custom skins",
               "Delete them on the app's Customize page"
+            ],
+            [
+              "Custom fonts",
+              "Delete them in the app's Customize › Font"
             ],
             [
               "All data",
