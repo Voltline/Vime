@@ -30,7 +30,7 @@ struct KeyboardSettingsView: View {
                     SettingsTile(title: "输入法", detail: summary.inputMethodsDetail,
                                  icon: .symbol("globe"), tint: .cyan, id: "vime.settings.inputMethods") { KeyboardInputMethodsView() }
                     SettingsTile(title: "转换与联想", detail: summary.suggestions ? String(localized: "下一词联想 开") : String(localized: "下一词联想 关"),
-                                 icon: .glyph(summary.japanese ? "あ" : "中"), tint: .blue, id: "vime.settings.input") { KeyboardInputSettingsView() }
+                                 icon: .glyph(summary.inputGlyph), tint: .blue, id: "vime.settings.input") { KeyboardInputSettingsView() }
                     SettingsTile(title: "用户词典", detail: String(localized: "姓名、词语与短语"),
                                  icon: .symbol("character.book.closed"), tint: .orange, id: "vime.settings.dictionary") { KeyboardUserDictionaryView() }
                     SettingsTile(title: "手感与布局", detail: summary.feelDetail,
@@ -128,10 +128,13 @@ struct KeyboardSettingsSummary: Equatable {
             : String(localized: "\(symbolCount) 个常用 · 自动配对关")
     }
 
+    /// The 转换与联想 tile's glyph: the first language the keyboard has.
+    var inputGlyph: String { japanese ? "あ" : chinese ? "中" : "한" }
+
     /// Ranking stat on the status card.
     var rankingValue: String {
-        // The language the keyboard has, Japanese's setting when it has both.
-        guard japanese ? ranking == .languageModel : chineseModel else { return String(localized: "词典排序") }
+        // The language the keyboard has, Japanese's setting when it has both; Korean has no model.
+        guard japanese ? ranking == .languageModel : chinese && chineseModel else { return String(localized: "词典排序") }
         guard let status else { return String(localized: "待使用") }
         if status.modelPaused { return String(localized: "已暂停") }
         // The model version is diagnostics detail; users only need the state.
@@ -451,7 +454,7 @@ struct KeyboardInputSettingsView: View {
     var body: some View {
         Form {
             Section {
-                AppPageHeader(icon: .glyph(japanese ? "あ" : "中"), tint: .blue, title: "转换与联想",
+                AppPageHeader(icon: .glyph(japanese ? "あ" : chinese ? "中" : "한"), tint: .blue, title: "转换与联想",
                               detail: "决定候选怎么排、读音怎么变成文字，以及打完一个词后建议什么。学习数据只保存在本机。")
             }
             // Every language follows one order: ranking, reading to text, hints, then space and symbols.
@@ -879,13 +882,13 @@ struct KeyboardDataPrivacyView: View {
                         Text("确认的词语、读音和使用情况用于本地学习，帮助调整候选。关闭智能排序或下一词联想会保留已有学习数据。")
                     }
                     AppInformationSection("存储与备份") {
-                        Text("App 与键盘在本机共享设置、皮肤、用户词典和学习文件。系统备份可能包含这些数据，恢复备份时也可能恢复。剪贴板历史仅保留最近 24 小时，并排除在备份之外。")
+                        Text("App 与键盘在本机共享设置、皮肤、字体、用户词典和学习文件。系统备份可能包含这些数据，恢复备份时也可能恢复。剪贴板历史仅保留最近 24 小时，并排除在备份之外。")
                     }
                     AppInformationSection("管理与删除") {
-                        Text("自定义皮肤可在“定制”页编辑、导出和删除。学习记录可单独清空；删除词典条目不会同时删除已有学习记录。")
+                        Text("自定义皮肤可在“定制”页编辑、导出和删除，自定义字体也可在那里删除。学习记录可单独清空；删除词典条目不会同时删除已有学习记录。")
                     }
                     AppInformationSection("系统短语与通讯录") {
-                        Text("读取系统文本替换和通讯录姓名，只在本机使用。")
+                        Text("读取系统文本替换和通讯录姓名，只在本机使用；可在“设置 › 用户词典”中关闭“使用 iOS 文本替换”。")
                     }
                 }.padding(.top, 16)
             }

@@ -11,8 +11,9 @@ final class KeyboardSettingsPanel: UIScrollView {
     private var liveConversionGroup: UIView?
     private let haptics = HapticIntensitySlider()
     private let hapticValue = UILabel()
-    private let numbers = UISegmentedControl(items: ["九宫格", "全键盘"])
+    private let numbers = UISegmentedControl(items: KeyboardSettingsPanel.numberLayoutTitles)
     private let accessibleNumbers = UIStackView()
+    static let numberLayoutTitles = [String(localized: "九宫格"), String(localized: "全键盘")]
     private let oneHanded = UISegmentedControl(items: [String(localized: "关闭"), String(localized: "靠左"), String(localized: "靠右")])
     private var oneHandedGroup: UIView?
     var enabledLanguages: [KeyboardInputLanguage] = [.japanese, .chinese] {
@@ -182,7 +183,7 @@ final class KeyboardSettingsPanel: UIScrollView {
             self.onNumberLayoutChange?()
         }, for: .valueChanged)
         accessibleNumbers.axis = .vertical; accessibleNumbers.spacing = 4
-        for (index, title) in ["九宫格", "全键盘"].enumerated() {
+        for (index, title) in Self.numberLayoutTitles.enumerated() {
             let button = UIButton(type: .custom)
             button.setTitle(title, for: .normal)
             button.contentHorizontalAlignment = .left

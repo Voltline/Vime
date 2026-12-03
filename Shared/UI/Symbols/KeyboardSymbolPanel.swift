@@ -19,14 +19,14 @@ final class KeyboardSymbolPanel: UIView, UICollectionViewDataSource, UICollectio
     /// The delete key; repeats while held.
     var onDelete: (() -> Void)?
     /// The symbols' common page follows the input language.
-    var chineseSymbols = false {
+    var symbolLanguage = KeyboardInputLanguage.japanese {
         didSet {
-            guard chineseSymbols != oldValue else { return }
-            symbolGroups = KeyboardSymbolCatalog.symbols(chinese: chineseSymbols)
+            guard symbolLanguage != oldValue else { return }
+            symbolGroups = KeyboardSymbolCatalog.symbols(for: symbolLanguage)
             if displayedMode == .symbols { reload(keeping: true) }
         }
     }
-    private var symbolGroups = KeyboardSymbolCatalog.symbols(chinese: false)
+    private var symbolGroups = KeyboardSymbolCatalog.symbols(for: .japanese)
     var compact = false { didSet { if oldValue != compact { setNeedsLayout() } } }
     /// The docked iPad keyboard: more rows, larger cells.
     var regular = false { didSet { if oldValue != regular { setNeedsLayout() } } }

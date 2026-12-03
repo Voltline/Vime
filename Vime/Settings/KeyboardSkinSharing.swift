@@ -18,6 +18,7 @@ struct KeyboardSkinShareItem: Transferable {
         FileManager.default.temporaryDirectory.appendingPathComponent("SharedSkins", isDirectory: true)
     }
     func writeTemporaryFile() throws -> URL {
+        Self.removeStaleFiles()
         let folder = Self.directory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let url = folder.appendingPathComponent(Self.fileName(name)).appendingPathExtension("vimeskin")
@@ -27,6 +28,18 @@ struct KeyboardSkinShareItem: Transferable {
         }
         try document.encoded().write(to: url, options: .atomic)
         return url
+    }
+    /// Files of earlier shares. The share sheet, and a share to Vime itself
+    /// (AppRouter.selfSharedSource), are done with them within moments.
+    static func removeStaleFiles(olderThan age: TimeInterval = 600, now: Date = Date()) {
+        let manager = FileManager.default
+        guard let folders = try? manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey])
+        else { return }
+        for folder in folders {
+            guard let date = try? folder.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+                  now.timeIntervalSince(date) > age else { continue }
+            try? manager.removeItem(at: folder)
+        }
     }
     static func fileName(_ name: String) -> String {
         let cleaned = name.components(separatedBy: CharacterSet(charactersIn: "/\\:?%*|\"<>").union(.controlCharacters))

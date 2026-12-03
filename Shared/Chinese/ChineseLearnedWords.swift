@@ -126,6 +126,9 @@ nonisolated struct ChineseLearnedWords: @unchecked Sendable {
         defaults.set(UUID().uuidString, forKey: Self.revisionKey)
     }
 
+    /// Whether anything learned may be stored, without reading the database.
+    var hasStoredRecords: Bool { FileManager.default.fileExists(atPath: database.path) || !pendingFiles().isEmpty }
+
     private func pendingFiles() -> [URL] {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: pendingDirectory.path)) ?? []
         return names.filter { $0.hasSuffix(".txt") }.sorted().map { pendingDirectory.appendingPathComponent($0) }

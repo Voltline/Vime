@@ -303,8 +303,8 @@ struct TypingPractice: Equatable {
     static let koreanSentences = [
         TypingPractice(target: "안녕하세요 반갑습니다", romaji: "ㅇㅏㄴㄴㅕㅇㅎㅏㅅㅔㅇㅛ ㅂㅏㄴㄱㅏㅂㅅㅡㅂㄴㅣㄷㅏ"),
         TypingPractice(target: "오늘 날씨 정말 좋네요", romaji: "ㅇㅗㄴㅡㄹ ㄴㅏㄹㅆㅣ ㅈㅓㅇㅁㅏㄹ ㅈㅗㅎㄴㅔㅇㅛ"),
-        TypingPractice(target: "도와주셔서 감사합니다", romaji: "ㄷㅗㅇㅘㅈㅜㅅㅕㅅㅓ ㄱㅏㅁㅅㅏㅎㅏㅂㄴㅣㄷㅏ"),
-        TypingPractice(target: "내일 시간 괜찮아요", romaji: "ㄴㅐㅇㅣㄹ ㅅㅣㄱㅏㄴ ㄱㅙㄴㅊㅏㄶㅇㅏㅇㅛ"),
+        TypingPractice(target: "도와주셔서 감사합니다", romaji: "ㄷㅗㅇㅗㅏㅈㅜㅅㅕㅅㅓ ㄱㅏㅁㅅㅏㅎㅏㅂㄴㅣㄷㅏ"),
+        TypingPractice(target: "내일 시간 괜찮아요", romaji: "ㄴㅐㅇㅣㄹ ㅅㅣㄱㅏㄴ ㄱㅗㅐㄴㅊㅏㄴㅎㅇㅏㅇㅛ"),
         TypingPractice(target: "주말 잘 보내세요", romaji: "ㅈㅜㅁㅏㄹ ㅈㅏㄹ ㅂㅗㄴㅐㅅㅔㅇㅛ"),
     ]
 

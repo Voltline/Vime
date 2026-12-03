@@ -135,6 +135,33 @@ final class ChineseSpecialConversionsTests: XCTestCase {
         XCTAssertEqual(texts[1], "2026年11月22日", "Date should appear in the 2nd slot right after the lead candidate")
     }
 
+    /// The keyboard holds its session as `any KeyboardInputSession`; the chosen format must reach it.
+    func testDateFormatSetThroughTheProtocolReachesTheSession() throws {
+        guard let session = ChineseInputSession.bundled() else {
+            throw XCTSkip("Bundled Rime data unavailable")
+        }
+        session.specialConversionsNow = { self.fixedDate }
+        let keyboardSession: any KeyboardInputSession = session
+        keyboardSession.setSpecialConversionFormats(date: .hyphen, time: .colon)
+        _ = session.type("r")
+        _ = session.type("q")
+
+        let exp = expectation(description: "rq candidates ready")
+        func poll() {
+            if session.candidatesAreCurrent && session.candidatePresentations.count >= 2 {
+                exp.fulfill()
+            } else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { poll() }
+            }
+        }
+        poll()
+        wait(for: [exp], timeout: 5.0)
+
+        let texts = session.candidatePresentations.map(\.text)
+        XCTAssertTrue(texts.contains("2026-11-22"), "\(texts.prefix(4))")
+        XCTAssertFalse(texts.contains("2026年11月22日"))
+    }
+
     func testVPrefixNumericModeInSessionAndNumberPageAcceptance() throws {
         guard let session = ChineseInputSession.bundled() else {
             throw XCTSkip("Bundled Rime data unavailable")

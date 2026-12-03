@@ -71,6 +71,25 @@ final class AppPresentationTests: XCTestCase {
         XCTAssertEqual(preferences.inputLanguage, Vime.KeyboardInputMethodsView.opening(.korean, on: [.japanese, .chinese]))
     }
 
+    func testLearnedWordsKeepAPageForALanguageTurnedOffWithRecords() throws {
+        typealias View = Vime.KeyboardLearnedWordsView
+        XCTAssertEqual(View.pages(japanese: true, japaneseRecords: false, chinese: false, chineseRecords: true,
+                                  korean: false, koreanRecords: false), [.japanese, .chinese])
+        XCTAssertEqual(View.pages(japanese: true, japaneseRecords: false, chinese: false, chineseRecords: false,
+                                  korean: false, koreanRecords: true), [.japanese, .korean])
+        XCTAssertEqual(View.pages(japanese: false, japaneseRecords: false, chinese: false, chineseRecords: false,
+                                  korean: false, koreanRecords: false), [.japanese])
+        // The Chinese check looks for the database or waiting changes, without reading them.
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let pending = root.appendingPathComponent("pending")
+        let learned = ChineseLearnedWords(userDirectory: root.appendingPathComponent("user"), pendingDirectory: pending,
+                                          defaults: UserDefaults(suiteName: "vime.test.learned.\(UUID().uuidString)")!)
+        XCTAssertFalse(learned.hasStoredRecords)
+        try learned.importFile(Data("你好\tni hao\t3\n".utf8))
+        XCTAssertTrue(learned.hasStoredRecords)
+    }
+
     func testSettingsSummaryDescribesRankingFeelAndSymbols() {
         var summary = Self.settingsSummary(status: nil)
         XCTAssertEqual(summary.rankingValue, "待使用")
@@ -82,6 +101,16 @@ final class AppPresentationTests: XCTestCase {
         XCTAssertEqual(summary.rankingValue, "待加载")
         summary.ranking = .engine
         XCTAssertEqual(summary.rankingValue, "词典排序")
+        // Korean alone has no ranking model, whatever the Chinese model setting says.
+        var korean = Self.settingsSummary(status: Self.reportedStatus)
+        korean.japanese = false; korean.chinese = false; korean.korean = true; korean.chineseModel = true
+        XCTAssertEqual(korean.rankingValue, "词典排序")
+        XCTAssertEqual(korean.inputGlyph, "한")
+        korean.chinese = true
+        XCTAssertEqual(korean.rankingValue, "已开启")
+        XCTAssertEqual(korean.inputGlyph, "中")
+        korean.japanese = true
+        XCTAssertEqual(korean.inputGlyph, "あ")
         XCTAssertEqual(summary.feelDetail, "振动中 · 九宫格")
         summary.hapticIntensity = 0; summary.nineKeyNumbers = false
         XCTAssertEqual(summary.feelDetail, "振动关 · 全键盘")
@@ -326,6 +355,18 @@ final class AppPresentationTests: XCTestCase {
         XCTAssertEqual(Vime.KeyboardSkinShareItem.fileName(" .. "), "Vime Skin")
         let image = Vime.KeyboardSkinSnapshot.image(document)
         XCTAssertEqual(image.size, CGSize(width: 360, height: 200))
+    }
+    func testSharingASkinRemovesEarlierSharesFiles() throws {
+        let document = Vime.KeyboardSkinDocument()
+        let item = Vime.KeyboardSkinShareItem(name: "旧", source: .document(document))
+        let old = try item.writeTemporaryFile().deletingLastPathComponent()
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -3600)], ofItemAtPath: old.path)
+        let recent = try item.writeTemporaryFile().deletingLastPathComponent()
+        let latest = try item.writeTemporaryFile().deletingLastPathComponent()
+        defer { [recent, latest].forEach { try? FileManager.default.removeItem(at: $0) } }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: old.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: recent.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: latest.path))
     }
     func testSkinSharedToVimeItselfImportsAfterShareSheetDeletesItsCopy() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

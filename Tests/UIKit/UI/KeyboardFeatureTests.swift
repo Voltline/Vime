@@ -272,7 +272,7 @@ final class KeyboardFeatureTests: XCTestCase {
         panel.selectMode(.symbols); panel.layoutIfNeeded()
         XCTAssertTrue(mode.isHidden, "The symbol panel stands alone")
         XCTAssertTrue(try button("vime.symbols.search", in: panel).isHidden, "Search finds emoji only")
-        XCTAssertEqual(grid.numberOfSections, KeyboardSymbolCatalog.symbols(chinese: false).count)
+        XCTAssertEqual(grid.numberOfSections, KeyboardSymbolCatalog.symbols(for: .japanese).count)
         panel.selectMode(.emoji); panel.layoutIfNeeded()
         mode.selectedSegmentIndex = 1; mode.sendActions(for: .valueChanged); panel.layoutIfNeeded()
         XCTAssertEqual(panel.displayedMode, .kaomoji)
@@ -382,7 +382,7 @@ final class KeyboardFeatureTests: XCTestCase {
             let mode = try XCTUnwrap(descendants(panel).compactMap { $0 as? UISegmentedControl }.first)
             XCTAssertTrue(mode.isHidden, "Symbols open in a panel of their own")
             XCTAssertEqual(panel.displayedMode, .symbols)
-            let arrowSection = try XCTUnwrap(KeyboardSymbolCatalog.symbols(chinese: false).firstIndex { KeyboardSymbolCatalog.title(for: $0.name) == "箭头" })
+            let arrowSection = try XCTUnwrap(KeyboardSymbolCatalog.symbols(for: .japanese).firstIndex { KeyboardSymbolCatalog.title(for: $0.name) == "箭头" })
             let arrows = try XCTUnwrap(descendants(panel).first { ($0 as? UIButton)?.title(for: .normal) == "箭头" } as? UIButton)
             arrows.sendActions(for: .touchUpInside); panel.layoutIfNeeded()
             let grid = try XCTUnwrap(descendants(panel).compactMap { $0 as? UICollectionView }.first)
@@ -409,8 +409,9 @@ final class KeyboardFeatureTests: XCTestCase {
             XCTAssertNotNil(descendants(keyboard).first { ($0 as? UIButton)?.title(for: .normal) == "123" },
                             "Tapping a symbol should return to the input page, not the number page")
         }
-        for chinese in [false, true] {
-            let symbols = KeyboardSymbolCatalog.symbols(chinese: chinese)
+        for language in [KeyboardInputLanguage.japanese, .chinese, .korean, .english] {
+            let symbols = KeyboardSymbolCatalog.symbols(for: language)
+            XCTAssertEqual(symbols[0].items.count, 33, "常用 fills the first page: 7 × 5 less ABC and delete")
             XCTAssertGreaterThan(symbols.flatMap(\.items).count, 450)
             for group in symbols {
                 XCTAssertFalse(group.items.contains { $0.text.isEmpty })
@@ -418,8 +419,15 @@ final class KeyboardFeatureTests: XCTestCase {
             }
             XCTAssertTrue(symbols.contains { $0.items.contains { $0.text == "|" } })
         }
-        XCTAssertTrue(KeyboardSymbolCatalog.symbols(chinese: true)[0].items.contains { $0.text == "，" })
-        XCTAssertTrue(KeyboardSymbolCatalog.symbols(chinese: false)[0].items.contains { $0.text == "・" })
+        XCTAssertTrue(KeyboardSymbolCatalog.symbols(for: .chinese)[0].items.contains { $0.text == "，" })
+        XCTAssertTrue(KeyboardSymbolCatalog.symbols(for: .japanese)[0].items.contains { $0.text == "・" })
+        // Korean and English write half-width punctuation; neither page carries the Japanese full-width marks.
+        for language in [KeyboardInputLanguage.korean, .english] {
+            let common = Set(KeyboardSymbolCatalog.symbols(for: language)[0].items.map(\.text))
+            XCTAssertTrue(common.isSuperset(of: [".", ",", "?", "!"]), "\(language)")
+            XCTAssertTrue(common.isDisjoint(with: ["、", "。", "「", "」", "・", "〜", "※", "々", "〒"]), "\(language)")
+        }
+        XCTAssertTrue(Set(KeyboardSymbolCatalog.symbols(for: .korean)[0].items.map(\.text)).isSuperset(of: ["^", "ㅋ", "ㅠ", "₩"]))
     }
 
     func testEmojiScrollContinuouslyAndSymbolsTurnPages() async throws {
@@ -500,7 +508,7 @@ final class KeyboardFeatureTests: XCTestCase {
             if mode == .kaomoji { XCTAssertEqual(modes.selectedSegmentIndex, 1) }
             XCTAssertTrue(grid.isPagingEnabled, "\(mode) turns whole pages")
             XCTAssertEqual(grid.contentOffset.x, 0, "\(mode) opens on its first page")
-            let groups = mode == .symbols ? KeyboardSymbolCatalog.symbols(chinese: false) : KeyboardSymbolCatalog.kaomoji
+            let groups = mode == .symbols ? KeyboardSymbolCatalog.symbols(for: .japanese) : KeyboardSymbolCatalog.kaomoji
             XCTAssertEqual(grid.numberOfSections, groups.count)
             let page = grid.bounds.width
             if mode == .symbols {
@@ -781,7 +789,7 @@ final class KeyboardFeatureTests: XCTestCase {
         try button("vime.symbols.category.1", in: panel).sendActions(for: .touchUpInside)
         panel.selectMode(.symbols)
         try await Task.sleep(for: .milliseconds(250))
-        XCTAssertEqual(grid.numberOfItems(inSection: 0), KeyboardSymbolCatalog.symbols(chinese: false)[0].items.count,
+        XCTAssertEqual(grid.numberOfItems(inSection: 0), KeyboardSymbolCatalog.symbols(for: .japanese)[0].items.count,
             "An old emoji availability request must never overwrite the symbol category")
         panel.selectMode(.emoji)
         try await Task.sleep(for: .milliseconds(250))

@@ -13,14 +13,24 @@ struct KeyboardLearnedWordsView: View {
 
     init(start: Language? = nil) {
         let preferences = KeyboardPreferences()
-        var pages: [Language] = []
-        if preferences.japaneseInputEnabled || JapaneseLearnedWordsList.hasRecords { pages.append(.japanese) }
-        if preferences.chineseInputEnabled { pages.append(.chinese) }
-        if preferences.koreanInputEnabled || KoreanPersonalLearningStore.shared.hasStoredRecords { pages.append(.korean) }
-        if pages.isEmpty { pages = [.japanese] }
-        if let start, !pages.contains(start) { pages.append(start) }
+        let pages = Self.pages(japanese: preferences.japaneseInputEnabled, japaneseRecords: JapaneseLearnedWordsList.hasRecords,
+                               chinese: preferences.chineseInputEnabled, chineseRecords: ChineseLearnedWords.shared().hasStoredRecords,
+                               korean: preferences.koreanInputEnabled, koreanRecords: KoreanPersonalLearningStore.shared.hasStoredRecords,
+                               start: start)
         self.pages = pages
         _language = State(initialValue: start ?? pages[0])
+    }
+
+    static func pages(japanese: Bool, japaneseRecords: @autoclosure () -> Bool,
+                      chinese: Bool, chineseRecords: @autoclosure () -> Bool,
+                      korean: Bool, koreanRecords: @autoclosure () -> Bool, start: Language? = nil) -> [Language] {
+        var pages: [Language] = []
+        if japanese || japaneseRecords() { pages.append(.japanese) }
+        if chinese || chineseRecords() { pages.append(.chinese) }
+        if korean || koreanRecords() { pages.append(.korean) }
+        if pages.isEmpty { pages = [.japanese] }
+        if let start, !pages.contains(start) { pages.append(start) }
+        return pages
     }
 
     private static func title(_ page: Language) -> LocalizedStringKey {
