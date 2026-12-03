@@ -22,7 +22,7 @@
       },
       {
         "title": "Japanese, Chinese, Korean, English",
-        "text": "Type Japanese in romaji or on the kana pad, Chinese in pinyin, Zhuyin, Cangjie or Quick, Simplified or Traditional, and Korean on the 2-Set layout. Swipe up on the language key to switch."
+        "text": "Type Japanese in romaji or on the kana pad, Chinese in pinyin, Zhuyin, Cangjie, Quick or Cantonese Jyutping, Simplified or Traditional, Korean on the 2-Set layout, and English by gliding across the letters. Swipe up on the language key to switch."
       },
       {
         "title": "On-device language models",
@@ -51,21 +51,22 @@
         "shot": "zh-next",
         "kicker": "Chinese",
         "title": "Chinese that reads the context",
-        "text": "Full pinyin, Shuangpin, 9-key, Zhuyin, Cangjie and Quick; with pinyin, an on-device Chinese model picks the most natural of several sentences.",
+        "text": "Full pinyin, Shuangpin, 9-key, Zhuyin, Cangjie, Quick and Cantonese Jyutping; with pinyin, an on-device Chinese model picks the most natural of several sentences.",
         "items": [
           "Whole sentences, initials-only abbreviations and unfinished syllables",
           "Typo correction for neighbouring keys, swapped letters, and a missing or extra letter",
           "After a short pause, checks the whole sentence for mistyped pinyin",
           "Fuzzy pinyin and next-word suggestions",
           "English words starting with a capital stay as typed in the sentence",
-          "Simplified or Traditional in one tap; Zhuyin, Cangjie and Quick start in Traditional"
+          "Simplified or Traditional in one tap; Zhuyin, Cangjie and Quick start in Traditional",
+          "Select Chinese you already typed to pick different characters, or restore the original"
         ]
       },
       {
         "shot": "symbols",
         "kicker": "Symbols and tools",
         "title": "Everything close at hand",
-        "text": "Symbols, emoji and kaomoji in pages, with a bottom bar to switch and search. The first page shows Chinese or Japanese punctuation to match the input language.",
+        "text": "Symbols, emoji and kaomoji in pages, with a bottom bar to switch and search. The first page holds the common symbols of the input language.",
         "items": [
           "A calculator on the number page: 1+1 → 2, 1+1=2",
           "Auto-paired brackets with the cursor in between",
@@ -77,10 +78,11 @@
         "shot": "customize",
         "kicker": "Personalization",
         "title": "Make it yours",
-        "text": "Built-in looks, or skins of your own with your images and colors, shared as .vimeskin files.",
+        "text": "Built-in looks, or skins of your own with your images and colors. Share them straight from the app, with a preview before import.",
         "items": [
           "Drag to adjust the keyboard height",
-          "Key sounds and continuously adjustable haptics",
+          "Several key sounds and haptic styles, with continuously adjustable strength",
+          "Your choice of font for keys and the candidate bar",
           "One-handed mode in portrait, left or right",
           "VoiceOver, larger text, bold text and increased contrast"
         ]
@@ -89,11 +91,11 @@
         "shot": "settings",
         "kicker": "Companion app",
         "title": "Clear settings, learning you control",
-        "text": "Setup takes three steps, and the typing page offers Japanese or Chinese practice to match the input language.",
+        "text": "Setup takes three steps, and the typing page offers Japanese, Chinese or Korean practice to match the input language.",
         "items": [
           "Turn Japanese, Chinese and Korean on or off and pick a layout for each on the Input Methods page",
           "Separate Japanese and Chinese user dictionaries, with import and export",
-          "Review and delete words learned from pinyin, or clear all learning at once",
+          "Review and delete learned words by language, or clear all learning at once",
           "Interface in Simplified Chinese, Traditional Chinese, Japanese, English and Korean"
         ]
       }
