@@ -12,7 +12,7 @@
 
 </div>
 
-Vime is a fully offline multilingual keyboard for iOS that types Japanese, Chinese, Korean and English. Japanese offers a romaji QWERTY layout and a 12-key kana pad, and switches between hiragana, katakana and English at any time. Chinese can be typed with full pinyin, Shuangpin, 9-key pinyin, Zhuyin, Cangjie or Quick, in Simplified or Traditional characters; Korean uses the 2-Set layout. Kana-kanji conversion is built on the [azooKey](https://github.com/azooKey/AzooKeyKanaKanjiConverter) dictionary engine, and Chinese input on [librime](https://github.com/rime/librime). Japanese and Chinese each have a small on-device Core ML language model that reranks candidates by what you wrote before and suggests the next word after you commit text. Conversion, correction, learning and suggestions all run on your device, and nothing you type is uploaded.
+Vime is a fully offline multilingual keyboard for iPhone and iPad that types Japanese, Chinese, Korean and English. Japanese offers a romaji QWERTY layout and a 12-key kana pad, and switches between hiragana, katakana and English at any time. Chinese can be typed with full pinyin, Shuangpin, 9-key pinyin, Zhuyin, Cangjie, Quick or Cantonese Jyutping, in Simplified or Traditional characters; Korean uses the 2-Set layout. Kana-kanji conversion is built on the [azooKey](https://github.com/azooKey/AzooKeyKanaKanjiConverter) dictionary engine, and Chinese input on [librime](https://github.com/rime/librime). Japanese and Chinese each have a small on-device Core ML language model that reranks candidates by what you wrote before and suggests the next word after you commit text. Conversion, correction, learning and suggestions all run on your device, and nothing you type is uploaded.
 
 The companion app handles setup, typing practice, appearance and settings. The keyboard extension works in any app that allows third-party keyboards.
 
@@ -22,8 +22,9 @@ The companion app handles setup, typing practice, appearance and settings. The k
 
 - **Two Japanese layouts**: full romaji QWERTY, or a 12-key kana pad. On the pad, tap for the あ-column kana and flick left, up, right or down for the others; tapping the same key repeatedly cycles through its kana (toggle input). The pad has `↶` (step back), `゛゜小` (voiced / semi-voiced / small) and `→` (end the toggle) keys, plus a two-row 確定 key that is easy to hit.
 - **Instant kana draft**: kana appear as you type, and unfinished consonants stay as romaji. Conversion and predictions update in the background without blocking input.
-- **Direct English input** with a one-tap Japanese/English switch and word completion in the candidate bar; auto-capitalization and the double-space period can be turned on in Settings. The number page can be a 3×3 pad or a full row layout.
+- **Direct English input** with a one-tap Japanese/English switch and word completion in the candidate bar; turn on glide typing to type a word by sliding across its letters. Auto-capitalization and the double-space period can be turned on in Settings. The number page can be a 3×3 pad or a full row layout.
 - **Korean 2-Set input**: word and particle completions, next-word suggestions, jamo-level typo correction, and on-device learning, switching alongside Japanese, Chinese and English in one keyboard.
+- **Native iPad layouts**: full-size layouts close to the system keyboard, with a number row on the 13-inch iPad.
 
 ### Conversion and candidates
 
@@ -38,6 +39,8 @@ The companion app handles setup, typing practice, appearance and settings. The k
 
 - **Pinyin input**: full pinyin, Shuangpin (Xiaohe, Ziranma) or 9-key, with whole-sentence input, initials-only abbreviations and completion of unfinished syllables.
 - **Zhuyin, Cangjie and Quick**: Zhuyin on the Dachen layout, Cangjie 5, and Quick (the first and last Cangjie codes), in Traditional characters by default.
+- **Cantonese Jyutping**: type Hong Kong Traditional Cantonese on the full keyboard, with or without tones.
+- **Reconversion**: select up to 30 Chinese characters to pick different characters, or restore the original in one tap.
 - **Chinese smart ordering**: an on-device Chinese model (INT8, CPU only) reranks candidates by context, picks the most natural of the sentences Rime offers and swaps awkward words in long ones. It can be turned off in Settings.
 - **Pinyin typo correction**: neighbouring-key slips, swapped letters, and a missing or extra letter still find the word; typos across syllables and in a whole sentence get corrected candidates after a short pause.
 - **Fuzzy pinyin**: z/zh, c/ch, s/sh, front and back nasals, and n/l, f/h, r/l can each be turned on.
@@ -51,18 +54,19 @@ The companion app handles setup, typing practice, appearance and settings. The k
 - **User dictionaries and phrase shortcuts**: one for Japanese and one for Chinese, up to 1,024 entries each. The Japanese dictionary imports from Google Japanese Input, Microsoft IME, ATOK and macOS and exports as JSON or Google Japanese Input text; the Chinese one imports and exports JSON or text. Your iOS text replacements work too.
 - **Clipboard suggestions** (off by default): newly copied text appears in the candidate bar, and the last 24 hours of history stay on the device only.
 - **Calculator on the number page**: typing `1+1` offers `2` and `1+1=2`.
-- **Symbol panel**: categorized symbols, emoji and kaomoji. In portrait, ABC, the panel switch, search and delete sit in a bottom bar, symbols come in pages, and the first page shows Chinese or Japanese punctuation to match the input language. The symbol column on the number page is customizable.
+- **Symbol panel**: categorized symbols, emoji and kaomoji. In portrait, ABC, the panel switch, search and delete sit in a bottom bar, symbols come in pages, and the first page holds the common symbols of the input language. The symbol column on the number page is customizable.
 
 ### Personalization
 
-- Built-in themes plus custom skins with your own background, key images and colors, shared as `.vimeskin` files.
-- Drag to resize the keyboard; key sounds and continuously adjustable haptic strength; key previews can stay up for 0–500 ms.
+- Built-in themes plus custom skins with your own background, key images and colors, saved as `.vimeskin` files and shared straight from the app, with a preview before import.
+- **Fonts**: choose iOS fonts or your own imported fonts, separately for keys and the candidate bar.
+- Drag to resize the keyboard; key sounds in the system click or five other tones, six haptic styles with continuously adjustable strength; key previews can stay up for 0–500 ms.
 - **Accessibility**: VoiceOver (kana flicks and swipe-up symbols are available as custom actions), the largest accessibility text sizes, Bold Text and Increase Contrast.
 
 ### Companion app
 
 - **Three-step setup**: add the keyboard, allow full access and switch to Vime; once done, the app opens the typing practice.
-- **Typing practice**: Japanese or Chinese sample sentences to match the input language; correct characters turn blue as you go.
+- **Typing practice**: Japanese, Chinese or Korean sample sentences to match the input language; correct characters turn blue as you go.
 - The interface is available in Simplified Chinese, Traditional Chinese, Japanese, English and Korean.
 
 ## Installation
@@ -76,7 +80,7 @@ Requires iOS 18 or later and an Xcode version that supports the project's SDK.
 3. Run the app and follow the setup on the home screen, or add Vime manually under Settings → General → Keyboard → Keyboards → Add New Keyboard.
 4. In any text field, long-press the globe key and choose "Vime".
 
-Basic offline typing works without Allow Full Access. Key sounds and haptics, settings shared between the app and keyboard, custom skins, user dictionary sync and clipboard suggestions require it. After changing settings, switch to another keyboard and back so the extension reloads them.
+Basic offline typing works without Allow Full Access. Key sounds and haptics, settings shared between the app and keyboard, custom skins and imported fonts, user dictionary sync and clipboard suggestions require it. After changing settings, switch to another keyboard and back so the extension reloads them.
 
 ## Basic operations
 

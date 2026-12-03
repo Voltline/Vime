@@ -4,10 +4,10 @@
 
 ## 使用指南
 
-- [App 设置](Guides/AppSettings.md)：试打、定制、输入法、中日英输入选项与设置导航
+- [App 设置](Guides/AppSettings.md)：试打、定制、输入法、中日韩英输入选项与设置导航
 - [隐私政策](Guides/Privacy.md)：与 App 内政策一致的公开文本（另有 [繁體中文](Guides/Privacy.zh-Hant.md)、[日本語](Guides/Privacy.ja.md)、[English](Guides/Privacy.en.md)、[한국어](Guides/Privacy.ko.md)）
 
-- [自定义皮肤](Guides/CustomSkins.md)：创建、导入、导出及文件格式。
+- [自定义皮肤](Guides/CustomSkins.md)：创建、分享、导入导出及文件格式。
 - [用户词典](Guides/UserDictionary.md)：日语与中文词典、学到的词、导入导出格式。
 - [无障碍](Guides/Accessibility.md)：VoiceOver、动态字体、粗体文本与增强对比度的支持范围。
 

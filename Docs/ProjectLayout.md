@@ -8,10 +8,13 @@ Vime 使用一个 Xcode 工程构建 iOS 主 App 和系统键盘扩展，共享 
 | `Vime/Home` | 使用系统键盘的试打首页与启用指南 |
 | `Vime/About` | 关于、隐私政策、开源许可目录和详情 |
 | `Vime/Resources` | App 专用的隐私政策及分组件许可原文 |
-| `Vime/Settings` | 设置、皮肤、高度和用户词典管理 |
+| `Vime/Settings` | 设置、皮肤、字体、高度、用户词典和学到的词管理 |
+| `Vime/Tips` | 赞助开发（App 内购买） |
 | `Vime/Testing` | 使用系统键盘的试打与扩展诊断页面 |
 | `Keyboard` | 系统键盘扩展入口及宿主接入 |
-| `Shared/Input` | 会话协议、日语组合状态、罗马音及分段边界 |
+| `Shared/Input` | 会话协议、日语组合状态、罗马音、分段边界、重新转换，以及 `Glide` 下的英文滑行输入 |
+| `Shared/Chinese` | 中文会话（Rime）、注音和仓颉、中文模型排序、整句生成、联想与重新转换 |
+| `Shared/Korean` | 韩语两套式组字、词库、纠错和本机学习 |
 | `Shared/Host` | preedit、marked text、提交回执及光标导航 |
 | `Shared/Candidates` | 候选快照及 UI 展示数据；实现按职责分目录 |
 | `Shared/Models` | Core ML 与 SentencePiece 封装 |
@@ -20,7 +23,7 @@ Vime 使用一个 Xcode 工程构建 iOS 主 App 和系统键盘扩展，共享 
 | `Shared/Diagnostics` | 可选性能、触摸和扩展审计 |
 | `Shared/Resources` | 模型、分词器、词库、表情目录、隐私声明及第三方许可 |
 | `Configuration` | App 信息、entitlements 与模型资源输入清单 |
-| `Dependencies` | 本地 SentencePiece 包及其许可 |
+| `Dependencies` | 本地 SentencePiece 包、librime 封装（`VimeRime`）及其许可 |
 | `Scripts` | 资源生成、模型安装、校验及测试工具 |
 | `Tests/UIKit` | 引擎、会话、UI 组件测试和固定参考数据 |
 | `Tests/ExtensionUI` | 真正系统键盘扩展的 UI 测试 |
