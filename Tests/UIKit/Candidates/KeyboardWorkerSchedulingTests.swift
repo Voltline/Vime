@@ -1,5 +1,5 @@
 import XCTest
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 @MainActor
 final class KeyboardWorkerSchedulingTests: XCTestCase {

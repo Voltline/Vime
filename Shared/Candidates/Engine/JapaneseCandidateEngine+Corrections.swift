@@ -1,5 +1,5 @@
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 // Idle-time typo and phonetic correction search over the literal candidate pool.
 nonisolated extension JapaneseCandidateEngine {

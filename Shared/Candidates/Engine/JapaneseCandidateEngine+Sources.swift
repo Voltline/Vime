@@ -1,5 +1,5 @@
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 // The candidate sources pooled by `candidates(for:)`, in pipeline order. A nil
 // result means the request was cancelled midway and must be abandoned.

@@ -1,5 +1,5 @@
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// Keep raw Roman suffixes where they can independently reproduce the expected
 /// kana. Upstream independent segments group n+following syllable together, even

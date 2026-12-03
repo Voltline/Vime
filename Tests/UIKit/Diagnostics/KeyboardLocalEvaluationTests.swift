@@ -1,6 +1,6 @@
 import XCTest
 import CryptoKit
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// Opt-in local corpus evaluation. Corpus text and derived results stay outside
 /// the repository; the input path is supplied explicitly by the test runner.

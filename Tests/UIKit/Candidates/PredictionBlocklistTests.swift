@@ -1,5 +1,5 @@
 import XCTest
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// The prediction blocklist: every region, Japanese side.
 @MainActor

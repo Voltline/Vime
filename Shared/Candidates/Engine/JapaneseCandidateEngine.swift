@@ -1,10 +1,10 @@
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// azooKey generates candidates; Vime normalizes/reranks all sources together.
 /// State and dictionary caches are confined to the worker queue in production.
 nonisolated final class JapaneseCandidateEngine {
-    let dictionary = DicdataStore.withDefaultDictionary()
+    let dictionary = AzooKeyResources.dictionary()
     let converter: KanaKanjiConverter
     var options: ConvertRequestOptions
     let reranker = CandidateReranker()
@@ -15,7 +15,7 @@ nonisolated final class JapaneseCandidateEngine {
     var committedContext = ""
     var contextCandidate: Candidate?
     let userDictionary: JapaneseUserDictionaryStore
-    let textReplacer = TextReplacer.withDefaultEmojiDictionary()
+    let textReplacer = AzooKeyResources.emojiReplacer()
     /// Predictions complete what was typed; conversions of the typed reading stay.
     var predictionBlocklist = PredictionBlocklist.japanese
     /// Terms that may be typed but never learned (mainland China storefront), as for Chinese and Korean.

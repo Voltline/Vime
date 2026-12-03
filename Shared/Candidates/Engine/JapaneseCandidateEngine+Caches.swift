@@ -1,5 +1,5 @@
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 // Request-scoped and cross-request lookup structures used by the engine.
 nonisolated extension JapaneseCandidateEngine {

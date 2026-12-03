@@ -1,11 +1,11 @@
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// Emoji search for the toolbar: Japanese readings through azooKey's emoji
 /// dictionary, then English Unicode names for typed letters.
 enum KeyboardEmojiSearch {
     static let limit = 40
-    private static let replacer = TextReplacer.withDefaultEmojiDictionary()
+    private static let replacer = AzooKeyResources.emojiReplacer()
     private static let names = KeyboardSymbolCatalog.emoji.groups.flatMap(\.items).map {
         (text: $0.text, words: $0.name.lowercased().split { !$0.isLetter })
     }

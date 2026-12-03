@@ -1,5 +1,5 @@
 import XCTest
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// Opt-in scheduling probes on authored examples, not a held-out accuracy set.
 /// Keys arrive on a fixed cadence without draining worker queues between keys.

@@ -1,7 +1,7 @@
 import XCTest
 import CoreML
 import Darwin
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// Device latency/memory report for the local LM. Skipped unless the runner sets
 /// VIME_LM_BENCHMARK=1 (xcodebuild: TEST_RUNNER_VIME_LM_BENCHMARK=1). Run with an

@@ -1,5 +1,5 @@
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// Places words found by their Mandarin reading (PinyinKanjiLookup) among the
 /// Japanese engine's candidates for the same letters.

@@ -1,5 +1,5 @@
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 // Expanded-panel additions: width variants and enumerated prefix boundaries.
 nonisolated extension JapaneseCandidateEngine {

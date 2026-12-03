@@ -1,5 +1,5 @@
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// Store sendable fields instead of lowering a native prediction to String.
 /// Reconstruct the upstream object only on the converter queue for learning.

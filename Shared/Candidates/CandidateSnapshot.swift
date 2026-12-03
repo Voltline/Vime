@@ -1,5 +1,5 @@
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 nonisolated enum CandidateWidthVariant: String, Codable, Sendable {
     case halfWidthKatakana, fullWidthAlphanumeric

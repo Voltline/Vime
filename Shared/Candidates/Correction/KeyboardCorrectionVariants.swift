@@ -1,5 +1,5 @@
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// Local keyboard errors and bounded pairs of sound errors. These are sound
 /// rules, never whole-word replacements; the engine verifies lexical evidence.

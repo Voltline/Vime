@@ -1,5 +1,5 @@
 import XCTest
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// Typos inside long readings and stray l from the neighbouring ー key.
 /// Every query uses the bundled conversion dictionary and the default budget.

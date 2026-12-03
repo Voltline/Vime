@@ -1,5 +1,5 @@
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 // Committed context, staged learning feedback and post-composition suggestions.
 nonisolated extension JapaneseCandidateEngine {

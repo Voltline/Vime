@@ -12,7 +12,7 @@ nonisolated struct CorrectionReadingIndex {
     private let count: Int
     var isAvailable: Bool { count > 0 }
     init() {
-        guard let url = Bundle.main.url(forResource: "CorrectionReadings", withExtension: "bin"),
+        guard let url = Bundle.keyboardResources.url(forResource: "CorrectionReadings", withExtension: "bin"),
               let data = try? Data(contentsOf: url, options: .mappedIfSafe), data.count >= 8,
               String(decoding: data.prefix(4), as: UTF8.self) == "VCR2" else {
             self.data = Data(); count = 0; return

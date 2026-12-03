@@ -14,9 +14,9 @@
 		A84000000000000000000002 /* VimeRime in Frameworks */ = {isa = PBXBuildFile; productRef = A85000000000000000000002 /* VimeRime */; };
 		A84000000000000000000003 /* VimeRime in Frameworks */ = {isa = PBXBuildFile; productRef = A85000000000000000000003 /* VimeRime */; };
 		C10000000000000000000001 /* VimeKeyboard.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = C10000000000000000000002 /* VimeKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		E10000000000000000000001 /* KanaKanjiConverterModuleWithDefaultDictionary in Frameworks */ = {isa = PBXBuildFile; productRef = E20000000000000000000001 /* KanaKanjiConverterModuleWithDefaultDictionary */; };
+		E10000000000000000000001 /* KanaKanjiConverterModule in Frameworks */ = {isa = PBXBuildFile; productRef = E20000000000000000000001 /* KanaKanjiConverterModule */; };
 		E10000000000000000000002 /* KanaKanjiConverterModuleWithDefaultDictionary in Frameworks */ = {isa = PBXBuildFile; productRef = E20000000000000000000002 /* KanaKanjiConverterModuleWithDefaultDictionary */; };
-		E10000000000000000000003 /* KanaKanjiConverterModuleWithDefaultDictionary in Frameworks */ = {isa = PBXBuildFile; productRef = E20000000000000000000003 /* KanaKanjiConverterModuleWithDefaultDictionary */; };
+		E10000000000000000000003 /* KanaKanjiConverterModule in Frameworks */ = {isa = PBXBuildFile; productRef = E20000000000000000000003 /* KanaKanjiConverterModule */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -80,10 +80,14 @@
 		F10000000000000000000001 /* Exceptions for "Shared" folder in "Vime" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Resources/CorrectionReadings.bin,
 				Resources/DictionarySource.json,
 				Resources/EnglishGlideLexicon.txt,
 				Resources/JapaneseLexicon.tsv,
+				Resources/KoreanLexicon.bin,
+				Resources/PinyinKanjiLookup.bin,
 				Resources/PinyinKanjiLookupSource.json,
+				Resources/RimeData.bundle,
 				Resources/TinyChineseV2KVBatchV4FP32KVINT8.mlmodelc,
 				Resources/TinyJapaneseV6KVBatchV4FP32KVINT8.mlmodelc,
 				Resources/VimeChineseTokenizerV1.model,
@@ -160,7 +164,7 @@
 		B2ED4C053071EF7600C73DB0 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
-				E10000000000000000000001 /* KanaKanjiConverterModuleWithDefaultDictionary in Frameworks */,
+				E10000000000000000000001 /* KanaKanjiConverterModule in Frameworks */,
 				A81000000000000000000001 /* VimeSentencePiece in Frameworks */,
 				A84000000000000000000001 /* VimeRime in Frameworks */,
 			);
@@ -168,6 +172,7 @@
 		C10000000000000000000009 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
+				E10000000000000000000003 /* KanaKanjiConverterModule in Frameworks */,
 				E10000000000000000000002 /* KanaKanjiConverterModuleWithDefaultDictionary in Frameworks */,
 				A81000000000000000000002 /* VimeSentencePiece in Frameworks */,
 				A84000000000000000000002 /* VimeRime in Frameworks */,
@@ -232,7 +237,7 @@
 			);
 			name = Vime;
 			packageProductDependencies = (
-				E20000000000000000000001 /* KanaKanjiConverterModuleWithDefaultDictionary */,
+				E20000000000000000000001 /* KanaKanjiConverterModule */,
 				A82000000000000000000001 /* VimeSentencePiece */,
 				A85000000000000000000001 /* VimeRime */,
 			);
@@ -257,6 +262,7 @@
 			);
 			name = VimeKeyboard;
 			packageProductDependencies = (
+				E20000000000000000000003 /* KanaKanjiConverterModule */,
 				E20000000000000000000002 /* KanaKanjiConverterModuleWithDefaultDictionary */,
 				A82000000000000000000002 /* VimeSentencePiece */,
 				A85000000000000000000002 /* VimeRime */,
@@ -881,20 +887,20 @@
 			package = A86000000000000000000001 /* XCLocalSwiftPackageReference "Dependencies/VimeRime" */;
 			productName = VimeRime;
 		};
-		E20000000000000000000001 /* KanaKanjiConverterModuleWithDefaultDictionary */ = {
+		E20000000000000000000001 /* KanaKanjiConverterModule */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = E30000000000000000000001 /* XCRemoteSwiftPackageReference "AzooKeyKanaKanjiConverter" */;
-			productName = KanaKanjiConverterModuleWithDefaultDictionary;
+			productName = KanaKanjiConverterModule;
 		};
 		E20000000000000000000002 /* KanaKanjiConverterModuleWithDefaultDictionary */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = E30000000000000000000001 /* XCRemoteSwiftPackageReference "AzooKeyKanaKanjiConverter" */;
 			productName = KanaKanjiConverterModuleWithDefaultDictionary;
 		};
-		E20000000000000000000003 /* KanaKanjiConverterModuleWithDefaultDictionary */ = {
+		E20000000000000000000003 /* KanaKanjiConverterModule */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = E30000000000000000000001 /* XCRemoteSwiftPackageReference "AzooKeyKanaKanjiConverter" */;
-			productName = KanaKanjiConverterModuleWithDefaultDictionary;
+			productName = KanaKanjiConverterModule;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

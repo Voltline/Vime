@@ -1,6 +1,6 @@
 import Foundation
 import os
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// Converter state stays on candidateQueue; the shared model and tokenizer stay
 /// on modelQueue. Only immutable request snapshots cross between the two.

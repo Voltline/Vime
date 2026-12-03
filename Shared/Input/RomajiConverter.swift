@@ -1,5 +1,5 @@
 import Foundation
-import KanaKanjiConverterModuleWithDefaultDictionary
+import KanaKanjiConverterModule
 
 /// Literal input is always parsed by azooKey. Alternate n boundaries are
 /// candidate queries only and must never alter the live preedit.

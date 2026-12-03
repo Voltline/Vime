@@ -101,7 +101,7 @@ nonisolated final class RimeEngine: @unchecked Sendable {
 
     static let candidateLimit = 60
     static let nineKeySchema = "vime_t9"
-    static var bundledData: URL? { Bundle.main.url(forResource: "RimeData", withExtension: "bundle") }
+    static var bundledData: URL? { Bundle.keyboardResources.url(forResource: "RimeData", withExtension: "bundle") }
 
     private static let startLock = NSLock()
     /// Whether Rime may learn a commit. Tests put their own list in its place.
