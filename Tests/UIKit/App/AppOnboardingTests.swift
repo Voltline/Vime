@@ -11,6 +11,22 @@ final class AppOnboardingTests: XCTestCase {
         XCTAssertFalse(TypingPractice.sentences.isEmpty)
     }
 
+    /// The hint under a Korean sentence lists the 2-beolsik keys to press, so
+    /// ㅘ is ㅗ then ㅏ and ㄶ is ㄴ then ㅎ: no key types them at once.
+    func testKoreanPracticeHintsAreKeysThatTypeTheSentence() {
+        let keys = Set(Vime.KoreanLayout.rows.flatMap { $0.flatMap { [$0.normal, $0.shifted] } })
+        for practice in TypingPractice.koreanSentences {
+            let words = practice.romaji.split(separator: " ")
+            XCTAssertEqual(words.count, practice.target.split(separator: " ").count, practice.target)
+            for (hint, word) in zip(words, practice.target.split(separator: " ")) {
+                XCTAssertEqual(hint.filter { !keys.contains($0) }, "", practice.target)
+                var composer = Vime.HangulComposer()
+                composer.input(string: String(hint))
+                XCTAssertEqual(composer.flush(), String(word))
+            }
+        }
+    }
+
     func testSetupProgressReadsAddedKeyboardsAndTheExtensionReport() {
         XCTAssertEqual(KeyboardSetupProgress.load(keyboards: [], status: nil), .init(added: false, fullAccess: false))
         let keyboards = ["en_US@sw=QWERTY", KeyboardSetupProgress.extensionBundleID]

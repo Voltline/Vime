@@ -30,7 +30,7 @@ struct KeyboardSettingsView: View {
                     SettingsTile(title: "输入法", detail: summary.inputMethodsDetail,
                                  icon: .symbol("globe"), tint: .cyan, id: "vime.settings.inputMethods") { KeyboardInputMethodsView() }
                     SettingsTile(title: "转换与联想", detail: summary.suggestions ? String(localized: "下一词联想 开") : String(localized: "下一词联想 关"),
-                                 icon: .glyph(summary.japanese ? "あ" : "中"), tint: .blue, id: "vime.settings.input") { KeyboardInputSettingsView() }
+                                 icon: .glyph(summary.inputGlyph), tint: .blue, id: "vime.settings.input") { KeyboardInputSettingsView() }
                     SettingsTile(title: "用户词典", detail: String(localized: "姓名、词语与短语"),
                                  icon: .symbol("character.book.closed"), tint: .orange, id: "vime.settings.dictionary") { KeyboardUserDictionaryView() }
                     SettingsTile(title: "手感与布局", detail: summary.feelDetail,
@@ -128,10 +128,13 @@ struct KeyboardSettingsSummary: Equatable {
             : String(localized: "\(symbolCount) 个常用 · 自动配对关")
     }
 
+    /// The 转换与联想 tile's glyph: the first language the keyboard has.
+    var inputGlyph: String { japanese ? "あ" : chinese ? "中" : "한" }
+
     /// Ranking stat on the status card.
     var rankingValue: String {
-        // The language the keyboard has, Japanese's setting when it has both.
-        guard japanese ? ranking == .languageModel : chineseModel else { return String(localized: "词典排序") }
+        // The language the keyboard has, Japanese's setting when it has both; Korean has no model.
+        guard japanese ? ranking == .languageModel : chinese && chineseModel else { return String(localized: "词典排序") }
         guard let status else { return String(localized: "待使用") }
         if status.modelPaused { return String(localized: "已暂停") }
         // The model version is diagnostics detail; users only need the state.
@@ -451,7 +454,7 @@ struct KeyboardInputSettingsView: View {
     var body: some View {
         Form {
             Section {
-                AppPageHeader(icon: .glyph(japanese ? "あ" : "中"), tint: .blue, title: "转换与联想",
+                AppPageHeader(icon: .glyph(japanese ? "あ" : chinese ? "中" : "한"), tint: .blue, title: "转换与联想",
                               detail: "决定候选怎么排、读音怎么变成文字，以及打完一个词后建议什么。学习数据只保存在本机。")
             }
             // Every language follows one order: ranking, reading to text, hints, then space and symbols.

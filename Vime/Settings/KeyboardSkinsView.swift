@@ -375,11 +375,11 @@ struct KeyboardSkinEditor: View {
                 Section("配色") {
                     colorPicker("背景", \KeyboardSkinDocument.Palette.background)
                     colorPicker("菱格", \KeyboardSkinDocument.Palette.pattern)
-                    colorPicker(String(localized: "普通按键"), \KeyboardSkinDocument.Palette.key)
-                    colorPicker(String(localized: "功能按键"), \KeyboardSkinDocument.Palette.utility)
-                    colorPicker(String(localized: "文字"), \KeyboardSkinDocument.Palette.text)
-                    colorPicker(String(localized: "强调色"), \KeyboardSkinDocument.Palette.accent)
-                    colorPicker(String(localized: "按下颜色"), \KeyboardSkinDocument.Palette.pressed)
+                    colorPicker("普通按键", \KeyboardSkinDocument.Palette.key)
+                    colorPicker("功能按键", \KeyboardSkinDocument.Palette.utility)
+                    colorPicker("文字", \KeyboardSkinDocument.Palette.text)
+                    colorPicker("强调色", \KeyboardSkinDocument.Palette.accent)
+                    colorPicker("按下颜色", \KeyboardSkinDocument.Palette.pressed)
                 }
                 Section("样式") {
                     Picker("字体", selection: $draft.style.font) {
@@ -388,9 +388,9 @@ struct KeyboardSkinEditor: View {
                     Picker("背景图案", selection: $draft.style.pattern) {
                         Text("纯色").tag("none"); Text("菱格").tag("diamonds")
                     }
-                    slider(String(localized: "键帽不透明度"), value: $draft.style.keyOpacity, range: 0...1)
-                    slider(String(localized: "键帽圆角"), value: $draft.style.cornerRadius, range: 0...24)
-                    slider(String(localized: "阴影"), value: $draft.style.shadowOpacity, range: 0...0.5)
+                    slider("键帽不透明度", value: $draft.style.keyOpacity, range: 0...1)
+                    slider("键帽圆角", value: $draft.style.cornerRadius, range: 0...24)
+                    slider("阴影", value: $draft.style.shadowOpacity, range: 0...0.5)
                 }
                 Section {
                     VStack(alignment: .leading) {
@@ -444,14 +444,14 @@ struct KeyboardSkinEditor: View {
             } message: { Text(error ?? "") }
         }
     }
-    private func colorPicker(_ title: String, _ path: WritableKeyPath<KeyboardSkinDocument.Palette, String>) -> some View {
-        ColorPicker(title, selection: Binding(get: { Color(uiColor: KeyboardSkinAppearance.color(draft.palette[keyPath: path])) }, set: { color in
+    private func colorPicker(_ title: LocalizedStringResource, _ path: WritableKeyPath<KeyboardSkinDocument.Palette, String>) -> some View {
+        ColorPicker(String(localized: title), selection: Binding(get: { Color(uiColor: KeyboardSkinAppearance.color(draft.palette[keyPath: path])) }, set: { color in
             var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
             UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
             draft.palette[keyPath: path] = String(format: "#%02X%02X%02X", Int((min(1, max(0, r)) * 255).rounded()), Int((min(1, max(0, g)) * 255).rounded()), Int((min(1, max(0, b)) * 255).rounded()))
         }), supportsOpacity: false)
     }
-    private func slider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>) -> some View {
+    private func slider(_ title: LocalizedStringResource, value: Binding<Double>, range: ClosedRange<Double>) -> some View {
         VStack(alignment: .leading) { Text(title); Slider(value: value, in: range) }
     }
     private func pruneImages() {
