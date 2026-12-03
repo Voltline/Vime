@@ -98,6 +98,23 @@ private struct JapaneseUserDictionaryList: View {
     var body: some View {
         List {
             Section {
+                Button("导入词典", systemImage: "square.and.arrow.down") { importing = true }
+                Menu("导出词典", systemImage: "square.and.arrow.up") {
+                    Button("导出为 Vime JSON") { export(.json) { try store.exportData() } }
+                    Button("导出为 Google 日本語入力 文本") {
+                        export(.plainText) { JapaneseUserDictionaryInterchange.mozcText(try store.entries()) }
+                    }
+                }
+            } footer: { Text("词典只保存在本机。导入会与已有词条合并，可读取 Vime JSON、Google 日本語入力 / Microsoft IME / ATOK 导出的文本和 macOS 用户词典。") }
+            Section {
+                Toggle("使用 iOS 文本替换", isOn: $textReplacements).accessibilityIdentifier("vime.settings.textReplacements")
+            } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("在“设置 > 通用 > 键盘 > 文本替换”中添加的短语会出现在候选中：假名输入码在日语转换时出现，英文输入码在英文输入时出现。系统短语只在键盘中读取，不会保存到 Vime 词典。")
+                    Text("读取系统文本替换和通讯录姓名，只在本机使用。")
+                }
+            }
+            Section {
                 if visibleEntries.isEmpty {
                     ContentUnavailableView(entries.isEmpty ? "添加日语常用词" : "没有匹配的词条",
                         systemImage: "character.book.closed.ja",
@@ -117,23 +134,6 @@ private struct JapaneseUserDictionaryList: View {
                     let ids = Set(offsets.map { visibleEntries[$0].id })
                     let values = entries.filter { !ids.contains($0.id) }
                     perform { try store.save(values); entries = values }
-                }
-            }
-            Section {
-                Button("导入词典", systemImage: "square.and.arrow.down") { importing = true }
-                Menu("导出词典", systemImage: "square.and.arrow.up") {
-                    Button("导出为 Vime JSON") { export(.json) { try store.exportData() } }
-                    Button("导出为 Google 日本語入力 文本") {
-                        export(.plainText) { JapaneseUserDictionaryInterchange.mozcText(try store.entries()) }
-                    }
-                }
-            } footer: { Text("词典只保存在本机。导入会与已有词条合并，可读取 Vime JSON、Google 日本語入力 / Microsoft IME / ATOK 导出的文本和 macOS 用户词典。") }
-            Section {
-                Toggle("使用 iOS 文本替换", isOn: $textReplacements).accessibilityIdentifier("vime.settings.textReplacements")
-            } footer: {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("在“设置 > 通用 > 键盘 > 文本替换”中添加的短语会出现在候选中：假名输入码在日语转换时出现，英文输入码在英文输入时出现。系统短语只在键盘中读取，不会保存到 Vime 词典。")
-                    Text("读取系统文本替换和通讯录姓名，只在本机使用。")
                 }
             }
             Section {
