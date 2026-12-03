@@ -5,6 +5,9 @@ struct ContentView: View {
     /// Shown once, until the user finishes or skips it.
     @AppStorage("vime.onboarding.completed") private var onboardingCompleted = false
     @State private var showsOnboarding = false
+    /// The redesigned first launch is built but not switched on yet; the
+    /// `-VimeShowFirstLaunch` launch argument shows it for checking on a device.
+    private let previewsFirstLaunch = ProcessInfo.processInfo.arguments.contains("-VimeShowFirstLaunch")
     private let blue = Color(uiColor: UIColor(cgColor: VimeLogo.blue))
     var body: some View {
         TabView(selection: $router.tab) {
@@ -25,15 +28,17 @@ struct ContentView: View {
         .onOpenURL { router.openURL($0) }
         .onAppear {
             // A keyboard that already reported full access needs no setup.
-            if !onboardingCompleted && !KeyboardSetupProgress.load().fullAccess { showsOnboarding = true }
+            if previewsFirstLaunch { showsOnboarding = true }
+            else if !onboardingCompleted && !KeyboardSetupProgress.load().fullAccess { showsOnboarding = true }
             else { onboardingCompleted = true }
         }
         .fullScreenCover(isPresented: $showsOnboarding) {
-            KeyboardOnboardingView {
+            let finish = {
                 onboardingCompleted = true
                 showsOnboarding = false
                 router.tab = .typing
             }
+            if previewsFirstLaunch { FirstLaunchView(onFinish: finish) } else { KeyboardOnboardingView(onFinish: finish) }
         }
         .sheet(item: $router.sheet, onDismiss: router.sheetDismissed) { sheet in
             switch sheet {

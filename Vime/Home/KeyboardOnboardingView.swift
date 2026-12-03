@@ -6,6 +6,8 @@ import SwiftUI
 struct KeyboardSetupProgress: Equatable {
     var added: Bool
     var fullAccess: Bool
+    /// The keyboard has run and reported, so a missing full access is known.
+    var reported = false
 
     static let extensionBundleID = (Bundle.main.bundleIdentifier ?? "com.Voltline.Vime") + ".Keyboard"
 
@@ -13,7 +15,7 @@ struct KeyboardSetupProgress: Equatable {
     static func load(keyboards: [String] = UserDefaults.standard.stringArray(forKey: "AppleKeyboards") ?? [],
                      status: KeyboardExtensionStatus? = KeyboardExtensionStatus.load()) -> Self {
         return Self(added: status != nil || keyboards.contains { $0.hasPrefix(extensionBundleID) },
-                    fullAccess: status?.fullAccess == true)
+                    fullAccess: status?.fullAccess == true, reported: status != nil)
     }
 }
 

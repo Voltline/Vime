@@ -32,6 +32,8 @@ final class AppOnboardingTests: XCTestCase {
         let keyboards = ["en_US@sw=QWERTY", KeyboardSetupProgress.extensionBundleID]
         XCTAssertEqual(KeyboardSetupProgress.load(keyboards: keyboards, status: nil), .init(added: true, fullAccess: false))
         let status = Vime.KeyboardExtensionStatus(lastSeen: Date(), fullAccess: true)
-        XCTAssertEqual(KeyboardSetupProgress.load(keyboards: [], status: status), .init(added: true, fullAccess: true))
+        XCTAssertEqual(KeyboardSetupProgress.load(keyboards: [], status: status), .init(added: true, fullAccess: true, reported: true))
+        let withoutAccess = Vime.KeyboardExtensionStatus(lastSeen: Date(), fullAccess: false)
+        XCTAssertEqual(KeyboardSetupProgress.load(keyboards: [], status: withoutAccess), .init(added: true, fullAccess: false, reported: true))
     }
 }

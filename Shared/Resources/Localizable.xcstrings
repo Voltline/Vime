@@ -2145,6 +2145,34 @@
         }
       }
     },
+    "主要用哪种语言？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which language do you type most?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メインの言語は？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주로 쓰는 언어는?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主要用哪種語言？"
+          }
+        }
+      }
+    },
     "九宫格" : {
       "localizations" : {
         "en" : {
@@ -3973,6 +4001,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "聲音方案"
+          }
+        }
+      }
+    },
+    "开始" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get Started"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "はじめる"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시작하기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始"
           }
         }
       }
@@ -6244,6 +6300,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "系統等寬"
+          }
+        }
+      }
+    },
+    "英文键盘始终可用" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The English keyboard is always available"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "英語キーボードはいつでも使えます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "영어 자판은 언제든 쓸 수 있어요"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "英文鍵盤隨時可用"
           }
         }
       }
@@ -20021,6 +20105,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "鍵面標出各鍵的韻母"
+          }
+        }
+      }
+    },
+    "长按地球键切到 Vime，输入 안녕" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch and hold the globe key, switch to Vime and type 안녕"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地球儀キーを長押しして Vime に切り替え、안녕 と入力"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지구본 키를 길게 눌러 Vime으로 전환한 뒤 안녕 입력"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長按地球鍵切到 Vime，輸入 안녕"
           }
         }
       }
