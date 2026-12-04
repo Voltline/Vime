@@ -131,7 +131,8 @@ if [ "$apply" = 0 ]; then
     echo "Nothing deleted. Run with --apply to delete the items above (kept ones stay)."
     exit 0
 fi
-for path in "${candidates[@]}"; do rm -rf "$path"; done
+# bash 3.2 under set -u treats an empty array as unset: guard it, as above.
+for path in ${candidates[@]+"${candidates[@]}"}; do rm -rf "$path"; done
 if [ "$clone_count" -gt 0 ]; then simlease gc --prune-clones --no-slim; fi
 if [ "$unavailable" -gt 0 ]; then xcrun simctl delete unavailable; fi
 echo "Deleted ${#candidates[@]} folders, $clone_count clones, $unavailable unavailable simulators."

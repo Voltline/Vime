@@ -87,7 +87,11 @@ def fetch(url, path):
     with urllib.request.urlopen(request, timeout=120) as response:
         data = response.read()
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data)
+    # Renamed into place whole: a run cut short must not leave a truncated
+    # file that later runs take for the source.
+    partial = path.with_name(path.name + ".partial")
+    partial.write_bytes(data)
+    partial.replace(path)
     return data
 
 

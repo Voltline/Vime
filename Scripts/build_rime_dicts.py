@@ -246,7 +246,11 @@ def fetch(url, cache, sha256=None):
         with urllib.request.urlopen(request, timeout=120) as response:
             data = response.read()
         cache.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(data)
+        # Renamed into place whole: a run cut short must not leave a truncated
+        # file that later offline runs take for the source.
+        partial = target.with_name(target.name + ".partial")
+        partial.write_bytes(data)
+        partial.replace(target)
     data = target.read_bytes()
     if sha256 and hashlib.sha256(data).hexdigest() != sha256:
         print(f"warning: {url} differs from the pinned file (sha256 {sha256}); "

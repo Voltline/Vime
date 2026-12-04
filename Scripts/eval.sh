@@ -61,6 +61,9 @@ preset=${1:?usage: eval.sh PRESET LABEL [options]; eval.sh --list}
 label=${2:?usage: eval.sh PRESET LABEL [options]}
 shift 2
 preset_info "$preset" > /dev/null || { echo "Unknown preset $preset; see eval.sh --list" >&2; exit 2; }
+# The run folder is deleted and rebuilt: a label must name one folder inside
+# $runs, never ".." or a path (the corpus sits right above the runs).
+[[ $label =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { echo "Label must be letters, digits, . _ - (got: $label)" >&2; exit 2; }
 base=""; tuning=""; limit=""; build=1; sim=0; yes=0
 while [ $# -gt 0 ]; do
     case $1 in
