@@ -461,6 +461,151 @@ nonisolated enum ChineseSentenceGeneration {
         }
     }
 
+    /// Nine-key: the digits stand for several letters each, so Rime's
+    /// sentences miss the one meant about two times in five, and the task
+    /// model cannot read them. At a pause the search spells the digits
+    /// with whole syllables under the plain language model (lm mode), and
+    /// its sentences join Rime's whole-input ones in one pool weighed by
+    /// the language model after the context. Offline (12-04, full pinyin
+    /// typed as digits, no context): the sentence meant is among the
+    /// candidates 59 → 77 % and first 47 → 54–55 %; with the message just
+    /// sent as context, 57 %.
+    enum NineKey {
+        /// Digit counts eligible.
+        static let digits = 4...48
+        /// Each place down Rime's whole-input candidates costs this much.
+        static let rimePlace = 0.5
+        /// A sentence both Rime and the search found gains this much.
+        static let agreement = 1.0
+        /// Rime's whole-input candidates that join the pool.
+        static let rimePool = 16
+
+        static func wants(_ input: String) -> Bool {
+            digits.contains(input.count) && input.allSatisfy { ("2"..."9").contains($0) }
+        }
+
+        struct Member: Equatable {
+            let text: String
+            let model: Double
+            let total: Double
+        }
+
+        /// Each distinct sentence once, with its total: the model's score
+        /// (`scores[text]`), less `rimePlace` per place among Rime's, plus
+        /// `agreement` when both found it. Rime's order first, then the search's.
+        static func pool(rime: [String], generated: [String], scores: [String: Double]) -> [Member] {
+            let found = Set(generated)
+            var seen = Set<String>(), members: [Member] = []
+            for (place, text) in rime.enumerated() where seen.insert(text).inserted {
+                guard let model = scores[text], model.isFinite else { continue }
+                members.append(Member(text: text, model: model,
+                                      total: model - rimePlace * Double(place) + (found.contains(text) ? agreement : 0)))
+            }
+            let known = Set(rime)
+            for text in generated where seen.insert(text).inserted {
+                guard let model = scores[text], model.isFinite else { continue }
+                members.append(Member(text: text, model: model, total: model + (known.contains(text) ? agreement : 0)))
+            }
+            return members
+        }
+
+        /// The best of the pool takes rank 1 when it beats the lead (never
+        /// a protected one), else shows second; one more shows within
+        /// `Tuning.secondaryMargin` of the better of the two. nil when the
+        /// lead is not in the pool or nothing new shows.
+        static func decide(pool: [Member], currentLead: String, leadProtected: Bool) -> Decision? {
+            guard let lead = pool.first(where: { $0.text == currentLead }) else { return nil }
+            let ranked = pool.enumerated().sorted { a, b in
+                a.element.total != b.element.total ? a.element.total > b.element.total : a.offset < b.offset
+            }.map(\.element)
+            guard let top = ranked.first else { return nil }
+            func candidate(_ member: Member) -> Candidate {
+                Candidate(text: member.text, generationScore: member.total, modelScore: member.model, score: member.total)
+            }
+            var leads = false, picked: [Candidate] = [], seen: Set<String> = [currentLead]
+            if top.text != currentLead, top.total > lead.total {
+                leads = !leadProtected
+                picked.append(candidate(top))
+                seen.insert(top.text)
+            }
+            let reference = max(lead.total, top.total)
+            for member in ranked where picked.count < maxShown {
+                guard seen.insert(member.text).inserted, member.total - reference >= tuning.secondaryMargin else { continue }
+                picked.append(candidate(member))
+            }
+            guard !picked.isEmpty else { return nil }
+            return Decision(candidates: picked, leads: leads)
+        }
+    }
+
+    /// The nine-key pause: searches `digits` (lm mode, whole syllables) on
+    /// the model queue, weighs its sentences with Rime's (`NineKey.pool`)
+    /// and reports the placement on the main queue; nil on any failure.
+    static func generateAndWeighNineKey(
+        digits: String,
+        leftContext: String,
+        personalContext: String? = nil,
+        personalInput: String? = nil,
+        currentLead: String,
+        currentLeadDisplay: String? = nil,
+        leadProtected: Bool,
+        rimeCandidates: [String],
+        request: ChineseCandidateRanking.Request,
+        allows: @escaping @Sendable (String) -> Bool,
+        transform: (@Sendable (String) -> String?)? = nil,
+        completion: @escaping @MainActor (Decision?) -> Void
+    ) {
+        let storage = JapaneseCandidateWorker.LanguageModelStorage.shared
+        JapaneseCandidateWorker.modelQueue.async {
+            var decision: Decision?
+            let stop = { request.isCancelled || storage.isSuspended }
+            let context = VimeLanguageModel.sentenceContext(leftContext)
+            if !stop(), let model = storage.chineseModel,
+               let generator = Storage.shared.generator(for: model),
+               let typed = ChinesePinyinKeys(nineKeyDigits: digits),
+               let prompt = try? ChineseConstrainedGeneration.prompt(.lm, context: context, keys: "",
+                                                                     tokenizer: generator.tokenizer),
+               let session = try? ChineseIncrementalGeneration(model: generator.model, vocabulary: generator.vocabulary,
+                                                               lexicon: generator.lexicon, prompt: prompt,
+                                                               parameters: parameters),
+               let generated = try? session.update(typed, cancelled: stop), !stop() {
+                var converted: [String: String] = [:]
+                func admits(_ text: String) -> Bool {
+                    guard allows(text) else { return false }
+                    guard let transform else { return true }
+                    guard let display = transform(text), !display.isEmpty, allows(display) else { return false }
+                    converted[text] = display
+                    return true
+                }
+                let searched = generated.map(\.text).filter(admits)
+                let rime = Array(rimeCandidates.prefix(NineKey.rimePool)).filter { $0 == currentLead || admits($0) }
+                if transform != nil, converted[currentLead] == nil, let display = transform?(currentLead) {
+                    converted[currentLead] = display
+                }
+                var texts: [String] = []
+                for text in rime + searched + [currentLead] where !texts.contains(text) { texts.append(text) }
+                if !searched.isEmpty,
+                   let lm = try? model.scores(context: context, candidates: texts, cancelled: stop),
+                   lm.count == texts.count, !stop() {
+                    let cache = ChinesePersonalRankingCache.shared
+                    let prevText = personalContext ?? leftContext
+                    let inputKey = personalInput ?? digits
+                    var scores: [String: Double] = [:]
+                    for (text, score) in zip(texts, lm) {
+                        scores[text] = score + cache.adjustment(prevText: prevText, input: inputKey, candidate: text)
+                    }
+                    let lead = rime.contains(currentLead) ? rime : [currentLead] + rime
+                    let pool = NineKey.pool(rime: lead, generated: searched, scores: scores)
+                    if let raw = NineKey.decide(pool: pool, currentLead: currentLead, leadProtected: leadProtected) {
+                        decision = transform == nil ? raw
+                            : applyTransform(raw, currentLeadDisplay: currentLeadDisplay, transform: { converted[$0] })
+                    }
+                }
+            }
+            DispatchQueue.main.async { MainActor.assumeIsolated { completion(decision) } }
+        }
+    }
+
     /// What the search needs on top of the Chinese model (whose package and
     /// tokenizer it uses): its usable tokens, the dictionary, and the search
     /// of the current context. Dropped with the model by

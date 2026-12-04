@@ -204,6 +204,11 @@ nonisolated enum ChineseConstrainedGeneration {
                 }
             }
             maximumSpan = span
+            // Nine-key digits 2–9 follow the letters: each takes its letters' tokens.
+            for digit in UInt8(50)...57 {
+                let letters = (UInt8(97)...122).filter { ChinesePinyinKeys.digit(of: $0) == digit }
+                byLetter.append(Array(Set(letters.flatMap { byLetter[Int($0 - 97)] })).sorted())
+            }
             self.byLetter = byLetter
             letterIndex = byLetter.map { tokens in
                 var index = [Int32](repeating: -1, count: texts.count)
@@ -215,8 +220,14 @@ nonisolated enum ChineseConstrainedGeneration {
         /// The most keys one usable token can spell.
         let maximumSpan: Int
         /// Usable tokens whose first character has a spelling that starts with
-        /// each letter (a…z), by id; the only tokens that can follow that key.
+        /// each key (a…z, then nine-key 2…9), by id; the only tokens that can
+        /// follow that key. Index with `slot(of:)`.
         let byLetter: [[Int32]]
+
+        /// The `byLetter` index of a key: a lowercase letter or a nine-key digit.
+        static func slot(of key: UInt8) -> Int {
+            (50...57).contains(key) ? 26 + Int(key - 50) : Int(key) - 97
+        }
         /// Where each token is in `byLetter[letter]`, −1 when absent.
         let letterIndex: [[Int32]]
 
@@ -277,7 +288,7 @@ nonisolated enum ChineseConstrainedGeneration {
         reachable[keys.count] = true
         for start in stride(from: keys.count - 1, through: 0, by: -1) {
             reachable[start] = lexicon.inventory.contains {
-                start + $0.count <= keys.count && reachable[start + $0.count] && keys.matches($0, at: start)
+                start + $0.count <= keys.count && reachable[start + $0.count] && lexicon.types($0, in: keys, at: start)
             }
         }
         return reachable
@@ -306,7 +317,7 @@ nonisolated enum ChineseConstrainedGeneration {
             var found: [Int] = []
             for spelling in lexicon.spellings(of: character) {
                 let end = start + spelling.count
-                if end <= keys.count, reachable[end], keys.matches(spelling, at: start), !found.contains(end) {
+                if end <= keys.count, reachable[end], lexicon.types(spelling, in: keys, at: start), !found.contains(end) {
                     found.append(end)
                 }
             }
@@ -334,7 +345,7 @@ nonisolated enum ChineseConstrainedGeneration {
             var firsts: [Unicode.Scalar] = []
             var seen = Set<Unicode.Scalar>()
             for spelling in lexicon.inventory where start + spelling.count <= keys.count
-                && reachable[start + spelling.count] && keys.matches(spelling, at: start) {
+                && reachable[start + spelling.count] && lexicon.types(spelling, in: keys, at: start) {
                 for character in lexicon.characters(spelled: spelling) where seen.insert(character).inserted {
                     firsts.append(character)
                 }

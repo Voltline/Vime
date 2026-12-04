@@ -319,4 +319,25 @@ final class ChineseSentenceGenerationTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(Double(topThree), 0.95 * Double(n), report[0])
         XCTAssertLessThan(worst, 0.7, report[0])
     }
+
+    // MARK: Nine-key pool
+
+    func testNineKeyPoolWeighsRimesPlaceAndAgreement() {
+        typealias NineKey = ChineseSentenceGeneration.NineKey
+        let pool = NineKey.pool(rime: ["甲", "乙", "丙"], generated: ["丙", "丁"],
+                                scores: ["甲": -10, "乙": -9.8, "丙": -11, "丁": -9.5])
+        XCTAssertEqual(pool.map(\.text), ["甲", "乙", "丙", "丁"], "Rime's first, then the search's, each once")
+        for (total, expected) in zip(pool.map(\.total), [-10.0, -10.3, -11.0 - 1 + 1, -9.5] as [Double]) {
+            XCTAssertEqual(total, expected, accuracy: 1e-9)
+        }
+        let decision = NineKey.decide(pool: pool, currentLead: "甲", leadProtected: false)
+        XCTAssertEqual(decision?.candidates.first?.text, "丁")
+        XCTAssertEqual(decision?.leads, true)
+        XCTAssertEqual(NineKey.decide(pool: pool, currentLead: "甲", leadProtected: true)?.leads, false,
+                       "a protected lead keeps rank 1")
+        XCTAssertNil(NineKey.decide(pool: pool, currentLead: "戊", leadProtected: false), "lead not in the pool")
+        XCTAssertTrue(NineKey.wants("94664936"))
+        XCTAssertFalse(NineKey.wants("946"))
+        XCTAssertFalse(NineKey.wants("9466a"))
+    }
 }
