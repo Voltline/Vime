@@ -254,6 +254,29 @@ final class RimeEngineTests: XCTestCase {
         }
     }
 
+    func testDictionaryReadingsTheStandardTableDroppedAreTypable() throws {
+        let engine = try engine()
+        defer {
+            _ = engine.sendAndWait(.setCandidateLimit(60))
+            _ = engine.sendAndWait(.clear)
+        }
+        _ = engine.sendAndWait(.setTraditional(false))
+        _ = engine.sendAndWait(.setCandidateLimit(500))
+        // 通用规范汉字表 reads these only as chéng, zè and zhēn; 现代汉语词典 also as shèng, zhāi and zhàn.
+        for (input, char, common) in [("sheng", "晟", "生"), ("zhai", "侧", "摘"), ("zhan", "颤", "站")] {
+            let candidates = engine.sendAndWait(.type(input)).candidates.map(\.text)
+            _ = engine.sendAndWait(.clear)
+            XCTAssertTrue(candidates.contains(char), "Expected \(char) in candidates for \(input)")
+            let rank = try XCTUnwrap(candidates.firstIndex(of: char))
+            XCTAssertLessThan(try XCTUnwrap(candidates.firstIndex(of: common)), rank,
+                              "\(char) must stay below \(common), which owns \(input)")
+        }
+        // The standard reading keeps its place.
+        let cheng = engine.sendAndWait(.type("cheng")).candidates.map(\.text)
+        _ = engine.sendAndWait(.clear)
+        XCTAssertTrue(cheng.contains("晟"))
+    }
+
     func testTraditionalVariantsAreFilteredFromSimplifiedCandidates() throws {
         let engine = try engine()
         defer {
