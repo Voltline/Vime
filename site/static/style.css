@@ -187,7 +187,7 @@ h3 { font-size: 1.08rem; margin: 0 0 0.5rem; }
 :lang(ja) .story h2, :lang(ja) .story p, :lang(ja) .story h3 { word-break: auto-phrase; }
 
 .story-on .scene { position: relative; }
-.story-on .stick { position: sticky; top: 0; height: 100vh; padding: 60px 32px 0; overflow: hidden; }
+.story-on .stick { position: sticky; top: 0; height: 100vh; height: 100dvh; padding: var(--head, 60px) 32px 0; overflow: hidden; }
 
 /* Hero: the logo draws itself, then the phone rises over it. */
 .scene-hero {
@@ -197,8 +197,9 @@ h3 { font-size: 1.08rem; margin: 0 0 0.5rem; }
 }
 .hero-mark .logo { filter: drop-shadow(0 22px 36px rgba(36, 116, 245, 0.35)); animation: vtile 0.7s cubic-bezier(0.2, 0.9, 0.25, 1.15) both; }
 .vstroke { stroke-dasharray: 110; animation: vdraw 1s 0.45s cubic-bezier(0.65, 0, 0.25, 1) both; }
-.vbar { stroke-dasharray: 14; animation: vdraw 0.35s 1.35s ease-out both; }
+.vbar { stroke-dasharray: 12 24; animation: vbar 0.35s 1.35s ease-out both; }
 @keyframes vdraw { from { stroke-dashoffset: 110; } to { stroke-dashoffset: 0; } }
+@keyframes vbar { from { stroke-dashoffset: 12; } to { stroke-dashoffset: 0; } }
 @keyframes vtile { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .scene-hero h1 { font-size: clamp(3.5rem, 9vw, 5.5rem); line-height: 1; letter-spacing: -0.04em; margin: 22px 0 0; }
 .scene-hero .tagline { font-size: clamp(1.2rem, 2.4vw, 1.75rem); color: var(--muted); margin: 16px 0 28px; }
@@ -206,19 +207,19 @@ h3 { font-size: 1.08rem; margin: 0 0 0.5rem; }
 .hero-phone { width: min(280px, 64vw); margin-top: 48px; }
 
 .story-on .scene-hero { height: 200vh; }
-.story-on .scene-hero .stick { justify-content: flex-start; padding-top: max(96px, 14vh); }
+.story-on .scene-hero .stick { justify-content: flex-start; padding-top: calc(var(--head, 60px) + max(36px, 8vh)); }
 .story-on .hero-mark { transform: translateY(calc(var(--p, 0) * -90px)) scale(calc(1 - var(--p, 0) * 0.55)); }
 .story-on .scene-hero :is(.hero-mark, h1, .tagline, .buttons) { opacity: calc(1 - var(--p, 0) * 1.6); }
-.story-on .scene-hero h1 { font-size: calc(88px - var(--p, 0) * 30px); }
+.story-on .scene-hero h1 { font-size: calc(min(88px, 22vw) - var(--p, 0) * 30px); }
 .story-on .hero-phone {
   --rest: min(220px, 26vh);
   position: absolute;
   left: 50%;
   top: 100%;
-  width: 300px;
+  width: min(300px, 76vw);
   margin: 0;
   transform-origin: 50% 0;
-  transform: translate(-50%, calc(-1 * (var(--rest) + var(--p, 0) * (100vh - 110px - var(--rest))))) scale(calc(0.86 + var(--p, 0) * 0.14));
+  transform: translate(-50%, calc(-1 * (var(--rest) + var(--p, 0) * (100vh - var(--head, 60px) - 50px - var(--rest))))) scale(calc(0.86 + var(--p, 0) * 0.14));
 }
 .story-on .page-home .brand span { opacity: var(--brand, 1); }
 
@@ -270,7 +271,7 @@ h3 { font-size: 1.08rem; margin: 0 0 0.5rem; }
 /* Typing: the keys scrub with the scroll, then the sentence settles. */
 .scene-type { background: var(--art-bg); }
 .scene-type h2 { font-size: clamp(1.3rem, 2.4vw, 1.5rem); font-weight: 500; color: var(--muted); letter-spacing: 0; }
-.typed { margin-top: 32px; font-size: clamp(3rem, 8vw, 4.5rem); font-weight: 700; line-height: 1.25; min-height: 1.25em; }
+.typed { margin-top: 32px; font-size: min(4.5rem, calc(130vw / var(--len, 7))); font-weight: 700; line-height: 1.25; min-height: 1.25em; white-space: nowrap; }
 .typed.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.06em; }
 .typed i { background: var(--accent); width: 3px; }
 .cands { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px; margin-top: 30px; min-height: 64px; }
@@ -411,6 +412,18 @@ tr:last-child td { border-bottom: 0; }
   .scene-langs .stick { flex-direction: column; text-align: center; }
   .langs-text { flex: none; }
   .tiles { grid-template-columns: 1fr 1fr; }
+}
+
+/* Phones: one language at a time over a smaller keyboard. */
+@media (max-width: 820px) {
+  .story-on .scene-langs .stick { gap: 18px; padding-left: 20px; padding-right: 20px; }
+  .story-on .scene-langs .kicker { margin-bottom: 8px; font-size: 0.95rem; }
+  .story-on .langs li { display: none; }
+  .story-on [data-active="0"] li:nth-child(1), .story-on [data-active="1"] li:nth-child(2),
+  .story-on [data-active="2"] li:nth-child(3), .story-on [data-active="3"] li:nth-child(4) { display: block; animation: fade 0.35s ease both; }
+  .story-on .langs p { min-height: 3.4em; }
+  .story-on .mock { transform: scale(0.72); margin: -87px -42px; }
+  .story-on .scene-skins h2 { font-size: 2.2rem; }
 }
 
 @media (max-width: 600px) {
