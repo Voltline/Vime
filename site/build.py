@@ -261,12 +261,28 @@ def privacy_policy(ref, name):
 SHOTS = SITE / "static" / "shots"
 SHOT_SIZE = (600, 1304)
 
-# Line icons for the four points under the hero, in the order of "points".
-POINT_ICONS = [
-    '<path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M12 15v2"/>',
-    '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
-    '<rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M9.5 10h5M9.5 14h3M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/>',
-    '<path d="m8.5 8-4.5 4 4.5 4M15.5 8l4.5 4-4.5 4M13.5 5l-3 14"/>',
+# The logo, drawn inline so the home page can animate its stroke.
+LOGO_TILE = ("M64.2 0c12.5 0 18.8 0 23.6 2.4a22.4 22.4 0 0 1 9.8 9.8c2.4 4.8 2.4 11 2.4 23.6v28.4c0 12.5 0 18.8-2.4"
+             " 23.6a22.4 22.4 0 0 1-9.8 9.8c-4.8 2.4-11 2.4-23.6 2.4H35.8c-12.5 0-18.8 0-23.6-2.4a22.4 22.4 0 0 1-9.8"
+             "-9.8C0 83 0 76.7 0 64.2V35.8c0-12.5 0-18.8 2.4-23.6a22.4 22.4 0 0 1 9.8-9.8C17 0 23.3 0 35.8 0Z")
+
+# What the phone in the language section shows for each language, in the
+# order of story.langs: text being typed, candidates and the key rows.
+QWERTY = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
+LANGUAGE_DEMOS = [
+    ("きょうはいいてんき", ["今日はいい天気", "今日は良い天気"], ["あかさ", "たなは", "まやら", "゛わ、"], "空白"),
+    ("jintian tianqi", ["今天天气", "今天", "金田"], QWERTY, "中文"),
+    ("한국ㅇ", ["한국어", "한국인", "한국"], ["ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ", "ㅁㄴㅇㄹㅎㅗㅓㅏㅣ", "ㅋㅌㅊㅍㅠㅜㅡ"], "한국어"),
+    ("hello", ["hello", "help", "hell"], QWERTY, "English"),
+]
+
+# Built-in skins as KeyboardTheme draws them: board, keys, accent, text.
+SKINS = [
+    ("#d4d9e1", "#ffffff", "#2474f5", "#15181d"),
+    ("#fae6ed", "#ffffff", "#b82e61", "#3d2228"),
+    ("#ddf0fc", "#ffffff", "#0f6bbd", "#10283d"),
+    ("#1a1a1a", "#3a3a3c", "#8cadff", "#f1f3f7"),
+    ("linear-gradient(135deg, #ffb37a, #e86fa5 55%, #7a6cf0)", "rgba(255,255,255,.55)", "#ffffff", "#ffffff"),
 ]
 
 
@@ -339,7 +355,7 @@ class Site:
 <link rel="stylesheet" href="{self.url('style.css')}">
 <script src="{self.url('site.js')}" defer></script>
 </head>
-<body>
+<body class="page-{key}">
 <header class="site-header">
 <div class="wrap header-row">
 <a class="brand" href="{self.url(f'{code}/')}"><img src="{self.url('logo.svg')}" alt="" width="30" height="30"><span>Vime</span></a>
@@ -375,53 +391,108 @@ class Site:
         mainland China."""
         return self.data["live"]["url"].format(country=STOREFRONTS[code])
 
+    def logo(self, size, label="", animated=False):
+        stroke = ('<path class="vstroke" d="M25 35 46 69 75 28"/><path class="vbar" d="M65 69h12"/>' if animated
+                  else '<path d="M25 35 46 69 75 28M65 69h12"/>')
+        role = f'role="img" aria-label="{html.escape(label)}"' if label else 'aria-hidden="true"'
+        return (f'<svg class="logo" viewBox="0 0 100 100" width="{size}" height="{size}" {role}>'
+                f'<path d="{LOGO_TILE}" fill="#2474f5"/><g fill="none" stroke="#fff" stroke-width="10.5"'
+                f' stroke-linecap="round" stroke-linejoin="round">{stroke}</g></svg>')
+
     def home(self, code):
         home = self.content[code]["home"]
+        story = home["story"]
         live = self.data["live"]
+        esc = html.escape
         buttons = []
         if live:
-            buttons.append(f'<a class="button primary" href="{html.escape(self.app_store_url(code))}" rel="noopener">'
-                           f'{html.escape(home["appstore"])}</a>')
+            buttons.append(f'<a class="button primary" href="{esc(self.app_store_url(code))}" rel="noopener">'
+                           f'{esc(home["appstore"])}</a>')
         buttons.append(f'<a class="button" href="https://github.com/{REPOSITORY}" rel="noopener">'
-                       f'{html.escape(home["source"])}</a>')
-        icon = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">{}</svg>'
-        points = "".join(f'<article class="point">{icon.format(art)}<h3>{html.escape(point["title"])}</h3>'
-                         f'<p>{inline(point["text"])}</p></article>'
-                         for point, art in zip(home["points"], POINT_ICONS))
-        front, back = ("zh-pinyin", "ja-convert") if code.startswith("zh") else ("ja-convert", "zh-pinyin")
-        showcase = "".join(f"""<section class="wrap showcase{' flip' if index % 2 else ''}">
-<div class="showcase-text">
-<p class="kicker">{html.escape(section['kicker'])}</p>
-<h2>{html.escape(section['title'])}</h2>
-<p class="lead">{inline(section['text'])}</p>
-<ul class="ticks">{''.join(f'<li>{inline(item)}</li>' for item in section['items'])}</ul>
-</div>
-<div class="showcase-art">{self.shot(section['shot'], code)}</div>
-</section>
-""" for index, section in enumerate(home["sections"]))
+                       f'{esc(home["source"])}</a>')
+        buttons = f'<div class="buttons">{"".join(buttons)}</div>'
+        hero_shot = "zh-pinyin" if code.startswith("zh") else "ja-convert"
+
+        def keyboard(typed, candidates, rows, space):
+            keys = "".join('<div class="kb-row">' + "".join(f"<span>{esc(key)}</span>" for key in row) + "</div>"
+                           for row in rows)
+            return (f'<div class="kb-text">{esc(typed)}<i></i></div>'
+                    f'<div class="kb-cands">{"".join(f"<span>{esc(c)}</span>" for c in candidates)}</div>'
+                    f'<div class="kb-keys">{keys}<div class="kb-row"><span class="fn">123</span>'
+                    f'<span class="space">{esc(space)}</span></div></div>')
+
+        languages = "".join(
+            f'<li><h3>{esc(item["name"])}</h3><p>{esc(item["text"])}</p></li>' for item in story["langs"])
+        boards = "".join(f'<div class="kb" data-index="{index}">{keyboard(*demo)}</div>'
+                         for index, demo in enumerate(LANGUAGE_DEMOS))
+        demo = story["demo"]
+        script = json.dumps({key: demo[key] for key in ("keys", "steps", "final")}, ensure_ascii=False)
+        mark = (f'<span class="mark" title="{esc(demo["mark"])}">{self.logo(24, demo["mark"])}</span>'
+                if demo["mark"] else "")
+        final = "".join(f'<span>{esc(text)}{mark if index == 0 else ""}</span>'
+                        for index, text in enumerate(demo["final"]))
+        skins = "".join(
+            f'<div class="skin" style="--board:{board};--key:{key};--accent:{accent};--ink:{ink}">'
+            f'<span>{esc(name)}</span><div class="skin-keys">{"<i></i>" * 13}<i class="accent"></i></div></div>'
+            for name, (board, key, accent, ink) in zip(story["skin_names"], SKINS))
+        more = "".join(f'<article class="tile"><h3>{esc(item["title"])}</h3><p>{esc(item["text"])}</p></article>'
+                       for item in story["more"])
         main = f"""
-<section class="hero">
-<div class="wrap hero-grid">
-<div class="hero-text">
-<img class="hero-logo" src="{self.url('logo.svg')}" alt="" width="76" height="76">
+<div class="story">
+<section class="scene scene-hero" data-scene="hero">
+<div class="stick">
+<div class="hero-mark">{self.logo(120, "Vime", animated=True)}</div>
 <h1>Vime</h1>
-<p class="tagline">{html.escape(home['tagline'])}</p>
-<p class="intro">{inline(home['intro'])}</p>
-<div class="buttons">{''.join(buttons)}</div>
-<p class="requirements">{inline(home['requirements'])}</p>
+<p class="tagline">{esc(story['tagline'])}</p>
+{buttons}
+<div class="hero-phone">{self.shot(hero_shot, code, eager=True)}</div>
+</div>
+</section>
+<section class="scene scene-langs" data-scene="langs" data-active="0">
+<div class="stick">
+<div class="langs-text">
+<p class="kicker">{esc(story['langs_kicker'])}</p>
+<ol class="langs">{languages}</ol>
+</div>
+<div class="mock" aria-hidden="true">{boards}</div>
+</div>
+</section>
+<section class="scene scene-type" data-scene="type">
+<div class="stick">
+<h2>{esc(demo['title'])}</h2>
+<div class="typed{' mono' if demo['mono'] else ''}" aria-hidden="true"><span class="typed-keys">{esc(demo['keys'][-1])}</span><i></i></div>
+<div class="cands done" data-demo='{esc(script)}'>{final}</div>
+<p class="caption">{esc(demo['caption'])}</p>
+<div class="bar" aria-hidden="true"><i></i></div>
+</div>
+</section>
+<section class="scene scene-zero" data-scene="zero">
+<div class="stick">
+<div class="zero" aria-hidden="true">0</div>
+<h2>{esc(story['zero_unit'])}</h2>
+<p>{esc(story['zero_text'])}</p>
+<a class="more" href="{self.url(f'{code}/privacy/')}">{esc(home['privacy_link'])} →</a>
+</div>
+</section>
+<section class="scene scene-skins" data-scene="skins">
+<div class="stick">
+<h2>{esc(story['skins_title'])}</h2>
+<div class="skins-track"><div class="skins">{skins}</div></div>
+<p>{esc(story['skins_text'])}</p>
+</div>
+</section>
+<section class="wrap scene-more">
+<h2>{esc(story['more_title'])}</h2>
+<div class="tiles">{more}</div>
+</section>
+<section class="wrap scene-cta">
+{self.logo(64)}
+<h2>{esc(story['cta_title'])}</h2>
+<p>{esc(story['cta_text'])}</p>
+{buttons}
 {self.chips(code)}
-</div>
-<div class="hero-art" aria-hidden="true">{self.shot(back, code, eager=True)}{self.shot(front, code, eager=True)}</div>
-</div>
 </section>
-<section class="wrap points">{points}</section>
-{showcase}<section class="wrap section">
-<div class="privacy-band">
-<h2>{html.escape(home['privacy_title'])}</h2>
-<p>{inline(home['privacy_text'])}</p>
-<a class="more" href="{self.url(f'{code}/privacy/')}">{html.escape(home['privacy_link'])} →</a>
 </div>
-</section>
 """
         self.write(f"{code}/", self.page(code, "home", home["title"], home["description"], main))
 
