@@ -115,7 +115,7 @@ nonisolated final class ChineseIncrementalGeneration<Model: ChineseScoringModel>
             if let root = nodes.first?.first, root.letter == nil || root.letter == letter { return }
             let rootLetter = model.scoresEveryToken ? nil : letter
             let started = ProcessInfo.processInfo.systemUptime
-            let step = try model.start(prompt, allowed: rootLetter.map { vocabulary.byLetter[Int($0) - 97] })
+            let step = try model.start(prompt, allowed: rootLetter.map { vocabulary.byLetter[Generation.Vocabulary.slot(of: $0)] })
             modelSeconds += ProcessInfo.processInfo.systemUptime - started
             calls += 1
             nodes = [[Node(tokens: [], score: 0, letter: rootLetter, state: step.state,
@@ -132,7 +132,7 @@ nonisolated final class ChineseIncrementalGeneration<Model: ChineseScoringModel>
         guard !runnable.isEmpty else { nodes.append([]); return }
         let started = ProcessInfo.processInfo.systemUptime
         let steps = try model.extend(runnable.map { ($0.parent!, $0.tokens.last!) },
-                                     allowed: vocabulary.byLetter[Int(letter) - 97])
+                                     allowed: vocabulary.byLetter[Generation.Vocabulary.slot(of: letter)])
         modelSeconds += ProcessInfo.processInfo.systemUptime - started
         calls += 1
         nodes.append(zip(runnable, steps).map { entry, step in
@@ -149,7 +149,7 @@ nonisolated final class ChineseIncrementalGeneration<Model: ChineseScoringModel>
             guard !tokens.isEmpty else { continue }
             for node in nodes[start] {
                 let state = node.state
-                let index = node.letter.map { vocabulary.letterIndex[Int($0) - 97] }
+                let index = node.letter.map { vocabulary.letterIndex[Generation.Vocabulary.slot(of: $0)] }
                 for token in tokens {
                     let position = index.map { Int($0[Int(token)]) } ?? Int(token)
                     let score = node.score + Double(node.logProbabilities[position])
@@ -181,7 +181,7 @@ nonisolated final class ChineseIncrementalGeneration<Model: ChineseScoringModel>
             if let known = ends[start]?[character] { return known }
             var found: [Int] = []
             for spelling in lexicon.spellings(of: character)
-            where keys.matches(spelling, at: start) && !found.contains(start + spelling.count) {
+            where lexicon.types(spelling, in: keys, at: start) && !found.contains(start + spelling.count) {
                 found.append(start + spelling.count)
             }
             ends[start, default: [:]][character] = found
@@ -193,7 +193,7 @@ nonisolated final class ChineseIncrementalGeneration<Model: ChineseScoringModel>
             if let known = firsts[start] { return known }
             var found: [Unicode.Scalar] = []
             var seen = Set<Unicode.Scalar>()
-            for spelling in lexicon.inventory where keys.matches(spelling, at: start) {
+            for spelling in lexicon.inventory where lexicon.types(spelling, in: keys, at: start) {
                 for character in lexicon.characters(spelled: spelling) where seen.insert(character).inserted {
                     found.append(character)
                 }

@@ -113,12 +113,34 @@ final class ChineseIncrementalGenerationTests: XCTestCase {
         XCTAssertThrowsError(try engine(maximumLength: 1)) { XCTAssertEqual($0 as? Generation.Failure, .prompt) }
     }
 
+    func testNineKeyDigitsMatchTheWholeSearchKeyByKey() throws {
+        // zhongwen, nihao, xian, nihaozhongwen; each prefix that types anything.
+        for digits in ["94664936", "64426", "9426", "6442694664936"] {
+            let typing = try engine()
+            for end in 1...digits.count {
+                let prefix = String(digits.prefix(end))
+                let nineKeys = try XCTUnwrap(ChinesePinyinKeys(nineKeyDigits: prefix))
+                // The whole search refuses keys nothing spells; the kept one gives nothing.
+                let reference = (try? Generation.generate(model: Fake.FakeModel(vocabularySize: Fake.texts.count),
+                    vocabulary: Fake.vocabulary, lexicon: Fake.lexicon, keys: nineKeys, prompt: [2], mode: .lm,
+                    parameters: .init(beam: 16, count: 10))) ?? []
+                let found = try typing.update(nineKeys)
+                XCTAssertEqual(Set(found.map(\.text)), Set(reference.map(\.text)), prefix)
+            }
+        }
+        XCTAssertTrue(try engine().update(XCTUnwrap(ChinesePinyinKeys(nineKeyDigits: "94664936"))).map(\.text).contains("中文"))
+    }
+
     func testMaximumSpanAndLetterTables() {
         // 银行 / 长长: yin + hang, chang + zhang.
         XCTAssertEqual(Fake.vocabulary.maximumSpan, 10)
         let z = Fake.vocabulary.byLetter[Int(UInt8(ascii: "z")) - 97]
         XCTAssertTrue(z.contains(Fake.id("中文")) && z.contains(Fake.id("长")) && z.contains(Fake.id("长长")))
         XCTAssertFalse(z.contains(Fake.id("你")))
+        // Nine-key 9 is w, x, y, z.
+        let nine = Fake.vocabulary.byLetter[Generation.Vocabulary.slot(of: UInt8(ascii: "9"))]
+        XCTAssertEqual(Set(nine), Set(["w", "x", "y", "z"].flatMap { Fake.vocabulary.byLetter[Generation.Vocabulary.slot(of: UInt8(ascii: Unicode.Scalar($0)!))] }))
+        XCTAssertEqual(Fake.vocabulary.byLetter.count, 34)
         for (letter, tokens) in Fake.vocabulary.byLetter.enumerated() {
             for (position, token) in tokens.enumerated() {
                 XCTAssertEqual(Fake.vocabulary.letterIndex[letter][Int(token)], Int32(position))

@@ -16,17 +16,21 @@ nonisolated final class ChinesePinyinLexicon: @unchecked Sendable {
     private let characters: [[UInt8]: [Unicode.Scalar]]
     /// Every distinct spelling, longest first.
     let inventory: [[UInt8]]
+    /// The whole syllables among the spellings (not initials).
+    let syllables: Set<[UInt8]>
 
     init(readings: [Unicode.Scalar: Set<String>]) {
         self.readings = readings
         var spellings: [Unicode.Scalar: [[UInt8]]] = [:]
         var characters: [[UInt8]: [Unicode.Scalar]] = [:]
+        var whole = Set<[UInt8]>()
         for (character, syllables) in readings {
             var own = Set<[UInt8]>()
             for syllable in syllables {
                 let bytes = Array(syllable.utf8)
                 guard !bytes.isEmpty, bytes.allSatisfy({ (97...122).contains($0) }) else { continue }
                 own.insert(bytes)
+                whole.insert(bytes)
                 own.insert([bytes[0]])
                 if bytes.count > 2, [[122, 104], [99, 104], [115, 104]].contains(Array(bytes.prefix(2))) {
                     own.insert(Array(bytes.prefix(2)))
@@ -38,6 +42,7 @@ nonisolated final class ChinesePinyinLexicon: @unchecked Sendable {
         }
         self.spellings = spellings
         self.characters = characters
+        self.syllables = whole
         inventory = characters.keys.sorted { $0.count != $1.count ? $0.count > $1.count : $0.lexicographicallyPrecedes($1) }
     }
 
@@ -69,15 +74,33 @@ nonisolated final class ChinesePinyinLexicon: @unchecked Sendable {
     func contains(_ character: Unicode.Scalar) -> Bool { spellings[character] != nil }
     func spellings(of character: Unicode.Scalar) -> [[UInt8]] { spellings[character] ?? [] }
     func characters(spelled spelling: [UInt8]) -> [Unicode.Scalar] { characters[spelling] ?? [] }
+    /// Whether `spelling` types from key `start` of `keys`: on nine-key only
+    /// whole syllables do.
+    func types(_ spelling: [UInt8], in keys: ChinesePinyinKeys, at start: Int) -> Bool {
+        (!keys.nineKey || syllables.contains(spelling)) && keys.matches(spelling, at: start)
+    }
 }
 
 /// The keys typed, as generation reads them: lowercase letters, with
-/// apostrophes as syllable breaks no character may span.
+/// apostrophes as syllable breaks no character may span; or the digits of
+/// the nine-key pad, where each digit stands for any of its letters and
+/// only whole syllables spell (an initial alone is too ambiguous there).
 nonisolated struct ChinesePinyinKeys: Equatable, Sendable {
-    /// The letters, without apostrophes.
+    /// The letters (or for nine-key, the digits), without apostrophes.
     let letters: [UInt8]
     /// `breaks[i]`: an apostrophe stood right before letter `i`.
     let breaks: [Bool]
+    /// The keys are nine-key digits 2–9.
+    let nineKey: Bool
+
+    /// Nine-key digits; nil for anything but 2–9, or none.
+    init?(nineKeyDigits digits: String) {
+        let bytes = Array(digits.utf8)
+        guard !bytes.isEmpty, bytes.allSatisfy({ (50...57).contains($0) }) else { return nil }
+        letters = bytes
+        breaks = Array(repeating: false, count: bytes.count)
+        nineKey = true
+    }
 
     /// Nil for anything but ASCII letters and apostrophes, or no letters.
     init?(_ keys: String) {
@@ -94,17 +117,36 @@ nonisolated struct ChinesePinyinKeys: Equatable, Sendable {
         guard !letters.isEmpty else { return nil }
         self.letters = letters
         self.breaks = breaks
+        nineKey = false
     }
 
     var count: Int { letters.count }
 
-    /// Whether `spelling` can be typed from letter `start`.
+    /// Whether `spelling` can be typed from letter `start`. For nine-key,
+    /// whether its letters' digits are the keys there (the caller keeps to
+    /// whole syllables).
     func matches(_ spelling: [UInt8], at start: Int) -> Bool {
         guard start + spelling.count <= letters.count else { return false }
         for offset in spelling.indices {
-            if letters[start + offset] != spelling[offset] { return false }
+            let wanted = nineKey ? Self.digit(of: spelling[offset]) : spelling[offset]
+            if letters[start + offset] != wanted { return false }
             if offset > 0, breaks[start + offset] { return false }
         }
         return true
+    }
+
+    /// The nine-key digit (ASCII) of a lowercase letter; 0 for anything else.
+    static func digit(of letter: UInt8) -> UInt8 {
+        switch letter {
+        case 97...99: 50
+        case 100...102: 51
+        case 103...105: 52
+        case 106...108: 53
+        case 109...111: 54
+        case 112...115: 55
+        case 116...118: 56
+        case 119...122: 57
+        default: 0
+        }
     }
 }

@@ -141,6 +141,27 @@ final class ChineseConstrainedGenerationTests: XCTestCase {
         XCTAssertNil(ChinesePinyinKeys("'"))
     }
 
+    private func nineKeyTexts(_ digits: String) throws -> Set<String> {
+        let model = FakeModel(vocabularySize: Self.texts.count)
+        return Set(try Generation.generate(model: model, vocabulary: Self.vocabulary, lexicon: Self.lexicon,
+            keys: XCTUnwrap(ChinesePinyinKeys(nineKeyDigits: digits)), prompt: [2], mode: .lm,
+            parameters: .init(beam: 16, count: 10, maximumLength: 128)).map(\.text))
+    }
+
+    func testNineKeyDigitsSpellWholeSyllablesOnly() throws {
+        XCTAssertNil(ChinesePinyinKeys(nineKeyDigits: "9419"), "1 is no letter key")
+        XCTAssertNil(ChinesePinyinKeys(nineKeyDigits: ""))
+        XCTAssertEqual(try nineKeyTexts(NineKeyPinyin.digits(for: "zhongwen")), ["中文"])
+        XCTAssertEqual(try nineKeyTexts(NineKeyPinyin.digits(for: "nihao")), ["你好"])
+        // xian and xi'an share digits (9426); each reading spells them.
+        XCTAssertTrue(try nineKeyTexts("9426").isSuperset(of: ["先", "西安"]))
+        // On letters zw spells 中文 by initials; as digits it spells nothing.
+        XCTAssertThrowsError(try nineKeyTexts("99")) { XCTAssertEqual($0 as? Generation.Failure, .unreachable) }
+        let spelling = Generation.Spelling(keys: ChinesePinyinKeys(nineKeyDigits: "94664936")!, lexicon: Self.lexicon,
+                                           vocabulary: Self.vocabulary)
+        XCTAssertEqual(spelling.ends(of: ["中"], from: 0), [5], "zhong only, not z or zh")
+    }
+
     func testUnreachableKeys() {
         XCTAssertThrowsError(try generate("zhongq")) { XCTAssertEqual($0 as? Generation.Failure, .unreachable) }
         XCTAssertThrowsError(try generate("i")) { XCTAssertEqual($0 as? Generation.Failure, .unreachable) }
