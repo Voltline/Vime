@@ -1151,9 +1151,9 @@ final class ChineseInputSession: KeyboardInputSession {
             LearningExclusionPolicy.allowsLearning($0, active: active, list: list)
         } : ChineseCandidateRanking.Slots()
         let splits = next.isComposing && !nineKey && keyed == nil && !radical ? casedUnchosen.map { ChineseMixedInput.splits(for: $0.rest) } ?? [] : []
-        // Nine-key leans on the context more (its digits say less), so it
-        // reads the message just sent too, as generation does.
-        let context = nineKey ? generationContext : modelContext
+        // Reads the message just sent too, as generation does (offline, the
+        // first sentence after it: live top 1 +1.5 points full pinyin, +2 nine-key).
+        let context = generationContext
         let storage = JapaneseCandidateWorker.LanguageModelStorage.shared
         let warm = usesModel && storage.isReady(for: .chinese) && !storage.isSuspended
         if slots.canReorder {
@@ -1484,8 +1484,8 @@ final class ChineseInputSession: KeyboardInputSession {
 
     /// Generation's left context: `modelContext`, or at the start of an empty
     /// field the message just sent from it (offline, +2 points full pinyin and
-    /// +3.5 abbreviations on adjacent chat messages). Ranking keeps `modelContext`,
-    /// except on nine-key.
+    /// +3.5 abbreviations on adjacent chat messages). The live ranking reads it
+    /// too; late correction and suggestions keep `modelContext`.
     private var generationContext: String {
         let left = (leftContextProvider?() ?? "") + open.chosen
         guard left.allSatisfy(\.isWhitespace), let message = sentMessageProvider() else { return modelContext }
