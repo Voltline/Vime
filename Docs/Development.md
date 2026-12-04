@@ -67,18 +67,22 @@ App 与键盘支持简体中文（源语言）、繁体中文、日语、英语�
 开发时用 [test.sh](../Scripts/test.sh)。它固定使用一个构建目录做增量构建。模拟器可以用 `VIME_SIMULATOR` 指定名称或 UDID；不指定时，本机装了 simlease（模拟器租约工具）就租一台别的 agent 没在用的，运行结束后归还，`SIMLEASE_AGENT` 可以写明占用者；没装 simlease 时取已启动的那台，没有就取第一台 iPhone。同时跑多个 `test.sh` 时，后来的那个改用 `Vime-tests-2`、`Vime-tests-3`… 构建，结果互不覆盖，`--failed` 读最近一次运行的失败列表：
 
 ```sh
-bash Scripts/test.sh                                   # 全部单元测试，慢测试除外
-bash Scripts/test.sh --full                            # 全部单元测试，包括慢测试
+bash Scripts/test.sh                                   # 只跑与改动相关的测试类
+bash Scripts/test.sh --module zh,ko                    # 按模块
 bash Scripts/test.sh KeyboardFeatureTests KeyboardCoreTests/testRomajiAndVisibleKanaDeletion
 bash Scripts/test.sh --failed                          # 只重跑上次失败的用例
+bash Scripts/test.sh --all                             # 全部单元测试，慢测试除外（开 PR 前）
+bash Scripts/test.sh --full                            # 全部单元测试，包括慢测试（发版前）
 bash Scripts/test.sh --extension                       # 真实键盘扩展的 UI 测试
 ```
+
+选测规则、各级耗时和何时跑哪一级见 [单元测试](Process/Testing.md)。
 
 结束时按结果包汇总通过、失败和跳过的数量，并列出失败用例；完整输出在构建目录的 `Results/` 下。需要留存证据时改用下文的 `verify_review.sh`。
 
 `--` 之后的参数原样交给 xcodebuild。GitHub 上不跑单元测试，合并前用 `Scripts/test.sh` 在本机跑一遍。依赖真实耗时的用例（时间与内存预算、要在期限内出结果的纠错等）开头调用 `skipTimingSensitiveTestOnCI()`，设置了 `VIME_CI=1` 时跳过；新写的用例只要结果取决于耗时，也照此标记。扩展 UI 测试需要在系统设置里启用键盘，只在本机跑。
 
-单个耗时十秒以上的语料守卫和模型一致性用例（约占全部耗时的三分之二）开头调用 `skipSlowTestUnlessFullRun()`，日常的 `test.sh` 跳过它们；点名类或方法、加 `--full`、以及 `verify_review.sh` 都会运行。合并前用 `--full` 跑一遍。
+单个耗时十秒以上的语料守卫和模型一致性用例（约占全部耗时的三分之二）开头调用 `skipSlowTestUnlessFullRun()`，除 `--full` 外的各级都跳过它们；点名类或方法、加 `--full`、以及 `verify_review.sh` 都会运行。
 
 `VimeKeyboardTests` 不再自己编译 `Shared`：它以 Vime.app 为宿主，通过 `-testable-import-module Vime` 隐式 `@testable import Vime`，只额外编译 `Keyboard/` 和测试代码；App 不打包的中文模型、分词器和清单由测试 bundle 单独携带，用 `Bundle(for:)` 读取。因此 App 与键盘扩展的 Swift 并发设置须保持一致（都不设默认 MainActor 隔离），`Vime/` 里需要主线程的类型显式标 `@MainActor`。
 
@@ -96,7 +100,7 @@ export VIME_PACKAGE_CACHE='<PATH_TO_RESOLVED_SOURCE_PACKAGES>'
 bash Scripts/verify_review.sh all
 ```
 
-输出默认保存到独立临时目录；也可用 `VIME_REVIEW_OUTPUT` 指定新的本地证据目录，不能覆盖旧结果。`VIME_DERIVED_DATA` 可指定构建缓存，`VIME_SWIFT_OPTIMIZATION` 可选 `-Onone` 或 `-O`。保存长期排查材料时放入 `Docs/internalDocs/Evidence/`。
+输出默认保存到 `/private/tmp/vime/review.*` 下的新目录；也可用 `VIME_REVIEW_OUTPUT` 指定新的本地证据目录，不能覆盖旧结果。`VIME_DERIVED_DATA` 可指定构建缓存，`VIME_SWIFT_OPTIMIZATION` 可选 `-Onone` 或 `-O`。保存长期排查材料时放入 `Docs/internalDocs/Evidence/`。
 
 脚本保存源码与资源快照、命令、退出码和 XCTest 结果，检查预期测试方法是否实际被发现及执行。失败、缺失用例或非预期跳过均不算通过。两个 benchmark 和内存场景默认按需运行，其跳过时没有性能数据；CPU_ONLY 模型不能因测试名称含 Neural Engine 就视为已支持其他计算设备。
 
