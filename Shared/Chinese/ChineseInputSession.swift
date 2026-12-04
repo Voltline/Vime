@@ -125,6 +125,8 @@ final class ChineseInputSession: KeyboardInputSession {
     var specialConversionsNow: () -> Date = { Date() }
     /// Contact name candidates from iOS supplementary lexicon (placed after the 2nd candidate).
     private var contactCandidates: [String] = []
+    /// Emoji for the lead word (开心 → 😄), shown fourth and on.
+    private var emojiCandidates: [String] = []
     /// Next-word suggestions: dictionary phrases that begin with the word
     /// just committed, shown in the strip while nothing is composing.
     private var suggestionsEnabled = true
@@ -172,6 +174,8 @@ final class ChineseInputSession: KeyboardInputSession {
     /// nil when this build carries no Rime data.
     static func bundled() -> ChineseInputSession? {
         guard let data = RimeEngine.bundledData else { return nil }
+        // Read the emoji tables off the main thread before the first word needs them.
+        DispatchQueue.global(qos: .utility).async { _ = (ChineseEmoji.simplified.count, ChineseEmoji.traditional.count, ChineseEmoji.pinyin.count) }
         let directory = userDirectory()
         // Only the keyboard's dictionary takes the app's changes.
         let learned = Bundle.main.bundleURL.pathExtension == "appex" ? ChineseLearnedWords.shared() : nil
@@ -492,6 +496,7 @@ final class ChineseInputSession: KeyboardInputSession {
         case .correction(let index): return chooseCorrection(index)
         case .generated(let index): return chooseGenerated(index)
         case .special(let index): return chooseSpecial(index)
+        case .emoji(let index): return chooseEmoji(index)
         case .rime(let index): enqueue(.select(rimeIndex(index)))
         }
         return []
@@ -514,7 +519,7 @@ final class ChineseInputSession: KeyboardInputSession {
             return phrases.indices.contains(source) ? phrases[source].text : nil
         case .contact(let source):
             return contactCandidates.indices.contains(source) ? contactCandidates[source] : nil
-        case .mixed, .special:
+        case .mixed, .special, .emoji:
             return nil
         }
     }
@@ -599,6 +604,7 @@ final class ChineseInputSession: KeyboardInputSession {
         case .correction(let index)?: return chooseCorrection(index)
         case .generated(let index)?: return chooseGenerated(index)
         case .special(let index)?: return chooseSpecial(index)
+        case .emoji(let index)?: return chooseEmoji(index)
         case _ where hasCapitals: return commitTyped()
         case .rime(let index)? where rimeIndex(index) != 0: enqueue(.select(rimeIndex(index)))
         default: enqueue(.space)
@@ -1362,11 +1368,13 @@ final class ChineseInputSession: KeyboardInputSession {
         phrases = userPhrases()
         specials = specialConversionCandidates()
         contactCandidates = systemContactCandidates()
-        let slots = ChineseCandidateList.slots(
+        let words = ChineseCandidateList.slots(
             rime: candidates.map(\.text), order: order, corrections: corrections.map(\.candidate.text),
             correctionLeads: correctionLeads, mixed: mixed.count, placement: mixedPlacement,
             phrases: phrases.map(\.text), specials: specials.map(\.text), contacts: contactCandidates,
             generated: generatedCandidates, generatedLeads: generatedLeads)
+        emojiCandidates = wordEmoji(words.prefix(Self.emojiWords), candidates: candidates)
+        let slots = ChineseCandidateList.inserting(emoji: emojiCandidates.count, into: words)
         self.slots = slots
         // Keep the continuity/stitch anchor aligned with the actual displayed lead
         // so pause-generated, corrected, or phrase leads do not snap back to the old Rime lead on the next key.
@@ -1417,6 +1425,9 @@ final class ChineseInputSession: KeyboardInputSession {
                 let item = specials[source]
                 return CandidatePresentation(text: item.text, source: .specialConversion, consumedInputCount: 0,
                     correction: nil, selectionToken: token, detailAnnotation: item.annotation)
+            case .emoji(let source):
+                return CandidatePresentation(text: emojiCandidates[source], source: .emoji, consumedInputCount: 0,
+                    correction: nil, selectionToken: token)
             }
         }
         markLateCorrection()
@@ -1544,6 +1555,59 @@ final class ChineseInputSession: KeyboardInputSession {
             traditional: traditional
         )
         return ChineseSpecialConversions.candidates(for: open.input, now: specialConversionsNow(), options: options)
+    }
+
+    /// Words whose emoji are offered: yan shows 眼 first, but 烟 a little
+    /// further on still brings 🚬.
+    static let emojiWords = 3
+
+    /// At most three emoji: the lead word's, then those of the typed pinyin
+    /// (yan → 🧂, wherever 盐 sits), then the next few words'. Words count
+    /// only when they read the whole open input: choosing an emoji replaces
+    /// that input, as the word itself would.
+    private func wordEmoji(_ words: ArraySlice<ChineseCandidateList.Slot>, candidates: [RimeCandidate]) -> [String] {
+        guard vBuffer.isEmpty, !isRadicalLookup else { return [] }
+        var lists = words.map { slot in emojiWord(slot, candidates: candidates).map(emoji(for:)) ?? [] }
+        // A syllable boundary the user set (a picked first syllable, a typed ')
+        // reads the letters otherwise: the pinyin table would undo the pick.
+        if let typed = generationPinyinKeys?.lowercased(), !typed.contains("'"),
+           case let keys = typed.filter({ $0.isASCII && $0.isLetter }), !keys.isEmpty {
+            lists.insert(ChineseEmoji.pinyin.emoji(for: keys), at: min(1, lists.count))
+        }
+        var found: [String] = []
+        for item in lists.joined() where !found.contains(item) && KeyboardEmojiAvailability.supports(item) {
+            found.append(item)
+            if found.count == ChineseCandidateList.emojiLimit { break }
+        }
+        return found
+    }
+
+    /// Traditional words read the traditional table, then the simplified one.
+    private func emoji(for word: (shown: String, simplified: String)) -> [String] {
+        let simplified = ChineseEmoji.simplified.emoji(for: word.simplified)
+        guard traditional else { return simplified }
+        let shown = ChineseEmoji.traditional.emoji(for: word.shown)
+        return shown + simplified.filter { !shown.contains($0) }
+    }
+
+    private func emojiWord(_ slot: ChineseCandidateList.Slot, candidates: [RimeCandidate]) -> (shown: String, simplified: String)? {
+        switch slot {
+        case .rime(let index) where candidates.indices.contains(index) && candidates[index].coversInput:
+            return (candidates[index].text, candidates[index].genuine)
+        case .phrase(let index) where phrases.indices.contains(index):
+            return (phrases[index].text, phrases[index].text)
+        case .generated(let index) where generatedCandidates.indices.contains(index):
+            return (generatedCandidates[index], generatedCandidates[index])
+        case .correction(let index) where corrections.indices.contains(index) && corrections[index].candidate.coversInput:
+            return (corrections[index].candidate.text, corrections[index].candidate.genuine)
+        default:
+            return nil
+        }
+    }
+
+    private func chooseEmoji(_ index: Int) -> [KeyboardEdit] {
+        guard emojiCandidates.indices.contains(index) else { return [] }
+        return commitInstead(emojiCandidates[index])
     }
 
     private func chooseSpecial(_ index: Int) -> [KeyboardEdit] {
@@ -2195,7 +2259,7 @@ final class ChineseInputSession: KeyboardInputSession {
             guard specials.indices.contains(index) else { return nil }
             let text = specials[index].text
             return (text, text, true)
-        case .generated:
+        case .generated, .emoji:
             return nil
         }
     }
