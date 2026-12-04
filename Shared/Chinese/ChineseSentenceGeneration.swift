@@ -573,11 +573,9 @@ nonisolated enum ChineseSentenceGeneration {
             if !stop(), let model = storage.chineseModel,
                let generator = Storage.shared.generator(for: model),
                let typed = ChinesePinyinKeys(nineKeyDigits: digits),
-               let prompt = try? ChineseConstrainedGeneration.prompt(.lm, context: context, keys: "",
-                                                                     tokenizer: generator.tokenizer),
-               let session = try? ChineseIncrementalGeneration(model: generator.model, vocabulary: generator.vocabulary,
-                                                               lexicon: generator.lexicon, prompt: prompt,
-                                                               parameters: parameters),
+               // Kept while the context stays: a later pause runs only the new
+               // digits, and one the deadline cut short goes on from where it stopped.
+               let session = Storage.shared.session(context: context, model: model),
                let generated = try? session.update(typed, cancelled: stop), !stop() {
                 var converted: [String: String] = [:]
                 func admits(_ text: String) -> Bool {
