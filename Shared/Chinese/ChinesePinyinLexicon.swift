@@ -19,7 +19,8 @@ nonisolated final class ChinesePinyinLexicon: @unchecked Sendable {
     /// The whole syllables among the spellings (not initials).
     let syllables: Set<[UInt8]>
     /// Each reading's log share of its character's weight in the dictionary
-    /// (行: xíng far above háng), for characters whose readings all have one.
+    /// (行: xíng far above háng), for characters with more than one reading,
+    /// all weighed; a sole reading's share is log 1 = 0, as a missing one reads.
     private let shares: [Unicode.Scalar: [[UInt8]: Double]]
 
     /// `weights`: each reading's weight as the compiled table keeps it (a log).
@@ -27,7 +28,9 @@ nonisolated final class ChinesePinyinLexicon: @unchecked Sendable {
         self.readings = readings
         var shares: [Unicode.Scalar: [[UInt8]: Double]] = [:]
         for (character, syllables) in readings {
-            guard let known = weights[character], syllables.allSatisfy({ known[$0] != nil }) else { continue }
+            // About 3,000 of the 25,000 characters: the rest would cost megabytes for zeros.
+            guard syllables.count > 1, let known = weights[character], syllables.allSatisfy({ known[$0] != nil })
+            else { continue }
             let top = syllables.compactMap { known[$0] }.max() ?? 0
             let total = top + log(syllables.reduce(0) { $0 + exp(known[$1]! - top) })
             shares[character] = Dictionary(uniqueKeysWithValues: syllables.map { (Array($0.utf8), known[$0]! - total) })
