@@ -22,6 +22,7 @@
 ```sh
 bash Scripts/clean.sh               # 只列出可删的东西和大小
 bash Scripts/clean.sh --days 7      # "旧"的标准改为 7 天未动
+bash Scripts/clean.sh --verbose     # 同时逐条列出要删和保留的路径
 bash Scripts/clean.sh --apply       # 真正删除
 ```
 
@@ -33,6 +34,6 @@ bash Scripts/clean.sh --apply       # 真正删除
 4. agent 会话临时目录（`/private/tmp/claude-<uid>/` 下各会话的目录）：`--days` 天没动过的。
 5. 没人租用、也没在运行的 simlease 克隆：通过 `simlease gc --prune-clones` 删除。另有系统标记为 unavailable 的模拟器。
 
-最近动过的条目标为"keep (in use)"，加 `--apply` 也不会删除，所以正在编译或运行的任务不受影响。固定编译目录和 `CompilationCache.noindex` 只报告大小，从不删除；不在固定列表里的其他 `Vime-*` 目录单独列出，需要手动处理。
+每类只显示要删的数量和大小；最近动过的条目只计入括号里的"in use kept"，加 `--apply` 也不会删除，所以正在编译或运行的任务不受影响。固定编译目录和 `CompilationCache.noindex` 只报告大小，从不删除；不在固定列表里的其他 `Vime-*` 目录单独列出，需要手动处理。
 
 agent 不能自己执行 `--apply`：先把清单给用户看，由用户决定是否删除。

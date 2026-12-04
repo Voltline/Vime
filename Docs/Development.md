@@ -35,7 +35,7 @@ bash Scripts/install_device.sh --fast   # 快速构建：只用于看界面和�
 
 ### 编译缓存
 
-`test.sh` 和 `install_device.sh` 开启了 Xcode 编译缓存，缓存放在 `~/Library/Developer/Xcode/DerivedData/CompilationCache.noindex`，本机所有 checkout 和 worktree 共用。新建的构建目录（新 worktree、删掉 DerivedData 后）不再重编 librime 等 C++ 依赖：全新构建约 75 秒降到约 41 秒。Swift 代码目前命中不了缓存，照常编译。缓存约占 1 GB，可以随时删掉，下次构建会重建。项目文件里的设置传不到 SwiftPM 包，所以由脚本在命令行传入；在 Xcode 里按 ⌘B 不走缓存。
+`test.sh` 和 `install_device.sh` 开启了 Xcode 编译缓存，缓存放在 `~/Library/Developer/Xcode/DerivedData/CompilationCache.noindex`，本机所有 checkout 和 worktree 共用。新建的构建目录（新 worktree、删掉 DerivedData 后）不再重编 librime 等 C++ 依赖：全新构建约 75 秒降到约 41 秒。Swift 代码目前命中不了缓存，照常编译。缓存目前约 13 GB，可以随时删掉，下次构建会重建；`clean.sh` 只报告它的大小，不删除。项目文件里的设置传不到 SwiftPM 包，所以由脚本在命令行传入；在 Xcode 里按 ⌘B 不走缓存。
 
 ## 本地化
 
@@ -80,13 +80,13 @@ bash Scripts/test.sh --extension                       # 真实键盘扩展的 U
 
 结束时按结果包汇总通过、失败和跳过的数量，并列出失败用例；完整输出在构建目录的 `Results/` 下。需要留存证据时改用下文的 `verify_review.sh`。
 
-`--` 之后的参数原样交给 xcodebuild。GitHub 上不跑单元测试，合并前用 `Scripts/test.sh` 在本机跑一遍。依赖真实耗时的用例（时间与内存预算、要在期限内出结果的纠错等）开头调用 `skipTimingSensitiveTestOnCI()`，设置了 `VIME_CI=1` 时跳过；新写的用例只要结果取决于耗时，也照此标记。扩展 UI 测试需要在系统设置里启用键盘，只在本机跑。
+`--` 之后的参数原样交给 xcodebuild。GitHub 上不跑单元测试，开 PR 前用 `Scripts/test.sh --all` 在本机跑一遍。依赖真实耗时的用例（时间与内存预算、要在期限内出结果的纠错等）开头调用 `skipTimingSensitiveTestOnCI()`，设置了 `VIME_CI=1` 时跳过；新写的用例只要结果取决于耗时，也照此标记。扩展 UI 测试需要在系统设置里启用键盘，只在本机跑。
 
 单个耗时十秒以上的语料守卫和模型一致性用例（约占全部耗时的三分之二）开头调用 `skipSlowTestUnlessFullRun()`，除 `--full` 外的各级都跳过它们；点名类或方法、加 `--full`、以及 `verify_review.sh` 都会运行。
 
 `VimeKeyboardTests` 不再自己编译 `Shared`：它以 Vime.app 为宿主，通过 `-testable-import-module Vime` 隐式 `@testable import Vime`，只额外编译 `Keyboard/` 和测试代码；App 不打包的中文模型、分词器和清单由测试 bundle 单独携带，用 `Bundle(for:)` 读取。因此 App 与键盘扩展的 Swift 并发设置须保持一致（都不设默认 MainActor 隔离），`Vime/` 里需要主线程的类型显式标 `@MainActor`。
 
-[KeyboardBudgetTests](../Tests/UIKit/Diagnostics/KeyboardBudgetTests.swift) 随本机单元测试每次运行（CI 上跳过），检查热状态下按键到候选的 p50/p95、按键在主线程的耗时、连续 120 次输入并确认后的内存增长，以及 1,024 条词典的导入导出耗时。上限约为本机 Debug 模拟器实测的四倍，只拦截明显变慢或内存持续增长的改动；数值逐项打印为 `VIME_BUDGET` 行，`test.sh` 在汇总后列出，便于对比趋势。模拟器数字不能代替真机扩展的内存与性能验收。确有理由放宽上限时，在同一提交里写明新的实测值。
+[KeyboardBudgetTests](../Tests/UIKit/Diagnostics/KeyboardBudgetTests.swift) 随 `--all`、`--full` 和 `diagnostics` 模块运行（CI 上跳过），检查热状态下按键到候选的 p50/p95、按键在主线程的耗时、连续 120 次输入并确认后的内存增长，以及 1,024 条词典的导入导出耗时。上限约为本机 Debug 模拟器实测的四倍，只拦截明显变慢或内存持续增长的改动；数值逐项打印为 `VIME_BUDGET` 行，`test.sh` 在汇总后列出，便于对比趋势。模拟器数字不能代替真机扩展的内存与性能验收。确有理由放宽上限时，在同一提交里写明新的实测值。
 
 改动候选生成或排序时，用 `bash Scripts/candidate_benchmark.sh` 比较改动前后的候选质量（默认不在单元测试中运行），方法、数据与当前结果见 [候选质量基准](Models/CandidateBenchmark.md)。
 

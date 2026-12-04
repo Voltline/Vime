@@ -5,6 +5,7 @@
 #   Scripts/clean.sh                 list what would be deleted, and the total
 #   Scripts/clean.sh --apply         delete it
 #   Scripts/clean.sh --days N        "old" means untouched for N days (default 3)
+#   Scripts/clean.sh --verbose       also list every path, deleted or kept
 #
 # Candidates:
 #   1. DerivedData/Vime-<hash>       logs and test results of xcodebuild runs
@@ -16,24 +17,27 @@
 #   4. old temporary output          $VIME_TMP (/private/tmp/vime),
 #                                    /private/tmp/VimeReview.* and agent session
 #                                    temp folders (/private/tmp/claude-<uid>/…)
-# Anything touched in the last N days is listed as kept, never deleted, so a
-# build or run in progress is safe. Fixed folders (Vime-tests, Vime-device-*,
+# Anything touched in the last N days is counted as kept and never deleted,
+# so a build or run in progress is safe. Fixed folders (Vime-tests, Vime-device-*,
 # Vime-eval-*, Vime-shots, CompilationCache.noindex) are only reported.
 set -euo pipefail
 
-apply=0; days=3
+apply=0; days=3; verbose=0
 while [ $# -gt 0 ]; do
     case $1 in
         --apply) apply=1; shift ;;
         --days) days=$2; shift 2 ;;
+        --verbose) verbose=1; shift ;;
         *) echo "Unknown option $1" >&2; exit 2 ;;
     esac
 done
 dd=$HOME/Library/Developer/Xcode/DerivedData
 tmp=${VIME_TMP:-/private/tmp/vime}
 
-total_kb=0; kept=0
+total_kb=0
 candidates=()
+# Kept items of the current section: count, size, and their lines for --verbose.
+kept_n=0; kept_kb=0; kept_lines=""
 size_kb() { du -sk "$1" 2> /dev/null | cut -f1; }
 human() { awk -v kb="$1" 'BEGIN { if (kb >= 1048576) printf "%.1f GB", kb / 1048576; else printf "%.0f MB", kb / 1024 }'; }
 # Untouched for this many minutes: nothing in the top two levels changed.
@@ -43,15 +47,22 @@ consider() {  # path [minutes, default: --days]
     if old "$1" "${2:-$((days * 1440))}"; then
         candidates+=("$1"); total_kb=$((total_kb + kb))
     else
-        kept=$((kept + 1))
-        printf '  keep (in use)  %8s  %s\n' "$(human "$kb")" "$1"
+        kept_n=$((kept_n + 1)); kept_kb=$((kept_kb + kb))
+        kept_lines+=$(printf '    keep    %8s  %s' "$(human "$kb")" "$1")$'\n'
     fi
 }
 section() {  # title, then the candidates added since the mark
     local title=$1 from=$2 kb=0 path
     local count=$(( ${#candidates[@]} - from ))
-    for path in "${candidates[@]:$from}"; do kb=$((kb + $(size_kb "$path"))); done
-    printf '%-44s %4d items  %s\n' "$title" "$count" "$(human "$kb")"
+    for path in ${candidates[@]+"${candidates[@]:$from}"}; do kb=$((kb + $(size_kb "$path"))); done
+    printf '%-42s %4d to delete  %8s' "$title" "$count" "$(human "$kb")"
+    if [ "$kept_n" -gt 0 ]; then printf '   (%d in use kept, %s)' "$kept_n" "$(human "$kept_kb")"; fi
+    printf '\n'
+    if [ "$verbose" = 1 ]; then
+        for path in ${candidates[@]+"${candidates[@]:$from}"}; do printf '    delete  %8s  %s\n' "$(human "$(size_kb "$path")")" "$path"; done
+        printf '%s' "$kept_lines"
+    fi
+    kept_n=0; kept_kb=0; kept_lines=""
 }
 
 echo "Old means untouched for $days days (Vime-<hash>: one hour)."
@@ -69,7 +80,7 @@ section "DerivedData Vime-zheval* (old eval builds)" "$mark"
 
 mark=${#candidates[@]}
 for path in "$tmp"/* /private/tmp/VimeReview.*; do [ -e "$path" ] && consider "$path"; done
-section "Temporary output ($tmp, VimeReview.*)" "$mark"
+section "Temporary output (VIME_TMP, VimeReview.*)" "$mark"
 
 # Agent session temp folders (Claude Code keeps one per session and project).
 mark=${#candidates[@]}
@@ -95,8 +106,11 @@ while read -r udid kb name; do
     clone_kb=$((clone_kb + kb)); clone_count=$((clone_count + 1))
 done <<< "$clones"
 unavailable=$(xcrun simctl list devices unavailable | grep -c '(' || true)
-printf '%-44s %4d items  %s\n' "Idle simlease clones" "$clone_count" "$(human "$clone_kb")"
-printf '%-44s %4d items\n' "Unavailable simulators" "$unavailable"
+printf '%-42s %4d to delete  %8s\n' "Idle simlease clones" "$clone_count" "$(human "$clone_kb")"
+if [ "$verbose" = 1 ]; then
+    while read -r udid kb name; do [ -n "$udid" ] && printf '    delete  %8s  %s (%s)\n' "$(human "$kb")" "$name" "$udid"; done <<< "$clones"
+fi
+printf '%-42s %4d to delete\n' "Unavailable simulators" "$unavailable"
 total_kb=$((total_kb + clone_kb))
 
 echo
