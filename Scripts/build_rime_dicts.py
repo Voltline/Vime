@@ -21,6 +21,8 @@ Sources and licenses:
       (kMandarin_8105).
   Unihan kHanyuPinlu (Unicode License V3): reading counts, which split a
       polyphonic character's weight between its readings.
+  Unihan kXHC1983 (Unicode License V3): readings from 现代汉语词典 that the
+      standard table dropped, such as 晟 shèng and 侧 zhāi, kept at a low weight.
   mozillazg/phrase-pinyin-data (MIT): phrase readings (pinyin.txt), so a
       polyphonic character inside a word gets the word's reading. Its
       cc_cedict.txt, derived from CC-CEDICT (CC BY-SA 4.0), adds readings the
@@ -167,6 +169,10 @@ MAX_WORD_LENGTH = 10
 # A word no phrase list reads takes its characters' readings only where one
 # reading has this share of the character's use.
 DOMINANT_READING = 0.9
+# Share of a character's standalone use given to a 现代汉语词典 reading the
+# standard table lacks: typing it finds the character without outranking the
+# standard reading or the characters that own that syllable.
+SUPPLEMENT_SHARE = 0.05
 # Tatoeba runs of words: at most this many characters, seen this often, with
 # this share of their frequency in the sentences.
 COLLOCATION_LENGTH = 4
@@ -339,8 +345,18 @@ def load_characters(cache):
         if spelled:
             primary[chr(int(code[2:], 16))] = spelled
     pinlu = defaultdict(dict)
+    supplement = {}
     archive = zipfile.ZipFile(io.BytesIO(fetch(UNIHAN[0], cache, UNIHAN[2])))
     for line in archive.read("Unihan_Readings.txt").decode("utf-8").splitlines():
+        if "\tkXHC1983\t" in line:
+            code, _, values = line.split("\t")
+            char = chr(int(code[2:], 16))
+            if char in readings:
+                spelled = [syllable(v) for v in re.findall(r":(\S+)", values)]
+                extra = [s for s in dict.fromkeys(spelled) if s and s not in readings[char]]
+                if extra:
+                    supplement[char] = extra
+            continue
         if "\tkHanyuPinlu\t" not in line:
             continue
         code, _, values = line.split("\t")
@@ -349,7 +365,7 @@ def load_characters(cache):
             if spelled:
                 counts = pinlu[chr(int(code[2:], 16))]
                 counts[spelled] = counts.get(spelled, 0) + int(match.group(2))
-    return readings, primary, pinlu
+    return readings, primary, pinlu, supplement
 
 
 def load_phrases(key, cache, charset, valid):
@@ -558,7 +574,7 @@ def weight(frequency):
 
 
 def build_chinese(cache, refresh_tatoeba=False):
-    readings, primary, pinlu = load_characters(cache)
+    readings, primary, pinlu, supplement = load_characters(cache)
     charset = set(readings)
     for char, spelled in EXTRA_READINGS:
         readings.setdefault(char, []).append(spelled)
@@ -567,6 +583,9 @@ def build_chinese(cache, refresh_tatoeba=False):
         readings[char] = [s for s in readings[char] if s in valid]
         if not readings[char]:
             del readings[char]  # only m, n or ng
+    # Supplementary readings join only the character entries below; phrase
+    # readings and the weight split keep to the standard readings.
+    standard = {char: list(values) for char, values in readings.items()}
     phrases = load_phrases("phrases", cache, charset, valid)
     cedict = load_phrases("cedict", cache, charset, valid)
     essay = load_essay(cache)
@@ -596,7 +615,7 @@ def build_chinese(cache, refresh_tatoeba=False):
 
     def share(char):
         """Reading -> share of the character's standalone use."""
-        values = readings[char]
+        values = standard[char]
         counts = pinlu.get(char)
         if counts and any(counts.get(s) for s in values):
             total = sum(counts.get(s, 0) for s in values) + len(values)
@@ -608,7 +627,7 @@ def build_chinese(cache, refresh_tatoeba=False):
 
     best = {char: max(share(char).items(), key=lambda item: item[1])[0] for char in readings if readings[char]}
     dominant = {char: reading for char in readings for reading, value in share(char).items()
-                if len(readings[char]) == 1 or value >= DOMINANT_READING}
+                if len(standard[char]) == 1 or value >= DOMINANT_READING}
 
     def known_readings(word):
         return phrases.get(word) or (changyong[word][0] if word in changyong else None) or cedict.get(word)
@@ -675,6 +694,10 @@ def build_chinese(cache, refresh_tatoeba=False):
             if (char, s) in EXTRA_READINGS:
                 f = standalone * EXTRA_READINGS[char, s]
             entries[char, s] = max(f, FLOOR_CHAR)
+        for s in supplement.get(char, []):
+            if s in valid and (char, s) not in entries:
+                entries[char, s] = max(standalone * SUPPLEMENT_SHARE + IN_WORD_SHARE * in_word[char].get(s, 0.0),
+                                       FLOOR_CHAR)
 
     # Collocations from Tatoeba and the web; one that is a listed word keeps its reading.
     unigram = {word: f for word, (_, f) in words.items()}
