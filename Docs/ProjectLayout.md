@@ -25,6 +25,8 @@ Vime 使用一个 Xcode 工程构建 iOS 主 App 和系统键盘扩展，共享 
 | `Configuration` | App 信息、entitlements 与模型资源输入清单 |
 | `Dependencies` | 本地 SentencePiece 包、librime 封装（`VimeRime`）及其许可 |
 | `Scripts` | 资源生成、模型安装、校验及测试工具 |
+| `ci_scripts` | Xcode Cloud 构建前脚本及加密保存的过滤词表 |
+| `.github` | GitHub Actions 工作流及发布脚本 |
 | `Tests/UIKit` | 引擎、会话、UI 组件测试和固定参考数据 |
 | `Tests/ExtensionUI` | 真正系统键盘扩展的 UI 测试 |
 | `Docs` | 公开使用、开发和架构文档 |
@@ -47,6 +49,8 @@ Vime 使用一个 Xcode 工程构建 iOS 主 App 和系统键盘扩展，共享 
 
 ## 候选处理
 
+以下是日语候选链路；中文和韩语的候选处理在 `Shared/Chinese` 与 `Shared/Korean`。
+
 | 路径 | 职责 |
 | --- | --- |
 | `Shared/Candidates/Engine` | 转换引擎及串行后台 worker |
@@ -57,7 +61,7 @@ Vime 使用一个 Xcode 工程构建 iOS 主 App 和系统键盘扩展，共享 
 
 ## 测试
 
-`Tests/UIKit` 下的 Swift 文件分为 `App`、`Candidates`、`Input`、`UI`、`Models`、`Diagnostics`、`Regression` 和 `Support`。跨模块的历史问题回归放在 `Regression`，测试辅助代码放在 `Support`。测试类名和 scheme 选择器保持稳定，可继续按类运行测试。
+`Tests/UIKit` 下的 Swift 文件分为 `App`、`Candidates`、`Chinese`、`Korean`、`Input`、`UI`、`Models`、`Diagnostics`、`Regression` 和 `Support`。跨模块的历史问题回归放在 `Regression`，测试辅助代码放在 `Support`。测试类名和 scheme 选择器保持稳定，可继续按类运行测试。
 
 ## 工程与资源
 
