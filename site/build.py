@@ -411,7 +411,6 @@ class Site:
         buttons.append(f'<a class="button" href="https://github.com/{REPOSITORY}" rel="noopener">'
                        f'{esc(home["source"])}</a>')
         buttons = f'<div class="buttons">{"".join(buttons)}</div>'
-        hero_shot = "zh-pinyin" if code.startswith("zh") else "ja-convert"
 
         def keyboard(typed, candidates, rows, space):
             keys = "".join('<div class="kb-row">' + "".join(f"<span>{esc(key)}</span>" for key in row) + "</div>"
@@ -445,7 +444,7 @@ class Site:
 <h1>Vime</h1>
 <p class="tagline">{esc(story['tagline'])}</p>
 {buttons}
-<div class="hero-phone">{self.shot(hero_shot, code, eager=True)}</div>
+<div class="hero-phone">{self.shot("hero", code, eager=True)}</div>
 </div>
 </section>
 <section class="scene scene-langs" data-scene="langs" data-active="0">
@@ -460,7 +459,7 @@ class Site:
 <section class="scene scene-type" data-scene="type">
 <div class="stick">
 <h2>{esc(demo['title'])}</h2>
-<div class="typed{' mono' if demo['mono'] else ''}" aria-hidden="true"><span class="typed-keys">{esc(demo['keys'][-1])}</span><i></i></div>
+<div class="typed{' mono' if demo['mono'] else ''}" style="--len:{max(len(key) for key in demo['keys'])}" aria-hidden="true"><span class="typed-keys">{esc(demo['keys'][-1])}</span><i></i></div>
 <div class="cands done" data-demo='{esc(script)}'>{final}</div>
 <p class="caption">{esc(demo['caption'])}</p>
 <div class="bar" aria-hidden="true"><i></i></div>

@@ -17,14 +17,14 @@ document.addEventListener("keydown", function (event) {
   });
 });
 
-// The home page story. Pins the scenes on wide screens when motion is
-// allowed and sets --p, each scene's scroll progress from 0 to 1; the page
+// The home page story. Pins the scenes when motion is allowed and the
+// screen is tall enough and sets --p, each scene's scroll progress from 0 to 1; the page
 // reads in full without it.
 (function () {
   var story = document.querySelector(".story");
   if (!story) return;
   var root = document.documentElement;
-  var wide = window.matchMedia("(min-width: 821px) and (min-height: 600px) and (prefers-reduced-motion: no-preference)");
+  var wide = window.matchMedia("(min-height: 500px) and (prefers-reduced-motion: no-preference)");
   var scenes = story.querySelectorAll("[data-scene]");
   var cands = story.querySelector(".cands");
   var keys = story.querySelector(".typed-keys");
@@ -58,6 +58,8 @@ document.addEventListener("keydown", function (event) {
     pending = false;
     if (!root.classList.contains("story-on")) return;
     var height = window.innerHeight;
+    var header = document.querySelector(".site-header");
+    if (header) root.style.setProperty("--head", header.offsetHeight + "px");
     scenes.forEach(function (scene) {
       var box = scene.getBoundingClientRect();
       var p = clamp(-box.top / Math.max(1, box.height - height));
