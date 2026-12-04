@@ -21,8 +21,9 @@
 #   swift test --package-path Dependencies/VimeRime
 set -euo pipefail
 cd "$(dirname "$0")/.."
-cache=${1:-/private/tmp/vime-rime-sources}
-[ $# -gt 0 ] && shift
+cache=/private/tmp/vime-rime-sources
+# The cache folder is optional: an option in its place goes on to build_rime_dicts.py.
+if [ $# -gt 0 ] && [[ $1 != --* ]]; then cache=$1; shift; fi
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
 cp Dependencies/VimeRime/Schema/*.yaml "$work/"
 # The fuzzy pinyin, nine-key and 双拼 schemas share the dictionary and differ in spelling only.

@@ -1,4 +1,5 @@
-"""Validate the runtime Japanese V4.2 payload and the Chinese zh-v1 model before a Release build."""
+"""Validate the Japanese ja-v6 and Chinese zh-v2 models before a Release build,
+and that no retired model files are still bundled."""
 import argparse
 import hashlib
 import json
@@ -12,36 +13,6 @@ def digest(path):
         for chunk in iter(lambda: source.read(65536), b""):
             value.update(chunk)
     return value.hexdigest()
-
-
-def validate_v42(resources):
-    """Runtime Japanese V4.2 model payload."""
-    manifest = json.loads((resources / "VimeLMManifestV42.json").read_text())
-    if (manifest["format"] != "vime_ios_lm_v4"
-            or manifest["architecture"] != "tiny_gpt_v4"
-            or manifest["compute_units"] != "CPU_ONLY"
-            or manifest["minimum_ios"] != 18
-            or manifest["vocab_size"] != 8192
-            or manifest["context_length"] != 128
-            or manifest["special_ids"] != {"pad": 0, "unk": 1, "bos": 2, "eos": 3}
-            or manifest["reserved_marker_ids"] != [4, 5, 6]
-            or not manifest["model_version"]):
-        raise ValueError("V4.2 manifest identity is invalid")
-    if digest(resources / "VimeJapaneseTokenizerV4.model") != manifest["tokenizer_sha256"]:
-        raise ValueError("V4 tokenizer checksum mismatch")
-    model = resources / "TinyJapaneseV42INT8.mlmodelc"
-    expected = manifest["compiled_files_sha256"]
-    actual = {p.relative_to(model).as_posix() for p in model.rglob("*") if p.is_file()}
-    if not expected or actual != set(expected):
-        raise ValueError("V4.2 compiled model is missing or its file set differs")
-    for name, checksum in expected.items():
-        relative = PurePosixPath(name)
-        path = model / name
-        if (relative.is_absolute() or ".." in relative.parts
-                or not path.resolve().is_relative_to(model.resolve())
-                or digest(path) != checksum):
-            raise ValueError(f"V4.2 model checksum mismatch: {name}")
-    return manifest["model_version"]
 
 
 def validate_kvbatch4(resources, manifest_name, resource_name, tokenizer_name, expected_format, label):
