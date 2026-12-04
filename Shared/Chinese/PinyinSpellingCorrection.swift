@@ -31,7 +31,11 @@ nonisolated enum PinyinSpellingCorrection {
     /// sentence, which seldom turns into one dictionary word with one edit.
     static let wordSyllables = 4
     /// Letters most often left out: vowels and the n, g, h of finals and initials.
-    static let insertions: [Character] = ["a", "e", "i", "o", "u", "h", "n", "g"]
+    static let insertions: [Character] = ["a", "e", "i", "o", "u", "h", "n", "g", "r"]
+    /// What a whole sentence may have lost: any letter, a skipped initial
+    /// included. Only the sentence search, which looks near its weakest
+    /// tokens, can afford them all; the eval harness may narrow it.
+    nonisolated(unsafe) static var sentenceInsertions: [Character] = Array("aeiouhngrbcdfjklmpqstvwxyz")
 
     /// The fewest syllables `input` reads as, or nil when it does not read
     /// as full syllables.
@@ -170,7 +174,7 @@ nonisolated enum PinyinSpellingCorrection {
             add(dropped, .drop, index - 1..<index + 1)
         }
         for index in 0...letters.count {
-            for letter in insertions {
+            for letter in sentenceInsertions {
                 var added = letters
                 added.insert(letter, at: index)
                 add(added, .insert, index..<index + 1)

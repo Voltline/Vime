@@ -2300,6 +2300,9 @@ final class ChineseInputSession: KeyboardInputSession {
         let allows: @Sendable (String) -> Bool = { text in
             LearningExclusionPolicy.allowsLearning(text, active: active, list: list) && !blocklist.matches(text)
         }
+        // Rime's whole-input words, in the order shown, weighed with the generated sentences.
+        let rimePool = order.compactMap { shownCandidates.indices.contains($0) ? shownCandidates[$0] : nil }
+            .filter(\.coversInput).map(\.genuine)
 
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.correctionDelay) { [weak self] in
             guard let self, self.generationRequest === request, !request.isCancelled,
@@ -2316,6 +2319,7 @@ final class ChineseInputSession: KeyboardInputSession {
                 currentLead: lead.simplified,
                 currentLeadDisplay: lead.display,
                 leadProtected: lead.protected,
+                rimeCandidates: rimePool,
                 request: timedRequest,
                 allows: allows,
                 transform: transform
