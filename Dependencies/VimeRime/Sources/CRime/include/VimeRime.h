@@ -123,7 +123,8 @@ VimeRimeContinuations vime_rime_text_continuations(VimeRimeSession session, cons
 void vime_rime_continuations_free(VimeRimeContinuations *continuations);
 
 /// Every single-character entry of a compiled table (`*.table.bin`) as
-/// "character<TAB>syllable" lines, one per reading; NULL when the table cannot
+/// "character<TAB>syllable<TAB>weight" lines, one per reading (the weight is
+/// the table's, the log of the dictionary's); NULL when the table cannot
 /// be read. Needs no running engine. Free with vime_rime_string_free.
 char *vime_rime_character_readings(const char *table);
 /// Converts `text` with the OpenCC config (e.g. "s2t.json", "s2tw.json") under

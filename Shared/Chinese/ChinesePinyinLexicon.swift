@@ -18,9 +18,24 @@ nonisolated final class ChinesePinyinLexicon: @unchecked Sendable {
     let inventory: [[UInt8]]
     /// The whole syllables among the spellings (not initials).
     let syllables: Set<[UInt8]>
+    /// Each reading's log share of its character's weight in the dictionary
+    /// (行: xíng far above háng), for characters with more than one reading,
+    /// all weighed; a sole reading's share is log 1 = 0, as a missing one reads.
+    private let shares: [Unicode.Scalar: [[UInt8]: Double]]
 
-    init(readings: [Unicode.Scalar: Set<String>]) {
+    /// `weights`: each reading's weight as the compiled table keeps it (a log).
+    init(readings: [Unicode.Scalar: Set<String>], weights: [Unicode.Scalar: [String: Double]] = [:]) {
         self.readings = readings
+        var shares: [Unicode.Scalar: [[UInt8]: Double]] = [:]
+        for (character, syllables) in readings {
+            // About 3,000 of the 25,000 characters: the rest would cost megabytes for zeros.
+            guard syllables.count > 1, let known = weights[character], syllables.allSatisfy({ known[$0] != nil })
+            else { continue }
+            let top = syllables.compactMap { known[$0] }.max() ?? 0
+            let total = top + log(syllables.reduce(0) { $0 + exp(known[$1]! - top) })
+            shares[character] = Dictionary(uniqueKeysWithValues: syllables.map { (Array($0.utf8), known[$0]! - total) })
+        }
+        self.shares = shares
         var spellings: [Unicode.Scalar: [[UInt8]]] = [:]
         var characters: [[UInt8]: [Unicode.Scalar]] = [:]
         var whole = Set<[UInt8]>()
@@ -46,17 +61,24 @@ nonisolated final class ChinesePinyinLexicon: @unchecked Sendable {
         inventory = characters.keys.sorted { $0.count != $1.count ? $0.count > $1.count : $0.lexicographicallyPrecedes($1) }
     }
 
-    /// Lines of "character<TAB>syllable", one per reading.
+    /// Lines of "character<TAB>syllable", one per reading, optionally with
+    /// "<TAB>weight" (a log, as the compiled table keeps it).
     convenience init?(lines: String) {
         var readings: [Unicode.Scalar: Set<String>] = [:]
+        var weights: [Unicode.Scalar: [String: Double]] = [:]
         for line in lines.split(separator: "\n") {
             let parts = line.split(separator: "\t")
-            guard parts.count == 2, parts[0].unicodeScalars.count == 1, let scalar = parts[0].unicodeScalars.first
-            else { continue }
-            readings[scalar, default: []].insert(String(parts[1]))
+            guard (2...3).contains(parts.count), parts[0].unicodeScalars.count == 1,
+                  let scalar = parts[0].unicodeScalars.first else { continue }
+            let syllable = String(parts[1])
+            readings[scalar, default: []].insert(syllable)
+            // A reading listed twice keeps its heavier entry.
+            if parts.count == 3, let weight = Double(parts[2]), weight.isFinite {
+                weights[scalar, default: [:]][syllable] = max(weight, weights[scalar]?[syllable] ?? -.infinity)
+            }
         }
         guard !readings.isEmpty else { return nil }
-        self.init(readings: readings)
+        self.init(readings: readings, weights: weights)
     }
 
     /// Reads a compiled Rime table; nil when it cannot be read.
@@ -69,6 +91,26 @@ nonisolated final class ChinesePinyinLexicon: @unchecked Sendable {
     /// The bundled pinyin dictionary, read once.
     static let bundled: ChinesePinyinLexicon? = RimeEngine.bundledData.flatMap {
         ChinesePinyinLexicon(table: $0.appendingPathComponent("vime_pinyin.table.bin"))
+    }
+
+    /// How likely `text` is to be read as `keys`: the best sum over its
+    /// characters of their readings' log shares, each reading a whole
+    /// syllable typed at its place. A character without weights counts 0.
+    /// nil when no reading types the keys.
+    func readingPrior(_ text: String, keys: ChinesePinyinKeys) -> Double? {
+        var best: [Int: Double] = [0: 0]
+        for character in text.unicodeScalars {
+            var next: [Int: Double] = [:]
+            for (start, score) in best {
+                for spelling in spellings(of: character) where syllables.contains(spelling) && keys.matches(spelling, at: start) {
+                    let value = score + (shares[character]?[spelling] ?? 0)
+                    if value > next[start + spelling.count] ?? -.infinity { next[start + spelling.count] = value }
+                }
+            }
+            guard !next.isEmpty else { return nil }
+            best = next
+        }
+        return best[keys.count]
     }
 
     func contains(_ character: Unicode.Scalar) -> Bool { spellings[character] != nil }

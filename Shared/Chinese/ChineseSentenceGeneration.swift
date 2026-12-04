@@ -479,6 +479,13 @@ nonisolated enum ChineseSentenceGeneration {
         static let agreement = 1.0
         /// Rime's whole-input candidates that join the pool.
         static let rimePool = 16
+        /// Weight of the reading prior (`ChinesePinyinLexicon.readingPrior`):
+        /// a digit run fits a rare reading as well as a common one, so a
+        /// sentence read through rare readings is less likely what was meant
+        /// (offline +1.2 to +1.5 points top 1).
+        static let reading = 0.5
+        /// The prior of a sentence no reading types the digits as.
+        static let unread = -10.0
 
         static func wants(_ input: String) -> Bool {
             digits.contains(input.count) && input.allSatisfy { ("2"..."9").contains($0) }
@@ -492,19 +499,22 @@ nonisolated enum ChineseSentenceGeneration {
 
         /// Each distinct sentence once, with its total: the model's score
         /// (`scores[text]`), less `rimePlace` per place among Rime's, plus
-        /// `agreement` when both found it. Rime's order first, then the search's.
-        static func pool(rime: [String], generated: [String], scores: [String: Double]) -> [Member] {
-            let found = Set(generated)
+        /// `agreement` when both found it, plus `reading` times its reading
+        /// prior when `prior` is given. Rime's order first, then the search's.
+        static func pool(rime: [String], generated: [String], scores: [String: Double],
+                         prior: ((String) -> Double?)? = nil) -> [Member] {
+            let found = Set(generated), known = Set(rime)
+            func read(_ text: String) -> Double { prior.map { reading * ($0(text) ?? unread) } ?? 0 }
             var seen = Set<String>(), members: [Member] = []
             for (place, text) in rime.enumerated() where seen.insert(text).inserted {
                 guard let model = scores[text], model.isFinite else { continue }
-                members.append(Member(text: text, model: model,
-                                      total: model - rimePlace * Double(place) + (found.contains(text) ? agreement : 0)))
+                members.append(Member(text: text, model: model, total: model - rimePlace * Double(place)
+                    + (found.contains(text) ? agreement : 0) + read(text)))
             }
-            let known = Set(rime)
             for text in generated where seen.insert(text).inserted {
                 guard let model = scores[text], model.isFinite else { continue }
-                members.append(Member(text: text, model: model, total: model + (known.contains(text) ? agreement : 0)))
+                members.append(Member(text: text, model: model,
+                                      total: model + (known.contains(text) ? agreement : 0) + read(text)))
             }
             return members
         }
@@ -563,11 +573,9 @@ nonisolated enum ChineseSentenceGeneration {
             if !stop(), let model = storage.chineseModel,
                let generator = Storage.shared.generator(for: model),
                let typed = ChinesePinyinKeys(nineKeyDigits: digits),
-               let prompt = try? ChineseConstrainedGeneration.prompt(.lm, context: context, keys: "",
-                                                                     tokenizer: generator.tokenizer),
-               let session = try? ChineseIncrementalGeneration(model: generator.model, vocabulary: generator.vocabulary,
-                                                               lexicon: generator.lexicon, prompt: prompt,
-                                                               parameters: parameters),
+               // Kept while the context stays: a later pause runs only the new
+               // digits, and one the deadline cut short goes on from where it stopped.
+               let session = Storage.shared.session(context: context, model: model),
                let generated = try? session.update(typed, cancelled: stop), !stop() {
                 var converted: [String: String] = [:]
                 func admits(_ text: String) -> Bool {
@@ -595,7 +603,9 @@ nonisolated enum ChineseSentenceGeneration {
                         scores[text] = score + cache.adjustment(prevText: prevText, input: inputKey, candidate: text)
                     }
                     let lead = rime.contains(currentLead) ? rime : [currentLead] + rime
-                    let pool = NineKey.pool(rime: lead, generated: searched, scores: scores)
+                    let pool = NineKey.pool(rime: lead, generated: searched, scores: scores) {
+                        generator.lexicon.readingPrior($0, keys: typed)
+                    }
                     if let raw = NineKey.decide(pool: pool, currentLead: currentLead, leadProtected: leadProtected) {
                         decision = transform == nil ? raw
                             : applyTransform(raw, currentLeadDisplay: currentLeadDisplay, transform: { converted[$0] })
