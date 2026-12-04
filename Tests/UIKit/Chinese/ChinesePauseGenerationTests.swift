@@ -195,14 +195,14 @@ final class ChinesePauseGenerationTests: XCTestCase {
         XCTAssertEqual(session.raw, "womenxiageyuedid")
     }
 
-    func testNineKeyAndShapeLayoutsDoNotTriggerGeneration() throws {
+    func testShortNineKeyAndShapeLayoutsDoNotTriggerGeneration() throws {
         try injectV2Model()
 
-        // 1. Nine-key (T9)
+        // 1. Nine-key (T9) generates at a pause only from four digits.
         let t9Session = try makeSession()
         defer { t9Session.reset(preservingContext: false) }
         t9Session.setChineseLayout(.nineKey)
-        _ = t9Session.type("9643")
+        _ = t9Session.type("964")
         waitUntil { t9Session.candidatesAreCurrent }
         XCTAssertFalse(t9Session.hasPendingGeneration)
         RunLoop.main.run(until: Date().addingTimeInterval(0.25))
