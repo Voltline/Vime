@@ -44,8 +44,11 @@ struct ContentView: View {
                     var quiet = Transaction()
                     quiet.disablesAnimations = true
                     withTransaction(quiet, finish)
-                }, landing: { KeyboardHomeView.editorFrame },
-                   handOff: { NotificationCenter.default.post(name: KeyboardHomeView.handOff, object: $0) })
+                }, landing: {
+                    // No frame yet means 试打 never laid out: nothing to land on.
+                    let frame = KeyboardHomeView.editorFrame
+                    return frame.width > 0 ? frame : nil
+                }, handOff: { NotificationCenter.default.post(name: KeyboardHomeView.handOff, object: $0) })
                 .presentationBackground(.clear)
             } else { KeyboardOnboardingView(onFinish: finish) }
         }
