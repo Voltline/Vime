@@ -1,8 +1,7 @@
 import Foundation
 
-/// The Chinese keyboard's model: VimeML's `vimeml-zh-v2-20m` (default) or
-/// `vimeml-tiny-zh-v1` (fallback) as the kvbatch-v4 fp32kv package, with their
-/// shared tokenizer. One instance, held by
+/// The Chinese keyboard's model: VimeML's `vimeml-zh-v2-20m` as the
+/// kvbatch-v4 fp32kv package, with its tokenizer. One instance, held by
 /// `JapaneseCandidateWorker.LanguageModelStorage` like the Japanese model
 /// (never both at once), serves reranking (`scores`), sentence correction
 /// (`tokenScores`, `ChinesePrefixScoring`) and sentence generation (`batch`).

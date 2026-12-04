@@ -2,10 +2,10 @@ import XCTest
 import CoreML
 @testable import Vime
 
-/// The zh-v1 batched KV package (kvbatch-v3: the prompt as a prefix shared by
-/// every row, scores for the allowed ids only): VimeML's 16-row fixture, and
-/// rows that grow over several calls, against a full pass of the `logits`
-/// function (no prefix, no cache).
+/// The Chinese batched KV package (zh-v2 kvbatch-v4: the prompt as a prefix
+/// shared by every row, scores for the allowed ids only): the token ids of
+/// VimeML's 16-row kvbatch-v3 fixture, and rows that grow over several calls,
+/// against a full pass of the `logits` function (no prefix, no cache).
 final class VimeKVBatchLanguageModelTests: XCTestCase {
     private var bundle: Bundle { Bundle(for: Self.self) }
 

@@ -1,7 +1,7 @@
 import XCTest
 @testable import Vime
 
-/// Sentence generation on the bundled zh-v1 kvbatch-v3 package and Rime's
+/// Sentence generation on the bundled zh-v2 kvbatch-v4 package and Rime's
 /// dictionary — forward only, kept across keystrokes — then rescoring with
 /// the same package.
 final class ChineseSentenceGenerationTests: XCTestCase {
@@ -144,95 +144,6 @@ final class ChineseSentenceGenerationTests: XCTestCase {
         XCTAssertNil(try candidates("zhongwenshurufa", cancelled: { request.isCancelled }))
     }
 
-    // MARK: Alignment with VimeML
-
-    /// VimeML's reference (vime_zh_generation_fixture_v1, r2): the same search
-    /// in lm mode with the FP32 PyTorch checkpoint, 125 cases.
-    private struct Fixtures: Decodable {
-        struct Search: Decodable { let mode: String; let beam: Int; let topk: Int; let token_limit: Int }
-        struct Case: Decodable {
-            struct Top: Decodable { let text: String; let ids: [Int32]; let gen_score: Double }
-            let id: String
-            let kind: String
-            let keys: String
-            let context: String
-            let prompt_ids: [Int32]
-            let top: [Top]
-            let v1_context_scores: [Double]
-        }
-        let format: String
-        let tokenizer_sha256: String
-        let search: Search
-        let cases: [Case]
-    }
-
-    private func fixtures() throws -> Fixtures {
-        guard let url = Bundle(for: Self.self).url(forResource: "VimeMLGenerationFixturesZhV1", withExtension: "json") else {
-            throw XCTSkip("VimeMLGenerationFixturesZhV1.json is not bundled")
-        }
-        let fixtures = try JSONDecoder().decode(Fixtures.self, from: Data(contentsOf: url))
-        XCTAssertEqual(fixtures.format, "vime_zh_generation_fixture_v1")
-        XCTAssertEqual(fixtures.search.mode, "lm")
-        XCTAssertEqual(fixtures.search.beam, ChineseSentenceGeneration.parameters.beam)
-        XCTAssertEqual(fixtures.search.topk, ChineseSentenceGeneration.parameters.count)
-        XCTAssertEqual(fixtures.search.token_limit, ChineseSentenceGeneration.parameters.maximumLength)
-        return fixtures
-    }
-
-    /// Every sentence VimeML found is one this search could find: the same
-    /// prompt, usable tokens, a spelling of the keys under the same rules.
-    func testVimeMLSentencesFollowTheSameRules() throws {
-        let fixtures = try fixtures(), s = try setup()
-        for item in fixtures.cases {
-            let context = VimeLanguageModel.sentenceContext(item.context)
-            XCTAssertEqual(try Generation.prompt(.lm, context: context, keys: item.keys, tokenizer: s.tokenizer),
-                           item.prompt_ids, "\(item.id) prompt")
-            let keys = try XCTUnwrap(ChinesePinyinKeys(item.keys))
-            let spelling = Generation.Spelling(keys: keys, lexicon: s.lexicon, vocabulary: s.vocabulary)
-            for top in item.top {
-                XCTAssertTrue(top.ids.allSatisfy { !s.vocabulary.characters[Int($0)].isEmpty }, "\(item.id) \(top.text) tokens")
-                let characters = top.ids.flatMap { s.vocabulary.characters[Int($0)] }
-                XCTAssertEqual(String(String.UnicodeScalarView(characters)), top.text)
-                XCTAssertTrue(spelling.ends(of: characters, from: 0).contains(keys.count), "\(item.id) \(top.text) spelling")
-            }
-        }
-    }
-
-    /// The generation scores VimeML reports are the model's log probability
-    /// of each sentence after the prompt: within INT8 noise of what the
-    /// package's `score` function gives. Rows where VimeML's own
-    /// `v1_context_scores` disagree with its generation score are left out
-    /// (r1 had 171; r1 is withdrawn).
-    func testGenerationScoresMatchVimeMLWhereItIsConsistent() throws {
-        let fixtures = try fixtures(), s = try setup()
-        var checked = 0
-        for item in fixtures.cases {
-            let consistent = zip(item.top, item.v1_context_scores).filter { abs($0.gen_score - $1) < 0.01 }.map(\.0)
-            guard !consistent.isEmpty else { continue }
-            let prefix = try s.model.batch.prefix(Array(item.prompt_ids.dropLast()))
-            let rows = consistent.map { [item.prompt_ids.last!] + $0.ids }
-            for (top, values) in zip(consistent, try s.model.batch.scores(after: prefix, rows: rows)) {
-                let score = values.reduce(0) { $0 + Double($1) }
-                XCTAssertEqual(score, top.gen_score, accuracy: max(0.75, 0.005 * abs(top.gen_score)), "\(item.id) \(top.text)")
-                checked += 1
-            }
-        }
-        XCTAssertGreaterThan(checked, 1000)
-    }
-
-    /// The reranking scores VimeML computed for its top texts, one joint call each.
-    func testContextScoresMatchVimeML() throws {
-        let fixtures = try fixtures(), s = try setup()
-        for item in fixtures.cases {
-            let scores = try s.model.scores(context: VimeLanguageModel.sentenceContext(item.context),
-                                            candidates: item.top.map(\.text))
-            for (index, score) in scores.enumerated() {
-                let expected = item.v1_context_scores[index]
-                XCTAssertEqual(score, expected, accuracy: max(0.75, 0.005 * abs(expected)), "\(item.id) \(item.top[index].text)")
-            }
-        }
-    }
-
     // MARK: Forward only, kept across keystrokes
 
     /// Same texts; scores within what attention over more or fewer cache slots changes.
@@ -286,52 +197,6 @@ final class ChineseSentenceGenerationTests: XCTestCase {
         let before = s.batched.batch.predictions
         XCTAssertEqual(try fresh.update(XCTUnwrap(ChinesePinyinKeys("w"))).first?.text, try generate("w").first?.text)
         XCTAssertEqual(s.batched.batch.predictions - before, 2, "the prompt again, then the fresh engine's prompt")
-    }
-
-    /// Typed key by key against VimeML's r2, which searches every key
-    /// position it can still reach rather than forward only, so the two are
-    /// not expected to match. Set VIME_INCREMENTAL_REPORT to a file path for
-    /// the numbers and the cases that differ.
-    func testForwardOnlyAgainstVimeML() throws {
-        try skipSlowTestUnlessFullRun()
-        let fixtures = try fixtures(), s = try setup()
-        var report: [String] = []
-        var top = 0, topThree = 0, order = 0, shared = 0, total = 0, worst = 0.0
-        var calls: [Int] = []
-        for item in fixtures.cases {
-            let context = VimeLanguageModel.sentenceContext(item.context)
-            XCTAssertEqual(try Generation.prompt(.lm, context: context, keys: item.keys, tokenizer: s.tokenizer),
-                           item.prompt_ids, "\(item.id) prompt")
-            let engine = try incremental(context: context, beam: fixtures.search.beam, count: fixtures.search.topk)
-            let before = s.batched.batch.predictions
-            let found = try typed(item.keys, on: engine)
-            calls.append(s.batched.batch.predictions - before)
-            let expected = Dictionary(item.top.map { ($0.text, $0.gen_score) }, uniquingKeysWith: max)
-            total += item.top.count
-            if found.first?.text == item.top.first?.text { top += 1 }
-            if found.prefix(3).contains(where: { $0.text == item.top.first?.text }) { topThree += 1 }
-            if found.map(\.text) == item.top.map(\.text) { order += 1 }
-            for result in found {
-                guard let score = expected[result.text] else { continue }
-                shared += 1; worst = max(worst, abs(score - result.score))
-            }
-            if found.first?.text != item.top.first?.text {
-                report.append("\(item.id) keys \(item.keys) forward \(found.map(\.text)) r2 \(item.top.map(\.text))")
-            }
-        }
-        let n = fixtures.cases.count
-        report.insert("""
-            cases \(n); against r2: same top \(top), r2's top in the first three \(topThree), same order \(order), \
-            shared \(shared)/\(total), worst shared score difference \(worst); \
-            calls per case typed key by key: mean \(Double(calls.reduce(0, +)) / Double(n)), max \(calls.max() ?? 0)
-            """, at: 0)
-        if let path = ProcessInfo.processInfo.environment["VIME_INCREMENTAL_REPORT"] {
-            try? report.joined(separator: "\n").write(toFile: path, atomically: true, encoding: .utf8)
-        }
-        print(report[0])
-        // Sanity floors only; the two rules differ by design.
-        XCTAssertGreaterThanOrEqual(Double(topThree), 0.95 * Double(n), report[0])
-        XCTAssertLessThan(worst, 0.7, report[0])
     }
 
     // MARK: Nine-key pool

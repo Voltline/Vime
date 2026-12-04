@@ -232,7 +232,7 @@ final class ChineseInputSession: KeyboardInputSession {
             return KeyboardPreedit(text: chosen + reading.joined(separator: Self.syllableGap) + echo)
         }
         if let keyed {
-            let (chosen, rest) = Self.unchosen(state, keys: keyed != nil).map { ($0.chosen, String(state.preedit.dropFirst($0.chosen.count))) }
+            let (chosen, rest) = Self.unchosen(state, keys: true).map { ($0.chosen, String(state.preedit.dropFirst($0.chosen.count))) }
                 ?? ("", state.preedit.isEmpty ? state.input : state.preedit)
             let displayedEcho = isShapeCode ? CangjieRadicals.radicals(forCode: echo) : echo
             return KeyboardPreedit(text: chosen + keyed.readings(ofPreedit: rest).joined(separator: Self.syllableGap) + displayedEcho)
@@ -1742,7 +1742,7 @@ final class ChineseInputSession: KeyboardInputSession {
 
     private var typedLiteralBase: String {
         if let keyed {
-            let chosen = Self.unchosen(state, keys: keyed != nil)?.chosen ?? ""
+            let chosen = Self.unchosen(state, keys: true)?.chosen ?? ""
             let rest = String((state.preedit.isEmpty ? state.input : state.preedit).dropFirst(chosen.count))
             // Return commits the raw ASCII codes in Cangjie/Quick, not radical glyphs.
             if isShapeCode { return chosen + rest.filter { $0 != " " && $0 != "'" } }

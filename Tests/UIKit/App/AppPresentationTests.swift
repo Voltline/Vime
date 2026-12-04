@@ -86,7 +86,7 @@ final class AppPresentationTests: XCTestCase {
         let learned = ChineseLearnedWords(userDirectory: root.appendingPathComponent("user"), pendingDirectory: pending,
                                           defaults: UserDefaults(suiteName: "vime.test.learned.\(UUID().uuidString)")!)
         XCTAssertFalse(learned.hasStoredRecords)
-        try learned.importFile(Data("你好\tni hao\t3\n".utf8))
+        _ = try learned.importFile(Data("你好\tni hao\t3\n".utf8))
         XCTAssertTrue(learned.hasStoredRecords)
     }
 

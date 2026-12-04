@@ -14,7 +14,7 @@ the catalog's order. A flag is offered for its place's name ("旗: 中国" → �
 "中国香港特别行政区" → 香港), not for 旗. Skin-tone variants and words without
 Chinese or with a label's colon are left out.
 
---review adds a reviewed table (Scripts/annotate_chinese_emoji.py): word, emoji,
+--review adds a reviewed table (made by a local, uncommitted annotation tool): word, emoji,
 score 0-3 and source per line. Its score then ranks and filters every pair it
 covers, CLDR's included; score 0 drops a pair.
 
