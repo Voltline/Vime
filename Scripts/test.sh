@@ -1,17 +1,26 @@
 #!/bin/bash
-# Day-to-day test runs on one simulator, reusing one build folder.
+# Unit test runs on one simulator, reusing one build folder. The default run is
+# cheap; wider runs must be asked for. See Docs/Process/Testing.md.
 #
-#   Scripts/test.sh                          all unit tests except the slow ones
-#   Scripts/test.sh --full                   all unit tests, slow ones included
+#   Scripts/test.sh                  tests related to what changed since origin/dev
+#                                    (committed, uncommitted and untracked)
+#   Scripts/test.sh --module zh,ko   whole modules: zh ja ko keyboard app models
+#                                    diagnostics regression
 #   Scripts/test.sh KeyboardFeatureTests KeyboardCoreTests/testRomajiAndVisibleKanaDeletion
-#                                            only these classes or methods
-#   Scripts/test.sh --failed                 only what failed in the last run
-#   Scripts/test.sh --extension [names]      extension UI tests (VimeExtensionUITests)
-#   Scripts/test.sh [names] -- -retry-tests-on-failure -test-iterations 2
-#                                            arguments after -- go to xcodebuild as is
+#                                    only these classes or methods (slow ones included)
+#   Scripts/test.sh --failed         only what failed in the last run
+#   Scripts/test.sh --all            every unit test except the slow ones: before a PR
+#   Scripts/test.sh --full           every unit test, slow ones included: before a release
+#   Scripts/test.sh --list [MODE]    print what MODE would run and how long, run nothing
+#   Scripts/test.sh --extension [names]   extension UI tests (VimeExtensionUITests)
+#   Scripts/test.sh [MODE] -- ARGS   arguments after -- go to xcodebuild as is
 #
-# Slow tests (corpus guards, model parity; see Tests/UIKit/Support/SlowTests.swift)
-# also run whenever classes or methods are named.
+# Each run prints its estimated time first, from the per-test times of earlier
+# runs on this Mac (Results/test-timings.json in the build folder). TipJarTests
+# (real App Store dialogs) and the local Local*/ZZ* eval classes never run
+# unless named. Slow tests (corpus
+# guards, model parity; see Tests/UIKit/Support/SlowTests.swift) run only with
+# --full or when named. VIME_TEST_BASE changes the ref "related" compares with.
 #
 # VIME_SIMULATOR picks the simulator by name or UDID. Otherwise, when simlease
 # is installed (outside CI), the run leases a simulator no other agent holds
@@ -25,10 +34,43 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 scheme=Vime; target=VimeKeyboardTests
-if [ "${1:-}" = --extension ]; then scheme=VimeExtensionTests; target=VimeExtensionUITests; shift; fi
-full=0
-if [ "${1:-}" = --full ]; then full=1; shift; fi
+extension=0; full=0; list=0; mode=related; modules=""
+if [ "${1:-}" = --extension ]; then scheme=VimeExtensionTests; target=VimeExtensionUITests; extension=1; mode=named; shift; fi
+if [ "${1:-}" = --list ]; then list=1; shift; fi
+case "${1:-}" in
+    --all) mode=all; shift ;;
+    --full) mode=all; full=1; shift ;;
+    --module) mode=module; modules=${2:?--module needs a name}; shift 2 ;;
+    --failed) mode=failed ;;
+    ""|--) ;;
+    -*) echo "Unknown option $1; see the top of $0" >&2; exit 2 ;;
+    *) mode=named ;;
+esac
 base=${VIME_DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/Vime-tests}
+export VIME_TEST_TIMINGS=$base/Results/test-timings.json
+
+# Unit test classes for this mode, and the time they should take.
+classes=()
+if [ "$extension" = 0 ] && [ "$mode" != failed ] && [ "$mode" != named ]; then
+    case $mode in
+        related) picked=$(python3 Scripts/test_select.py related ${VIME_TEST_BASE:+--base "$VIME_TEST_BASE"}) ;;
+        module) picked=$(python3 Scripts/test_select.py module "$modules") ;;
+        all) picked=$(python3 Scripts/test_select.py all) ;;
+    esac
+    while read -r name; do [ -n "$name" ] && classes+=("$name"); done <<< "$picked"
+    if [ ${#classes[@]} = 0 ]; then echo "No related unit tests for these changes; nothing to run." >&2; exit 0; fi
+    full_flag=""; [ "$full" = 1 ] && full_flag=--full
+    read -r seconds count timed <<< "$(python3 Scripts/test_select.py estimate $full_flag "${classes[@]}")"
+    label=$mode; [ "$mode" = module ] && label="module $modules"; [ "$full" = 1 ] && label=full
+    echo "test.sh $label: $count classes, about $(( (seconds + 59) / 60 )) min ($timed timed before; build and launch included)" >&2
+    if [ "$mode" = all ]; then
+        echo "  Whole-suite run. For day-to-day changes use plain test.sh or --module." >&2
+    fi
+fi
+if [ "$list" = 1 ]; then
+    printf '%s\n' ${classes[@]+"${classes[@]}"}
+    exit 0
+fi
 lease=""; lock=""
 cleanup() {
     if [ -n "$lock" ]; then rm -rf "$lock"; fi
@@ -90,12 +132,18 @@ if [ "${1:-}" = --failed ]; then
     while read -r test; do selectors+=("-only-testing:$test"); done < "$failed_list"
     shift
 fi
+case $mode in
+    related|module) for name in "${classes[@]}"; do selectors+=("-only-testing:$target/$name"); done ;;
+    all) while read -r name; do [ -n "$name" ] && selectors+=("-skip-testing:$target/$name"); done \
+            <<< "$(python3 Scripts/test_select.py skip)" ;;
+esac
 while [ $# -gt 0 ]; do
     if [ "$1" = -- ]; then shift; selectors+=("$@"); break; fi
     selectors+=("-only-testing:$target/$1"); shift
 done
 
-[ ${#selectors[@]} -gt 0 ] && full=1
+# Named tests run in full, slow ones included.
+if [ "$mode" = named ] || [ "$mode" = failed ]; then full=1; fi
 if [ "$full" = 1 ]; then export TEST_RUNNER_VIME_FULL_TESTS=1; fi
 
 bundle=$results/$target.xcresult
@@ -147,6 +195,8 @@ for name in failed:
     print("  failed:", name)
 ' "$target" "$failed_list"
 fi
+# Per-test times for the next run's estimate.
+if [ "$target" = VimeKeyboardTests ]; then python3 Scripts/test_select.py record "$results/$target.log" || true; fi
 # KeyboardBudgetTests prints one line per latency or memory budget.
 grep -h "^VIME_BUDGET " "$results/$target.log" | sed 's/^VIME_BUDGET /  budget: /' || true
 if [ "$status" != 0 ]; then

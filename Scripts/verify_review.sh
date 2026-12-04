@@ -6,7 +6,9 @@ mode=${1:-all}
 case "$mode" in focused|full|extension|all) ;; *) echo "Usage: $0 [focused|full|extension|all]" >&2; exit 2 ;; esac
 : "${VIME_TEST_DESTINATION:?Set an explicit xcodebuild destination (prefer simulator UDID)}"
 : "${VIME_PACKAGE_CACHE:?Set the directory containing the resolved SwiftPM checkouts}"
-output=${VIME_REVIEW_OUTPUT:-$(mktemp -d /private/tmp/VimeReview.XXXXXX)}
+tmp_root=${VIME_TMP:-/private/tmp/vime}
+mkdir -p "$tmp_root"
+output=${VIME_REVIEW_OUTPUT:-$(mktemp -d "$tmp_root/review.XXXXXX")}
 mkdir -p "$output"
 # Never overwrite evidence from a previous run.
 if [[ -e "$output/manifest-before.json" ]]; then echo "Output already contains a run: $output" >&2; exit 2; fi

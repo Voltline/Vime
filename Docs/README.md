@@ -15,6 +15,7 @@
 
 - [项目目录](ProjectLayout.md)：App、扩展、共享代码、资源和测试的职责。
 - [开发与验证](Development.md)：构建、真实键盘扩展测试、资源校验与发布检查。
+- [工程流程](Process/README.md)：单测分级、测评预设、截图步骤、编译目录与磁盘清理；agent 按这里的脚本工作。
 - [端侧语言模型](Models/OnDeviceModels.md)：日语和中文模型的资源、用途、时限及替换流程。
 - [候选质量基准](Models/CandidateBenchmark.md)：逐键测量 top-1 / top-3、部分文节和输入中预测，数据来源与许可。
 
