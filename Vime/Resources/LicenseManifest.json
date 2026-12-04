@@ -62,12 +62,12 @@
   {
     "id": "unicode",
     "name": "Unicode Emoji",
-    "use": "表情分类目录",
+    "use": "表情分类目录与中文表情候选",
     "category": "语言与表情数据",
     "license": "Unicode V3",
     "copyright": "Unicode, Inc.",
     "source": "https://www.unicode.org/Public/18.0.0/emoji/emoji-test.txt",
-    "revision": "18.0",
+    "revision": "18.0 / CLDR 49",
     "modified": "",
     "noticeFile": "unicode"
   },

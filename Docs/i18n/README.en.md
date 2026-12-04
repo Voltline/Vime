@@ -139,7 +139,7 @@ The detailed documentation is written in Chinese.
 
 - [Documentation index](../README.md)
 - Usage: [App settings](../Guides/AppSettings.md) · [Custom skins](../Guides/CustomSkins.md) · [User dictionary](../Guides/UserDictionary.md) · [Accessibility](../Guides/Accessibility.md)
-- Development: [Project layout](../ProjectLayout.md) · [Development and verification](../Development.md) · [Japanese model](../Models/JapaneseModel.md)
+- Development: [Project layout](../ProjectLayout.md) · [Development and verification](../Development.md) · [On-device models](../Models/OnDeviceModels.md)
 - Architecture: [Input pipeline](../Architecture/InputPipeline.md) · [Candidates and suggestions](../Architecture/Candidates.md) · [Learning and personalization](../Architecture/Personalization.md) · [Input backends](../Architecture/InputBackends.md) · [Emoji rendering](../Architecture/EmojiRendering.md)
 
 ## License and acknowledgements

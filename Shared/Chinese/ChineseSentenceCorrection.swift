@@ -24,23 +24,37 @@ nonisolated enum ChineseSentenceCorrection {
 
     /// Inputs this long, in letters, are searched.
     static let letters = 4...48
+    /// The search's costs and limits; the local eval harness overrides them.
+    struct Tuning: Sendable {
+        /// What each kind of slip costs, in log probability. Dropping a typed
+        /// letter costs most: it throws away what the user did type; a swap
+        /// of two neighbours least.
+        var penalties: [Edit: Double] = [.swap: 0.5, .neighbour: 1.0, .drop: 2.0, .insert: 1.0]
+        var leadMargin = 5.5
+        var showMargin = 2.5
+        var slack = 2
+        var perSpelling = 3
+        var spellingLimit = 128
+    }
+    nonisolated(unsafe) static var tuning = Tuning()
+
     /// What each kind of slip costs, in log probability.
-    static let penalties: [Edit: Double] = [.swap: 3.0, .neighbour: 1.0, .drop: 0.0, .insert: 3.0]
+    static var penalties: [Edit: Double] { tuning.penalties }
     /// A correction goes first only when it beats the sentence by this much.
-    static let leadMargin = 6.0
+    static var leadMargin: Double { tuning.leadMargin }
     /// It shows second when it beats the sentence by more than this.
-    static let showMargin = 3.0
+    static var showMargin: Double { tuning.showMargin }
     /// Each place down Rime's list for a corrected spelling costs this much.
     static let placePenalty = 0.1
     /// The sentence's weakest tokens whose letters are searched.
     static let weakestTokens = 2
     /// Letters searched on each side of a weak token's.
-    static let slack = 1
+    static var slack: Int { tuning.slack }
     /// Rime's first conversions weighed for each corrected spelling.
-    static let perSpelling = 2
+    static var perSpelling: Int { tuning.perSpelling }
     /// Rime candidates looked at for each spelling, before `perSpelling` usable ones.
     static let lookupLimit = 8
-    static let spellingLimit = 64
+    static var spellingLimit: Int { tuning.spellingLimit }
 
     /// Whether `input` is searched at all: plain letters of a searched length.
     static func wants(_ input: String) -> Bool {

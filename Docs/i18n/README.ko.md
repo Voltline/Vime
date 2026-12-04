@@ -139,7 +139,7 @@ python3 Scripts/validate_app_resources.py
 
 - [문서 목록](../README.md)
 - 사용: [앱 설정](../Guides/AppSettings.md) · [사용자 스킨](../Guides/CustomSkins.md) · [사용자 사전](../Guides/UserDictionary.md) · [손쉬운 사용](../Guides/Accessibility.md)
-- 개발: [프로젝트 구조](../ProjectLayout.md) · [개발과 검증](../Development.md) · [일본어 모델](../Models/JapaneseModel.md)
+- 개발: [프로젝트 구조](../ProjectLayout.md) · [개발과 검증](../Development.md) · [기기 내 언어 모델](../Models/OnDeviceModels.md)
 - 아키텍처: [입력과 호스트](../Architecture/InputPipeline.md) · [후보와 제안](../Architecture/Candidates.md) · [학습과 개인화](../Architecture/Personalization.md) · [입력 백엔드](../Architecture/InputBackends.md) · [이모지 표시](../Architecture/EmojiRendering.md)
 
 ## 라이선스와 감사의 말

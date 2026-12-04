@@ -139,7 +139,7 @@ python3 Scripts/validate_app_resources.py
 
 - [文件索引](../README.md)
 - 使用：[App 設定](../Guides/AppSettings.md) · [自訂主題](../Guides/CustomSkins.md) · [使用者辭典](../Guides/UserDictionary.md) · [無障礙](../Guides/Accessibility.md)
-- 開發：[專案目錄](../ProjectLayout.md) · [開發與驗證](../Development.md) · [日語模型](../Models/JapaneseModel.md)
+- 開發：[專案目錄](../ProjectLayout.md) · [開發與驗證](../Development.md) · [裝置端語言模型](../Models/OnDeviceModels.md)
 - 架構：[輸入與宿主](../Architecture/InputPipeline.md) · [候選與聯想](../Architecture/Candidates.md) · [學習與個人化](../Architecture/Personalization.md) · [輸入後端介面](../Architecture/InputBackends.md) · [表情顯示](../Architecture/EmojiRendering.md)
 
 ## 授權與致謝

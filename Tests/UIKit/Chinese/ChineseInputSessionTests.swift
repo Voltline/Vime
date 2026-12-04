@@ -572,7 +572,9 @@ final class ChineseInputSessionTests: XCTestCase {
         let session = try session()
         _ = session.type("shi")
         waitUntilCurrent(session)
-        XCTAssertEqual(session.candidateCount, ChineseInputSession.collapsedCandidateLimit)
+        // Emoji for the first words come on top of the words themselves.
+        let emoji = session.candidatePresentations.filter { $0.source == .emoji }.count
+        XCTAssertEqual(session.candidateCount - emoji, ChineseInputSession.collapsedCandidateLimit)
         session.setExpandedCandidates(true)
         waitUntilCurrent(session)
         XCTAssertGreaterThan(session.candidateCount, ChineseInputSession.collapsedCandidateLimit)

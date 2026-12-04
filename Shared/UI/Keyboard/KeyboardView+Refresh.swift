@@ -211,6 +211,8 @@ extension KeyboardView {
             : kanaLayoutActive || chineseNineKeyActive ? String(localized: "空格") : ""
         if spaceKey?.title(for: .normal) != spaceTitle {
             spaceKey?.setTitle(spaceTitle, for: .normal)
+            // Typing right after a switch: the bar's own title takes over.
+            if !spaceTitle.isEmpty { dismissLanguageName() }
         }
         let nextReturnTitle = composing ? traits.compositionReturnTitle : returnTitle
         if returnKey?.title(for: .normal) != nextReturnTitle {

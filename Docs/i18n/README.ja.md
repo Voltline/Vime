@@ -139,7 +139,7 @@ python3 Scripts/validate_app_resources.py
 
 - [ドキュメント一覧](../README.md)
 - 使い方：[アプリの設定](../Guides/AppSettings.md) · [カスタムスキン](../Guides/CustomSkins.md) · [ユーザ辞書](../Guides/UserDictionary.md) · [アクセシビリティ](../Guides/Accessibility.md)
-- 開発：[プロジェクト構成](../ProjectLayout.md) · [開発と検証](../Development.md) · [日本語モデル](../Models/JapaneseModel.md)
+- 開発：[プロジェクト構成](../ProjectLayout.md) · [開発と検証](../Development.md) · [端末上の言語モデル](../Models/OnDeviceModels.md)
 - アーキテクチャ：[入力とホスト](../Architecture/InputPipeline.md) · [候補と予測](../Architecture/Candidates.md) · [学習と個人化](../Architecture/Personalization.md) · [入力バックエンド](../Architecture/InputBackends.md) · [絵文字の表示](../Architecture/EmojiRendering.md)
 
 ## ライセンスと謝辞

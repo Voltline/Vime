@@ -1,5 +1,7 @@
 # 输入与宿主
 
+日语、中文和韩语各有一个 `KeyboardInputSession` 实现（`KeyboardSession`、`ChineseInputSession`、`KoreanInputSession`），英文沿用日语会话（见 [输入后端接口](InputBackends.md)）。宿主边界和候选 token 约定三者共用；组合、转换和分段的描述以日语会话为例。
+
 ## 主路径
 
 `KeyboardView` 接收按键与手势，主线程 `KeyboardSession` 更新组合状态，并发布 `KeyboardPreedit` 和文档编辑操作。宿主适配器负责 marked text 与实际正文。词典查询、模型、纠错及学习工作在串行 worker 上执行；候选请求不阻塞即时假名草稿。

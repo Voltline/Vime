@@ -137,7 +137,7 @@ python3 Scripts/validate_app_resources.py
 
 - [文档索引](Docs/README.md)
 - 使用：[App 设置](Docs/Guides/AppSettings.md) · [自定义皮肤](Docs/Guides/CustomSkins.md) · [用户词典](Docs/Guides/UserDictionary.md) · [无障碍](Docs/Guides/Accessibility.md)
-- 开发：[项目目录](Docs/ProjectLayout.md) · [开发与验证](Docs/Development.md) · [日语模型](Docs/Models/JapaneseModel.md)
+- 开发：[项目目录](Docs/ProjectLayout.md) · [开发与验证](Docs/Development.md) · [端侧语言模型](Docs/Models/OnDeviceModels.md)
 - 架构：[输入与宿主](Docs/Architecture/InputPipeline.md) · [候选与联想](Docs/Architecture/Candidates.md) · [学习与个性化](Docs/Architecture/Personalization.md) · [输入后端接口](Docs/Architecture/InputBackends.md) · [表情显示](Docs/Architecture/EmojiRendering.md)
 
 ## 许可与致谢

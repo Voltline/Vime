@@ -16,8 +16,42 @@ nonisolated enum ChineseSentenceGeneration {
     }
     static let mode: ChineseConstrainedGeneration.Mode = .lm
     static let parameters = ChineseConstrainedGeneration.Parameters()
+    /// How generated sentences and Rime's whole-input candidates are weighed
+    /// against each other; the local eval harness overrides it.
+    struct Tuning: Sendable {
+        /// Weight of the reranking model's log probability against the task model's.
+        var rescoreWeight = 1.6
+        /// One pool: Rime's first whole-input candidates are scored by the task
+        /// model too, and every sentence competes on the same total. Off: only
+        /// generated sentences, gated on the reranking model alone.
+        var unified = true
+        /// Full-syllable input (nihaoshijie) keeps the earlier gate: the lead
+        /// there is already Rime's reranked best, and taking it over cost more
+        /// than it won. Abbreviated or mixed input (nhsj, woxhd) is where
+        /// Rime is weakest: its lead is right about one time in six, the
+        /// search's best about one in three.
+        var unifiedFullSyllables = false
+        /// Rime candidates that join the pool.
+        var rimePool = 0
+        /// Per-token bonus: the search favors sentences that pack into fewer,
+        /// longer tokens, each of which costs one probability less.
+        var tokenBonus = 0.0
+        /// Total a sentence needs over the current lead to take rank 1. For
+        /// abbreviated input none: the search's best leads unless the lead
+        /// is protected (a learned word, a phrase, or a tolerated slip).
+        var leadMargin = -Double.infinity
+        /// Keep a lead the keys do not spell as typed (Rime's tolerance read
+        /// zhogn as 中): the task model scores it under the slip, unfairly low.
+        var toleranceGuard = true
+        /// Total, against the better of the lead and the best, a second sentence needs to show.
+        var secondaryMargin = -2.0
+    }
+    nonisolated(unsafe) static var tuning = Tuning()
+    /// Eval harness hook: each unified pool weighed (model queue), with the
+    /// lead and whether it was protected. Nil in the keyboard.
+    nonisolated(unsafe) static var poolObserver: (([Pooled], String, Bool) -> Void)?
     /// Weight of the reranking model's log probability against the generator's.
-    static let rescoreWeight = 1.6
+    static var rescoreWeight: Double { tuning.rescoreWeight }
     /// Input lengths eligible for pause-triggered sentence generation.
     static let letters = 4...48
     /// Generated lead replaces the current lead only when its LM score beats it by at least this much.
@@ -104,6 +138,81 @@ nonisolated enum ChineseSentenceGeneration {
         }
         guard !picked.isEmpty else { return nil }
         return Decision(candidates: picked, leads: leads)
+    }
+
+    /// A sentence in the unified pool: its task-model score under the keys,
+    /// the reranking model's after the context, and its token count.
+    struct Pooled: Equatable, Sendable {
+        let text: String
+        let task: Double
+        let model: Double
+        let tokens: Int
+        /// Its place among Rime's candidates, if it is one of them.
+        var rimeRank: Int? = nil
+        /// Whether the search found it (else only Rime or the lead put it in).
+        var generated = true
+        var total: Double { task + tuning.rescoreWeight * model + tuning.tokenBonus * Double(tokens) }
+        var candidate: Candidate { Candidate(text: text, generationScore: task, modelScore: model, score: total) }
+    }
+
+    /// Weighs every sentence of the pool, the current lead's among them, on
+    /// one total: the best takes rank 1 when it clears `leadMargin` over the
+    /// lead (never over a protected one), else shows second; one more shows
+    /// within `secondaryMargin`. nil when the lead is not in the pool.
+    static func decide(pool: [Pooled], currentLead: String, leadProtected: Bool) -> Decision? {
+        guard let lead = pool.first(where: { $0.text == currentLead }) else { return nil }
+        let ranked = pool.enumerated().sorted { a, b in
+            a.element.total != b.element.total ? a.element.total > b.element.total : a.offset < b.offset
+        }.map(\.element)
+        guard let top = ranked.first, top.total.isFinite else { return nil }
+        var leads = false
+        var picked: [Candidate] = []
+        var seen: Set<String> = [currentLead]
+        if top.text != currentLead {
+            let margin = top.total - lead.total
+            if !leadProtected && margin >= tuning.leadMargin {
+                leads = true
+            }
+            if leads || margin >= showMargin {
+                picked.append(top.candidate)
+                seen.insert(top.text)
+            }
+        }
+        let reference = max(lead.total, top.total)
+        for sentence in ranked where picked.count < maxShown {
+            guard seen.insert(sentence.text).inserted, sentence.total - reference >= tuning.secondaryMargin else { continue }
+            picked.append(sentence.candidate)
+        }
+        guard !picked.isEmpty else { return nil }
+        return Decision(candidates: picked, leads: leads)
+    }
+
+    /// The task model's scores of fixed sentences under the search's own
+    /// prompt (`prompt` = [BOS, CTX] context [READ] keys [OUT]): each one's
+    /// tokens and EOS, all in one batched call. nil for a sentence that does
+    /// not encode back to itself, or when the call fails. Model queue.
+    static func taskScores(_ texts: [String], prompt: [Int32], generator: Storage.Generator,
+                           cancelled: () -> Bool) -> [ChineseConstrainedGeneration.Result?] {
+        typealias Search = ChineseConstrainedGeneration
+        let encoded: [[Int32]?] = texts.map { text in
+            guard let ids = try? generator.tokenizer.encode(text), !ids.isEmpty,
+                  (try? generator.tokenizer.decode(ids))?.utf8.elementsEqual(text.utf8) == true,
+                  !ids.contains(where: { (Search.bos...Search.outputMarker).contains($0) })
+            else { return nil }
+            return ids
+        }
+        let rows = encoded.compactMap { $0.map { [prompt[prompt.count - 1]] + $0 + [Search.eos] } }
+        guard prompt.count >= 2, !rows.isEmpty,
+              let prefix = try? generator.model.batch.prefix(Array(prompt.dropLast())),
+              let values = try? generator.model.batch.scores(after: prefix, rows: rows, cancelled: cancelled),
+              values.count == rows.count
+        else { return texts.map { _ in nil } }
+        var next = 0
+        return zip(texts, encoded).map { text, ids in
+            guard let ids else { return nil }
+            defer { next += 1 }
+            return Search.Result(text: text, tokens: ids, score: values[next].reduce(0) { $0 + Double($1) })
+        }
     }
 
     struct Candidate: Equatable, Sendable {
@@ -246,6 +355,7 @@ nonisolated enum ChineseSentenceGeneration {
         currentLead: String?,
         currentLeadDisplay: String? = nil,
         leadProtected: Bool,
+        rimeCandidates: [String] = [],
         request: ChineseCandidateRanking.Request,
         allows: @escaping @Sendable (String) -> Bool,
         transform: (@Sendable (String) -> String?)? = nil,
@@ -278,7 +388,45 @@ nonisolated enum ChineseSentenceGeneration {
                     } else {
                         allowed = output.results.filter { allows($0.text) }
                     }
-                    if !allowed.isEmpty, !stop() {
+                    if !allowed.isEmpty, !stop(), tuning.unified, let currentLead,
+                       tuning.unifiedFullSyllables || !PinyinSpellingCorrection.isFullSyllables(keys) {
+                        // Rime's candidates and the lead join the generated sentences.
+                        var seen = Set(allowed.map(\.text))
+                        let extras = ([currentLead] + rimeCandidates.prefix(tuning.rimePool)).filter { text in
+                            guard seen.insert(text).inserted else { return false }
+                            guard text != currentLead else { return true }
+                            guard allows(text) else { return false }
+                            if let transform {
+                                guard let converted = transform(text), !converted.isEmpty, allows(converted) else { return false }
+                                convertedBySimplified[text] = converted
+                            }
+                            return true
+                        }
+                        let scored = taskScores(extras, prompt: parts.contextPrefix + parts.keySuffix,
+                                                generator: generator, cancelled: stop).compactMap { $0 }
+                        let members = allowed + scored
+                        if !stop(), let lm = try? model.scores(context: context, candidates: members.map(\.text), cancelled: stop),
+                           lm.count == members.count, !stop() {
+                            let cache = ChinesePersonalRankingCache.shared
+                            let prevText = personalContext ?? leftContext
+                            let inputKey = personalInput ?? keys
+                            let pool = zip(members, lm).map { member, score in
+                                Pooled(text: member.text, task: member.score,
+                                       model: score + cache.adjustment(prevText: prevText, input: inputKey, candidate: member.text),
+                                       tokens: member.tokens.count, rimeRank: rimeCandidates.firstIndex(of: member.text),
+                                       generated: allowed.contains { $0.text == member.text })
+                            }.filter { $0.model.isFinite && $0.task.isFinite }
+                            let tolerated = tuning.toleranceGuard && PinyinSpellingCorrection.letterSpans(
+                                of: currentLead, in: keys, lexicon: generator.lexicon) == nil
+                            poolObserver?(pool, currentLead, leadProtected || tolerated)
+                            if let raw = decide(pool: pool, currentLead: currentLead,
+                                                leadProtected: leadProtected || tolerated) {
+                                decision = transform == nil ? raw
+                                    : applyTransform(raw, currentLeadDisplay: currentLeadDisplay,
+                                                     transform: { convertedBySimplified[$0] })
+                            }
+                        }
+                    } else if !allowed.isEmpty, !stop() {
                         var textsToScore = allowed.map(\.text)
                         let existingLeadIndex = currentLead.flatMap { textsToScore.firstIndex(of: $0) }
                         let appendedLead = currentLead != nil && existingLeadIndex == nil

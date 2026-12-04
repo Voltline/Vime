@@ -156,7 +156,7 @@ final class ChineseSentenceCorrectionTests: XCTestCase {
         let lexicon = try XCTUnwrap(ChinesePinyinLexicon.bundled, "RimeData.bundle is not bundled")
         // 我 wo, 想 xiang, 去 qu.
         let tokens: [(text: String, logProbability: Double)] = [("我", -0.5), ("想", -6), ("去", -0.2)]
-        XCTAssertEqual(Correction.windows(tokens: tokens, text: "我想去", input: "woxiangqu", lexicon: lexicon), [1...8, -1...3])
+        XCTAssertEqual(Correction.windows(tokens: tokens, text: "我想去", input: "woxiangqu", lexicon: lexicon), [0...9, -2...4])
         XCTAssertNil(Correction.windows(tokens: tokens, text: "我想去", input: "nihao", lexicon: lexicon),
                      "letters the sentence does not spell: everywhere")
         XCTAssertNil(Correction.windows(tokens: [("我想", -1)], text: "我想去", input: "woxiangqu", lexicon: lexicon),
@@ -211,12 +211,12 @@ final class ChineseSentenceCorrectionTests: XCTestCase {
                      "a swap pays its penalty")
         XCTAssertNil(Correction.decide(literal: literal, text: "丙丁", options: [drop], scores: [-19]),
                      "a narrow win does not show")
-        let second = Correction.decide(literal: literal, text: "丙丁", options: [drop, swap], scores: [-16, -30])
+        let second = Correction.decide(literal: literal, text: "丙丁", options: [drop, swap], scores: [-15, -30])
         XCTAssertEqual(second?.option, drop)
         XCTAssertEqual(second?.leads, false)
         let first = Correction.decide(literal: literal, text: "丙丁", options: [drop, swap], scores: [-16, -10])
         XCTAssertEqual(first?.option, swap)
-        XCTAssertEqual(first?.leads, true, "beats the sentence by 10 - 3")
+        XCTAssertEqual(first?.leads, true, "beats the sentence by 10 - 0.5")
         XCTAssertNil(Correction.decide(literal: literal, text: "丙丁", options: [drop], scores: [-.infinity]), "stopped by its floor")
         // The floor is exactly where an option stops being able to show.
         XCTAssertNil(Correction.decide(literal: literal, text: "丙丁", options: [swap], scores: [Correction.floor(literal: literal, option: swap)]))

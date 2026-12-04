@@ -371,6 +371,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var displayedSelection: Int?
     var pendingCandidateTiming: (startedAt: TimeInterval, token: CandidateSelectionToken)?
     var page: Page = .letters
+    /// The language the keys were last built for, so a rebuild can tell it changed.
+    var builtLanguage: KeyboardInputLanguage?
     var shifted = false
     var capsLocked = false
     var lastShiftTap: TimeInterval = 0
