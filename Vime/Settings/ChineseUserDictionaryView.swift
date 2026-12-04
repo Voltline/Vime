@@ -25,6 +25,18 @@ struct ChineseUserDictionaryList: View {
     var body: some View {
         List {
             Section {
+                Button("导入词典", systemImage: "square.and.arrow.down") { importing = true }
+                Menu("导出词典", systemImage: "square.and.arrow.up") {
+                    Button("导出为 Vime JSON") { export(.json) { try store.exportData() } }
+                    Button("导出为文本（词语 + Tab + 拼音）") { export(.plainText) { try store.exportText() } }
+                }
+            } footer: { Text("词典只保存在本机。导入会与已有词条合并，可读取 Vime JSON 和每行“词语 + Tab + 拼音”的文本。") }
+            Section {
+                NavigationLink { KeyboardLearnedWordsView(start: .chinese) } label: {
+                    Label("学到的词", systemImage: "brain")
+                }.accessibilityIdentifier("vime.dictionary.learned")
+            } footer: { Text("拼音输入从你的选择中学到的词语，可以逐条删除，或导出、导入 Rime 用户词典文本。") }
+            Section {
                 if visibleEntries.isEmpty {
                     ContentUnavailableView(entries.isEmpty ? "添加中文常用词" : "没有匹配的词条",
                         systemImage: "character.book.closed.zh",
@@ -44,18 +56,6 @@ struct ChineseUserDictionaryList: View {
                     perform { try store.save(values); entries = values }
                 }
             }
-            Section {
-                Button("导入词典", systemImage: "square.and.arrow.down") { importing = true }
-                Menu("导出词典", systemImage: "square.and.arrow.up") {
-                    Button("导出为 Vime JSON") { export(.json) { try store.exportData() } }
-                    Button("导出为文本（词语 + Tab + 拼音）") { export(.plainText) { try store.exportText() } }
-                }
-            } footer: { Text("词典只保存在本机。导入会与已有词条合并，可读取 Vime JSON 和每行“词语 + Tab + 拼音”的文本。") }
-            Section {
-                NavigationLink { KeyboardLearnedWordsView(start: .chinese) } label: {
-                    Label("学到的词", systemImage: "brain")
-                }.accessibilityIdentifier("vime.dictionary.learned")
-            } footer: { Text("拼音输入从你的选择中学到的词语，可以逐条删除，或导出、导入 Rime 用户词典文本。") }
             Section {
                 DisclosureGroup("词典使用说明") {
                     Text("整段拼音与词条的完整拼音，或两个以上音节的首字母一致时，词条排在候选第一位，例如 weimai 或 wm。\n\n开启键盘完全访问后，词典会共享到其他 App；重新打开键盘或继续输入即可读取更新。最多保留 1,024 条。")
