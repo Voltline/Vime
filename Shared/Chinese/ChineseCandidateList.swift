@@ -10,7 +10,20 @@ import Foundation
 nonisolated enum ChineseCandidateList {
     /// What a shown candidate is, as an index into its source.
     enum Slot: Equatable, Sendable {
-        case rime(Int), correction(Int), generated(Int), phrase(Int), mixed(Int), special(Int), contact(Int)
+        case rime(Int), correction(Int), generated(Int), phrase(Int), mixed(Int), special(Int), contact(Int), emoji(Int)
+    }
+
+    /// Emoji for the first few words go fourth and on, so they are in view
+    /// without pushing the first few words aside.
+    static let emojiPosition = 3
+    /// At most this many emoji candidates at a time.
+    static let emojiLimit = 3
+
+    static func inserting(emoji count: Int, into slots: [Slot]) -> [Slot] {
+        guard count > 0 else { return slots }
+        var slots = slots
+        slots.insert(contentsOf: (0..<count).map(Slot.emoji), at: min(emojiPosition, slots.count))
+        return slots
     }
 
     /// Where the readings keeping typed words go.
@@ -101,7 +114,7 @@ nonisolated enum ChineseCandidateList {
                 case .correction(let i): corrections[i]
                 case .generated(let i): generated[i]
                 case .special(let i): specials[i]
-                case .mixed, .contact: nil
+                case .mixed, .contact, .emoji: nil
                 }
             })
             let fresh = contacts.indices.filter { !existing.contains(contacts[$0]) }

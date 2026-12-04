@@ -1112,6 +1112,15 @@ SOFTWARE.
 Unicode Emoji 18.0 catalog
 Source: https://www.unicode.org/Public/18.0.0/emoji/emoji-test.txt
 
+Unicode CLDR 49 Chinese emoji annotations (zh, zh-Hant), keywords for Chinese
+emoji candidates in ChineseEmojiHans.tsv, ChineseEmojiHant.tsv and
+ChineseEmojiPinyin.tsv
+Source: https://github.com/unicode-org/cldr-json (cldr-annotations-full,
+cldr-annotations-derived-full)
+Modifications: keywords mapped to at most three emoji each; flags keyed by
+their place names; skin-tone variants removed; the same emoji also keyed by
+toneless pinyin.
+
 UNICODE LICENSE V3
 
 COPYRIGHT AND PERMISSION NOTICE

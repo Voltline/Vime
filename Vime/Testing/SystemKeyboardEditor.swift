@@ -10,6 +10,8 @@ struct SystemKeyboardEditor: UIViewRepresentable {
     var clearRequest: Int = 0
     var dismissRequest: Int = 0
     var sendRequest: Int = 0
+    /// Puts `text` into the field, as a hand-off from another page does.
+    var replaceRequest: Int = 0
     var onSnapshot: ((SystemKeyboardSnapshot) -> Void)?
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -50,6 +52,10 @@ struct SystemKeyboardEditor: UIViewRepresentable {
             view.record("send")
         }
 #endif
+        if replaceRequest != coordinator.lastReplaceRequest {
+            coordinator.lastReplaceRequest = replaceRequest
+            view.text = text
+        }
         if dismissRequest != coordinator.lastDismissRequest {
             coordinator.lastDismissRequest = dismissRequest
             view.resignFirstResponder()
@@ -66,6 +72,7 @@ struct SystemKeyboardEditor: UIViewRepresentable {
         var lastClearRequest = 0
         var lastDismissRequest = 0
         var lastSendRequest = 0
+        var lastReplaceRequest = 0
         init(_ parent: SystemKeyboardEditor) { self.parent = parent }
         func publish(_ snapshot: SystemKeyboardSnapshot) {
             parent.text = snapshot.text

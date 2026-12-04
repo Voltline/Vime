@@ -38,7 +38,16 @@ struct ContentView: View {
                 showsOnboarding = false
                 router.tab = .typing
             }
-            if previewsFirstLaunch { FirstLaunchView(onFinish: finish) } else { KeyboardOnboardingView(onFinish: finish) }
+            if previewsFirstLaunch {
+                // The page fades itself out over 试打 and then goes at once.
+                FirstLaunchView(onFinish: {
+                    var quiet = Transaction()
+                    quiet.disablesAnimations = true
+                    withTransaction(quiet, finish)
+                }, landing: { KeyboardHomeView.editorFrame },
+                   handOff: { NotificationCenter.default.post(name: KeyboardHomeView.handOff, object: $0) })
+                .presentationBackground(.clear)
+            } else { KeyboardOnboardingView(onFinish: finish) }
         }
         .sheet(item: $router.sheet, onDismiss: router.sheetDismissed) { sheet in
             switch sheet {

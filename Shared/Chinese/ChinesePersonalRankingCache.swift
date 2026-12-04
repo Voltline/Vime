@@ -13,12 +13,13 @@ import Foundation
 ///     2- and 3-character prefixes at `0.5` weight so subsequent segmented typing benefits.
 ///   - On `bonus(prevText:candidate:)`: checks exact candidate match (`1.0x`), and for
 ///     sentence candidates (`candidate.count > 2`) checks leading 2/3/4-character prefixes
-///     (`0.65x`, taking the best match), so whole-sentence candidates can match learned
+///     (`0.85x`, taking the best match), so whole-sentence candidates can match learned
 ///     "prev word -> next word" collocations.
 /// - **Score scale aligned with `ChineseCandidateRanking`**:
-///   `keepBonus = 2.0`, so this bonus is strictly capped at `maximumBonus = 1.2`
-///   (natural-log scale) with `minimumSelections = 2`, 30-day half-life, and `priorMass = 4.0`
-///   Bayesian shrinkage — never overriding high-confidence LM or lead-stability protection.
+///   two or three picks in a context move a word past one or two places
+///   (`placePenalty = 1.0`); the bonus stays below `keepBonus = 2.0` (`maximumBonus = 1.9`,
+///   natural-log scale) with `minimumSelections = 2`, 30-day half-life and `priorMass = 1.0`
+///   Bayesian shrinkage, so it never overrides lead-stability protection.
 /// - **Lazy-loaded & debounced background writes**: never parses or writes JSON on the
 ///   main thread per keystroke.
 /// - **Compliance**: respects `LearningExclusionPolicy`, clears on both global and Chinese-only
@@ -27,11 +28,11 @@ nonisolated final class ChinesePersonalRankingCache: @unchecked Sendable {
     enum Policy {
         static let minimumSelections = 2
         static let halfLife: TimeInterval = 30 * 24 * 60 * 60
-        static let priorMass = 4.0
-        static let contextWeight = 0.72
-        static let sentencePrefixFactor = 0.65
-        static let shortContextFactor = 0.80
-        static let maximumBonus = 1.2
+        static let priorMass = 1.0
+        static let contextWeight = 1.45
+        static let sentencePrefixFactor = 0.85
+        static let shortContextFactor = 0.90
+        static let maximumBonus = 1.9
         static let maximumEntries = 1024
         static let maximumFileBytes = 512 * 1024
         static let writeCoalesceDelay: TimeInterval = 1.5
@@ -41,7 +42,7 @@ nonisolated final class ChinesePersonalRankingCache: @unchecked Sendable {
         static let skipWeight = 1.0
         /// Weight recorded when the user deletes the exact freshly committed word and retypes.
         /// Kept below `negativeMinimumEvidence` so a single accidental delete never triggers a penalty.
-        static let undoWeight = 1.0
+        static let undoWeight = 1.2
         /// Minimum decayed negative evidence before any penalty applies (at least 2 independent events).
         static let negativeMinimumEvidence = 1.4
         /// Faster decay than positive memory so transient mistakes fade naturally.

@@ -9,6 +9,8 @@ struct KeyboardHomeView: View {
     @State private var composition = ""
     @State private var focusRequest = 0
     @State private var clearRequest = 0
+    @State private var replaceRequest = 0
+    @State private var awaitingHandOff = false
     @State private var progress: KeyboardSetupProgress
     @State private var practiceIndex = 0
     /// The keyboard's primary language: hints and practice follow it.
@@ -80,6 +82,14 @@ struct KeyboardHomeView: View {
         .navigationTitle("试打")
         .scrollDismissesKeyboard(.interactively)
         .onAppear(perform: reload)
+        .onReceive(NotificationCenter.default.publisher(for: Self.handOff)) { note in
+            guard let line = note.object as? String else { return }
+            // An empty line announces one on its way: the placeholder steps aside, and
+            // the page switches to the chosen language now, before the line is in flight.
+            guard !line.isEmpty else { awaitingHandOff = true; reload(); return }
+            awaitingHandOff = false
+            text = line; composition = ""; replaceRequest += 1
+        }
         .onChange(of: scenePhase) { _, phase in if phase == .active { reload() } }
         .onChange(of: onboardingCompleted) { reload() }
         .task {
@@ -91,6 +101,10 @@ struct KeyboardHomeView: View {
             }
         }
     }
+
+    /// The first launch's last line lands here: where the editor is, and the line itself.
+    @MainActor static var editorFrame = CGRect.zero
+    static let handOff = Notification.Name("vime.typing.handOff")
 
     private func reload() {
         guard !fixed else { return }
@@ -156,15 +170,16 @@ struct KeyboardHomeView: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("长按地球键，选择 Vime").font(.footnote).foregroundStyle(.secondary)
             ZStack(alignment: .topLeading) {
-                if text.isEmpty {
+                if text.isEmpty && !awaitingHandOff {
                     Text("输入一段文字").foregroundStyle(.tertiary)
                         .padding(.horizontal, 6).padding(.top, 4)
                         .allowsHitTesting(false)
                 }
                 // Keep the genuine system host intact; no embedded keyboard.
                 SystemKeyboardEditor(text: $text, composition: $composition,
-                    focusRequest: focusRequest, clearRequest: clearRequest)
+                    focusRequest: focusRequest, clearRequest: clearRequest, replaceRequest: replaceRequest)
                     .frame(height: 144)
+                    .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { Self.editorFrame = $0 }
             }
             if !composition.isEmpty {
                 Text("待确认：\(composition)").font(.footnote).foregroundStyle(Color.vimeBlue)

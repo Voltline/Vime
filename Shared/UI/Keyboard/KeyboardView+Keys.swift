@@ -196,7 +196,7 @@ extension KeyboardView {
 
     func rebuildKeys() {
         rebuildingKeys = true
-        defer { rebuildingKeys = false; invalidateKeyGrid() }
+        defer { rebuildingKeys = false; invalidateKeyGrid(); animateRebuild() }
         keysContainer.cancelAllPresses()
         keysContainer.regions = []
         for row in rows { for (button, _) in row { button.stopTracking(); button.removeFromSuperview() } }
@@ -700,4 +700,56 @@ extension KeyboardView {
         Array("qwertyuiopasdfghjklzxcvbnm").map(String.init),
         ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "/", ":", ";", "(", ")", "~", "“", "”", "@", "·", "#", "`", "?", "!", "…"]
     ))
+}
+
+// A language switch names itself on the space bar. It starts after the keys
+// are built and is presentation only, so typing never waits on it.
+extension KeyboardView {
+    func animateRebuild() {
+        let language = session.inputTraits.language
+        defer { builtLanguage = language }
+        guard keysContainer.window != nil, !UIAccessibility.isReduceMotionEnabled else { return }
+        if let builtLanguage, builtLanguage != language, page == .letters { flashLanguageName(language) }
+    }
+
+    /// The language's own name pops onto the space bar, stays 0.6 s, then fades.
+    private func flashLanguageName(_ language: KeyboardInputLanguage) {
+        guard let space = spaceKey, space.title(for: .normal)?.isEmpty ?? true else { return }
+        let label = UILabel(frame: space.bounds)
+        label.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        label.text = Self.nativeName(language, traditional: session.inputTraits.traditionalChinese)
+        label.font = .systemFont(ofSize: 16, weight: .semibold)
+        label.textColor = KeyboardPalette.accent
+        label.textAlignment = .center
+        label.isUserInteractionEnabled = false
+        label.isAccessibilityElement = false
+        label.accessibilityIdentifier = Self.languageNameIdentifier
+        space.addSubview(label)
+        let pop = CAKeyframeAnimation(keyPath: "transform.scale")
+        pop.values = [0.85, 1.06, 1]; pop.keyTimes = [0, 0.55, 1]; pop.duration = 0.16
+        label.layer.add(pop, forKey: "pop")
+        UIView.animate(withDuration: 0.2, delay: 0.6, options: [.allowUserInteraction, .curveEaseIn]) {
+            label.alpha = 0
+        } completion: { _ in label.removeFromSuperview() }
+    }
+
+    /// Clears the flashed language name at once, so it never sits over a
+    /// title like 变换 or 确认.
+    func dismissLanguageName() {
+        for label in spaceKey?.subviews ?? [] where label.accessibilityIdentifier == Self.languageNameIdentifier {
+            label.removeFromSuperview()
+        }
+    }
+
+    static let languageNameIdentifier = "vime.space.languageName"
+
+    /// Each language in its own script, as the system names them on the space bar.
+    static func nativeName(_ language: KeyboardInputLanguage, traditional: Bool) -> String {
+        switch language {
+        case .chinese: traditional ? "繁體中文" : "简体中文"
+        case .japanese: "日本語"
+        case .korean: "한국어"
+        case .english: "English"
+        }
+    }
 }

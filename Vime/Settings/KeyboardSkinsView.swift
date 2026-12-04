@@ -35,8 +35,15 @@ struct KeyboardSkinsView: View {
     @State private var keyCornerRadius = KeyboardPreferences().keyCornerRadius
     @State private var palettes: [String: KeyboardSkinDocument.Palette] = [:]
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var buttonSize: CGFloat = 36
+    /// The blue selection ring moves between cards instead of blinking.
+    @Namespace private var selectionRing
+    /// Counts skins that arrived after the page first loaded, for the landing haptic.
+    @State private var arrivals = 0
+    @State private var loaded = false
     private let store = KeyboardSkinStore()
+    private var choose: Animation? { reduceMotion ? nil : .spring(duration: 0.42, bounce: 0.28) }
 
     var body: some View {
         AppDashboardPage {
@@ -48,7 +55,9 @@ struct KeyboardSkinsView: View {
         .navigationTitle("定制")
         .onAppear(perform: reload)
         .onChange(of: router.skinRevision) { reload() }
-        .onChange(of: theme) { reload() }
+        // Only the preview follows the look; the skin list is not read again from disk
+        // while the selection ring is moving.
+        .onChange(of: theme) { refreshPreview() }
         .onChange(of: colorScheme) { reload() }
         .task(id: skins.map(\.id) + [String(router.skinRevision)]) { await loadPalettes() }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.vimeSkin, .json], onCompletion: router.finishFilePicker)
@@ -71,6 +80,7 @@ struct KeyboardSkinsView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
                 Text(currentName).font(.title3.weight(.bold))
+                    .contentTransition(.opacity)
                     .accessibilityIdentifier("vime.skin.currentName")
                 Spacer()
                 ShareLink(item: currentShareItem, preview: currentShareItem.preview) {
@@ -86,7 +96,7 @@ struct KeyboardSkinsView: View {
                     .background(Color.vimeBlue.opacity(0.12), in: Capsule())
             }
             if let previewDocument {
-                SkinPreview(document: previewDocument).frame(height: 160)
+                SkinPreview(document: previewDocument, animates: true).frame(height: 160)
                     .clipShape(RoundedRectangle(cornerRadius: 16))
                     .accessibilityLabel("当前皮肤预览")
             }
@@ -133,6 +143,8 @@ struct KeyboardSkinsView: View {
             }
             .accessibilityValue(cornerRadiusLabel)
             .accessibilityIdentifier("vime.skin.cornerRadius")
+            // A tick when the slider passes the standard radius.
+            .sensoryFeedback(.selection, trigger: keyCornerRadius < KeyboardPreferences.defaultKeyCornerRadius)
         }
         .padding(.horizontal, 14).padding(.vertical, 10)
         .background(Color(uiColor: .tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
@@ -154,7 +166,10 @@ struct KeyboardSkinsView: View {
             AppSectionTitle("内置外观")
             LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(KeyboardTheme.allCases.filter { $0 != .custom }, id: \.self) { item in
-                    Button { theme = item; reload() } label: {
+                    Button {
+                        withAnimation(choose) { theme = item }
+                        previewDocument = builtInDocument(item)
+                    } label: {
                         VStack(alignment: .leading, spacing: 10) {
                             SkinColorPreview(palette: builtInDocument(item).palette).frame(height: 64)
                             HStack {
@@ -165,7 +180,7 @@ struct KeyboardSkinsView: View {
                         }
                         .padding(12)
                         .appCard()
-                        .appOptionBorder(theme == item)
+                        .overlay { selectionRingView(theme == item) }
                         .contentShape(RoundedRectangle(cornerRadius: 20))
                     }
                     .buttonStyle(.plain)
@@ -202,7 +217,13 @@ struct KeyboardSkinsView: View {
             .accessibilityLabel("导入皮肤")
             if router.importing { ProgressView("正在导入").padding(.horizontal, 4) }
             LazyVGrid(columns: columns, spacing: 12) {
-                ForEach(skins) { customSkinTile($0) }
+                ForEach(skins) { skin in
+                    customSkinTile(skin)
+                        // A new skin drops into its slot from below once its sheet is gone.
+                        .transition(reduceMotion ? .opacity : .asymmetric(
+                            insertion: .offset(y: 90).combined(with: .scale(scale: 0.6)).combined(with: .opacity),
+                            removal: .scale(scale: 0.85).combined(with: .opacity)))
+                }
                 Button { router.present(.skin(KeyboardSkinDocument())) } label: {
                     VStack(spacing: 8) {
                         Image(systemName: "plus").font(.body.weight(.semibold)).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -219,6 +240,7 @@ struct KeyboardSkinsView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("创建皮肤")
             }
+            .sensoryFeedback(.success, trigger: arrivals)
             Text(skins.isEmpty ? "创建自己的配色，也可以导入别人分享的皮肤。" : "点选即可使用，重新打开键盘后生效。")
                 .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 4)
         }
@@ -231,7 +253,8 @@ struct KeyboardSkinsView: View {
                 store.select(document)
                 // The preference observer may arrive on a later run loop
                 // Update the visible selection and preview in this action
-                theme = .custom; selectedID = document.id; previewDocument = document
+                previewDocument = document
+                withAnimation(choose) { theme = .custom; selectedID = document.id }
             } } label: {
                 Group {
                     if let palette = palettes[skin.id] { SkinColorPreview(palette: palette) }
@@ -272,7 +295,14 @@ struct KeyboardSkinsView: View {
         }
         .padding(12)
         .appCard()
-        .appOptionBorder(selected)
+        .overlay { selectionRingView(selected) }
+    }
+    @ViewBuilder private func selectionRingView(_ selected: Bool) -> some View {
+        if selected {
+            RoundedRectangle(cornerRadius: 20).strokeBorder(Color.vimeBlue, lineWidth: 2)
+                .matchedGeometryEffect(id: "selection", in: selectionRing)
+                .allowsHitTesting(false)
+        }
     }
     /// Thumbnails need only the palette; decode documents off the main thread.
     private func loadPalettes() async {
@@ -300,11 +330,28 @@ struct KeyboardSkinsView: View {
         theme == .custom ? skins.first { $0.id == selectedID }?.name ?? String(localized: "自定义") : theme.title
     }
     private func reload() {
-        skins = store.summaries(); selectedID = KeyboardPreferences().customSkinID
+        let next = store.summaries()
+        let known = Set(skins.map(\.id))
+        // Skins saved from a sheet wait for it to close, so the new card lands where it can be seen.
+        if router.sheet != nil, next.contains(where: { !known.contains($0.id) }) { return }
+        if loaded, next.contains(where: { !known.contains($0.id) }) {
+            withAnimation(reduceMotion ? nil : .spring(duration: 0.55, bounce: 0.3)) { skins = next }
+            arrivals += 1
+        } else {
+            let removed = loaded && !reduceMotion && next.map(\.id) != skins.map(\.id)
+            withAnimation(removed ? .smooth(duration: 0.3) : nil) { skins = next }
+        }
+        loaded = true
+        selectedID = KeyboardPreferences().customSkinID
         heightFactor = KeyboardPreferences().heightFactor
         keyCornerRadius = KeyboardPreferences().keyCornerRadius
         if theme == .custom, let document = try? store.load(selectedID) { previewDocument = document; return }
         previewDocument = builtInDocument(theme)
+    }
+    private func refreshPreview() {
+        if theme != .custom { previewDocument = builtInDocument(theme); return }
+        guard previewDocument?.id != selectedID, let document = try? store.load(selectedID) else { return }
+        previewDocument = document
     }
     private func builtInDocument(_ item: KeyboardTheme) -> KeyboardSkinDocument {
         var document = KeyboardSkinDocument(); document.name = item.title
@@ -499,6 +546,9 @@ struct KeyboardSkinEditor: View {
 /// It draws the whole keyboard, function keys included, so key artwork and label options show up.
 struct SkinPreview: UIViewRepresentable {
     let document: KeyboardSkinDocument
+    /// The customize page's preview wipes to a new look and springs to a new key radius.
+    /// Editors keep instant updates, since their sliders and color pickers drive it live.
+    var animates = false
     /// One preview key: fill, artwork and a label (text or symbol) laid out like the keyboard's.
     final class Key: UIView {
         let role: String
@@ -568,6 +618,8 @@ struct SkinPreview: UIViewRepresentable {
         }
         let selection = UIView()
         var document: KeyboardSkinDocument?
+        var animates = false
+        private var wipe: UIView?
         override init(frame: CGRect) {
             super.init(frame: frame); addSubview(canvas); clipsToBounds = true
             candidates.forEach(addSubview); addSubview(selection)
@@ -575,7 +627,14 @@ struct SkinPreview: UIViewRepresentable {
         }
         required init?(coder: NSCoder) { fatalError() }
         func apply(_ doc: KeyboardSkinDocument) {
-            guard document != doc else { return }; document = doc
+            guard document != doc else { return }
+            let previous = document; document = doc
+            var motion = Motion.none
+            if animates, let previous, window != nil, !UIAccessibility.isReduceMotionEnabled {
+                var same = previous; same.id = doc.id; same.name = doc.name; same.style.cornerRadius = doc.style.cornerRadius
+                motion = same != doc ? .wipe : previous.style.cornerRadius != doc.style.cornerRadius ? .radius : .none
+            }
+            if motion == .wipe { beginWipe() }
             let appearance = KeyboardSkinAppearance(doc, reusing: canvas.appearance); canvas.appearance = appearance
             let text = KeyboardSkinAppearance.color(doc.palette.text)
             for key in rows.joined() {
@@ -584,6 +643,7 @@ struct SkinPreview: UIViewRepresentable {
                 key.artwork.image = appearance.image(for: key.role) ?? (key.isLetter ? appearance.image(for: "letter") : nil)
                 let fill = key.isLetter || key.role == "space" ? doc.palette.key : doc.palette.utility
                 key.backgroundColor = KeyboardSkinAppearance.color(fill).withAlphaComponent(doc.style.keyOpacity)
+                if motion == .radius { springRadius(of: key, to: doc.style.cornerRadius) }
                 key.layer.cornerRadius = doc.style.cornerRadius
                 key.setNeedsLayout()
             }
@@ -593,6 +653,39 @@ struct SkinPreview: UIViewRepresentable {
             }
             selection.backgroundColor = KeyboardSkinAppearance.color(doc.palette.accent)
             setNeedsLayout()
+        }
+        enum Motion { case none, wipe, radius }
+        /// The old look stays on top as a snapshot and is wiped away left to right with a soft edge.
+        private func beginWipe() {
+            wipe?.removeFromSuperview()
+            guard let snapshot = snapshotView(afterScreenUpdates: false) else { return }
+            snapshot.frame = bounds; addSubview(snapshot); wipe = snapshot
+            let mask = CAGradientLayer()
+            mask.frame = snapshot.bounds
+            mask.startPoint = CGPoint(x: 0, y: 0.5); mask.endPoint = CGPoint(x: 1, y: 0.5)
+            mask.colors = [UIColor.clear.cgColor, UIColor.black.cgColor]
+            mask.locations = [1, 1.25]
+            snapshot.layer.mask = mask
+            CATransaction.begin()
+            CATransaction.setCompletionBlock { [weak self, weak snapshot] in
+                snapshot?.removeFromSuperview()
+                if self?.wipe === snapshot { self?.wipe = nil }
+            }
+            let sweep = CABasicAnimation(keyPath: "locations")
+            sweep.fromValue = [-0.25, 0]; sweep.toValue = [1, 1.25]
+            sweep.duration = 0.45
+            sweep.timingFunction = CAMediaTimingFunction(controlPoints: 0.4, 0, 0.2, 1)
+            mask.add(sweep, forKey: "wipe")
+            CATransaction.commit()
+        }
+        /// Each step of the slider restarts a light spring from where the corner is now, so it overshoots a little.
+        private func springRadius(of key: Key, to radius: CGFloat) {
+            let spring = CASpringAnimation(keyPath: "cornerRadius")
+            spring.fromValue = key.layer.presentation()?.cornerRadius ?? key.layer.cornerRadius
+            spring.toValue = radius
+            spring.mass = 1; spring.stiffness = 320; spring.damping = 20
+            spring.duration = spring.settlingDuration
+            key.layer.add(spring, forKey: "radius")
         }
         override func layoutSubviews() {
             super.layoutSubviews(); canvas.frame = bounds
@@ -625,5 +718,5 @@ struct SkinPreview: UIViewRepresentable {
         }
     }
     func makeUIView(context: Context) -> Preview { Preview() }
-    func updateUIView(_ uiView: Preview, context: Context) { uiView.apply(document) }
+    func updateUIView(_ uiView: Preview, context: Context) { uiView.animates = animates; uiView.apply(document) }
 }
