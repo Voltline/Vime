@@ -15,95 +15,122 @@
     "appstore": "Download on the App Store",
     "source": "View the source",
     "versions": "Version status",
-    "points": [
-      {
-        "title": "Nothing leaves your device",
-        "text": "Conversion, correction, learning and suggestions run on your phone. Vime contains no networking code."
-      },
-      {
-        "title": "Japanese, Chinese, Korean, English",
-        "text": "Type Japanese in romaji or on the kana pad, Chinese in pinyin, Zhuyin, Cangjie, Quick or Cantonese Jyutping, Simplified or Traditional, Korean on the 2-Set layout, and English by gliding across the letters. Swipe up on the language key to switch."
-      },
-      {
-        "title": "On-device language models",
-        "text": "Japanese and Chinese each have a small model that ranks candidates by what you wrote before."
-      },
-      {
-        "title": "Open source",
-        "text": "Released under GPL-3.0-or-later; the code and the models are on GitHub."
-      }
-    ],
-    "sections": [
-      {
-        "shot": "ja-segments",
-        "kicker": "Japanese",
-        "title": "Whole sentences, adjustable segments",
-        "text": "A romaji QWERTY layout or the 12-key kana pad. Kana appear as you type while conversion updates in the background, never holding you up.",
-        "items": [
-          "Sentence and segment conversion; − / + resize the first segment",
-          "Live conversion (ライブ変換) shows the converted text as you type",
-          "Undo a conversion: tap ↩ to go back to the reading",
-          "Correction candidates for neighbouring-key slips and similar sounds",
-          "Find Japanese kanji words by Chinese pinyin, such as jiancha → 検察"
-        ]
-      },
-      {
-        "shot": "zh-next",
-        "kicker": "Chinese",
-        "title": "Chinese that reads the context",
-        "text": "Full pinyin, Shuangpin, 9-key, Zhuyin, Cangjie, Quick and Cantonese Jyutping; with pinyin, an on-device Chinese model picks the most natural of several sentences.",
-        "items": [
-          "Whole sentences, initials-only abbreviations and unfinished syllables",
-          "Typo correction for neighbouring keys, swapped letters, and a missing or extra letter",
-          "After a short pause, checks the whole sentence for mistyped pinyin",
-          "Fuzzy pinyin and next-word suggestions",
-          "English words starting with a capital stay as typed in the sentence",
-          "Simplified or Traditional in one tap; Zhuyin, Cangjie and Quick start in Traditional",
-          "Select Chinese you already typed to pick different characters, or restore the original"
-        ]
-      },
-      {
-        "shot": "symbols",
-        "kicker": "Symbols and tools",
-        "title": "Everything close at hand",
-        "text": "Symbols, emoji and kaomoji in pages, with a bottom bar to switch and search. The first page holds the common symbols of the input language.",
-        "items": [
-          "A calculator on the number page: 1+1 → 2, 1+1=2",
-          "Auto-paired brackets with the cursor in between",
-          "Clipboard suggestions and a 24-hour history (off by default, on device only)",
-          "Swipe up on letter keys for symbols; slide across the keys to move the cursor"
-        ]
-      },
-      {
-        "shot": "customize",
-        "kicker": "Personalization",
-        "title": "Make it yours",
-        "text": "Built-in looks, or skins of your own with your images and colors. Share them straight from the app, with a preview before import.",
-        "items": [
-          "Drag to adjust the keyboard height",
-          "Several key sounds and haptic styles, with continuously adjustable strength",
-          "Your choice of font for keys and the candidate bar",
-          "One-handed mode in portrait, left or right",
-          "VoiceOver, larger text, bold text and increased contrast"
-        ]
-      },
-      {
-        "shot": "settings",
-        "kicker": "Companion app",
-        "title": "Clear settings, learning you control",
-        "text": "Setup takes three steps, and the typing page offers Japanese, Chinese or Korean practice to match the input language.",
-        "items": [
-          "Turn Japanese, Chinese and Korean on or off and pick a layout for each on the Input Methods page",
-          "Separate Japanese and Chinese user dictionaries, with import and export",
-          "Review and delete learned words by language, or clear all learning at once",
-          "Interface in Simplified Chinese, Traditional Chinese, Japanese, English and Korean"
-        ]
-      }
-    ],
     "requirements": "Requires iOS 18 or later.",
     "privacy_title": "Privacy",
     "privacy_text": "No account, no ads, no tracking.",
-    "privacy_link": "Read the privacy policy"
+    "privacy_link": "Read the privacy policy",
+    "story": {
+      "tagline": "One keyboard, four languages. Fully offline.",
+      "langs_kicker": "Swipe up on the language key to switch",
+      "langs": [
+        {
+          "name": "日本語",
+          "text": "Romaji or the kana flick pad, with live conversion: kanji appear as you type."
+        },
+        {
+          "name": "中文",
+          "text": "Pinyin, Shuangpin, 9-key, Zhuyin, Cangjie, Quick and Jyutping. An on-device model picks the most natural sentence."
+        },
+        {
+          "name": "한국어",
+          "text": "2-Set Korean that builds syllables for you, with suggestions and corrections."
+        },
+        {
+          "name": "English",
+          "text": "Tap or glide. Spelling fixes are offered, never forced."
+        }
+      ],
+      "demo": {
+        "title": "Type romaji. Get kanji.",
+        "caption": "With live conversion, kana turn into kanji as you type. No convert key needed.",
+        "keys": [
+          "k",
+          "kyou",
+          "kyouha",
+          "kyouhaii",
+          "kyouhaiite",
+          "kyouhaiitenki"
+        ],
+        "steps": [
+          [
+            "か",
+            "こ"
+          ],
+          [
+            "今日",
+            "京",
+            "教"
+          ],
+          [
+            "今日は",
+            "教派"
+          ],
+          [
+            "今日はいい",
+            "今日は良い"
+          ],
+          [
+            "今日はいい手",
+            "今日はいいて"
+          ]
+        ],
+        "final": [
+          "今日はいい天気",
+          "今日は良い天気",
+          "今日はいい転機"
+        ],
+        "mark": "",
+        "mono": true
+      },
+      "zero_unit": "network requests.",
+      "zero_text": "Conversion, correction, learning and suggestions all happen on your phone. No account, no tracking, and all of the code is open source.",
+      "skins_title": "Make it yours.",
+      "skins_text": "Pick a built-in look, or make a skin from your own photo and colors, then share it as a .vimeskin file.",
+      "skin_names": [
+        "System",
+        "Sakura",
+        "Ocean",
+        "Midnight",
+        "Custom"
+      ],
+      "more_title": "Plenty of small things, done well.",
+      "more": [
+        {
+          "title": "Math on the number page",
+          "text": "Type 1+1, get 2"
+        },
+        {
+          "title": "Clipboard",
+          "text": "24-hour history, kept on the device"
+        },
+        {
+          "title": "One-handed mode",
+          "text": "Left or right"
+        },
+        {
+          "title": "Sounds and haptics",
+          "text": "Several sound schemes, adjustable strength"
+        },
+        {
+          "title": "Custom fonts",
+          "text": "For keys and the candidate bar"
+        },
+        {
+          "title": "iPad layouts",
+          "text": "Designed for the larger screen"
+        },
+        {
+          "title": "User dictionaries",
+          "text": "Japanese and Chinese, import and export"
+        },
+        {
+          "title": "Accessibility",
+          "text": "VoiceOver, Bold Text, Increase Contrast"
+        }
+      ],
+      "cta_title": "Start typing with Vime.",
+      "cta_text": "Requires iOS 18 or later. Works on iPhone and iPad."
+    }
   },
   "privacy": {
     "title": "Privacy Policy",
