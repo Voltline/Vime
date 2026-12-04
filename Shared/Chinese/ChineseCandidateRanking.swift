@@ -221,10 +221,13 @@ nonisolated enum ChineseCandidateRanking {
         }
     }
 
-    /// Drops the cached prefix KV and transient row buffers while keeping the model loaded.
+    /// Drops the cached prefix KV, transient row buffers and the generation
+    /// search (up to about 10 MB of KV rows after a long sentence) while
+    /// keeping the model loaded.
     static func forgetPrefix() {
         JapaneseCandidateWorker.modelQueue.async {
             JapaneseCandidateWorker.LanguageModelStorage.shared.chineseModel?.batch.releaseTransientBuffers()
+            ChineseSentenceGeneration.Storage.shared.forgetSession()
         }
     }
 }

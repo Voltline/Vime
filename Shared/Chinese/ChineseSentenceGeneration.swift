@@ -659,5 +659,11 @@ nonisolated enum ChineseSentenceGeneration {
             dispatchPrecondition(condition: .onQueue(JapaneseCandidateWorker.modelQueue))
             cached = nil; current = nil
         }
+
+        /// Keeps the tokens and dictionary; the next session starts from the prompt.
+        func forgetSession() {
+            dispatchPrecondition(condition: .onQueue(JapaneseCandidateWorker.modelQueue))
+            current = nil
+        }
     }
 }

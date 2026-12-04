@@ -252,6 +252,20 @@ final class ChineseSentenceGenerationTests: XCTestCase {
         }
     }
 
+    /// A hidden keyboard drops the search, with its KV rows; the next one starts over.
+    func testHidingForgetsTheSearchButKeepsTheGenerator() throws {
+        let s = try setup()
+        let storage = ChineseSentenceGeneration.Storage()
+        try JapaneseCandidateWorker.modelQueue.sync {
+            let first = try XCTUnwrap(storage.session(context: "", model: s.model))
+            XCTAssertTrue(first === storage.session(context: "", model: s.model))
+            let generator = storage.generator(for: s.model)?.vocabulary.characters.count
+            storage.forgetSession()
+            XCTAssertFalse(first === storage.session(context: "", model: s.model))
+            XCTAssertEqual(storage.generator(for: s.model)?.vocabulary.characters.count, generator)
+        }
+    }
+
     func testTypingKeyByKeyMatchesAllAtOnce() throws {
         let s = try setup()
         let typing = try incremental(context: "今天")
