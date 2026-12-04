@@ -148,6 +148,31 @@ final class ChineseConstrainedGenerationTests: XCTestCase {
             parameters: .init(beam: 16, count: 10, maximumLength: 128)).map(\.text))
     }
 
+    func testReadingPriorWeighsEachCharactersReadings() throws {
+        // Weights as the compiled table keeps them: logs.
+        let lexicon = try XCTUnwrap(ChinesePinyinLexicon(lines: """
+            行\txing\t\(log(9.0))
+            行\thang\t\(log(1.0))
+            人\tren\t\(log(5.0))
+            中\tzhong
+            """))
+        func prior(_ text: String, _ pinyin: String) throws -> Double? {
+            lexicon.readingPrior(text, keys: try XCTUnwrap(ChinesePinyinKeys(nineKeyDigits: NineKeyPinyin.digits(for: pinyin))))
+        }
+        XCTAssertEqual(try XCTUnwrap(prior("行", "xing")), log(0.9), accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(prior("行", "hang")), log(0.1), accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(prior("行人", "xingren")), log(0.9), accuracy: 1e-9, "a sole reading costs nothing")
+        XCTAssertEqual(try prior("中", "zhong"), 0, "no weight counts 0")
+        XCTAssertNil(try prior("行", "ren"), "no reading types the keys")
+        XCTAssertNil(try prior("行", "x"), "initials are not readings")
+        // The bundled dictionary carries weights: 行 is far more often xíng.
+        let bundled = try XCTUnwrap(ChinesePinyinLexicon.bundled)
+        let xing = try XCTUnwrap(bundled.readingPrior("行", keys: XCTUnwrap(ChinesePinyinKeys(nineKeyDigits: "9464"))))
+        let hang = try XCTUnwrap(bundled.readingPrior("行", keys: XCTUnwrap(ChinesePinyinKeys(nineKeyDigits: "4264"))))
+        XCTAssertGreaterThan(xing, hang)
+        XCTAssertLessThanOrEqual(xing, 0)
+    }
+
     func testNineKeyDigitsSpellWholeSyllablesOnly() throws {
         XCTAssertNil(ChinesePinyinKeys(nineKeyDigits: "9419"), "1 is no letter key")
         XCTAssertNil(ChinesePinyinKeys(nineKeyDigits: ""))

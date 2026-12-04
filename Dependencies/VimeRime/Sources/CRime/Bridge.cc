@@ -1,6 +1,7 @@
 #include "VimeRime.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <map>
@@ -585,9 +586,13 @@ char *vime_rime_character_readings(const char *table) {
                 // One UTF-8 scalar: a lead byte followed only by continuation bytes.
                 if (text.empty() || std::any_of(text.begin() + 1, text.end(),
                         [](char c) { return (static_cast<unsigned char>(c) & 0xC0) != 0x80; })) continue;
+                char weight[32];
+                std::snprintf(weight, sizeof weight, "%.4f", static_cast<double>(words.entry()->weight));
                 lines += text;
                 lines += '\t';
                 lines += syllable;
+                lines += '\t';
+                lines += weight;
                 lines += '\n';
             }
         }
