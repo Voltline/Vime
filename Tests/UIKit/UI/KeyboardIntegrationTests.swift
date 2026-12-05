@@ -231,6 +231,21 @@ final class KeyboardIntegrationTests: XCTestCase {
         let accents = try XCTUnwrap(try button("vime.key.n", in: keyboard).accessibilityCustomActions).map(\.name)
         XCTAssertTrue(accents.contains("ñ"))
 
+        // A hold goes to the key under the finger even when hit correction
+        // would have typed its neighbour; a tap there stays corrected.
+        let eKey = try button("vime.key.e", in: keyboard)
+        let edge = eKey.convert(CGPoint(x: 1, y: eKey.bounds.midY), to: surface)
+        surface.letterPrior = { _ in { $0 == "w" ? 1 : 0.0001 } }
+        edits = []
+        surface.beginPress(id: 8, at: edge); surface.endPress(id: 8, at: edge)
+        XCTAssertEqual(edits, [.insert("w")], "The prior moves an edge tap")
+        edits = []
+        surface.beginPress(id: 9, at: edge); hold()
+        XCTAssertEqual(try XCTUnwrap(popup()).options.first, "è")
+        surface.endPress(id: 9, at: edge)
+        XCTAssertEqual(edits, [.insert("è")])
+        surface.letterPrior = nil
+
         // The number page's symbols offer their relatives the same way.
         XCTAssertEqual(SymbolVariants.options(for: "1"), ["¹", "½", "⅓", "¼", "⅛"])
         keyboard.preferences.nineKeyNumbers = false

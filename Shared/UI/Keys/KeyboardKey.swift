@@ -671,6 +671,19 @@ final class KeyboardKey: UIButton {
         }
     }
 
+    /// Shows the hold row at once for a press the surface hands over: hit
+    /// correction chose a neighbour, but a hold is aimed at the key under
+    /// the finger. False when this key offers nothing.
+    func beginHeldPress() -> Bool {
+        guard let options = holdOptions?(), !options.isEmpty else { return false }
+        usedAlternate = false
+        isHighlighted = true
+        holdFired = true
+        presentHoldOptions(options)
+        feedback?()
+        return true
+    }
+
     /// A press that moved into a swipe or glide no longer becomes a hold.
     func cancelHold() {
         holdTimer?.invalidate()
