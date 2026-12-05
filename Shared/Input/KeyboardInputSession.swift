@@ -157,6 +157,11 @@ protocol KeyboardInputSession: AnyObject {
     /// The text of a candidate whose learning a long press can remove.
     func forgettableCandidate(_ token: CandidateSelectionToken) -> String?
     func forgetCandidate(_ token: CandidateSelectionToken)
+    /// The characters of a candidate word that can be typed alone (以词定字),
+    /// or nil when it offers none.
+    func candidateCharacters(_ token: CandidateSelectionToken) -> [String]?
+    /// Types one character of a candidate word in place of the whole input.
+    func chooseCharacter(_ token: CandidateSelectionToken, at offset: Int) -> [KeyboardEdit]
     func retryLanguageModel(requestID: String)
     func prepareForInput()
     func setCandidatePresentationPreparation(_ prepare: @escaping @Sendable (CandidatePresentation, Bool) -> Void)
@@ -196,6 +201,8 @@ extension KeyboardInputSession {
     func endReconversion() {}
     func forgettableCandidate(_ token: CandidateSelectionToken) -> String? { nil }
     func forgetCandidate(_ token: CandidateSelectionToken) {}
+    func candidateCharacters(_ token: CandidateSelectionToken) -> [String]? { nil }
+    func chooseCharacter(_ token: CandidateSelectionToken, at offset: Int) -> [KeyboardEdit] { [] }
     var leadingSyllables: [String] { [] }
     var currentLeadingSyllable: String? { nil }
     var correctedLeadingSyllables: Set<String> { [] }

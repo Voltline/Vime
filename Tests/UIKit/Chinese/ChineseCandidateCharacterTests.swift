@@ -1,0 +1,78 @@
+import XCTest
+
+/// 以词定字: a long press on a candidate word types one of its characters.
+@MainActor
+final class ChineseCandidateCharacterTests: XCTestCase {
+    private static let user = FileManager.default.temporaryDirectory
+        .appendingPathComponent("ChineseCandidateCharacterTests-\(UUID().uuidString)")
+
+    private func session() throws -> ChineseInputSession {
+        let data = try XCTUnwrap(RimeEngine.bundledData, "RimeData.bundle is not bundled")
+        let session = ChineseInputSession(engine: RimeEngine(data: data, userDirectory: Self.user))
+        session.setChineseLanguageModel(false)
+        return session
+    }
+
+    private func waitUntilCurrent(_ session: ChineseInputSession) {
+        let deadline = Date().addingTimeInterval(10)
+        while !session.candidatesAreCurrent && Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.005))
+        }
+        RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+        XCTAssertTrue(session.candidatesAreCurrent, "Rime did not answer")
+    }
+
+    func testAWordOffersItsCharacters() throws {
+        let session = try session()
+        _ = session.type("shiyan")
+        waitUntilCurrent(session)
+        let word = try XCTUnwrap(session.candidatePresentations.first { $0.text == "实验" })
+        let token = try XCTUnwrap(word.selectionToken)
+        XCTAssertEqual(session.candidateCharacters(token), ["实", "验"])
+        XCTAssertEqual(session.chooseCharacter(token, at: 1).last, .insert("验"))
+        XCTAssertFalse(session.isComposing)
+        XCTAssertEqual(session.chooseCharacter(token, at: 0), [], "an old list offers nothing")
+    }
+
+    func testOnlyWordsCoveringTheInputOfferThem() throws {
+        let session = try session()
+        _ = session.type("shi")
+        waitUntilCurrent(session)
+        let single = try XCTUnwrap(session.candidatePresentations.first?.selectionToken)
+        XCTAssertNil(session.candidateCharacters(single), "one character has nothing to pick")
+        _ = session.type("yanshi")
+        waitUntilCurrent(session)
+        for presentation in session.candidatePresentations.prefix(10) {
+            guard let token = presentation.selectionToken, let characters = session.candidateCharacters(token) else { continue }
+            XCTAssertEqual(characters.joined(), presentation.text)
+            XCTAssertGreaterThanOrEqual(characters.count, 2)
+        }
+    }
+
+    func testTheKeyboardOffersThemOnALongPress() throws {
+        let session = try session()
+        let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 390, height: 300), session: session, preferences: {
+            let suite = "ChineseCandidateCharacterTests." + UUID().uuidString
+            let preferences = KeyboardPreferences(defaults: UserDefaults(suiteName: suite)!)
+            preferences.chineseLanguageModel = false
+            return preferences
+        }())
+        defer { keyboard.stopInteractions() }
+        keyboard.frame.size.height = keyboard.preferredHeight(for: 390)
+        keyboard.layoutIfNeeded()
+        keyboard.apply(session.type("shiyan"))
+        waitUntilCurrent(session)
+        keyboard.refresh(); keyboard.layoutIfNeeded()
+        func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
+        let button = try XCTUnwrap(descendants(keyboard).compactMap { $0 as? KeyboardCandidateButton }
+            .first { $0.title(for: .normal) == "实验" || $0.accessibilityLabel == "实验" })
+        XCTAssertTrue(button.gestureRecognizers?.contains { $0 is UILongPressGestureRecognizer && $0.isEnabled } ?? false)
+        keyboard.promptForget(button)
+        let pick = try XCTUnwrap(descendants(keyboard).first { $0.accessibilityIdentifier == "vime.candidate.character.0" } as? UIButton)
+        XCTAssertEqual(pick.title(for: .normal), "实")
+        XCTAssertTrue(try XCTUnwrap(keyboard.forgetPrompt).confirm.isHidden, "nothing learned to forget")
+        pick.sendActions(for: .touchUpInside)
+        XCTAssertFalse(session.isComposing)
+        XCTAssertTrue(keyboard.forgetPrompt?.isHidden ?? true)
+    }
+}

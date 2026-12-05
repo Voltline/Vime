@@ -506,6 +506,21 @@ final class ChineseInputSession: KeyboardInputSession {
         return []
     }
 
+    /// 以词定字: a word that covers the whole input offers each of its
+    /// characters; choosing one types it alone and ends the input.
+    func candidateCharacters(_ token: CandidateSelectionToken) -> [String]? {
+        guard token.sessionID == sessionID, token.generation == generation, token.kind == .composition,
+              literalBuffer == nil, vBuffer.isEmpty, candidatesAreCurrent, isComposing,
+              let text = fullInputCandidateText(at: token.index), (2...8).contains(text.count),
+              text.unicodeScalars.allSatisfy(\.properties.isIdeographic) else { return nil }
+        return text.map(String.init)
+    }
+
+    func chooseCharacter(_ token: CandidateSelectionToken, at offset: Int) -> [KeyboardEdit] {
+        guard let characters = candidateCharacters(token), characters.indices.contains(offset) else { return [] }
+        return commitInstead(characters[offset])
+    }
+
     /// Returns the candidate text at `slotIndex` only when it covers the full open input
     /// (excluding partial prefix picks, special conversions, and mixed raw English).
     private func fullInputCandidateText(at slotIndex: Int) -> String? {
