@@ -24,14 +24,14 @@ model license. This app contains no training text.
 - FineWeb2-Edu Japanese, Yuichi Tateno (hotchpotch), derived from FineWeb2
   and Common Crawl. ODC-By 1.0, also subject to the Common Crawl Terms of
   Use. https://huggingface.co/datasets/hotchpotch/fineweb-2-edu-japanese
-  Used by V2.1 and V4.2.
+  Used by V2.1, V4.2 and V6 (V6 uses more shards).
 - Tatoeba Japanese sentences, Tatoeba contributors. CC BY 2.0 FR unless a
-  sentence is marked CC0. https://tatoeba.org/  Used by V2.1 and V4.2.
+  sentence is marked CC0. https://tatoeba.org/  Used by V2.1, V4.2 and V6.
 - RealPersonaChat, nu-dialogue. CC BY-SA 4.0.
-  https://github.com/nu-dialogue/real-persona-chat  Used by V4.2.
+  https://github.com/nu-dialogue/real-persona-chat  Used by V4.2 and V6.
 - Multi-Relational Multi-Party Chat Corpus, nu-dialogue. CC BY-SA 4.0.
   https://github.com/nu-dialogue/multi-relational-multi-party-chat-corpus
-  Used by V4.2.
+  Used by V4.2 and V6.
 
 VimeML Chinese language model (GPL-3.0-or-later with additional permission)
 Source: https://github.com/Voltline/VimeML
