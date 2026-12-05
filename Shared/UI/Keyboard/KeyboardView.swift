@@ -434,6 +434,9 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var clipboardHistoryPanel: ClipboardHistoryPanel?
     var editPanel: KeyboardEditPanel?
     var editPasteboard = KeyboardEditPasteboard.system
+    /// Chinese script conversion for the selection rewrites; OpenCC needs
+    /// Rime's data, so it gives nil until Chinese input has started once.
+    var textTransformConverter: KeyboardTextTransform.Converter = { RimeEngine.convertOpenCC($0, config: $1) }
     var historyRequest = 0
     var stripButtons: [KeyboardCandidateButton] = []
     var spareCandidateButtons: [KeyboardCandidateButton] = []

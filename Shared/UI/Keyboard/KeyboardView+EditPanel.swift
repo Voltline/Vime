@@ -24,6 +24,7 @@ extension KeyboardView {
         if editPanel == nil {
             let view = KeyboardEditPanel()
             view.onAction = { [weak self] in self?.performEditAction($0) }
+            view.onTransform = { [weak self] in self?.applyTextTransform($0) }
             addSubview(view)
             editPanel = view
         }
@@ -73,6 +74,19 @@ extension KeyboardView {
             session.reset(preservingContext: true)
             apply([.insert(text)])
             announceEdit(String(localized: "已粘贴"))
+        case .transform:
+            guard let selection = context.selection, !selection.isEmpty else {
+                announceEdit(String(localized: "先在文本中选中文字")); return
+            }
+            let options = KeyboardTextTransform.options(for: selection, convert: textTransformConverter)
+            guard !options.isEmpty else {
+                announceEdit(selection.count > KeyboardTextTransform.maximumLength
+                    ? String(localized: "选中的文字太长，无法转换") : String(localized: "没有可用的转换"))
+                return
+            }
+            playFeedback()
+            editPanel?.showTransforms(options)
+            return
         case .deleteBackward:
             playFeedback(.letter)
             session.invalidateLearningFeedback()
@@ -86,6 +100,24 @@ extension KeyboardView {
             apply(KeyboardEditCommands.edits(for: action, context: context))
             onCursorGestureEnd?()
         }
+        refreshEditPanel()
+    }
+
+    /// Replaces the selection with its rewrite, read again at the tap so a
+    /// selection changed meanwhile is rewritten as it now stands.
+    func applyTextTransform(_ transform: KeyboardTextTransform) {
+        guard panel == .edit else { return }
+        if session.isComposing { confirmComposition() }
+        guard let selection = editContext.selection, !selection.isEmpty, selection.count <= KeyboardTextTransform.maximumLength,
+              let result = transform.apply(selection, convert: textTransformConverter), result != selection else {
+            refreshEditPanel(); return
+        }
+        playFeedback()
+        session.invalidateLearningFeedback()
+        session.reset(preservingContext: true)
+        // Inserting over a selection replaces it.
+        apply([.insert(result)])
+        announceEdit(String(localized: "已转换"))
         refreshEditPanel()
     }
 
