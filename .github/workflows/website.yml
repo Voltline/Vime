@@ -14,7 +14,7 @@ on:
       - .github/workflows/website.yml
       - .github/scripts/app_store.py
   workflow_run:
-    workflows: [Weekly TestFlight cut, Weekly App Store release]
+    workflows: [Release cut, Weekly App Store release]
     types: [completed]
   schedule:
     # 05:00 Asia/Shanghai.

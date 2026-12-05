@@ -1,0 +1,153 @@
+name: Release branch
+
+# Runs on every change to a release/ branch: when it is cut and after each
+# fix/, docs/, chore/ or build/ pull request merges into it.
+# - Merges the branch back into dev, and into any newer release branch that is
+#   still open (a hotfix cut while the next version is in testing), so main
+#   stays an ancestor of every release branch.
+# - Each change to the app starts a new Xcode Cloud build, so the draft release
+#   notes get a fresh PR list and an empty 验收构建 line.
+on:
+  push:
+    branches: ["release/**"]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+# Not the release-branches group: a newer pending run cancels an older pending
+# one in the same group, which must never cancel a pending submission.
+concurrency:
+  group: release-sync
+  cancel-in-progress: false
+
+jobs:
+  merge-back:
+    runs-on: ubuntu-latest
+    steps:
+      # The dev ruleset requires pull requests; only the release deploy key
+      # may push to it directly. The changes were reviewed in their own pull
+      # requests into the release branch, so they are merged without another.
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          fetch-depth: 0
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+
+      - name: Merge into dev and newer open release branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          this=${BRANCH#release/}
+          targets=dev
+          for ref in $(git for-each-ref --format='%(refname:lstrip=3)' refs/remotes/origin/release/); do
+            version=${ref#release/}
+            [ "$version" != "$this" ] || continue
+            [ "$(printf '%s\n%s\n' "$this" "$version" | sort -V | tail -n 1)" = "$version" ] || continue
+            git rev-parse -q --verify "refs/tags/v$version" >/dev/null && continue
+            targets="$targets $ref"
+          done
+          failed=""
+          for target in $targets; do
+            git checkout -q --detach "origin/$target"
+            if git merge-base --is-ancestor "origin/$BRANCH" HEAD; then
+              echo "$target already contains $BRANCH."
+              continue
+            fi
+            if ! git -c merge.conflictStyle=merge merge --no-ff --no-edit -m "Merge branch '$BRANCH' into $target" "origin/$BRANCH"; then
+              # A hotfix and a newer version both set MARKETING_VERSION; the
+              # higher one is kept. Any other conflict needs a person.
+              if [ "$(git diff --name-only --diff-filter=U)" = "Vime.xcodeproj/project.pbxproj" ] \
+                && python3 Scripts/release_version.py resolve; then
+                git add Vime.xcodeproj/project.pbxproj
+                git commit --no-edit
+              else
+                git merge --abort
+                failed="$failed $target"
+                continue
+              fi
+            fi
+            git push origin "HEAD:$target"
+          done
+          # A conflict leaves a pull request from a copy of the release branch,
+          # to be resolved by merging the target into it.
+          for target in $failed; do
+            head="chore/sync-$(printf '%s' "$BRANCH" | tr '/' '-')-into-$(printf '%s' "$target" | tr '/' '-')"
+            if [ -z "$(gh pr list --head "$head" --state open --json number --jq '.[].number')" ]; then
+              git push origin "origin/$BRANCH:refs/heads/$head"
+              gh pr create --base "$target" --head "$head" \
+                --title "Merge $BRANCH into $target" \
+                --body "Merging \`$BRANCH\` back into \`$target\` stopped on a conflict. Merge \`$target\` into this branch, resolve the conflict and push; the push runs the required checks." \
+                || echo "::warning::Could not open the pull request; open one from $head into $target by hand."
+            fi
+            echo "::error::Merging $BRANCH into $target conflicts; resolve it in the $head pull request."
+          done
+          [ -z "$failed" ]
+
+  draft-notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Only pushes that can change the app start a TestFlight build. A version
+      # that already has a tag was submitted; its notes are published.
+      - name: Check for changes
+        id: changes
+        env:
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          version=${BRANCH#release/}
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            echo "v$version was already submitted."
+            echo "count=0" >> "$GITHUB_OUTPUT"
+          elif ! git rev-parse -q --verify "$BEFORE^{commit}" >/dev/null; then
+            echo "count=1" >> "$GITHUB_OUTPUT"
+          else
+            count=$(git rev-list --count --no-merges "$BEFORE..HEAD" -- . \
+              ':!Docs' ':!.github' ':!site' ':!Tests' ':!*.md')
+            echo "count=$count" >> "$GITHUB_OUTPUT"
+            [ "$count" -gt 0 ] || echo "No changes to the app in this push."
+          fi
+
+      - name: Prepare the draft release notes
+        if: steps.changes.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.changes.outputs.version }}
+        run: |
+          tag="v$VERSION"
+          previous=$(git tag --merged HEAD --list 'v*' --sort=-v:refname | head -n 1)
+          changes=$(gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
+            -f tag_name="$tag" -f target_commitish="$(git rev-parse HEAD)" \
+            ${previous:+-f previous_tag_name="$previous"} --jq .body)
+          # Notes already written in this version's draft stay.
+          localized=""
+          if gh release view "$tag" >/dev/null 2>&1; then
+            localized=$(gh release view "$tag" --json body --jq .body | tr -d '\r' | sed '/^---$/,$d')
+          fi
+          if [ -z "$localized" ]; then
+            localized=$(for locale in zh-Hans zh-Hant ja en-US ko; do printf '## %s\n\n\n' "$locale"; done)
+          fi
+          # Each change is a new build, so the header and an empty 验收构建
+          # line are written again; the App Store release workflow submits the
+          # newest build unless a number or other text is entered there.
+          {
+            echo "<!-- 提交审核前：在各语言标题下填写 App Store「此版本的新增内容」。「验收构建」留空时提交最新的 TestFlight 构建；填写构建号则只提交该构建；填写其他文字（例如「暂停」）则不提交。--- 以下仅供参考，不会提交。 -->"
+            echo "验收构建："
+            echo
+            printf '%s\n' "$localized" | sed -E '/^<!--.*-->$/d; /^验收构建/d' | sed '/./,$!d'
+            printf -- '---\n\n%s\n' "$changes"
+          } > notes.md
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release edit "$tag" --target "$(git rev-parse HEAD)" --notes-file notes.md
+          else
+            gh release create "$tag" --draft --title "Vime $VERSION" \
+              --target "$(git rev-parse HEAD)" --notes-file notes.md
+          fi

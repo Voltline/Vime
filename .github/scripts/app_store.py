@@ -152,7 +152,7 @@ def check(arguments):
         lines.append(f"Release notes filled: {', '.join(locale for locale in LOCALES if locale in notes) or 'none'}")
         if missing:
             warnings.append(f"Release notes are still empty for {', '.join(missing)}.")
-        # Only the newest build, built from the head of beta, is submitted. An
+        # Only the newest build, built from the head of the release branch, is submitted. An
         # empty 验收构建 takes it as it is; a number pins it, and other text
         # holds the submission.
         accepted = accepted_build(arguments.notes)
@@ -169,7 +169,7 @@ def check(arguments):
                                 f"test it and update 验收构建 in the draft release, or clear it.")
             elif arguments.head_time and \
                     datetime.fromisoformat(newest["uploadedDate"]) < datetime.fromisoformat(arguments.head_time):
-                warnings.append(f"beta changed after build {newest['version']} was uploaded; wait for Xcode Cloud "
+                warnings.append(f"The release branch changed after build {newest['version']} was uploaded; wait for Xcode Cloud "
                                 f"to upload the new build" + (", then test it and update 验收构建." if accepted else "."))
             elif os.environ.get("GITHUB_OUTPUT"):
                 with open(os.environ["GITHUB_OUTPUT"], "a") as output:
@@ -211,7 +211,7 @@ def main():
     check_parser.add_argument("--version", required=True)
     check_parser.add_argument("--bundle-id", default="com.Voltline.Vime")
     check_parser.add_argument("--notes", help="draft release body to report on")
-    check_parser.add_argument("--head-time", help="commit time of the head of beta, in ISO 8601")
+    check_parser.add_argument("--head-time", help="time of the newest app change on the release branch, in ISO 8601")
     check_parser.add_argument("--strict", action="store_true", help="fail on warnings too")
     arguments = parser.parse_args()
     {"notes": notes, "check": check}[arguments.command](arguments)

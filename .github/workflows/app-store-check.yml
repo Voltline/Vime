@@ -1,9 +1,14 @@
 name: App Store check
 
-# Read-only: reports whether the version on beta could be submitted, without
-# changing App Store Connect, branches or releases.
+# Read-only: reports whether the version on the newest release/ branch could
+# be submitted, without changing App Store Connect, branches or releases.
 on:
   workflow_dispatch:
+    inputs:
+      branch:
+        description: Release branch to check (default the newest release/x.y[.z])
+        type: string
+        default: ""
 
 permissions:
   # Draft releases are only visible with write access.
@@ -13,13 +18,11 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      # The script comes from this workflow's commit; beta only gives the
-      # version, since it can be behind dev.
-      - uses: actions/checkout@v4
+      # The scripts come from this workflow's commit; the release branch only
+      # gives the version and the time of its newest app change.
       - uses: actions/checkout@v4
         with:
-          ref: beta
-          path: beta
+          fetch-depth: 0
 
       - name: Check App Store Connect
         env:
@@ -27,8 +30,14 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          BRANCH: ${{ inputs.branch }}
         run: |
-          version=$(cd beta && python3 Scripts/release_version.py current)
+          branch=${BRANCH:-$(python3 Scripts/release_version.py branch)}
+          git worktree add -q --detach release "origin/$branch"
+          version=$(cd release && python3 "$GITHUB_WORKSPACE/Scripts/release_version.py" current)
+          head_time=$(git -C release log -1 --first-parent --format=%cI HEAD -- . \
+            ':!Docs' ':!.github' ':!site' ':!Tests' ':!*.md')
+          echo "Release branch: $branch, version $version" >> "$GITHUB_STEP_SUMMARY"
           gh release view "v$version" --json body --jq .body > notes.md || : > notes.md
           python3 .github/scripts/app_store.py check --version "$version" --notes notes.md \
-            --head-time "$(git -C beta log -1 --format=%cI)"
+            --head-time "${head_time:-$(git -C release log -1 --format=%cI)}"
