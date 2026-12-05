@@ -12,7 +12,7 @@
 
 </div>
 
-Vime is a fully offline multilingual keyboard for iPhone and iPad that types Japanese, Chinese, Korean and English. Japanese offers a romaji QWERTY layout and a 12-key kana pad, and switches between hiragana, katakana and English at any time. Chinese can be typed with full pinyin, Shuangpin, 9-key pinyin, Zhuyin, Cangjie, Quick or Cantonese Jyutping, in Simplified or Traditional characters; Korean uses the 2-Set layout. Kana-kanji conversion is built on the [azooKey](https://github.com/azooKey/AzooKeyKanaKanjiConverter) dictionary engine, and Chinese input on [librime](https://github.com/rime/librime). Japanese and Chinese each have a small on-device Core ML language model that reranks candidates by what you wrote before and suggests the next word after you commit text. Conversion, correction, learning and suggestions all run on your device, and nothing you type is uploaded.
+Vime is a fully offline multilingual keyboard for iPhone and iPad that types Japanese, Chinese, Korean and English. Japanese offers a romaji QWERTY layout and a 12-key kana pad, and switches between hiragana, katakana and English at any time. Chinese can be typed with full pinyin, Shuangpin, 9-key pinyin, Wubi, Zhuyin, Cangjie, Quick or Cantonese Jyutping, in Simplified or Traditional characters; Korean uses the 2-Set layout. Kana-kanji conversion is built on the [azooKey](https://github.com/azooKey/AzooKeyKanaKanjiConverter) dictionary engine, and Chinese input on [librime](https://github.com/rime/librime). Japanese and Chinese each have a small on-device Core ML language model that reranks candidates by what you wrote before and suggests the next word after you commit text. Conversion, correction, learning and suggestions all run on your device, and nothing you type is uploaded.
 
 The companion app handles setup, typing practice, appearance and settings. The keyboard extension works in any app that allows third-party keyboards.
 
@@ -38,6 +38,7 @@ The companion app handles setup, typing practice, appearance and settings. The k
 ### Chinese input
 
 - **Pinyin input**: full pinyin, Shuangpin (Xiaohe, Ziranma) or 9-key, with whole-sentence input, initials-only abbreviations and completion of unfinished syllables.
+- **Wubi**: Wubi 86, in Simplified characters by default; type z and then pinyin to look up a character you can't break down, with its Wubi code beside the candidate.
 - **Zhuyin, Cangjie and Quick**: Zhuyin on the Dachen layout, Cangjie 5, and Quick (the first and last Cangjie codes), in Traditional characters by default.
 - **Cantonese Jyutping**: type Hong Kong Traditional Cantonese on the full keyboard, with or without tones.
 - **Reconversion**: select up to 30 Chinese characters to pick different characters, or restore the original in one tap.
@@ -45,7 +46,7 @@ The companion app handles setup, typing practice, appearance and settings. The k
 - **Pinyin typo correction**: neighbouring-key slips, swapped letters, and a missing or extra letter still find the word; typos across syllables and in a whole sentence get corrected candidates after a short pause.
 - **Fuzzy pinyin**: z/zh, c/ch, s/sh, front and back nasals, and n/l, f/h, r/l can each be turned on.
 - **Mixed Chinese and English**: type English words in the same input; a word starting with a capital (Vime, GPT) stays as typed in the sentence.
-- **Simplified or Traditional**: tap the 简 / 繁 button on the toolbar to switch, converted with OpenCC. Pinyin and Zhuyin, Cangjie and Quick each keep their own choice; the latter three start in Traditional.
+- **Simplified or Traditional**: tap the 简 / 繁 button on the toolbar to switch, converted with OpenCC. Pinyin and Wubi share one choice and Zhuyin, Cangjie and Quick another; the latter three start in Traditional.
 - **On-device learning**: words you choose rank higher. If you delete a word with Backspace right after committing it, that learning is undone too. Learned words can be reviewed and deleted one by one, imported or exported as Rime text, or cleared at once.
 - The lexicon is generated from several open-source word lists and frequency data, plus newer brands, internet terms and game names; sources are listed in the third-party notices.
 

@@ -386,7 +386,13 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         guard prepare(checkingReset: command == .clear) else { return RimeState(duration: clock.now - start) }
         switch command {
         case .type(let text):
+            let wubi = layoutSchema == ChineseShapeLayout.wubiSchema
             for scalar in text.unicodeScalars where scalar.isASCII {
+                // 五笔 has four codes at most: the next letter commits the first
+                // candidate of a full code (顶字), then starts the next character.
+                if wubi, ("a"..."z").contains(scalar) {
+                    _ = vime_rime_commit_full_code(session, 4, "abcdefghijklmnopqrstuvwxy")
+                }
                 _ = vime_rime_process_key(session, Int32(scalar.value), 0)
             }
         case .backspace: _ = vime_rime_process_key(session, 0xFF08, 0)

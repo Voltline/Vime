@@ -33,7 +33,7 @@ python3 - "$work" <<'PY'
 import pathlib, sys
 work = pathlib.Path(sys.argv[1])
 names = sorted(p.name.removesuffix(".schema.yaml") for p in work.glob("vime_pinyin_fuzzy*.schema.yaml"))
-names += ["vime_t9", "vime_shuangpin_flypy", "vime_shuangpin_ziranma", "vime_bopomofo", "vime_cangjie5", "vime_quick5", "vime_jyutping"]
+names += ["vime_t9", "vime_shuangpin_flypy", "vime_shuangpin_ziranma", "vime_bopomofo", "vime_cangjie5", "vime_quick5", "vime_wubi86", "vime_jyutping"]
 default = work / "default.yaml"
 anchor = "  - schema: vime_pinyin\n"
 assert anchor in default.read_text() and names
@@ -41,15 +41,17 @@ default.write_text(default.read_text().replace(anchor, anchor + "".join(f"  - sc
 PY
 python3 Scripts/build_rime_dicts.py "$work" --cache "$cache" ${1+"$@"}
 python3 Scripts/build_rime_cangjie.py "$work" --cache "$cache"
+python3 Scripts/build_rime_wubi.py "$work" --cache "$cache"
 python3 Scripts/build_rime_radical.py "$work" --cache "$cache"
 python3 Scripts/build_rime_cantonese.py "$work" --cache "$cache"
 swift build -c release --package-path Dependencies/VimeRime --product vime-rime-build >/dev/null
 "$(swift build -c release --package-path Dependencies/VimeRime --show-bin-path)/vime-rime-build" "$work" "$work/build"
 out=Shared/Resources/RimeData.bundle
 rm -rf "$out"; mkdir -p "$out"
-cp "$work"/build/{default.yaml,vime_pinyin.schema.yaml,vime_t9.schema.yaml,vime_cangjie5.schema.yaml,vime_quick5.schema.yaml} "$work"/build/vime_pinyin_fuzzy*.schema.yaml "$work"/build/vime_shuangpin_*.schema.yaml "$work"/build/vime_bopomofo.schema.yaml "$work"/build/vime_jyutping.schema.yaml "$out/"
+cp "$work"/build/{default.yaml,vime_pinyin.schema.yaml,vime_t9.schema.yaml,vime_cangjie5.schema.yaml,vime_quick5.schema.yaml,vime_wubi86.schema.yaml} "$work"/build/vime_pinyin_fuzzy*.schema.yaml "$work"/build/vime_shuangpin_*.schema.yaml "$work"/build/vime_bopomofo.schema.yaml "$work"/build/vime_jyutping.schema.yaml "$out/"
 cp "$work"/build/vime_pinyin.{prism,table,reverse}.bin "$work"/build/vime_pinyin_fuzzy*.prism.bin "$work"/build/vime_t9.prism.bin "$work"/build/vime_shuangpin_*.prism.bin "$work"/build/vime_bopomofo.prism.bin \
-  "$work"/build/vime_english.{prism,table}.bin "$work"/build/vime_cangjie5.{prism,table}.bin "$work"/build/vime_quick5.{prism,table}.bin "$work"/build/vime_jyutping.{prism,table}.bin \
+  "$work"/build/vime_english.{prism,table}.bin "$work"/build/vime_cangjie5.{prism,table}.bin "$work"/build/vime_quick5.{prism,table}.bin \
+  "$work"/build/vime_wubi86.{prism,table,reverse}.bin "$work"/build/vime_jyutping.{prism,table}.bin \
   "$work"/build/vime_radical.{prism,table}.bin "$out/"
 cp "$work/SOURCE.txt" "$out/"
 # Simplified to traditional conversion for the traditional option, from the
@@ -57,7 +59,8 @@ cp "$work/SOURCE.txt" "$out/"
 mkdir -p "$out/opencc"
 # s2twp adds Taiwan phrasing (软件 → 軟體) and character forms after s2t,
 # for 注音; s2tw keeps only the character forms; t2s turns the
-# traditional 仓颉 and 速成 tables simplified; t2hk gives 粤拼 Hong Kong forms.
+# traditional 仓颉 and 速成 tables simplified (五笔 turns traditional
+# through s2t); t2hk gives 粤拼 Hong Kong forms.
 cp Dependencies/VimeRime/OpenCC/{s2t,s2tw,s2twp,t2s,t2hk}.json "$out/opencc/"
 for dict in STPhrases STCharacters TWVariants TWPhrases TSCharacters HKVariants HKVariantsPhrases; do
   "$(swift build -c release --package-path Dependencies/VimeRime --show-bin-path)/vime-rime-build" \

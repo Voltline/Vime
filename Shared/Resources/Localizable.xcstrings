@@ -2341,6 +2341,62 @@
         }
       }
     },
+    "五笔" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wubi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "五筆"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오필"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "五筆"
+          }
+        }
+      }
+    },
+    "五笔字型 86 版，z 加拼音反查" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wubi 86; type z and pinyin to look up a character"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "五筆字型86版、z＋ピンインで逆引き"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오필자형 86판, z와 병음으로 역검색"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "五筆字型 86 版，z 加拼音反查"
+          }
+        }
+      }
+    },
     "人物" : {
       "extractionState" : "manual",
       "localizations" : {

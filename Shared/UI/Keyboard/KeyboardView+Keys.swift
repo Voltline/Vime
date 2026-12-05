@@ -214,7 +214,7 @@ extension KeyboardView {
         koreanLayoutActive = usesKoreanLayout
         shuangpinActive = wantedShuangpin
         bopomofoActive = usesBopomofo
-        cangjieActive = usesCangjie
+        shapeLayoutActive = usesShapeLayout
         shuangpinHints = shuangpinActive?.keyHints
         kanaToggle = nil
         padPlan = nil
@@ -436,8 +436,8 @@ extension KeyboardView {
            let activeJamo = KoreanLayout.jamo(forQWERTY: character, shifted: shifted) {
             item.0.correctionLetter = baseJamo
             item.0.accessibilityLabel = KoreanLayout.voiceOverLabel(for: activeJamo)
-        } else if cangjieActive {
-            CangjieKeycapView.configureKey(item.0, letter: character)
+        } else if let shapeLayoutActive {
+            CangjieKeycapView.configureKey(item.0, letter: character, roots: shapeLayoutActive.keyRoots)
         } else {
             item.0.correctionLetter = character
         }

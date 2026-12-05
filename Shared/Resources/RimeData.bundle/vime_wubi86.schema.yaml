@@ -1,0 +1,58 @@
+__build_info:
+  rime_version: vime
+  timestamps:
+    default: 1796439623
+    default.custom: 0
+    vime_wubi86.custom: 0
+    vime_wubi86.schema: 1796439623
+engine:
+  filters:
+    - simplifier
+    - uniquifier
+  processors:
+    - recognizer
+    - speller
+    - selector
+    - navigator
+    - express_editor
+  segmentors:
+    - matcher
+    - abc_segmentor
+    - fallback_segmentor
+  translators:
+    - table_translator
+    - reverse_lookup_translator
+menu:
+  page_size: 9
+recognizer:
+  patterns:
+    reverse_lookup: "^z[a-z']*$"
+reverse_lookup:
+  dictionary: vime_pinyin
+  enable_completion: false
+  prefix: z
+  tag: reverse_lookup
+schema:
+  dependencies:
+    - vime_pinyin
+  name: "五笔86"
+  schema_id: vime_wubi86
+  version: 1
+simplifier:
+  opencc_config: s2t.json
+  option_name: traditionalization
+speller:
+  alphabet: zyxwvutsrqponmlkjihgfedcba
+  auto_select: true
+  auto_select_pattern: "^[a-y]{4}$"
+  delimiter: " ;'"
+translator:
+  dictionary: vime_wubi86
+  disable_user_dict_for_patterns:
+    - "^z.*$"
+  enable_charset_filter: true
+  enable_encoder: true
+  enable_sentence: true
+  enable_user_dict: true
+  encode_commit_history: true
+  max_phrase_length: 4

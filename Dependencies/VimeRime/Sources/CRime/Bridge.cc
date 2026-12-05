@@ -107,6 +107,9 @@ void record_commit(VimeRimeSession session, rime::Context *ctx) {
             } else if (auto phrase = rime::As<rime::Phrase>(genuine)) {
                 last.word = phrase->text();
                 last.code.assign(phrase->code().begin(), phrase->code().end());
+            } else if (genuine->type() == "reverse_lookup") {
+                // 五笔's z lookup: a word by its text, with no code of the schema.
+                last.word = genuine->text();
             }
         }
     }
@@ -344,6 +347,23 @@ bool vime_rime_is_composing(VimeRimeSession session) {
     return guarded([&] {
         const char *input = api()->get_input(session);
         return input && *input;
+    });
+}
+
+bool vime_rime_commit_full_code(VimeRimeSession session, int32_t length, const char *alphabet) {
+    return guarded([&] {
+        auto owner = rime::Service::instance().GetSession(session);
+        rime::Context *ctx = owner ? owner->context() : nullptr;
+        if (!ctx || !alphabet || length <= 0 || !ctx->HasMenu()) return false;
+        const std::string &input = ctx->input();
+        if (input.length() != size_t(length) || input.find_first_not_of(alphabet) != std::string::npos) return false;
+        // A word of the table, not a sentence pieced together from shorter codes.
+        auto selected = ctx->GetSelectedCandidate();
+        if (!selected) return false;
+        const std::string &type = rime::Candidate::GetGenuineCandidate(selected)->type();
+        if (type != "table" && type != "user_table") return false;
+        // Selecting the last segment commits the composition (the engine's OnSelect).
+        return ctx->ConfirmCurrentSelection() && ctx->input().empty();
     });
 }
 
