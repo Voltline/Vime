@@ -61,6 +61,11 @@ struct KeyboardPreferences {
         "vime.fuzzyRetroflex", "vime.fuzzyNasal", "vime.fuzzyInitials", "vime.chinesePunctuation", "vime.japaneseFullWidthSymbols", "vime.japanesePunctuation", "vime.correctionSpellingHints", "vime.chineseRadicalLookup",
         "vime.chineseDateFormat", "vime.chineseTimeFormat", "vime.chineseLayout", "vime.shuangpinScheme"]
     var store: UserDefaults { defaults }
+    /// Settings a backup carries: the user's choices, not the skin in use
+    /// (skins travel on their own), model versions or per-device state.
+    static let backupKeys: [String] = sharedKeys.filter {
+        !["vime.customSkinID", "vime.skinRevision", "vime.chineseModelVersion", "vime.japaneseModelVersion", "vime.hapticLevel"].contains($0)
+    } + ["vime.emojiTones", "vime.heightFactor", "vime.keyCornerRadius"]
     struct Snapshot: Equatable {
         let heightFactor: Double
         let keyCornerRadius: Double

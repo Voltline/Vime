@@ -878,6 +878,10 @@ struct KeyboardDataPrivacyView: View {
                         AppSettingsActionRow(title: "用户词典", subtitle: "编辑、删除或导出已添加的词条", symbol: "character.book.closed")
                     }.accessibilityIdentifier("vime.privacy.dictionary")
                     Divider().padding(.leading, 52)
+                    NavigationLink { KeyboardSettingsBackupView() } label: {
+                        AppSettingsActionRow(title: "设置备份", subtitle: "把设置和用户词典导出成一个文件，换机后恢复", symbol: "externaldrive")
+                    }.accessibilityIdentifier("vime.privacy.backup")
+                    Divider().padding(.leading, 52)
                     NavigationLink { PrivacyPolicyView() } label: {
                         AppSettingsActionRow(title: "隐私政策", subtitle: "阅读完整的信息处理与权限说明", symbol: "doc.text")
                     }.accessibilityIdentifier("vime.privacy.policy")

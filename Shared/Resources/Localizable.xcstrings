@@ -2707,6 +2707,34 @@
         }
       }
     },
+    "从备份恢复" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore from Backup"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バックアップから復元"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "백업에서 복원"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從備份復原"
+          }
+        }
+      }
+    },
     "从照片选择图片" : {
       "localizations" : {
         "en" : {
@@ -3946,6 +3974,62 @@
         }
       }
     },
+    "备份包含键盘设置、日语和中文用户词典，不含学习记录、皮肤、字体和剪贴板。恢复时覆盖备份里有的设置，词典与现有词条合并；下次打开键盘时生效。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A backup holds the keyboard settings and the Japanese and Chinese user dictionaries, not learning records, skins, fonts or the clipboard. Restoring replaces the settings it holds and merges the dictionaries with your entries; changes take effect the next time the keyboard opens."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バックアップにはキーボードの設定と日本語・中国語のユーザ辞書が含まれます。学習記録、スキン、フォント、クリップボードは含まれません。復元するとバックアップにある設定で上書きし、辞書は既存の単語と統合します。次にキーボードを開いたときに反映されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "백업에는 키보드 설정과 일본어·중국어 사용자 사전이 포함되며, 학습 기록, 스킨, 글꼴, 클립보드는 포함되지 않습니다. 복원하면 백업에 있는 설정을 덮어쓰고 사전은 기존 항목과 합칩니다. 다음에 키보드를 열 때 적용됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "備份包含鍵盤設定、日語和中文使用者辭典，不含學習記錄、外觀、字體和剪貼板。復原時覆寫備份中有的設定，辭典與現有詞條合併；下次開啟鍵盤時生效。"
+          }
+        }
+      }
+    },
+    "备份操作失败" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backup Failed"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バックアップに失敗しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "백업 작업 실패"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "備份操作失敗"
+          }
+        }
+      }
+    },
     "天地人" : {
       "localizations" : {
         "en" : {
@@ -4030,6 +4114,34 @@
         }
       }
     },
+    "导出设置备份" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export Settings Backup"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定のバックアップを書き出す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정 백업 내보내기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯出設定備份"
+          }
+        }
+      }
+    },
     "已从“%@”导入 %lld 个词，下次打开键盘时生效。" : {
       "localizations" : {
         "en" : {
@@ -4110,6 +4222,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已釘選"
+          }
+        }
+      }
+    },
+    "已导出设置备份。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings backup exported."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定のバックアップを書き出しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정 백업을 내보냈습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已匯出設定備份。"
+          }
+        }
+      }
+    },
+    "已恢复 %lld 项设置，日语词典新增 %lld 条，中文词典新增 %lld 条。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restored %lld settings and added %lld Japanese and %lld Chinese dictionary entries."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定を %lld 件復元し、日本語辞書に %lld 件、中国語辞書に %lld 件追加しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정 %lld개를 복원하고 일본어 사전에 %lld개, 중국어 사전에 %lld개를 추가했습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已復原 %lld 項設定，日語辭典新增 %lld 筆，中文辭典新增 %lld 筆。"
           }
         }
       }
@@ -4310,6 +4478,34 @@
         }
       }
     },
+    "把设置和用户词典导出成一个文件，换机后恢复" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export settings and user dictionaries to one file to restore on a new device"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定とユーザ辞書を 1 つのファイルに書き出し、機種変更後に復元"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정과 사용자 사전을 파일 하나로 내보내 기기를 바꾼 뒤 복원"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把設定和使用者辭典匯出成一個檔案，換機後復原"
+          }
+        }
+      }
+    },
     "拖动调整顺序。123 总在最左，换行总在最右；空格和语言切换键不能移除，最多添加 2 个符号键。" : {
       "localizations" : {
         "en" : {
@@ -4502,6 +4698,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法讀取這個檔案。請選擇 .scel 格式的細胞詞庫。"
+          }
+        }
+      }
+    },
+    "无法读取这个文件。请选择 Vime 导出的设置备份。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file can't be read. Choose a settings backup exported from Vime."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイルを読み込めません。Vime で書き出した設定のバックアップを選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 파일을 읽을 수 없습니다. Vime에서 내보낸 설정 백업을 선택하세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取這個檔案。請選擇 Vime 匯出的設定備份。"
           }
         }
       }
@@ -5038,6 +5262,34 @@
         }
       }
     },
+    "设置备份" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings Backup"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定のバックアップ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정 백업"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定備份"
+          }
+        }
+      }
+    },
     "词典" : {
       "localizations" : {
         "en" : {
@@ -5258,6 +5510,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "還沒有詞條。加入詞語和讀音後，轉換時就會出現在候選中。"
+          }
+        }
+      }
+    },
+    "这个备份来自更新版本的 Vime，请先更新 App。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This backup is from a newer version of Vime. Update the app first."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このバックアップは新しいバージョンの Vime で作成されました。先に App をアップデートしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 백업은 더 새로운 버전의 Vime에서 만들어졌습니다. 먼저 앱을 업데이트하세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個備份來自較新版本的 Vime，請先更新 App。"
           }
         }
       }
