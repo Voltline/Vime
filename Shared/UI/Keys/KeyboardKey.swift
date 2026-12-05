@@ -32,6 +32,13 @@ final class KeyboardKey: UIButton {
     /// VoiceOver's name for the hold, which it cannot make.
     var holdAccessibilityName: String?
     static let holdDelay: TimeInterval = 0.45
+    /// Letters a hold offers in a row above the key (é è ê …); the finger
+    /// slides to one and the release types it through `holdOptionAction`.
+    /// Asked at each press, so the letters follow the mode and Shift.
+    var holdOptions: (() -> [String])?
+    var holdOptionAction: ((String) -> Void)?
+    private(set) var holdOptionsPopup: KeyHoldOptionsPopup?
+    var showsHoldOptions: Bool { holdOptionsPopup != nil }
     private var holdTimer: Timer?
     private var holdFired = false
     var alternateTitle: String?
@@ -433,6 +440,8 @@ final class KeyboardKey: UIButton {
                              flick: KeyFlick = .center, swipeOptionIndex: Int? = nil) {
         KeyboardTouchDiagnostics.record("KeyboardKey.resolvedRelease", view: self,
             detail: "cancelled=\(cancelled) alternate=\(alternate) stillPressed=\(stillPressed)")
+        let holdChoice = cancelled ? nil : holdOptionsPopup?.selectedOption
+        dismissHoldOptions()
         if !stillPressed {
             isHighlighted = false
             stopTracking(holdingPreview: !cancelled)
@@ -447,6 +456,7 @@ final class KeyboardKey: UIButton {
             else { action?() }
         }
         if !cancelled && repeats && deferredRepeat && !resolvedRepeatOccurred { action?() }
+        if let holdChoice { holdOptionAction?(holdChoice) }
     }
 
     /// Flick directions and the swipe-up symbol need a gesture VoiceOver users
@@ -477,6 +487,14 @@ final class KeyboardKey: UIButton {
                     guard let self, let alternateAction = self.alternateAction else { return false }
                     self.feedback?()
                     alternateAction()
+                    return true
+                })
+            }
+            for option in holdOptions?() ?? [] where holdOptionAction != nil {
+                actions.append(UIAccessibilityCustomAction(name: option) { [weak self] _ in
+                    guard let self, let holdOptionAction = self.holdOptionAction else { return false }
+                    self.feedback?()
+                    holdOptionAction(option)
                     return true
                 })
             }
@@ -606,12 +624,16 @@ final class KeyboardKey: UIButton {
             return
         }
         holdFired = false
-        if holdAction != nil, !repeats, holdTimer == nil {
+        if holdAction != nil || holdOptions?().isEmpty == false, !repeats, holdTimer == nil {
             let timer = Timer(timeInterval: Self.holdDelay, repeats: false) { [weak self] _ in
                 guard let self else { return }
                 self.holdTimer = nil
-                guard self.isHighlighted || self.isTracking, !self.usedAlternate, !self.swipe.alternate,
-                      self.holdAction?() == true else { return }
+                guard self.isHighlighted || self.isTracking, !self.usedAlternate, !self.swipe.alternate else { return }
+                if let options = self.holdOptions?(), !options.isEmpty {
+                    self.presentHoldOptions(options)
+                } else if self.holdAction?() != true {
+                    return
+                }
                 self.holdFired = true
                 self.feedback?()
                 self.preview?.removeFromSuperview(); self.preview = nil
@@ -649,6 +671,33 @@ final class KeyboardKey: UIButton {
         }
     }
 
+    /// A press that moved into a swipe or glide no longer becomes a hold.
+    func cancelHold() {
+        holdTimer?.invalidate()
+        holdTimer = nil
+    }
+
+    private func presentHoldOptions(_ options: [String]) {
+        let container = previewContainer ?? superview?.superview ?? self
+        let popup = KeyHoldOptionsPopup(options: options, key: convert(bounds, to: container), in: container.bounds)
+        container.addSubview(popup)
+        holdOptionsPopup = popup
+        onAlternateActivate?()
+    }
+
+    /// Follows the finger along the row; `point` is in `view`'s coordinates.
+    func moveHoldSelection(to point: CGPoint, in view: UIView) {
+        guard let popup = holdOptionsPopup, let container = popup.superview else { return }
+        let before = popup.selectedIndex
+        popup.select(atX: view.convert(point, to: container).x)
+        if popup.selectedIndex != before { onAlternateActivate?() }
+    }
+
+    private func dismissHoldOptions() {
+        holdOptionsPopup?.removeFromSuperview()
+        holdOptionsPopup = nil
+    }
+
     private func startRepeatTimer(interval: TimeInterval, useWordAction: Bool) {
         repeatTimer?.invalidate()
         let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
@@ -670,8 +719,10 @@ final class KeyboardKey: UIButton {
 
     @objc private func up() {
         KeyboardTouchDiagnostics.record("KeyboardKey.touchUpInside", view: self)
+        let holdChoice = holdOptionsPopup?.selectedOption
         stopTracking(holdingPreview: true)
-        if !repeats && !usedAlternate && !holdFired { action?() }
+        if let holdChoice { holdOptionAction?(holdChoice) }
+        else if !repeats && !usedAlternate && !holdFired { action?() }
     }
 
     @objc private func cancel() {
@@ -700,6 +751,7 @@ final class KeyboardKey: UIButton {
         swipeOptionPopup = nil
         swipeOptionLabels = []
         selectedSwipeOptionIndex = nil
+        dismissHoldOptions()
         previewHideWork?.cancel(); previewHideWork = nil
         guard holdingPreview, previewHold > 0, let bubble = preview else {
             preview?.removeFromSuperview()

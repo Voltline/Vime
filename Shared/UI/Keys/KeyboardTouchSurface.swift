@@ -297,6 +297,16 @@ final class KeyboardTouchSurface: UIView {
             return
         }
         let delta = CGPoint(x: point.x - press.origin.x, y: point.y - press.origin.y)
+        // A held key's row of letters owns the finger until release; a press
+        // that moves first is a swipe or glide, not a hold.
+        if press.key.showsHoldOptions {
+            press.key.moveHoldSelection(to: point, in: self)
+            press.alternateLocked = true
+            press.glidePath = nil
+            presses[id] = press
+            return
+        }
+        if hypot(delta.x, delta.y) > 12 * scale { press.key.cancelHold() }
         // Flick keys own every direction: no cursor gesture, no alternate.
         if press.key.flickOutputs != nil {
             press.flick = KeyFlick.resolve(x: Double(delta.x), y: Double(delta.y), scale: Double(scale))
@@ -418,7 +428,7 @@ final class KeyboardTouchSurface: UIView {
     }
 
     private func finish(_ press: Press, cancelled: Bool) {
-        if !cancelled, !press.swipe.alternate, press.flick == .center,
+        if !cancelled, !press.swipe.alternate, press.flick == .center, !press.key.showsHoldOptions,
            let letter = press.key.correctionLetter, let rawLetter = press.rawLetter {
             onLetterTapComplete?(LetterTapOutcome(
                 letter: letter,

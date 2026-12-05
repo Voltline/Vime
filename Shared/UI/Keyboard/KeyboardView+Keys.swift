@@ -435,6 +435,17 @@ extension KeyboardView {
         item.0.showsPreview = previewsEnabled
         item.0.previewHold = previewHold
         item.0.accessibilityIdentifier = "vime.key." + value
+        // Holding an English letter offers its accented forms.
+        item.0.holdOptions = { [weak self] in
+            guard let self, !isKorean, self.session.inputTraits.isEnglish, self.shapeLayoutActive == nil else { return [] }
+            return LatinAccents.options(for: character, uppercase: self.shifted && self.shiftTypesCapitals)
+        }
+        item.0.holdOptionAction = { [weak self] letter in
+            guard let self else { return }
+            self.lastShiftTap = 0
+            if self.shifted && !self.capsLocked { self.shifted = false; self.updateKeyLabels() }
+            self.apply(self.session.type(letter))
+        }
         if isKorean, let baseJamo = KoreanLayout.jamo(forQWERTY: character, shifted: false),
            let activeJamo = KoreanLayout.jamo(forQWERTY: character, shifted: shifted) {
             item.0.correctionLetter = baseJamo
