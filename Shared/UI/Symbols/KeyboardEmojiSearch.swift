@@ -10,9 +10,13 @@ enum KeyboardEmojiSearch {
         (text: $0.text, words: $0.name.lowercased().split { !$0.isLetter })
     }
 
-    static func results(reading: String, typed: String) -> [String] {
+    /// Toned forms are left out; each emoji comes in the tone last chosen
+    /// for it in the panel (`tones`).
+    static func results(reading: String, typed: String, tones: [String: String] = [:]) -> [String] {
         var seen = Set<String>(), values: [String] = []
-        func add(_ text: String) {
+        func add(_ found: String) {
+            guard !KeyboardEmojiTones.hasTone(found) else { return }
+            let text = tones[found] ?? found
             if values.count < limit, KeyboardEmojiAvailability.supports(text), seen.insert(text).inserted { values.append(text) }
         }
         if !reading.isEmpty {

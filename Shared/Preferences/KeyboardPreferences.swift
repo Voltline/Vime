@@ -296,6 +296,15 @@ struct KeyboardPreferences {
     static let emojiRecentLimit = 30
     /// Most recent first; shown as the first emoji category.
     var emojiRecents: [String] { Array((defaults.stringArray(forKey: "vime.emojiRecents") ?? []).prefix(Self.emojiRecentLimit)) }
+    /// The skin tone last chosen for each emoji, by its plain form.
+    var emojiTones: [String: String] {
+        defaults.dictionary(forKey: "vime.emojiTones") as? [String: String] ?? [:]
+    }
+    func chooseEmojiTone(_ variant: String, for key: String) {
+        var tones = emojiTones
+        if variant == key { tones[key] = nil } else { tones[key] = variant }
+        defaults.set(tones, forKey: "vime.emojiTones")
+    }
     func recordEmoji(_ text: String) {
         let values = [text] + emojiRecents.filter { $0 != text }
         defaults.set(Array(values.prefix(Self.emojiRecentLimit)), forKey: "vime.emojiRecents")

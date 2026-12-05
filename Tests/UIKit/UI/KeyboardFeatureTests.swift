@@ -445,7 +445,8 @@ final class KeyboardFeatureTests: XCTestCase {
         var emoji = [[KeyboardSymbolCatalog.Item]]()
         for group in KeyboardSymbolCatalog.emojiGroups {
             emoji.append(await withCheckedContinuation { continuation in
-                KeyboardEmojiAvailability.load(group) { continuation.resume(returning: $0) }
+                // Skin tones fold into their emoji; a long press offers them.
+                KeyboardEmojiAvailability.load(group) { continuation.resume(returning: KeyboardEmojiTones.fold($0).items) }
             })
         }
         XCTAssertFalse(KeyboardSymbolCatalog.emojiGroups.contains { $0.name == "Component" || $0.name == "Symbols" },

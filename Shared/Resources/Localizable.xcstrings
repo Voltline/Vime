@@ -4310,6 +4310,34 @@
         }
       }
     },
+    "按住选择肤色" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold to choose a skin tone"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長押しで肌の色を選択"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "길게 눌러 피부색 선택"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按住選擇膚色"
+          }
+        }
+      }
+    },
     "搜狗双拼" : {
       "localizations" : {
         "en" : {
