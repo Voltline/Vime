@@ -2,12 +2,12 @@ import SwiftUI
 
 struct ContentView: View {
     @StateObject private var router = AppRouter()
-    /// Shown once, until the user finishes or skips it.
+    /// Shown once, until the user finishes or skips it. People who set up
+    /// Vime before this first launch existed already have it set.
     @AppStorage("vime.onboarding.completed") private var onboardingCompleted = false
     @State private var showsOnboarding = false
-    /// The redesigned first launch is built but not switched on yet; the
-    /// `-VimeShowFirstLaunch` launch argument shows it for checking on a device.
-    private let previewsFirstLaunch = ProcessInfo.processInfo.arguments.contains("-VimeShowFirstLaunch")
+    /// `-VimeShowFirstLaunch` replays the first launch on a phone that is already set up.
+    private let replaysFirstLaunch = ProcessInfo.processInfo.arguments.contains("-VimeShowFirstLaunch")
     private let blue = Color(uiColor: UIColor(cgColor: VimeLogo.blue))
     var body: some View {
         TabView(selection: $router.tab) {
@@ -28,9 +28,14 @@ struct ContentView: View {
         .onOpenURL { router.openURL($0) }
         .onAppear {
             // A keyboard that already reported full access needs no setup.
-            if previewsFirstLaunch { showsOnboarding = true }
-            else if !onboardingCompleted && !KeyboardSetupProgress.load().fullAccess { showsOnboarding = true }
-            else { onboardingCompleted = true }
+            guard replaysFirstLaunch || (!onboardingCompleted && !KeyboardSetupProgress.load().fullAccess) else {
+                onboardingCompleted = true
+                return
+            }
+            // The welcome page is the first thing on screen, not a sheet sliding up over 试打.
+            var instant = Transaction()
+            instant.disablesAnimations = true
+            withTransaction(instant) { showsOnboarding = true }
         }
         .fullScreenCover(isPresented: $showsOnboarding) {
             let finish = {
@@ -38,19 +43,17 @@ struct ContentView: View {
                 showsOnboarding = false
                 router.tab = .typing
             }
-            if previewsFirstLaunch {
-                // The page fades itself out over 试打 and then goes at once.
-                FirstLaunchView(onFinish: {
-                    var quiet = Transaction()
-                    quiet.disablesAnimations = true
-                    withTransaction(quiet, finish)
-                }, landing: {
-                    // No frame yet means 试打 never laid out: nothing to land on.
-                    let frame = KeyboardHomeView.editorFrame
-                    return frame.width > 0 ? frame : nil
-                }, handOff: { NotificationCenter.default.post(name: KeyboardHomeView.handOff, object: $0) })
-                .presentationBackground(.clear)
-            } else { KeyboardOnboardingView(onFinish: finish) }
+            // The page fades itself out over 试打 and then goes at once.
+            FirstLaunchView(onFinish: {
+                var quiet = Transaction()
+                quiet.disablesAnimations = true
+                withTransaction(quiet, finish)
+            }, landing: {
+                // No frame yet means 试打 never laid out: nothing to land on.
+                let frame = KeyboardHomeView.editorFrame
+                return frame.width > 0 ? frame : nil
+            }, handOff: { NotificationCenter.default.post(name: KeyboardHomeView.handOff, object: $0) })
+            .presentationBackground(.clear)
         }
         .sheet(item: $router.sheet, onDismiss: router.sheetDismissed) { sheet in
             switch sheet {
