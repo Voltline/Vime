@@ -3246,6 +3246,62 @@
         }
       }
     },
+    "还没有词条。添加词语和拼音后，打拼音时就会出现在候选里。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No entries yet. Add a word and its pinyin, and it appears among the candidates as you type pinyin."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ単語がありません。単語とピンインを追加すると、ピンイン入力の候補に表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 단어가 없습니다. 단어와 병음을 추가하면 병음을 입력할 때 후보에 나타납니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有詞條。加入詞語和拼音後，打拼音時就會出現在候選中。"
+          }
+        }
+      }
+    },
+    "还没有词条。添加词语和读音后，转换时就会出现在候选里。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No entries yet. Add a word and its reading, and it appears among the conversion candidates."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ単語がありません。単語と読みを追加すると、変換候補に表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 단어가 없습니다. 단어와 읽기를 추가하면 변환 후보에 나타납니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有詞條。加入詞語和讀音後，轉換時就會出現在候選中。"
+          }
+        }
+      }
+    },
     "键盘" : {
       "localizations" : {
         "en" : {
@@ -14245,62 +14301,6 @@
         }
       }
     },
-    "添加中文常用词" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add Chinese Words"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "中国語の単語を追加"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "중국어 단어 추가"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "加入中文常用詞"
-          }
-        }
-      }
-    },
-    "添加日语常用词" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add Japanese Words"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日本語の単語を追加"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "일본어 단어 추가"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "加入日語常用詞"
-          }
-        }
-      }
-    },
     "添加符号" : {
       "localizations" : {
         "en" : {
@@ -15195,62 +15195,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "點選以採用建議讀音"
-          }
-        }
-      }
-    },
-    "点右上角 +，填写词语和拼音，打拼音时就会出现在候选里。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap + at the top right and enter a word with its pinyin. It will show up among candidates as you type."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "右上の + をタップして単語とピンインを登録すると、ピンイン入力の候補に表示されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "오른쪽 상단의 +를 탭해 단어와 병음을 입력하면 병음 입력 후보에 표시됩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點選右上角 +，填寫詞語和拼音，輸入拼音時就會出現在候選中。"
-          }
-        }
-      }
-    },
-    "点右上角 +，填写词语和读音，转换时就会出现在候选里。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap + at the top right and enter a word with its reading. It will show up among conversion candidates."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "右上の + をタップして単語と読みを登録すると、変換候補に表示されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "오른쪽 상단의 +를 탭해 단어와 읽기를 입력하면 변환 후보에 표시됩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點選右上角 +，填寫詞語和讀音，轉換時就會出現在候選中。"
           }
         }
       }
