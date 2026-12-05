@@ -28,6 +28,8 @@ class KeyboardViewController: UIInputViewController {
     private var attachedProxy: UITextDocumentProxy? { hostAttached ? textDocumentProxy : nil }
     private var partialCommitReceipt: KeyboardPartialCommitReceipt?
     private var consumedLineContext: KeyboardUndoAnchor?
+    /// The context and composition as the line-deletion swipe found them.
+    private var lineDeletionStart: (snapshot: KeyboardUndoAnchor, mark: String?)?
     private static let documentIdentifierSelector = NSSelectorFromString("documentIdentifier")
     private let cursorLayout = KeyboardProxyCursorLayout()
     private lazy var host = KeyboardHostConnection(
@@ -92,6 +94,10 @@ class KeyboardViewController: UIInputViewController {
             return proxy.hasText
         }
         keyboard.onEdit = { [weak self] edits in self?.apply(edits) }
+        keyboard.onLineDeletionWillBegin = { [weak self] in
+            guard let self, self.hostAttached else { return }
+            self.lineDeletionStart = (self.deletionUndoAnchor(), self.host.markedText)
+        }
         keyboard.onCursorGestureEnd = { [weak self] in self?.rememberContext() }
         keyboard.onEditsAndPreeditChange = { [weak self] in self?.apply($0, preedit: $1) }
         keyboard.onPreeditChange = { [weak self] in self?.updatePreedit($0) }
@@ -464,11 +470,21 @@ class KeyboardViewController: UIInputViewController {
         // A context snapshot authorizes one batch only. Remote proxies can
         // return the same snapshot after every delete (and the next gesture).
         // Continue through a truncated line only when the host shows progress.
-        for _ in 0..<64 {
-            let snapshot = deletionUndoAnchor()
+        // The first batch reads the context from before the composition was
+        // dropped: the proxy may not show that edit yet.
+        let start = lineDeletionStart
+        lineDeletionStart = nil
+        for batch in 0..<64 {
+            let snapshot = batch == 0 ? start?.snapshot ?? deletionUndoAnchor() : deletionUndoAnchor()
             guard snapshot != consumedLineContext else { break }
-            let selected = snapshot.selection ?? ""
-            let before = snapshot.before ?? ""
+            var selected = snapshot.selection ?? ""
+            var before = snapshot.before ?? ""
+            if batch == 0, let mark = start?.mark, !mark.isEmpty {
+                // The mark sits at the caret and was taken away, with any
+                // selection inside it.
+                selected = ""
+                if before.hasSuffix(mark) { before.removeLast(mark.count) }
+            }
             let prefix = before.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).last ?? ""
             guard !prefix.isEmpty || !selected.isEmpty else { break }
             consumedLineContext = snapshot
