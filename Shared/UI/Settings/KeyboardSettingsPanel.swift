@@ -329,6 +329,9 @@ final class KeyboardSettingsPanel: UIScrollView {
             return ChineseKeyboardLayout.available.map { layout in
                 (layout.title, preferences.chineseLayout == layout, { preferences.chineseLayout = layout })
             }
+        case .korean?:
+            return [(String(localized: "两套式"), !preferences.koreanTenKey, { preferences.koreanTenKey = false }),
+                    (String(localized: "天地人"), preferences.koreanTenKey, { preferences.koreanTenKey = true })]
         default:
             return []
         }

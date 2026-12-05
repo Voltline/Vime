@@ -15,9 +15,11 @@ nonisolated struct ChineseLearnedWord: Identifiable, Hashable, Sendable {
 /// time it starts Rime (`RimeEngine`), so only one process ever writes it.
 nonisolated struct ChineseLearnedWords: @unchecked Sendable {
     enum Failure: LocalizedError {
-        case unreadable, invalidFile, tooLarge
+        case unreadable, invalidFile, tooLarge, invalidCellDictionary, cellDictionaryTooLarge
         var errorDescription: String? {
             switch self {
+            case .invalidCellDictionary: String(localized: "无法读取这个文件。请选择 .scel 格式的细胞词库。")
+            case .cellDictionaryTooLarge: String(localized: "细胞词库不能超过 32 MB。")
             case .unreadable: String(localized: "暂时无法读取学到的词，请稍后再试。")
             case .invalidFile: String(localized: "无法读取文件。支持 Rime 用户词典导出的文本：每行“词语 + Tab + 拼音 + Tab + 次数”。")
             case .tooLarge: String(localized: "导入文件不能超过 4 MB。")
@@ -27,6 +29,10 @@ nonisolated struct ChineseLearnedWords: @unchecked Sendable {
 
     static let dictionary = "vime_pinyin"
     static let maximumImportBytes = 4 * 1024 * 1024
+    static let maximumCellDictionaryBytes = 32 * 1024 * 1024
+    /// The keyboard merges an import when it next starts Rime, so one file
+    /// adds this many words at most.
+    static let maximumCellDictionaryWords = 50_000
     static let revisionKey = "vime.chineseLearnedWordsRevision"
     /// The keyboard's dictionary folder, which `ChineseInputSession.userDirectory` gives inside the extension.
     let userDirectory: URL
@@ -93,6 +99,20 @@ nonisolated struct ChineseLearnedWords: @unchecked Sendable {
     func importFile(_ data: Data) throws -> (added: Int, skipped: Int) {
         guard data.count <= Self.maximumImportBytes else { throw Failure.tooLarge }
         guard let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .utf16) else { throw Failure.invalidFile }
+        return try importText(text)
+    }
+
+    /// A .scel cell dictionary's words, each as chosen once: they come up
+    /// among the candidates, and what the user picks still ranks first.
+    func importCellDictionary(_ data: Data) throws -> (name: String, added: Int, skipped: Int) {
+        guard data.count <= Self.maximumCellDictionaryBytes else { throw Failure.cellDictionaryTooLarge }
+        guard let contents = try? ScelDictionary.read(data, limit: Self.maximumCellDictionaryWords), !contents.words.isEmpty
+        else { throw Failure.invalidCellDictionary }
+        let result = try importText(contents.words.map { $0.text + "\t" + $0.pinyin + "\t1\n" }.joined())
+        return (contents.name, result.added, result.skipped)
+    }
+
+    private func importText(_ text: String) throws -> (added: Int, skipped: Int) {
         var lines = "", added = 0, skipped = 0
         let active = LearningExclusionPolicy.isActive()
         for line in text.split(whereSeparator: \.isNewline) {

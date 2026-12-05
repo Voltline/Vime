@@ -25,7 +25,7 @@ extension KeyboardView {
     /// 注音. The flick and nine-key pads keep the phone's plan.
     func padRowsStyle(for style: KeyboardMetrics.PadStyle?) -> KeyboardMetrics.PadStyle? {
         guard let style else { return nil }
-        if page == .letters { return usesKanaLayout || usesChineseNineKey ? nil : style }
+        if page == .letters { return usesKanaLayout || usesChineseNineKey || usesKoreanTenKey ? nil : style }
         return usesNumberPad ? nil : style
     }
 
@@ -55,7 +55,12 @@ extension KeyboardView {
         rows.append(padLetters("qwertyuiop", isKorean: isKorean, corners: true) + [deleteKey(weight: 1.5)])
         var middle = padLetters("asdfghjkl", isKorean: isKorean, corners: true)
         var middleIndent: CGFloat = 0.5
-        if preferences.prolongedKey, let prolongedInput = session.inputTraits.prolongedInput {
+        if shuangpinActive?.usesSemicolon == true {
+            lettersRowHasProlongedKey = true
+            middle.append(shuangpinSemicolonKey())
+            middle.append(returnKeyItem(weight: 1.5))
+            middleIndent = 0
+        } else if preferences.prolongedKey, let prolongedInput = session.inputTraits.prolongedInput {
             lettersRowHasProlongedKey = true
             middle.append(prolongedKey(prolongedInput))
             middle.append(returnKeyItem(weight: 1.5))

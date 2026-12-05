@@ -45,10 +45,10 @@ the letters stay, so a syllable picked from the keyboard's syllable bar can
 replace its digits. It has no typo rules (a nine-key slip is another digit,
 which the keypad's ambiguity already covers) and no English words.
 It writes the 双拼 schemas too, vime_shuangpin_<scheme>.schema.yaml: each
-syllable is typed as two keys, its initial (zh, ch, sh on v, i, u) and the
-key of its final in that scheme (SHUANGPIN); a syllable without an initial
-types its first letter, then its second letter (ai, ou) or its final's key
-(ang -> ah); a single vowel is doubled (a -> aa). Only those codes are spellings, and
+syllable is typed as two keys, its initial (zh, ch, sh on the scheme's keys,
+SHUANGPIN_INITIALS) and the key of its final in that scheme (SHUANGPIN); a
+syllable without an initial follows the scheme's rule (SHUANGPIN_ZERO). Only
+those codes (and SHUANGPIN_ALTERNATES) are spellings, and
 one key reads as the initial alone. Like the nine-key schema they share the
 pinyin words and have no typo rules or English words.
 """
@@ -283,7 +283,17 @@ def render_t9(text):
 
 
 # 双拼: the key of each final, by scheme. Shared/Chinese/ShuangpinScheme.swift
-# has the same tables.
+# has the same tables. Each scheme also names the keys of zh, ch, sh and how a
+# syllable without an initial is typed: "vowel" types its first letter, then its
+# second letter (ai, ou) or its final's key (ang -> ah), and a single vowel
+# doubled (a -> aa); "o" types o, then the final's key or the lone vowel
+# (ang -> oh, a -> oa). 微软 and 搜狗 type ing on the semicolon key.
+_MSPY = {
+    "iu": "q", "ia": "w", "ua": "w", "er": "r", "uan": "r", "van": "r", "ue": "t", "ve": "t",
+    "v": "y", "uai": "y", "uo": "o", "un": "p", "vn": "p", "ong": "s", "iong": "s", "iang": "d",
+    "uang": "d", "en": "f", "eng": "g", "ang": "h", "ian": "m", "an": "j", "iao": "c", "ao": "k",
+    "ai": "l", "ei": "z", "ie": "x", "ui": "v", "ou": "b", "in": "n", "ing": ";",
+}
 SHUANGPIN = {
     "flypy": {  # 小鹤双拼
         "iu": "q", "ei": "w", "uan": "r", "van": "r", "ue": "t", "ve": "t", "un": "y", "vn": "y",
@@ -297,26 +307,65 @@ SHUANGPIN = {
         "en": "f", "eng": "g", "ang": "h", "an": "j", "ao": "k", "ai": "l", "ei": "z", "ie": "x",
         "iao": "c", "ui": "v", "v": "v", "ou": "b", "in": "n", "ian": "m",
     },
+    "mspy": dict(_MSPY),  # 微软双拼
+    "sogou": dict(_MSPY),  # 搜狗双拼
+    "abc": {  # 智能 ABC
+        "ei": "q", "ian": "w", "er": "r", "iu": "r", "iang": "t", "uang": "t", "ing": "y", "uo": "o",
+        "uan": "p", "van": "p", "ong": "s", "iong": "s", "ia": "d", "ua": "d", "en": "f", "eng": "g",
+        "ang": "h", "an": "j", "iao": "z", "ao": "k", "in": "c", "uai": "c", "ai": "l", "ie": "x",
+        "ou": "b", "un": "n", "vn": "n", "ue": "m", "ve": "m", "ui": "m", "v": "v",
+    },
+    "pyjj": {  # 拼音加加
+        "iu": "n", "ia": "b", "ua": "b", "er": "q", "ing": "q", "uan": "c", "van": "c", "ue": "x",
+        "ve": "x", "uai": "x", "uo": "o", "un": "z", "vn": "z", "ong": "y", "iong": "y", "iang": "h",
+        "uang": "h", "en": "r", "eng": "t", "ang": "g", "ian": "j", "an": "f", "iao": "k", "ao": "d",
+        "ai": "s", "ei": "w", "ie": "m", "ui": "v", "ou": "p", "in": "l", "v": "v",
+    },
 }
-SHUANGPIN_NAMES = {"flypy": "小鹤双拼", "ziranma": "自然码双拼"}
-SHUANGPIN_INITIALS = {"zh": "v", "ch": "i", "sh": "u"}
+SHUANGPIN_NAMES = {"flypy": "小鹤双拼", "ziranma": "自然码双拼", "mspy": "微软双拼", "sogou": "搜狗双拼",
+                   "abc": "智能ABC双拼", "pyjj": "拼音加加双拼"}
+_STANDARD_INITIALS = {"zh": "v", "ch": "i", "sh": "u"}
+SHUANGPIN_INITIALS = {
+    "flypy": _STANDARD_INITIALS, "ziranma": _STANDARD_INITIALS, "mspy": _STANDARD_INITIALS,
+    "sogou": _STANDARD_INITIALS, "abc": {"zh": "a", "ch": "e", "sh": "v"}, "pyjj": {"zh": "v", "ch": "u", "sh": "i"},
+}
+SHUANGPIN_ZERO = {"flypy": "vowel", "ziranma": "vowel", "mspy": "o", "sogou": "o", "abc": "o", "pyjj": "o"}
+# Other codes a scheme also takes: 微软 types üe on v as well as t.
+SHUANGPIN_ALTERNATES = {"mspy": {"ve": "v"}}
 
 
-def shuangpin_code(syllable, scheme):
-    finals = SHUANGPIN[scheme]
+def shuangpin_code(syllable, scheme, finals=None):
+    finals = finals or SHUANGPIN[scheme]
     initial = next((i for i in ("zh", "ch", "sh") if syllable.startswith(i)), None)
     if initial is None and syllable[0] not in "aoe":
         initial = syllable[0]
     if initial is None:
-        # No initial: a doubled vowel, the two letters, or the first letter and the final's key.
+        if SHUANGPIN_ZERO[scheme] == "o":
+            # o, then the lone vowel or the final's key.
+            return "o" + (syllable if len(syllable) == 1 else finals[syllable])
+        # A doubled vowel, the two letters, or the first letter and the final's key.
         if len(syllable) == 1:
             return syllable * 2
         if len(syllable) == 2:
             return syllable
         return syllable[0] + finals[syllable[1:]] if syllable[1:] in finals else syllable[0] + finals[syllable]
     final = syllable[len(initial):]
-    key = SHUANGPIN_INITIALS.get(initial, initial)
-    return key + (final if len(final) == 1 else finals[final])
+    key = SHUANGPIN_INITIALS[scheme].get(initial, initial)
+    # A lone vowel is its own key, except ü where the scheme moves it (微软 lv -> ly).
+    return key + (finals.get(final, final) if len(final) == 1 else finals[final])
+
+
+def shuangpin_alternate(syllable, scheme):
+    """The scheme's other code for `syllable`, or None."""
+    alternates = SHUANGPIN_ALTERNATES.get(scheme, {})
+    if not any(syllable.endswith(f) for f in alternates):
+        return None
+    code = shuangpin_code(syllable, scheme, {**SHUANGPIN[scheme], **alternates})
+    return code if code != shuangpin_code(syllable, scheme) else None
+
+
+def shuangpin_uses_semicolon(scheme):
+    return ";" in SHUANGPIN[scheme].values()
 
 
 def shuangpin_rules(scheme):
@@ -330,14 +379,19 @@ def shuangpin_rules(scheme):
         code = shuangpin_code(syllable, scheme)
         assert len(code) == 2, (syllable, code)
         # Only lo and luo (o and uo) share a code.
-        assert code not in codes or {codes[code], syllable} <= {"lo", "luo"}, (syllable, code, codes[code])
+        assert code not in codes or {codes[code], syllable} <= {"lo", "luo"}, (scheme, syllable, code, codes[code])
         codes[code] = syllable
+        alternate = shuangpin_alternate(syllable, scheme)
+        if alternate:
+            assert alternate not in codes, (scheme, syllable, alternate)
+            codes[alternate] = syllable
+            out.append(f"derive/^{syllable}$/{alternate}>/")
         out.append(f"xform/^{syllable}$/{code}>/")
     out.append("# Spellings the scheme does not type.")
     out.append("erase/^[a-z]+$/")
     out.append("xform/>$//")
     out.append("# One key reads as the initial alone.")
-    out.append("abbrev/^([a-z])[a-z]$/$1/")
+    out.append("abbrev/^([a-z])[a-z;]$/$1/")
     return out
 
 
@@ -358,6 +412,9 @@ def render_shuangpin(text, scheme):
         ("    - table_translator@english\n", ""),
         ("  dictionary: vime_pinyin\n", f"  dictionary: vime_pinyin\n  prism: {name}\n"),
     ]
+    if shuangpin_uses_semicolon(scheme):
+        # ing is on the semicolon key; it never starts a syllable.
+        replacements.append(("  alphabet: zyxwvutsrqponmlkjihgfedcba\n", "  alphabet: \"zyxwvutsrqponmlkjihgfedcba;\"\n"))
     for old, new in replacements:
         assert old in schema, old
         schema = schema.replace(old, new, 1)

@@ -99,6 +99,7 @@ struct KeyboardSettingsSummary: Equatable {
     var kanaLayout = false
     var chinese = true
     var korean = false
+    var koreanTenKey = false
     var chineseModel = true
     var chineseLayout = ChineseKeyboardLayout.fullPinyin
 
@@ -112,7 +113,7 @@ struct KeyboardSettingsSummary: Equatable {
              added: KeyboardSetupProgress.load(status: status).added,
              japanese: preferences.japaneseInputEnabled, kanaLayout: preferences.kanaLayout,
              chinese: preferences.chineseInputEnabled && RimeEngine.bundledData != nil,
-             korean: preferences.koreanInputEnabled,
+             korean: preferences.koreanInputEnabled, koreanTenKey: preferences.koreanTenKey,
              chineseModel: preferences.chineseLanguageModel, chineseLayout: preferences.chineseLayout)
     }
 

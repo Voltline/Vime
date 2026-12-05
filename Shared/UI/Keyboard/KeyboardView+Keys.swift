@@ -31,7 +31,7 @@ extension KeyboardView {
                     layoutPadKey(pair.0, bottomRow: rowIndex == rows.count - 1)
                     continue
                 }
-                if kanaLayoutActive {
+                if flickGridActive {
                     pair.0.frame = metrics.kanaFrame(row: rowIndex, column: column, rows: pair.0 === returnKey ? 2 : 1)
                 } else if bopomofoActive {
                     pair.0.frame = metrics.bopomofoFrame(row: rowIndex, column: column, count: row.count)
@@ -64,8 +64,9 @@ extension KeyboardView {
                     pair.0.setPreferredSymbolConfiguration(UIImage.SymbolConfiguration(pointSize: compact ? 16 : 18 * textScale),
                         forImageIn: .normal)
                 }
-                if kanaLayoutActive {
-                    let kana = pair.0.flickOutputs != nil && pair.0.title(for: .normal)?.count == 1
+                if flickGridActive {
+                    let kana = koreanTenKeyActive ? letterKeys.contains { $0 === pair.0 }
+                        : pair.0.flickOutputs != nil && pair.0.title(for: .normal)?.count == 1
                     fontSize = compact ? (kana ? 20 : 14) : (kana ? 23 : 16) * textScale
                     pair.0.setPreferredSymbolConfiguration(UIImage.SymbolConfiguration(pointSize: compact ? 16 : 18 * textScale),
                         forImageIn: .normal)
@@ -147,7 +148,7 @@ extension KeyboardView {
                 var bottom = bottom
                 // The flick pad's 確定 spans two rows: it owns the rest of the
                 // column, and the row beside its lower half stops at the gap.
-                if kanaLayoutActive, let tall = returnKey {
+                if flickGridActive, let tall = returnKey {
                     if key === tall { bottom = bounds.height }
                     else if column == row.count - 1, tall.frame.minX > key.frame.maxX, tall.frame.maxY > key.frame.minY {
                         right = (key.frame.maxX + tall.frame.minX) / 2
@@ -219,6 +220,7 @@ extension KeyboardView {
         kanaLayoutActive = usesKanaLayout
         chineseNineKeyActive = usesChineseNineKey
         koreanLayoutActive = usesKoreanLayout
+        koreanTenKeyActive = usesKoreanTenKey
         shuangpinActive = wantedShuangpin
         bopomofoActive = usesBopomofo
         shapeLayoutActive = usesShapeLayout
@@ -234,6 +236,10 @@ extension KeyboardView {
         }
         if kanaLayoutActive {
             buildKanaKeys()
+            applyKeySkins(); updateKeyLabels(); refresh(); setNeedsLayout(); return
+        }
+        if koreanTenKeyActive {
+            buildCheonjiinKeys()
             applyKeySkins(); updateKeyLabels(); refresh(); setNeedsLayout(); return
         }
         if chineseNineKeyActive {
@@ -260,7 +266,12 @@ extension KeyboardView {
                 }
                 if letters == "zxcvbnm" { row.append(deleteKey(weight: 1.35)) }
                 if letters == "asdfghjkl" { lettersRowHasProlongedKey = false }
-                if letters == "asdfghjkl", preferences.prolongedKey, let prolongedInput = session.inputTraits.prolongedInput {
+                if letters == "asdfghjkl", shuangpinActive?.usesSemicolon == true {
+                    // 微软 and 搜狗 双拼 type ing on the semicolon, at the row's end as on a
+                    // computer keyboard; the row then lays out like the one with ー.
+                    lettersRowHasProlongedKey = true
+                    row.append(shuangpinSemicolonKey())
+                } else if letters == "asdfghjkl", preferences.prolongedKey, let prolongedInput = session.inputTraits.prolongedInput {
                     lettersRowHasProlongedKey = true
                     let prolonged = key(prolongedInput) { [weak self] in
                         guard let self else { return }
@@ -784,5 +795,19 @@ extension KeyboardView {
         case .korean: "한국어"
         case .english: "English"
         }
+    }
+}
+
+extension KeyboardView {
+    /// The semicolon key of 微软 and 搜狗 双拼: ing while composing, a semicolon otherwise.
+    func shuangpinSemicolonKey() -> (KeyboardKey, CGFloat) {
+        let item = key(";") { [weak self] in
+            guard let self else { return }
+            self.apply(self.session.type(";"))
+        }
+        item.0.accessibilityLabel = String(localized: "分号")
+        item.0.accessibilityIdentifier = "vime.key.semicolon"
+        item.0.footnote = shuangpinHints?[";"]
+        return item
     }
 }

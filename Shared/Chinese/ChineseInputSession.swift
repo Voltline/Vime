@@ -208,7 +208,9 @@ final class ChineseInputSession: KeyboardInputSession {
         KeyboardInputTraits(language: english ? .english : .chinese, modeLabel: traditional ? "繁" : "简",
             alternateLanguage: english ? .chinese : .english,
             supportsPrimaryVariant: !english, traditionalChinese: traditional,
-            primaryVariantAccessibilityLabel: String(localized: "切换简体和繁体"), compositionInputSymbols: ["'"],
+            primaryVariantAccessibilityLabel: String(localized: "切换简体和繁体"),
+            // 微软 and 搜狗 双拼 type ing on the semicolon (the iPad's full layout has one).
+            compositionInputSymbols: (keyed as? ShuangpinScheme)?.usesSemicolon == true ? ["'", ";"] : ["'"],
             comma: english ? "," : "，", period: english ? "." : "。")
     }
     var isComposing: Bool { literalBuffer != nil || !vBuffer.isEmpty || state.isComposing || !echo.isEmpty }
@@ -347,6 +349,8 @@ final class ChineseInputSession: KeyboardInputSession {
         let rimeText: String?
         if let keyed {
             rimeText = text == "'" && isComposing ? text : jyutpingTone ?? keyed.rimeKeys(for: text)
+                // The semicolon is a final's key (微软 ing), never a syllable's start.
+                .flatMap { $0 == ";" && !isComposing ? nil : $0 }
         } else {
             let pinyin = text.unicodeScalars.allSatisfy {
                 ("a"..."z").contains($0) || ("A"..."Z").contains($0) || ($0 == "'" && isComposing)

@@ -20,6 +20,10 @@ final class KoreanInputSession: KeyboardInputSession {
     private(set) var hostEpoch = 0
     private var english = false
     private var composer = HangulComposer()
+    /// The 천지인 pad's strokes; while there are any, `composer` is what they spell.
+    private var cheonjiin = CheonjiinComposer()
+    /// The time a 천지인 tap is taken at, for consonant cycling.
+    var clock: () -> TimeInterval = { Date.timeIntervalSinceReferenceDate }
     private var generation = 0
     private var suggestionsEnabled = true
     private var exclusionsActive: Bool
@@ -78,14 +82,14 @@ final class KoreanInputSession: KeyboardInputSession {
         )
     }
 
-    var isComposing: Bool { !composer.isEmpty }
-    var composition: String { composer.text }
+    var isComposing: Bool { !composer.isEmpty || !cheonjiin.isEmpty }
+    var composition: String { composer.text + cheonjiin.pendingStrokes }
     var raw: String { String(composer.jamos) }
     var activeSyllableState: HangulComposer.ActiveSyllable? { composer.activeState }
 
     var markedText: KeyboardPreedit? {
         guard isComposing else { return nil }
-        return KeyboardPreedit(text: composer.text)
+        return KeyboardPreedit(text: composition)
     }
 
     var candidatePresentations: [CandidatePresentation] { isComposing ? presentations : [] }
@@ -106,6 +110,7 @@ final class KoreanInputSession: KeyboardInputSession {
         }
         guard !text.isEmpty else { return [] }
         inputStartedAt = KeyboardPerformance.start()
+        cheonjiin.clear()  // the composer's syllables go on from 두벌식 keys
         if composer.input(string: text) {
             refreshCandidates()
             onCandidatesChange?()
@@ -116,8 +121,41 @@ final class KoreanInputSession: KeyboardInputSession {
         return committed + [.insert(text)]
     }
 
+    /// A tap on the 천지인 pad: a vowel stroke (ㅣ ㆍ ㅡ) or a consonant key
+    /// named by its first consonant.
+    func typeCheonjiin(_ key: Character) -> [KeyboardEdit] {
+        guard !english else { return type(String(key)) }
+        clearSuggestions()
+        lastRecordedCommit = nil
+        if cheonjiin.isEmpty, !composer.isEmpty {
+            // A word typed some other way is finished first.
+            let committed = commitComposition(recordLearning: true)
+            guard cheonjiin.input(key, at: clock()) else { return committed }
+            composer = cheonjiin.composer
+            refreshCandidates()
+            onCandidatesChange?()
+            return committed
+        }
+        inputStartedAt = KeyboardPerformance.start()
+        guard cheonjiin.input(key, at: clock()) else { return [] }
+        composer = cheonjiin.composer
+        refreshCandidates()
+        onCandidatesChange?()
+        return []
+    }
+
+    /// The 천지인 next-character key: ends a consonant's cycle so the same
+    /// key starts a new consonant. False when there was none to end.
+    func endCheonjiinCycle() -> Bool { cheonjiin.endCycle() }
+
     func backspace() -> [KeyboardEdit] {
         clearSuggestions()
+        if cheonjiin.backspace() {
+            composer = cheonjiin.composer
+            refreshCandidates()
+            onCandidatesChange?()
+            return []
+        }
         if composer.backspace() {
             refreshCandidates()
             onCandidatesChange?()
@@ -140,8 +178,9 @@ final class KoreanInputSession: KeyboardInputSession {
 
     func space() -> [KeyboardEdit] {
         clearSuggestions()
+        if composer.isEmpty { clearComposer() }  // only ㆍ strokes: nothing to commit
         if isComposing {
-            let word = composer.flush()
+            let word = flushComposer()
             clearCandidates()
             recordWord(word, insertedLength: word.count + 1)
             updateNextWordSuggestions(after: word)
@@ -154,8 +193,9 @@ final class KoreanInputSession: KeyboardInputSession {
 
     func enter() -> [KeyboardEdit] {
         clearSuggestions()
+        if composer.isEmpty { clearComposer() }
         if isComposing {
-            let word = composer.flush()
+            let word = flushComposer()
             clearCandidates()
             // After a newline the caret moves to the next line, so deleteToLineStart
             // on the new line must not revert the word committed on the previous line.
@@ -199,7 +239,7 @@ final class KoreanInputSession: KeyboardInputSession {
         case .composition:
             guard isComposing, items.indices.contains(token.index) else { return [] }
             let chosen = items[token.index].text
-            composer.clear()
+            clearComposer()
             clearCandidates()
             recordWord(chosen, insertedLength: chosen.count + 1)
             updateNextWordSuggestions(after: chosen)
@@ -276,7 +316,7 @@ final class KoreanInputSession: KeyboardInputSession {
             lastRecordedCommit = nil
             pendingDeletionUndo = nil
         }
-        composer.clear()
+        clearComposer()
         clearCandidates()
         clearSuggestions()
         learning.reloadIfModified()
@@ -329,10 +369,21 @@ final class KoreanInputSession: KeyboardInputSession {
 
     // MARK: - Internal helpers
 
+    private func flushComposer() -> String {
+        cheonjiin.clear()
+        return composer.flush()
+    }
+
+    private func clearComposer() {
+        cheonjiin.clear()
+        composer.clear()
+    }
+
     private func commitComposition(recordLearning: Bool) -> [KeyboardEdit] {
         guard isComposing else { return [] }
-        let word = composer.flush()
+        let word = flushComposer()
         clearCandidates()
+        guard !word.isEmpty else { onCandidatesChange?(); return [] }
         if recordLearning { recordWord(word, insertedLength: word.count) }
         onCandidatesChange?()
         return [.insert(word)]

@@ -16,8 +16,9 @@ nonisolated protocol ChineseKeyedLayout: Sendable {
 }
 
 extension ShuangpinScheme: ChineseKeyedLayout {
+    /// Letters, and the semicolon in the schemes that type ing on it.
     func rimeKeys(for text: String) -> String? {
-        text.unicodeScalars.allSatisfy { ("a"..."z").contains($0) } ? text : nil
+        text.unicodeScalars.allSatisfy { ("a"..."z").contains($0) || (usesSemicolon && $0 == ";") } ? text : nil
     }
 }
 

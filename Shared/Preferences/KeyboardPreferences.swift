@@ -55,7 +55,7 @@ struct KeyboardPreferences {
         }
         return cachedSharedStore
     }
-    private static let sharedKeys = ["vime.sound", "vime.hapticLevel", "vime.hapticIntensity", "vime.hapticPreset", "vime.keySound", "vime.nineKeyNumbers", "vime.kanaLayout",
+    private static let sharedKeys = ["vime.sound", "vime.hapticLevel", "vime.hapticIntensity", "vime.hapticPreset", "vime.keySound", "vime.nineKeyNumbers", "vime.kanaLayout", "vime.koreanTenKey",
         "vime.prolongedKey", "vime.previews", "vime.previewHold", "vime.theme", "vime.candidateRanking", "vime.phraseSuggestions", "vime.clipboardSuggestions", "vime.autoPairBrackets", "vime.autoCapitalize", "vime.doubleSpacePeriod", "vime.undoConversionOnBackspace", "vime.fullWidthSpace", "vime.liveConversion", "vime.textReplacements", "vime.englishCompletion", "vime.glideTyping", "vime.oneHanded", "vime.customSkinID", "vime.skinRevision", "vime.numberSymbols", "vime.keyLayout", "vime.inputLanguage",
         "vime.chineseInputEnabled", "vime.japaneseInputEnabled", "vime.koreanInputEnabled", "vime.pinyinLookupInJapanese", "vime.traditionalChinese", "vime.traditionalChineseTraditionalLayouts", "vime.chineseLanguageModel", "vime.chineseModelVersion", "vime.japaneseModelVersion",
         "vime.fuzzyRetroflex", "vime.fuzzyNasal", "vime.fuzzyInitials", "vime.chinesePunctuation", "vime.japaneseFullWidthSymbols", "vime.correctionSpellingHints", "vime.chineseRadicalLookup",
@@ -70,6 +70,7 @@ struct KeyboardPreferences {
         let keySound: KeySoundScheme
         let nineKeyNumbers: Bool
         let kanaLayout: Bool
+        let koreanTenKey: Bool
         let prolongedKey: Bool
         let previews: Bool
         let previewHold: Double
@@ -114,7 +115,7 @@ struct KeyboardPreferences {
     }
     var snapshot: Snapshot {
         Snapshot(heightFactor: heightFactor, keyCornerRadius: keyCornerRadius, sound: sound, hapticIntensity: hapticIntensity, hapticPreset: hapticPreset, keySound: keySound,
-            nineKeyNumbers: nineKeyNumbers, kanaLayout: kanaLayout, prolongedKey: prolongedKey, previews: previews,
+            nineKeyNumbers: nineKeyNumbers, kanaLayout: kanaLayout, koreanTenKey: koreanTenKey, prolongedKey: prolongedKey, previews: previews,
             previewHold: previewHold,
             theme: theme, customSkinID: customSkinID, skinRevision: skinRevision, candidateRanking: candidateRanking, phraseSuggestions: phraseSuggestions,
             clipboardSuggestions: clipboardSuggestions, autoPairBrackets: autoPairBrackets,
@@ -275,6 +276,11 @@ struct KeyboardPreferences {
     var kanaLayout: Bool {
         get { defaults.object(forKey: "vime.kanaLayout") as? Bool ?? false }
         nonmutating set { defaults.set(newValue, forKey: "vime.kanaLayout") }
+    }
+    /// Korean letters on the 천지인 ten-key pad instead of 두벌식 QWERTY.
+    var koreanTenKey: Bool {
+        get { defaults.object(forKey: "vime.koreanTenKey") as? Bool ?? false }
+        nonmutating set { defaults.set(newValue, forKey: "vime.koreanTenKey") }
     }
     var numberSymbols: [String] {
         get { KeyboardNumberSymbols.normalized(defaults.stringArray(forKey: "vime.numberSymbols") ?? KeyboardNumberSymbols.defaults) }

@@ -14,7 +14,7 @@ extension KeyboardView {
     /// sideways caret swipe on those keys is off then.
     var glideTypingActive: Bool {
         (appliedPreferences?.glideTyping ?? preferences.glideTyping) && session.inputTraits.isEnglish
-            && page == .letters && panel == .keyboard && !kanaLayoutActive && !chineseNineKeyActive
+            && page == .letters && panel == .keyboard && !flickGridActive && !chineseNineKeyActive
             && !cangjieActive && !koreanLayoutActive
     }
 
