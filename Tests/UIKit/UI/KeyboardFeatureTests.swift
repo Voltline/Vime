@@ -877,7 +877,12 @@ final class KeyboardFeatureTests: XCTestCase {
             }
             try button("vime.symbols.category.\(groupIndex)", in: panel).sendActions(for: .touchUpInside)
             panel.layoutIfNeeded()
-            let path = IndexPath(item: try XCTUnwrap(items.firstIndex { $0.text == sample }), section: groupIndex)
+            // Toned forms fold into their emoji's key, which shows the chosen tone.
+            let folded = KeyboardEmojiTones.fold(items).items
+            let keyIndex = try XCTUnwrap(folded.firstIndex { KeyboardEmojiTones.base(of: $0.text) == KeyboardEmojiTones.base(of: sample) })
+            let key = folded[keyIndex].text
+            if key != sample { panel.emojiTones[key] = sample }
+            let path = IndexPath(item: keyIndex, section: groupIndex)
             grid.scrollToItem(at: path, at: .left, animated: false); grid.layoutIfNeeded()
             let deadline = Date().addingTimeInterval(2)
             while grid.cellForItem(at: path)?.contentView.subviews.compactMap({ $0 as? UIImageView }).first?.image == nil && Date() < deadline {
@@ -885,7 +890,8 @@ final class KeyboardFeatureTests: XCTestCase {
             }
             let cell = try XCTUnwrap(grid.cellForItem(at: path))
             XCTAssertNotNil(cell.contentView.subviews.compactMap { $0 as? UILabel }.first)
-            XCTAssertEqual(cell.accessibilityIdentifier, "vime.symbol.\(sample)")
+            XCTAssertEqual(cell.accessibilityIdentifier, "vime.symbol.\(key)")
+            XCTAssertEqual(cell.accessibilityLabel, sample)
             var selected: String?
             panel.onSelect = { selected = $0 }; panel.collectionView(grid, didSelectItemAt: path)
             XCTAssertEqual(selected, sample, "Insert the complete skin-tone/ZWJ sequence")
@@ -1210,8 +1216,15 @@ final class KeyboardFeatureTests: XCTestCase {
         try tap("vime.key.language")
         try tap("vime.key.shift")
         for key in "hel" { try tap("vime.key.\(key)") }
-        let items = keyboard.quickCandidateItems()
+        // The system spell checker may still be loading its English data.
+        var items = keyboard.quickCandidateItems()
+        let deadline = Date().addingTimeInterval(5)
+        while items.isEmpty && Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+            items = keyboard.quickCandidateItems()
+        }
         XCTAssertFalse(items.isEmpty)
+        guard !items.isEmpty else { return }
         XCTAssertTrue(items.allSatisfy { $0.title.hasPrefix("Hel") && $0.title != "Hel" }, "\(items.map(\.title))")
         keyboard.selectQuickCandidate(items[0])
         XCTAssertEqual(text.text, items[0].title + " ")

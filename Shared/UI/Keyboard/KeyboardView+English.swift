@@ -123,7 +123,8 @@ extension KeyboardView {
             if word.first?.isUppercase == true { return value.prefix(1).uppercased() + value.dropFirst() }
             return value
         }
-        completionCache = (word, values)
+        // UITextChecker answers nothing while its English data loads; ask again next time.
+        if !values.isEmpty { completionCache = (word, values) }
         return values
     }
 }

@@ -16,7 +16,13 @@ final class KeyboardSymbolPanel: UIView, UICollectionViewDataSource, UICollectio
     /// An emoji was inserted; the keyboard records it for emoji search.
     var onEmojiUse: ((String) -> Void)?
     /// The tone last chosen for each emoji key, and where a new choice goes.
-    var emojiTones: [String: String] = [:]
+    var emojiTones: [String: String] = [:] {
+        didSet {
+            guard emojiTones != oldValue, displayedMode == .emoji else { return }
+            let visible = collection.indexPathsForVisibleItems
+            if !visible.isEmpty { collection.reconfigureItems(at: visible) }
+        }
+    }
     var onEmojiToneChoice: ((_ key: String, _ variant: String) -> Void)?
     var onSearch: (() -> Void)?
     /// The delete key; repeats while held.
@@ -582,10 +588,6 @@ final class KeyboardSymbolPanel: UIView, UICollectionViewDataSource, UICollectio
             self.onEmojiToneChoice?(key, variant)
             self.onSelect?(variant)
             self.onEmojiUse?(variant)
-            for path in self.collection.indexPathsForVisibleItems
-            where self.items(in: path.section).indices.contains(path.item) && self.items(in: path.section)[path.item].text == key {
-                self.collection.reconfigureItems(at: [path])
-            }
         }
         picker.onDismiss = { [weak self] in self?.dismissTonePicker() }
         picker.frame = bounds
