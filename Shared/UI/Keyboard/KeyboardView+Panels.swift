@@ -127,6 +127,7 @@ extension KeyboardView {
         let view = KeyboardSettingsPanel(preferences: preferences)
         configureScroll(view)
         view.onHistory = { [weak self] in self?.openClipboardHistory() }
+        view.onEdit = { [weak self] in self?.openEditPanel() }
         view.onOpenAppSettings = { [weak self] in self?.onOpenAppSettings?() }
         view.onFeedback = { [weak self] in self?.playFeedback() }
         view.onNumberLayoutChange = { [weak self] in self?.rebuildKeys() }
