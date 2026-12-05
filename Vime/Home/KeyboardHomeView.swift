@@ -13,6 +13,12 @@ struct KeyboardHomeView: View {
     @State private var awaitingHandOff = false
     @State private var progress: KeyboardSetupProgress
     @State private var practiceIndex = 0
+    /// When typing this sentence started; nil until the first keystroke, and
+    /// for text that arrived all at once (the first launch's hand-off).
+    @State private var practiceStart: Date?
+    @State private var practiceResult: TypingPractice.Result?
+    /// Best speed per language, in characters per minute, kept on this device.
+    @AppStorage("vime.practice.bestSpeeds") private var bestSpeedsData = Data()
     /// The keyboard's primary language: hints and practice follow it.
     @State private var activeLanguage: KeyboardInputLanguage
     /// Onboarding covers this page while the keyboard first reports in.
@@ -89,6 +95,7 @@ struct KeyboardHomeView: View {
             guard !line.isEmpty else { awaitingHandOff = true; reload(); return }
             awaitingHandOff = false
             text = line; composition = ""; replaceRequest += 1
+            practiceStart = nil; practiceResult = nil
         }
         .onChange(of: scenePhase) { _, phase in if phase == .active { reload() } }
         .onChange(of: onboardingCompleted) { reload() }
@@ -195,7 +202,7 @@ struct KeyboardHomeView: View {
                 .accessibilityIdentifier("vime.home.focus")
                 Spacer()
                 let clearable = !text.isEmpty || !composition.isEmpty
-                Button { text = ""; composition = ""; clearRequest += 1 } label: {
+                Button { text = ""; composition = ""; clearRequest += 1; practiceStart = nil; practiceResult = nil } label: {
                     Text("清空").foregroundStyle(clearable ? Color.primary : Color(uiColor: .tertiaryLabel))
                         .padding(.horizontal, 18).frame(minHeight: 44)
                         .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
@@ -259,6 +266,7 @@ struct KeyboardHomeView: View {
                 Button {
                     practiceIndex += 1
                     text = ""; composition = ""; clearRequest += 1; focusRequest += 1
+                    practiceStart = nil; practiceResult = nil
                 } label: {
                     Label("换一句", systemImage: "arrow.triangle.2.circlepath").font(.subheadline)
                         .padding(.horizontal, 12).frame(minHeight: 34)
@@ -278,6 +286,9 @@ struct KeyboardHomeView: View {
             if done {
                 Label("完成！换一句继续", systemImage: "checkmark.circle.fill")
                     .font(.footnote.weight(.semibold)).foregroundStyle(.green)
+                if let practiceResult {
+                    practiceResultView(practiceResult)
+                }
             } else {
                 Text("在上方输入框照着打一遍，打对的部分会变成蓝色。")
                     .font(.footnote).foregroundStyle(.secondary)
@@ -288,6 +299,46 @@ struct KeyboardHomeView: View {
         .appCard(cornerRadius: 24)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("vime.home.practice")
+        .onChange(of: text) { trackPractice() }
+        .onChange(of: composition) { trackPractice() }
+        .onChange(of: activeLanguage) { practiceStart = nil; practiceResult = nil }
+    }
+
+    private func practiceResultView(_ result: TypingPractice.Result) -> some View {
+        let seconds = result.seconds.formatted(.number.precision(.fractionLength(1)))
+        return VStack(alignment: .leading, spacing: 2) {
+            Text("用时 \(seconds) 秒，每分钟 \(result.speed) 字")
+                .font(.footnote.monospacedDigit())
+            Group {
+                if result.isRecord { Text("新纪录！") }
+                else if let best = result.best { Text("最好成绩：每分钟 \(best) 字") }
+            }
+            .font(.footnote).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("vime.home.practice.result")
+    }
+
+    /// Starts the clock on the first keystroke (the composition shows it
+    /// before anything is committed) and stops it when the sentence is done.
+    private func trackPractice() {
+        let target = practice.target
+        guard practiceResult == nil else { return }
+        let matched = TypingPractice.matchedCount(typed: text, target: target)
+        if practiceStart == nil && (!composition.isEmpty || !text.isEmpty) && matched < target.count {
+            practiceStart = Date()
+        }
+        guard let start = practiceStart, matched == target.count else { return }
+        var bests = TypingPractice.bestSpeeds(from: bestSpeedsData)
+        let result = TypingPractice.result(characters: target.count, seconds: Date().timeIntervalSince(start),
+                                           best: bests[activeLanguage.rawValue])
+        practiceStart = nil
+        guard let result else { return }
+        practiceResult = result
+        if result.isRecord {
+            bests[activeLanguage.rawValue] = result.speed
+            bestSpeedsData = (try? JSONEncoder().encode(bests)) ?? bestSpeedsData
+        }
     }
 }
 
@@ -322,6 +373,26 @@ struct TypingPractice: Equatable {
         TypingPractice(target: "내일 시간 괜찮아요", romaji: "ㄴㅐㅇㅣㄹ ㅅㅣㄱㅏㄴ ㄱㅗㅐㄴㅊㅏㄴㅎㅇㅏㅇㅛ"),
         TypingPractice(target: "주말 잘 보내세요", romaji: "ㅈㅜㅁㅏㄹ ㅈㅏㄹ ㅂㅗㄴㅐㅅㅔㅇㅛ"),
     ]
+
+    struct Result: Equatable {
+        let seconds: Double
+        /// Characters per minute.
+        let speed: Int
+        /// The best speed before this one, if any.
+        let best: Int?
+        var isRecord: Bool { best.map { speed > $0 } ?? true }
+    }
+
+    /// The speed of a finished sentence; nil when it came too fast to have
+    /// been typed (pasted, or handed over in one piece).
+    static func result(characters: Int, seconds: Double, best: Int?) -> Result? {
+        guard characters > 0, seconds >= 1 else { return nil }
+        return Result(seconds: seconds, speed: Int((Double(characters) * 60 / seconds).rounded()), best: best)
+    }
+
+    static func bestSpeeds(from data: Data) -> [String: Int] {
+        (try? JSONDecoder().decode([String: Int].self, from: data)) ?? [:]
+    }
 
     /// Leading characters of the target already typed. Surrounding whitespace
     /// is ignored so a trailing newline or space doesn't reset progress.

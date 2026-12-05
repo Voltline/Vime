@@ -4058,6 +4058,34 @@
         }
       }
     },
+    "新纪录！" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New best!"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自己ベスト更新！"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최고 기록 경신!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新紀錄！"
+          }
+        }
+      }
+    },
     "暂无固定的条目" : {
       "localizations" : {
         "en" : {
@@ -4110,6 +4138,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最多儲存 100 筆記錄、文字合計最多 1 MB，超出時先刪除最舊的記錄。釘選的項目另外計算，最多 50 筆、合計最多 1 MB，保留到你取消釘選或刪除為止。"
+          }
+        }
+      }
+    },
+    "最好成绩：每分钟 %lld 字" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Best: %lld characters per minute"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自己ベスト：1 分あたり %lld 文字"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최고 기록: 분당 %lld자"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最佳成績：每分鐘 %lld 字"
           }
         }
       }
@@ -4278,6 +4334,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "點選記錄右上角的圖釘即可釘選，釘選的項目排在最上面，不會過期，適合存放常用語；再次點選取消釘選後，會像一般記錄一樣再保留 24 小時。可在本頁「釘選的項目」中刪除或調整順序。"
+          }
+        }
+      }
+    },
+    "用时 %@ 秒，每分钟 %lld 字" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s · %lld characters per minute"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 秒・1 分あたり %lld 文字"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@초 · 분당 %lld자"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用時 %@ 秒，每分鐘 %lld 字"
           }
         }
       }
