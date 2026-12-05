@@ -69,7 +69,7 @@ azooKey 是候选生成器，Vime 负责统一展示排序。原始转换和预�
 
 ## 特殊候选
 
-Calendar、TimeExpression、CommaSeparatedNumber、Unicode、EmailAddress provider 提供年号、时间、数字格式、Unicode 和邮箱候选。普通文本框日文模式的数字可进入 composition；专用数字字段与英文模式直接输入。Unicode / 邮箱使用独立 ASCII 查询，不重写字面草稿。
+Calendar、TimeExpression、CommaSeparatedNumber、Unicode、EmailAddress provider 提供年号、时间、数字格式、Unicode 和邮箱候选。普通文本框日文模式的数字可进入 composition；专用数字字段与英文模式直接输入。Unicode / 邮箱使用独立 ASCII 查询，不重写字面草稿。[JapaneseNumberForms](../../Shared/Candidates/Engine/JapaneseNumberForms.swift) 为纯数字读音生成汉数字、逐位汉数字和大字，为单位读音生成符号；与日期候选一样以低 engine rank 进入候选池，数字页另在快捷候选栏中列出汉数字。
 
 词语相关 emoji 来自依赖的 TextReplacer 数据，与 lexical 分源；其覆盖范围不同于 Vime 的完整 Emoji 面板。动态格式与 emoji 不冒充可学习的普通词条。
 

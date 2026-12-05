@@ -261,6 +261,15 @@ extension KeyboardView {
                 items.append(.init(title: text, action: .replacement(replacement)))
             }
         }
+        // Marked Japanese digits also offer their kanji forms (百二十三, 一二三,
+        // 壱百弐拾参), which the symbol strip would otherwise hide.
+        if session.inputTraits.language == .japanese, let number = JapaneseNumberForms.digitString(mark) {
+            let forms = [JapaneseNumberForms.positional(number), JapaneseNumberForms.digitwise(number),
+                         JapaneseNumberForms.daiji(number)].compactMap { $0 }
+            for form in forms where !items.contains(where: { $0.title == form }) {
+                items.append(.init(title: form, action: .conversion(form)))
+            }
+        }
         let stripSymbols = KeyboardCalculation.symbols(
             nineKey: usesNumberPad,
             language: session.inputTraits.language
@@ -284,6 +293,11 @@ extension KeyboardView {
             apply([.insert(text)])
         case .prompt:
             break
+        case .conversion(let text):
+            // Inserting over the marked digits replaces them, as a candidate does.
+            session.invalidateLearningFeedback()
+            session.reset(preservingContext: true)
+            apply([.insert(text)])
         case .reconvert(let selection):
             // Marked text replaces the host's selection.
             guard selectedTextProvider?() == selection,

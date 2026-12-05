@@ -119,6 +119,25 @@ nonisolated extension JapaneseCandidateEngine {
         }
     }
 
+    /// Kanji numerals for typed digits (百二十三, 一二三, 壱百弐拾参) and unit
+    /// symbols for a unit reading (きろ → km, kg; 5きろ → 5km). A unit sits
+    /// below the word itself, like a date. For pure digits the first kanji
+    /// form may lead, the other forms follow the typed digits (rank 4 and
+    /// later scores below a script variant).
+    func numberFormCandidates(builder: SnapshotBuilder) -> [CandidateSnapshot] {
+        if let number = JapaneseNumberForms.digitString(builder.kana) {
+            let forms = [JapaneseNumberForms.positional(number), JapaneseNumberForms.digitwise(number),
+                         JapaneseNumberForms.daiji(number)].compactMap { $0 }
+            let texts = forms.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+            return texts.enumerated().map { offset, text in
+                builder.snapshot(builder.wholeQuery(text), source: .specialConversion, engineRank: offset == 0 ? 1 : 3 + offset)
+            }
+        }
+        return JapaneseNumberForms.unitSymbols(builder.kana).enumerated().map { offset, text in
+            builder.snapshot(builder.wholeQuery(text), source: .specialConversion, engineRank: 1 + offset)
+        }
+    }
+
     static func format(_ date: Date, _ pattern: String, calendar: Calendar) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "ja_JP")

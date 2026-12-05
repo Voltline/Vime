@@ -9,6 +9,8 @@ nonisolated struct KeyboardQuickCandidate: Equatable {
         case prompt
         /// Turns the selected text back into its reading for conversion.
         case reconvert(String)
+        /// A written form of the marked digits (百二十三); replaces them.
+        case conversion(String)
     }
     let title: String
     let action: Action
@@ -82,6 +84,10 @@ final class KeyboardQuickCandidateStrip: UIScrollView {
                 button.primaryResult = false
                 button.accessibilityIdentifier = "vime.reconvert"
                 button.accessibilityHint = nil
+            case .conversion:
+                button.primaryResult = false
+                button.accessibilityIdentifier = "vime.numberForm.\(items[index].title)"
+                button.accessibilityHint = String(localized: "格式转换")
             }
         }
         applyTheme()
