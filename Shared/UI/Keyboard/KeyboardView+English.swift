@@ -99,7 +99,11 @@ extension KeyboardView {
         if preferences.textReplacements {
             titles += systemTextReplacements.filter { $0.shortcut.caseInsensitiveCompare(word) == .orderedSame }.map(\.phrase)
         }
-        if preferences.englishCompletion { titles += completions(for: word) }
+        if preferences.englishCompletion {
+            titles += completions(for: word)
+            // As on the system keyboard: the emoji a word names, in its place.
+            titles += KeyboardEmojiSearch.english(word, tones: self.preferences.emojiTones)
+        }
         var seen: Set<String> = [word]
         return titles.filter { seen.insert($0).inserted }.prefix(8).map {
             .init(title: $0, action: .replacement(KeyboardTextReplacement(anchor: anchor, markedText: nil,

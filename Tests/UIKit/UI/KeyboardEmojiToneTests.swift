@@ -40,6 +40,15 @@ final class KeyboardEmojiToneTests: XCTestCase {
         XCTAssertFalse(toned.contains("👍"))
     }
 
+    func testEnglishWordsNameTheirEmoji() {
+        XCTAssertEqual(KeyboardEmojiSearch.english("cat").first, "🐱", "cat face first in the catalog")
+        XCTAssertTrue(KeyboardEmojiSearch.english("Pizza").contains("🍕"))
+        XCTAssertEqual(KeyboardEmojiSearch.english("face"), [], "whole names only")
+        XCTAssertEqual(KeyboardEmojiSearch.english("ca"), [])
+        XCTAssertEqual(KeyboardEmojiSearch.english("baby", tones: ["👶": "👶🏽"]).first, "👶🏽")
+        XCTAssertLessThanOrEqual(KeyboardEmojiSearch.english("dog").count, 2)
+    }
+
     func testThePickerEntersAndRemembersTheTone() throws {
         let panel = KeyboardSymbolPanel(frame: CGRect(x: 0, y: 0, width: 390, height: 260))
         var entered: [String] = [], chosen: [(String, String)] = []

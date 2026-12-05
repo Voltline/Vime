@@ -29,6 +29,21 @@ enum KeyboardEmojiSearch {
         return values
     }
 
+    /// Emoji named by an English word itself ("cat" → 🐱 🐈), for the
+    /// English suggestions: whole names only, so "face" does not bring every
+    /// face. Toned forms are left out, as in search.
+    static func english(_ word: String, tones: [String: String] = [:], limit: Int = 2) -> [String] {
+        let word = word.lowercased()
+        guard word.count >= 2, word.allSatisfy({ $0.isASCII && $0.isLetter }) else { return [] }
+        var values: [String] = []
+        for item in names where values.count < limit && (item.words == [Substring(word)] || item.words == [Substring(word), "face"]) {
+            guard !KeyboardEmojiTones.hasTone(item.text) else { continue }
+            let text = tones[item.text] ?? item.text
+            if KeyboardEmojiAvailability.supports(text), !values.contains(text) { values.append(text) }
+        }
+        return values
+    }
+
     /// The dictionary appends U+FE0F even to emoji-presentation characters;
     /// use the catalog's spelling so recents and the panel agree.
     private static func catalogForm(_ text: String) -> String {
