@@ -70,6 +70,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         session.setUndoesCommitOnBackspace(next.undoConversionOnBackspace)
         session.setFullWidthSpace(next.fullWidthSpace)
         session.setLiveConversion(next.liveConversion)
+        session.setJapanesePunctuation(next.japanesePunctuation)
         session.setPinyinLookupEnabled(next.pinyinLookupInJapanese)
         session.setTraditionalChinese(next.traditionalChinese)
         session.setChineseLanguageModel(next.chineseLanguageModel)
@@ -91,6 +92,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         if next.nineKeyNumbers != previous?.nineKeyNumbers || next.prolongedKey != previous?.prolongedKey
             || next.kanaLayout != previous?.kanaLayout || next.chinesePunctuation != previous?.chinesePunctuation
             || next.japaneseFullWidthSymbols != previous?.japaneseFullWidthSymbols
+            || next.japanesePunctuation != previous?.japanesePunctuation
             || next.keyLayout != previous?.keyLayout {
             rebuildKeys()
         }
@@ -248,6 +250,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         session.setRadicalLookup(preferences.chineseRadicalLookup)
         session.setSpecialConversionFormats(date: preferences.chineseDateFormat, time: preferences.chineseTimeFormat)
         session.setLiveConversion(preferences.liveConversion)
+        session.setJapanesePunctuation(preferences.japanesePunctuation)
         applyNeuralRetry()
         session.onCommittedEdits = { [weak self] batch in
             guard let self, batch.hostEpoch == self.session.hostEpoch else { return }

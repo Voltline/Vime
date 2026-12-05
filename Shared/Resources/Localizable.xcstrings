@@ -3750,6 +3750,34 @@
         }
       }
     },
+    "句读点" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punctuation"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "句読点"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "구두점"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "句讀點"
+          }
+        }
+      }
+    },
     "只影响 iPhone 的全键盘，修改后重新打开键盘即可生效。" : {
       "localizations" : {
         "en" : {
@@ -21926,6 +21954,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "鍵盤設定"
+          }
+        }
+      }
+    },
+    "键盘输入的逗号和句号" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The comma and full stop the keys type"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キーで入力する読点と句点"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키로 입력하는 쉼표와 마침표"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鍵盤輸入的逗號和句號"
           }
         }
       }

@@ -58,7 +58,7 @@ struct KeyboardPreferences {
     private static let sharedKeys = ["vime.sound", "vime.hapticLevel", "vime.hapticIntensity", "vime.hapticPreset", "vime.keySound", "vime.nineKeyNumbers", "vime.kanaLayout", "vime.koreanTenKey",
         "vime.prolongedKey", "vime.previews", "vime.previewHold", "vime.theme", "vime.candidateRanking", "vime.phraseSuggestions", "vime.clipboardSuggestions", "vime.autoPairBrackets", "vime.autoCapitalize", "vime.doubleSpacePeriod", "vime.undoConversionOnBackspace", "vime.fullWidthSpace", "vime.liveConversion", "vime.textReplacements", "vime.englishCompletion", "vime.glideTyping", "vime.oneHanded", "vime.customSkinID", "vime.skinRevision", "vime.numberSymbols", "vime.keyLayout", "vime.inputLanguage",
         "vime.chineseInputEnabled", "vime.japaneseInputEnabled", "vime.koreanInputEnabled", "vime.pinyinLookupInJapanese", "vime.traditionalChinese", "vime.traditionalChineseTraditionalLayouts", "vime.chineseLanguageModel", "vime.chineseModelVersion", "vime.japaneseModelVersion",
-        "vime.fuzzyRetroflex", "vime.fuzzyNasal", "vime.fuzzyInitials", "vime.chinesePunctuation", "vime.japaneseFullWidthSymbols", "vime.correctionSpellingHints", "vime.chineseRadicalLookup",
+        "vime.fuzzyRetroflex", "vime.fuzzyNasal", "vime.fuzzyInitials", "vime.chinesePunctuation", "vime.japaneseFullWidthSymbols", "vime.japanesePunctuation", "vime.correctionSpellingHints", "vime.chineseRadicalLookup",
         "vime.chineseDateFormat", "vime.chineseTimeFormat", "vime.chineseLayout", "vime.shuangpinScheme"]
     var store: UserDefaults { defaults }
     struct Snapshot: Equatable {
@@ -106,6 +106,7 @@ struct KeyboardPreferences {
         let fuzzyPinyin: FuzzyPinyin
         let chinesePunctuation: Bool
         let japaneseFullWidthSymbols: Bool
+        let japanesePunctuation: JapanesePunctuationStyle
         let correctionSpellingHints: Bool
         let chineseRadicalLookup: Bool
         let chineseDateFormat: ChineseSpecialConversions.DateFormat
@@ -129,7 +130,7 @@ struct KeyboardPreferences {
             koreanInputEnabled: koreanInputEnabled,
             pinyinLookupInJapanese: pinyinLookupInJapanese, traditionalChinese: traditionalChinese,
             chineseLanguageModel: chineseLanguageModel, chineseModelVersion: chineseModelVersion, japaneseModelVersion: japaneseModelVersion, fuzzyPinyin: fuzzyPinyin,
-            chinesePunctuation: chinesePunctuation, japaneseFullWidthSymbols: japaneseFullWidthSymbols,
+            chinesePunctuation: chinesePunctuation, japaneseFullWidthSymbols: japaneseFullWidthSymbols, japanesePunctuation: japanesePunctuation,
             correctionSpellingHints: correctionSpellingHints, chineseRadicalLookup: chineseRadicalLookup,
             chineseDateFormat: chineseDateFormat, chineseTimeFormat: chineseTimeFormat, chineseLayout: chineseLayout,
             shuangpinScheme: shuangpinScheme)
@@ -399,6 +400,10 @@ struct KeyboardPreferences {
         nonmutating set { defaults.set(newValue, forKey: "vime.chineseRadicalLookup") }
     }
     /// Swipe-up symbols on the Japanese letter keys are full width.
+    var japanesePunctuation: JapanesePunctuationStyle {
+        get { defaults.string(forKey: "vime.japanesePunctuation").flatMap(JapanesePunctuationStyle.init) ?? .touten }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: "vime.japanesePunctuation") }
+    }
     var japaneseFullWidthSymbols: Bool {
         get { defaults.object(forKey: "vime.japaneseFullWidthSymbols") as? Bool ?? true }
         nonmutating set { defaults.set(newValue, forKey: "vime.japaneseFullWidthSymbols") }

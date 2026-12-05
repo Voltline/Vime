@@ -414,6 +414,7 @@ struct KeyboardInputSettingsView: View {
     @AppStorage private var fuzzyInitials: Bool
     @AppStorage private var chinesePunctuation: Bool
     @AppStorage private var japaneseFullWidthSymbols: Bool
+    @AppStorage private var japanesePunctuation: JapanesePunctuationStyle
     @AppStorage private var correctionSpellingHints: Bool
     @AppStorage private var radicalLookup: Bool
     @AppStorage private var chineseDateFormat: String
@@ -432,6 +433,7 @@ struct KeyboardInputSettingsView: View {
         _fuzzyInitials = AppStorage(wrappedValue: false, FuzzyPinyin.initials.key, store: prefs.store)
         _chinesePunctuation = AppStorage(wrappedValue: prefs.chinesePunctuation, "vime.chinesePunctuation", store: prefs.store)
         _japaneseFullWidthSymbols = AppStorage(wrappedValue: prefs.japaneseFullWidthSymbols, "vime.japaneseFullWidthSymbols", store: prefs.store)
+        _japanesePunctuation = AppStorage(wrappedValue: prefs.japanesePunctuation, "vime.japanesePunctuation", store: prefs.store)
         _correctionSpellingHints = AppStorage(wrappedValue: prefs.correctionSpellingHints, "vime.correctionSpellingHints", store: prefs.store)
         _radicalLookup = AppStorage(wrappedValue: prefs.chineseRadicalLookup, "vime.chineseRadicalLookup", store: prefs.store)
         _ranking = AppStorage(wrappedValue: prefs.candidateRanking, "vime.candidateRanking", store: prefs.store)
@@ -501,6 +503,10 @@ struct KeyboardInputSettingsView: View {
                         .pickerStyle(.segmented).fixedSize()
                         .accessibilityIdentifier("vime.settings.fullWidthSpace")
                     } label: { Text("空格宽度"); Text("Shift + 空格输入另一种") }
+                    Picker(selection: $japanesePunctuation) {
+                        ForEach(JapanesePunctuationStyle.allCases, id: \.self) { Text(verbatim: $0.rawValue).tag($0) }
+                    } label: { Text("句读点"); Text("键盘输入的逗号和句号") }
+                    .accessibilityIdentifier("vime.settings.japanesePunctuation")
                     Toggle(isOn: $japaneseFullWidthSymbols) {
                         Text("上滑输入全角符号"); Text(verbatim: "！？（）：；")
                     }.accessibilityIdentifier("vime.settings.japaneseFullWidthSymbols")

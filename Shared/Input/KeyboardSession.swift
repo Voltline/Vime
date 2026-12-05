@@ -63,6 +63,9 @@ final class KeyboardSession: KeyboardInputSession {
     /// Live conversion (ライブ変換): the hiragana preedit shows the best
     /// conversion, and confirming commits exactly the text it shows.
     private(set) var liveConversion = false
+    private(set) var punctuationStyle = JapanesePunctuationStyle.touten
+    func setJapanesePunctuation(_ style: JapanesePunctuationStyle) { punctuationStyle = style }
+
     func setLiveConversion(_ enabled: Bool) {
         guard enabled != liveConversion else { return }
         flushPendingConfirm()
@@ -282,7 +285,7 @@ final class KeyboardSession: KeyboardInputSession {
             alternateLanguage: mode == .english ? .japanese : .english,
             supportsPrimaryVariant: true, primaryVariantAccessibilityLabel: String(localized: "切换平假名和片假名"),
             prolongedInput: mode == .english ? nil : "ー", compositionInputSymbols: symbols, convertsNumbers: mode != .english,
-            comma: mode == .english ? "," : "、", period: "。",
+            comma: mode == .english ? "," : punctuationStyle.commaMark, period: mode == .english ? "。" : punctuationStyle.periodMark,
             // A live conversion is already on screen, so Space moves to the next one.
             compositionSpaceTitle: selectedIndex == nil && liveCandidate == nil ? String(localized: "変換") : String(localized: "次候補"), compositionReturnTitle: String(localized: "確定"))
     }
@@ -348,7 +351,7 @@ final class KeyboardSession: KeyboardInputSession {
         // space conversion or Return finishes; what is shown is a safe fallback.
         if selectedIndex != nil || pendingSpaces > 0 || pendingConfirm || raw.count + text.count > 96 { edits += confirm() }
         conversionLength = nil
-        RomajiConverter.insert(text.lowercased().replacingOccurrences(of: "-", with: "ー"), into: &composing)
+        RomajiConverter.insert(punctuationStyle.apply(text.lowercased().replacingOccurrences(of: "-", with: "ー")), into: &composing)
         refresh(startedAt: inputStartedAt)
         undoableCommit = nil
         return edits
@@ -649,6 +652,7 @@ final class KeyboardSession: KeyboardInputSession {
     }
 
     func insertLiteral(_ text: String) -> [KeyboardEdit] {
+        let text = mode == .english ? text : punctuationStyle.apply(text)
         finishLearningFeedback()
         let edits = confirmAll()
         committedLeftContext = String((committedLeftContext + text).suffix(96))

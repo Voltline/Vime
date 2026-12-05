@@ -129,6 +129,7 @@ protocol KeyboardInputSession: AnyObject {
     func setFullWidthSpace(_ enabled: Bool)
     /// The preedit shows the best conversion while typing (ライブ変換).
     func setLiveConversion(_ enabled: Bool)
+    func setJapanesePunctuation(_ style: JapanesePunctuationStyle)
     /// Japanese mode also offers kanji words typed by their Mandarin reading.
     func setPinyinLookupEnabled(_ enabled: Bool)
     /// Chinese mode shows traditional characters.
@@ -184,6 +185,7 @@ extension KeyboardInputSession {
     func space(alternateWidth: Bool) -> [KeyboardEdit] { space() }
     func setFullWidthSpace(_ enabled: Bool) {}
     func setLiveConversion(_ enabled: Bool) {}
+    func setJapanesePunctuation(_ style: JapanesePunctuationStyle) {}
     func setPinyinLookupEnabled(_ enabled: Bool) {}
     func setTraditionalChinese(_ enabled: Bool) {}
     func setChineseLanguageModel(_ enabled: Bool) {}
