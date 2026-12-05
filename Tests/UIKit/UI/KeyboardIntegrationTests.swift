@@ -230,6 +230,23 @@ final class KeyboardIntegrationTests: XCTestCase {
         // VoiceOver offers each accent as an action.
         let accents = try XCTUnwrap(try button("vime.key.n", in: keyboard).accessibilityCustomActions).map(\.name)
         XCTAssertTrue(accents.contains("ñ"))
+
+        // The number page's symbols offer their relatives the same way.
+        XCTAssertEqual(SymbolVariants.options(for: "1"), ["¹", "½", "⅓", "¼", "⅛"])
+        keyboard.preferences.nineKeyNumbers = false
+        keyboard.page = .numbers
+        keyboard.rebuildKeys()
+        keyboard.layoutIfNeeded()
+        edits = []
+        let dash = try XCTUnwrap(descendants(keyboard).compactMap { $0 as? KeyboardKey }.first { $0.title(for: .normal) == "-" })
+        let dashCenter = dash.convert(CGPoint(x: dash.bounds.midX, y: dash.bounds.midY), to: surface)
+        surface.beginPress(id: 7, at: dashCenter); hold()
+        let symbols = try XCTUnwrap(popup())
+        XCTAssertEqual(symbols.options, ["–", "—", "•"])
+        let emDash = symbols.cells[1].convert(CGPoint(x: symbols.cells[1].bounds.midX, y: symbols.cells[1].bounds.midY), to: surface)
+        surface.movePress(id: 7, to: emDash)
+        surface.endPress(id: 7, at: emDash)
+        XCTAssertEqual(edits, [.insert("—")])
     }
 
     func testDarkAndNarrowKeyboardSnapshots() throws {

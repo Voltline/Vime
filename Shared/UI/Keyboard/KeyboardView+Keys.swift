@@ -369,6 +369,11 @@ extension KeyboardView {
                         }
                     }
                     item.0.titleLabel?.font = .systemFont(ofSize: 21)
+                    let variants = SymbolVariants.options(for: value)
+                    if !variants.isEmpty {
+                        item.0.holdOptions = { variants }
+                        item.0.holdOptionAction = { [weak self] in self?.insertSymbol($0) }
+                    }
                     return item
                 }
                 if index == 2 {
