@@ -8,11 +8,13 @@ final class ClipboardHistoryPanel: UIView, UITableViewDataSource, UITableViewDel
     private let emptyIcon = UIImageView(image: UIImage(systemName: "clipboard"))
     private let empty = UILabel()
     private let clearButton = UIButton(type: .system)
-    private var entries: [ClipboardHistoryStore.Entry] = []
+    private var pinned: [ClipboardHistoryStore.Entry] = []
+    private var recent: [ClipboardHistoryStore.Entry] = []
     var headerHeight: CGFloat = 56 { didSet { setNeedsLayout() } }
     var contentMargins = UIEdgeInsets(top: 0, left: 12, bottom: 0, right: 12) { didSet { setNeedsLayout() } }
     var onSelect: ((ClipboardHistoryStore.Entry) -> Void)?
     var onClear: (() -> Void)?
+    var onTogglePin: ((ClipboardHistoryStore.Entry) -> Void)?
     var onBack: (() -> Void)?
 
     override init(frame: CGRect) {
@@ -26,12 +28,14 @@ final class ClipboardHistoryPanel: UIView, UITableViewDataSource, UITableViewDel
         back.accessibilityIdentifier = "vime.clipboard.history.back"
         back.addAction(UIAction { [weak self] _ in self?.onBack?() }, for: .touchUpInside)
         addSubview(back)
-        notice.text = String(localized: "最近 24 小时 · 仅本机保存")
+        notice.text = Self.defaultNotice
         notice.font = .systemFont(ofSize: 12)
+        notice.adjustsFontSizeToFitWidth = true; notice.minimumScaleFactor = 0.8
         addSubview(notice)
         clearButton.setTitle(String(localized: "清空"), for: .normal)
         clearButton.titleLabel?.font = .systemFont(ofSize: 15)
         clearButton.accessibilityIdentifier = "vime.clipboard.history.clear"
+        clearButton.accessibilityHint = String(localized: "删除最近的记录，固定的条目会保留")
         clearButton.addAction(UIAction { [weak self] _ in self?.onClear?() }, for: .touchUpInside)
         addSubview(clearButton)
         table.dataSource = self; table.delegate = self
@@ -39,6 +43,7 @@ final class ClipboardHistoryPanel: UIView, UITableViewDataSource, UITableViewDel
         table.estimatedRowHeight = 106
         table.backgroundColor = .clear
         table.separatorStyle = .none
+        table.sectionHeaderTopPadding = 0
         table.contentInsetAdjustmentBehavior = .never
         table.keyboardDismissMode = .none
         table.register(HistoryCell.self, forCellReuseIdentifier: "clipboard")
@@ -58,13 +63,31 @@ final class ClipboardHistoryPanel: UIView, UITableViewDataSource, UITableViewDel
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    private static var defaultNotice: String { String(localized: "最近 24 小时 · 固定的条目不过期 · 仅本机保存") }
+
     func present(_ entries: [ClipboardHistoryStore.Entry], message: String? = nil) {
-        self.entries = entries
+        pinned = entries.filter(\.isPinned); recent = entries.filter { !$0.isPinned }
+        notice.text = Self.defaultNotice
         empty.text = message ?? String(localized: "暂无剪贴板历史\n开启功能后，近期复制的文字会保留在这里")
         empty.isHidden = !entries.isEmpty; emptyIcon.isHidden = !entries.isEmpty
         table.isHidden = entries.isEmpty
-        clearButton.isEnabled = !entries.isEmpty
+        clearButton.isEnabled = !recent.isEmpty
         table.reloadData()
+    }
+
+    /// A short-lived note in place of the retention line, such as a full pin list.
+    func showNotice(_ text: String) {
+        notice.text = text
+        UIAccessibility.post(notification: .announcement, argument: text)
+    }
+
+    private func entry(at indexPath: IndexPath) -> ClipboardHistoryStore.Entry? {
+        let rows = rows(in: indexPath.section)
+        return rows.indices.contains(indexPath.row) ? rows[indexPath.row] : nil
+    }
+
+    private func rows(in section: Int) -> [ClipboardHistoryStore.Entry] {
+        section == 0 ? pinned : recent
     }
 
     override func layoutSubviews() {
@@ -83,16 +106,40 @@ final class ClipboardHistoryPanel: UIView, UITableViewDataSource, UITableViewDel
         empty.frame = CGRect(x: left + 8, y: emptyIcon.frame.maxY + 8, width: max(0, right - left - 16), height: 48)
     }
 
-    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { entries.count }
+    func numberOfSections(in tableView: UITableView) -> Int { 2 }
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { rows(in: section).count }
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "clipboard", for: indexPath) as! HistoryCell
-        cell.present(entries[indexPath.row])
+        if let entry = entry(at: indexPath) {
+            cell.present(entry)
+            cell.onTogglePin = { [weak self] in self?.onTogglePin?(entry) }
+        }
         return cell
     }
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
-        guard entries.indices.contains(indexPath.row) else { return }
-        onSelect?(entries[indexPath.row])
+        guard let entry = entry(at: indexPath) else { return }
+        onSelect?(entry)
+    }
+
+    /// Group titles appear once something is pinned; plain history stays as it was.
+    private func title(for section: Int) -> String? {
+        guard !pinned.isEmpty, !rows(in: section).isEmpty else { return nil }
+        return section == 0 ? String(localized: "已固定") : String(localized: "最近")
+    }
+    func tableView(_ tableView: UITableView, heightForHeaderInSection section: Int) -> CGFloat {
+        title(for: section) == nil ? 0 : 28
+    }
+    func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
+        guard let text = title(for: section) else { return nil }
+        let header = UIView()
+        let label = UILabel(frame: CGRect(x: 4, y: 0, width: tableView.bounds.width - 8, height: 24))
+        label.autoresizingMask = [.flexibleWidth]
+        label.text = text; label.font = .systemFont(ofSize: 13, weight: .semibold)
+        label.textColor = KeyboardPalette.text.withAlphaComponent(0.55)
+        label.accessibilityTraits = .header
+        header.addSubview(label)
+        return header
     }
 
     func applyTheme() {
@@ -110,6 +157,9 @@ final class ClipboardHistoryPanel: UIView, UITableViewDataSource, UITableViewDel
         private let time = UILabel()
         private let action = UILabel()
         private let arrow = UIImageView(image: UIImage(systemName: "chevron.right"))
+        private let pin = UIButton(type: .system)
+        private var pinned = false
+        var onTogglePin: (() -> Void)?
 
         override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
             super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -122,17 +172,20 @@ final class ClipboardHistoryPanel: UIView, UITableViewDataSource, UITableViewDel
             time.font = .systemFont(ofSize: 12)
             action.font = .systemFont(ofSize: 12); action.text = String(localized: "点击输入")
             arrow.contentMode = .scaleAspectFit
-            for view in [preview, time, action, arrow] { view.translatesAutoresizingMaskIntoConstraints = false; card.addSubview(view) }
+            pin.addAction(UIAction { [weak self] _ in self?.onTogglePin?() }, for: .touchUpInside)
+            for view in [preview, time, action, arrow, pin] { view.translatesAutoresizingMaskIntoConstraints = false; card.addSubview(view) }
             NSLayoutConstraint.activate([
                 card.leadingAnchor.constraint(equalTo: contentView.leadingAnchor), card.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
                 card.topAnchor.constraint(equalTo: contentView.topAnchor), card.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -10),
-                preview.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 16), preview.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -16),
+                pin.topAnchor.constraint(equalTo: card.topAnchor, constant: 4), pin.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -4),
+                pin.widthAnchor.constraint(equalToConstant: 40), pin.heightAnchor.constraint(equalToConstant: 40),
+                preview.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 16), preview.trailingAnchor.constraint(equalTo: pin.leadingAnchor, constant: -2),
                 preview.topAnchor.constraint(equalTo: card.topAnchor, constant: 13),
                 time.leadingAnchor.constraint(equalTo: preview.leadingAnchor), time.topAnchor.constraint(equalTo: preview.bottomAnchor, constant: 10),
                 time.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -12),
                 action.centerYAnchor.constraint(equalTo: time.centerYAnchor), action.trailingAnchor.constraint(equalTo: arrow.leadingAnchor, constant: -6),
                 time.trailingAnchor.constraint(lessThanOrEqualTo: action.leadingAnchor, constant: -8),
-                arrow.trailingAnchor.constraint(equalTo: preview.trailingAnchor), arrow.centerYAnchor.constraint(equalTo: time.centerYAnchor),
+                arrow.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -16), arrow.centerYAnchor.constraint(equalTo: time.centerYAnchor),
                 arrow.widthAnchor.constraint(equalToConstant: 8), arrow.heightAnchor.constraint(equalToConstant: 13)
             ])
             isAccessibilityElement = true; accessibilityTraits = .button
@@ -141,16 +194,25 @@ final class ClipboardHistoryPanel: UIView, UITableViewDataSource, UITableViewDel
 
         func present(_ entry: ClipboardHistoryStore.Entry) {
             preview.text = String(String.UnicodeScalarView(entry.text.unicodeScalars.prefix(240)))
+            pinned = entry.isPinned
             let age = Date().timeIntervalSince(entry.capturedAt)
-            time.text = age < 60 ? String(localized: "刚刚") : age < 3600 ? String(localized: "\(Int(age / 60)) 分钟前") : entry.capturedAt.formatted(date: .omitted, time: .shortened)
+            time.text = entry.isPinned ? String(localized: "已固定") : age < 60 ? String(localized: "刚刚") : age < 3600 ? String(localized: "\(Int(age / 60)) 分钟前") : entry.capturedAt.formatted(date: .omitted, time: .shortened)
             card.backgroundColor = KeyboardPalette.key
             preview.textColor = KeyboardPalette.text
             for item in [time, action] { item.textColor = KeyboardPalette.text.withAlphaComponent(0.55) }
             arrow.tintColor = KeyboardPalette.text.withAlphaComponent(0.55)
+            pin.setImage(UIImage(systemName: entry.isPinned ? "pin.fill" : "pin",
+                withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .medium)), for: .normal)
+            pin.tintColor = entry.isPinned ? KeyboardPalette.accent : KeyboardPalette.text.withAlphaComponent(0.4)
+            pin.accessibilityIdentifier = "vime.clipboard.history.pin.\(entry.id)"
             accessibilityIdentifier = "vime.clipboard.history.item.\(entry.id)"
             accessibilityLabel = preview.text
             accessibilityValue = time.text
             accessibilityHint = String(localized: "输入这条历史记录的完整文本")
+            accessibilityCustomActions = [UIAccessibilityCustomAction(
+                name: entry.isPinned ? String(localized: "取消固定") : String(localized: "固定")) { [weak self] _ in
+                    self?.onTogglePin?(); return true
+                }]
         }
     }
 }

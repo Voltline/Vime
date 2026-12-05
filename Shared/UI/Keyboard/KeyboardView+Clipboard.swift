@@ -68,6 +68,7 @@ extension KeyboardView {
                 self.playFeedback(); self.panel = .settings; self.refresh()
             }
             view.onSelect = { [weak self] entry in self?.selectClipboardHistory(entry) }
+            view.onTogglePin = { [weak self] entry in self?.toggleClipboardPin(entry) }
             view.onClear = { [weak self] in
                 guard let self else { return }
                 self.historyRequest += 1
@@ -103,6 +104,21 @@ extension KeyboardView {
             } catch {
                 guard self.panel == .clipboardHistory, self.historyRequest == request else { return }
                 self.clipboardHistoryPanel?.present([], message: String(localized: "历史暂时无法读取，请稍后重试"))
+            }
+        }
+    }
+
+    func toggleClipboardPin(_ entry: ClipboardHistoryStore.Entry) {
+        playFeedback()
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                try await self.clipboard.history.setPinned(!entry.isPinned, id: entry.id)
+                self.reloadClipboardHistory()
+            } catch is ClipboardHistoryStore.PinLimitReached {
+                self.clipboardHistoryPanel?.showNotice(String(localized: "固定的条目已满，请先取消固定或在 Vime App 中删除"))
+            } catch {
+                self.clipboardHistoryPanel?.showNotice(String(localized: "操作失败，请重试"))
             }
         }
     }

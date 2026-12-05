@@ -453,6 +453,7 @@ final class AppPresentationTests: XCTestCase {
         let clipboardPolicy = try XCTUnwrap(paragraphs.first { $0.contains("剪贴板（默认关闭）") })
         XCTAssertTrue(clipboardPolicy.contains("不纳入系统备份"))
         XCTAssertTrue(clipboardPolicy.contains("最近 24 小时"))
+        XCTAssertTrue(clipboardPolicy.contains("固定的条目最多 50 条"), "Pinned entries outlive the 24 hours and are disclosed")
         XCTAssertTrue(paragraphs.contains { $0.contains("删除词典条目也不会同时删除已有学习记录") })
         XCTAssertTrue(paragraphs.contains { $0.contains("键盘状态") }, "The status record shown in Settings is disclosed")
         XCTAssertTrue(paragraphs.contains { $0.contains("清空全部学习记录") }, "The in-app learning reset is the documented deletion path")
@@ -479,6 +480,7 @@ final class AppPresentationTests: XCTestCase {
                              ("剪贴板设置", AnyView(Vime.KeyboardClipboardSettingsView())),
                              ("剪贴板设置-大字", AnyView(Vime.KeyboardClipboardSettingsView().environment(\.dynamicTypeSize, .accessibility1))),
                              ("剪贴板设置-深色", AnyView(Vime.KeyboardClipboardSettingsView().environment(\.colorScheme, .dark))),
+                             ("剪贴板固定条目", AnyView(Vime.KeyboardClipboardPinsView())),
                              ("启用键盘", AnyView(Vime.KeyboardSetupGuide())),
                              ("关于", AnyView(Vime.AboutVimeView())),
                              ("关于-大字", AnyView(Vime.AboutVimeView().environment(\.dynamicTypeSize, .accessibility1))),

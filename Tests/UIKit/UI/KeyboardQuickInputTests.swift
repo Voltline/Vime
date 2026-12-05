@@ -685,7 +685,7 @@ final class KeyboardQuickInputTests: XCTestCase {
         fixture.keyboard.layoutIfNeeded()
         let panel = try XCTUnwrap(fixture.descendants.compactMap { $0 as? ClipboardHistoryPanel }.first)
         let table = try XCTUnwrap(panel.subviews.compactMap { $0 as? UITableView }.first)
-        await waitUntil { table.numberOfRows(inSection: 0) == 1 }
+        await waitUntil { table.numberOfRows(inSection: 1) == 1 }
         for theme in [KeyboardTheme.system, .midnight] {
             fixture.preferences.theme = theme; fixture.keyboard.reloadPreferences()
             for width in [CGFloat(320), 440, 680] {
@@ -700,19 +700,19 @@ final class KeyboardQuickInputTests: XCTestCase {
         try fixture.button("vime.clipboard.history.back").sendActions(for: .touchUpInside)
         XCTAssertTrue(panel.isHidden)
         try fixture.button("vime.setting.clipboardHistory").sendActions(for: .touchUpInside)
-        await waitUntil { !panel.isHidden && table.numberOfRows(inSection: 0) == 1 }
-        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 0, section: 0))
+        await waitUntil { !panel.isHidden && table.numberOfRows(inSection: 1) == 1 }
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 0, section: 1))
         await waitUntil { fixture.text.text == value }
         XCTAssertTrue(fixture.session.suggestions.isEmpty)
         XCTAssertTrue(fixture.session.candidates.isEmpty)
         XCTAssertFalse(fixture.session.isComposing)
         try fixture.button("vime.brand.settings").sendActions(for: .touchUpInside)
         try fixture.button("vime.setting.clipboardHistory").sendActions(for: .touchUpInside)
-        await waitUntil { !panel.isHidden && table.numberOfRows(inSection: 0) == 1 }
+        await waitUntil { !panel.isHidden && table.numberOfRows(inSection: 1) == 1 }
         let entries = try await fixture.clipboard.history.entries()
         let held = try XCTUnwrap(entries.first)
         try fixture.button("vime.clipboard.history.clear").sendActions(for: .touchUpInside)
-        await waitUntil { table.numberOfRows(inSection: 0) == 0 }
+        await waitUntil { table.numberOfRows(inSection: 1) == 0 }
         panel.onSelect?(held)
         try await Task.sleep(for: .milliseconds(50))
         XCTAssertEqual(fixture.text.text, value, "A cleared history row cannot insert old text")
@@ -727,6 +727,45 @@ final class KeyboardQuickInputTests: XCTestCase {
             let attachment = XCTAttachment(image: image)
             attachment.name = "剪贴板历史-空状态-\(Int(width))"; attachment.lifetime = .keepAlways; add(attachment)
         }
+    }
+
+    func testPinningMovesEntryToTopGroupAndClearKeepsIt() async throws {
+        let fixture = try await Fixture(clipboardText: "常用语")
+        defer { fixture.close() }
+        fixture.keyboard.setClipboardActive(true)
+        await settle(fixture.clipboard)
+        try fixture.button("vime.brand.settings").sendActions(for: .touchUpInside)
+        try fixture.button("vime.setting.clipboardHistory").sendActions(for: .touchUpInside)
+        fixture.keyboard.layoutIfNeeded()
+        let panel = try XCTUnwrap(fixture.descendants.compactMap { $0 as? ClipboardHistoryPanel }.first)
+        let table = try XCTUnwrap(panel.subviews.compactMap { $0 as? UITableView }.first)
+        await waitUntil { table.numberOfRows(inSection: 1) == 1 }
+        let recorded = try await fixture.clipboard.history.entries()
+        let entry = try XCTUnwrap(recorded.first)
+        table.layoutIfNeeded()
+        let cell = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 0, section: 1)))
+        let pinAction = try XCTUnwrap(cell.accessibilityCustomActions?.first)
+        XCTAssertEqual(pinAction.name, String(localized: "固定"))
+        try fixture.button("vime.clipboard.history.pin.\(entry.id)").sendActions(for: .touchUpInside)
+        await waitUntil { table.numberOfRows(inSection: 0) == 1 && table.numberOfRows(inSection: 1) == 0 }
+        XCTAssertEqual(table.delegate?.tableView?(table, heightForHeaderInSection: 0), 28)
+        table.layoutIfNeeded()
+        let pinnedCell = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 0, section: 0)))
+        XCTAssertEqual(pinnedCell.accessibilityCustomActions?.first?.name, String(localized: "取消固定"))
+        XCTAssertFalse(try fixture.button("vime.clipboard.history.clear").isEnabled, "Only pinned items: nothing to clear")
+        for width in [CGFloat(320), 440] {
+            fixture.keyboard.frame.size = CGSize(width: width, height: fixture.keyboard.preferredHeight(for: width))
+            fixture.keyboard.layoutIfNeeded(); panel.layoutIfNeeded(); table.layoutIfNeeded()
+            let image = UIGraphicsImageRenderer(bounds: fixture.keyboard.bounds).image { fixture.keyboard.layer.render(in: $0.cgContext) }
+            let attachment = XCTAttachment(image: image)
+            attachment.name = "剪贴板历史-已固定-\(Int(width))"; attachment.lifetime = .keepAlways; add(attachment)
+        }
+        try await fixture.clipboard.clearHistory()
+        let kept = try await fixture.clipboard.history.entries()
+        XCTAssertEqual(kept.map(\.isPinned), [true])
+        let unpin = try XCTUnwrap(pinnedCell.accessibilityCustomActions?.first)
+        _ = unpin.actionHandler?(unpin)
+        await waitUntil { table.numberOfRows(inSection: 0) == 0 && table.numberOfRows(inSection: 1) == 1 }
     }
 
     private func waitUntil(_ predicate: () -> Bool) async {

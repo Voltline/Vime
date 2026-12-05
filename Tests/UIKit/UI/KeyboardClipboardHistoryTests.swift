@@ -1,6 +1,7 @@
 import XCTest
 import UIKit
 import UniformTypeIdentifiers
+import SQLite3
 
 @MainActor
 final class KeyboardClipboardHistoryTests: XCTestCase {
@@ -115,6 +116,126 @@ final class KeyboardClipboardHistoryTests: XCTestCase {
         XCTAssertTrue(entries.allSatisfy { $0.text.hasPrefix("item") == false })
         XCTAssertFalse(ClipboardHistoryStore.accepts(String(repeating: "あ", count: 30_000)))
         XCTAssertFalse(ClipboardHistoryStore.accepts(" \n\t "))
+    }
+
+    func testVersionZeroDatabaseMigratesWithoutLosingHistoryOrReadState() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        var handle: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(directory.appendingPathComponent("history.sqlite").path, &handle), SQLITE_OK)
+        let stamp = date.timeIntervalSince1970
+        let legacy = """
+            CREATE TABLE state(id INTEGER PRIMARY KEY CHECK(id=1), attempt_version INTEGER, boot TEXT, fingerprint TEXT);
+            CREATE TABLE history(id INTEGER PRIMARY KEY AUTOINCREMENT, fingerprint TEXT NOT NULL UNIQUE, text TEXT NOT NULL, bytes INTEGER NOT NULL, captured REAL NOT NULL);
+            CREATE INDEX history_date ON history(captured, id);
+            INSERT INTO state VALUES(1, 7, 'test-boot', 'f-old');
+            INSERT INTO history(fingerprint, text, bytes, captured) VALUES('f-old', 'old', 3, \(stamp - 10)), ('f-new', 'new', 3, \(stamp));
+            """
+        XCTAssertEqual(sqlite3_exec(handle, legacy, nil, nil, nil), SQLITE_OK)
+        sqlite3_close(handle)
+        let first = ClipboardHistoryStore(directory: directory), second = ClipboardHistoryStore(directory: directory)
+        async let a = first.entries(at: date)
+        async let b = second.entries(at: date)
+        let (entries, again) = try await (a, b)
+        XCTAssertEqual(entries.map(\.text), ["new", "old"])
+        XCTAssertEqual(again.map(\.text), ["new", "old"])
+        XCTAssertTrue(entries.allSatisfy { !$0.isPinned })
+        let repeated = try await first.beginRead(version: 7, boot: "test-boot", at: date)
+        XCTAssertFalse(repeated, "The read marker survives the migration")
+        try await first.setPinned(true, id: try XCTUnwrap(entries.last).id, at: date)
+        let reopened = try await ClipboardHistoryStore(directory: directory).entries(at: date)
+        XCTAssertEqual(reopened.map(\.text), ["old", "new"])
+        XCTAssertEqual(reopened.map(\.isPinned), [true, false])
+    }
+
+    func testPinnedEntriesOutliveExpiryAndLimitsAndUnpinningRestartsLifetime() async throws {
+        let store = ClipboardHistoryStore(inMemory: true)
+        _ = try await record("keep", version: 0, in: store, at: date)
+        let first = try await store.entries(at: date)
+        let keep = try XCTUnwrap(first.first)
+        try await store.setPinned(true, id: keep.id, at: date)
+        for index in 1...110 {
+            _ = try await record("item \(index)", version: index, in: store, at: date.addingTimeInterval(Double(index)))
+        }
+        var entries = try await store.entries(at: date.addingTimeInterval(120))
+        XCTAssertEqual(entries.count, 101)
+        XCTAssertEqual(entries.first?.text, "keep")
+        XCTAssertEqual(entries.filter { !$0.isPinned }.count, ClipboardHistoryStore.maximumEntries)
+        let muchLater = date.addingTimeInterval(ClipboardHistoryStore.lifetime * 30)
+        try await store.removeExpired(at: muchLater)
+        entries = try await store.entries(at: muchLater)
+        XCTAssertEqual(entries.map(\.text), ["keep"])
+        let selected = try await store.text(for: keep.id, at: muchLater)
+        XCTAssertEqual(selected, "keep")
+        // Copying pinned text again keeps the pin.
+        _ = try await record("keep", version: 500, in: store, at: muchLater)
+        entries = try await store.entries(at: muchLater)
+        XCTAssertEqual(entries.map(\.isPinned), [true])
+        try await store.setPinned(false, id: keep.id, at: muchLater)
+        entries = try await store.entries(at: muchLater.addingTimeInterval(60))
+        XCTAssertEqual(entries.map(\.text), ["keep"])
+        XCTAssertEqual(entries.map(\.isPinned), [false])
+        entries = try await store.entries(at: muchLater.addingTimeInterval(ClipboardHistoryStore.lifetime))
+        XCTAssertTrue(entries.isEmpty)
+    }
+
+    func testPinnedCountAndBytesAreCapped() async throws {
+        let store = ClipboardHistoryStore(inMemory: true)
+        for index in 0..<ClipboardHistoryStore.maximumPinnedEntries + 1 {
+            _ = try await record("pin \(index)", version: index, in: store, at: date.addingTimeInterval(Double(index)))
+        }
+        let entries = try await store.entries(at: date.addingTimeInterval(100))
+        for entry in entries.dropLast() { try await store.setPinned(true, id: entry.id, at: date) }
+        do {
+            try await store.setPinned(true, id: try XCTUnwrap(entries.last).id, at: date)
+            XCTFail("The 51st pin must be refused")
+        } catch is ClipboardHistoryStore.PinLimitReached {}
+        var pinned = try await store.entries(at: date).filter(\.isPinned)
+        XCTAssertEqual(pinned.count, ClipboardHistoryStore.maximumPinnedEntries)
+        try await store.clearPinned()
+        pinned = try await store.entries(at: date).filter(\.isPinned)
+        XCTAssertTrue(pinned.isEmpty)
+
+        let large = ClipboardHistoryStore(inMemory: true)
+        for index in 0..<17 {
+            let value = "\(index) " + String(repeating: "あ", count: 21_800)
+            _ = try await record(value, version: index, in: large, at: date.addingTimeInterval(Double(index)))
+            let current = try await large.entries(at: date.addingTimeInterval(Double(index)))
+            let id = try XCTUnwrap(current.first { $0.text == value }).id
+            do { try await large.setPinned(true, id: id, at: date) }
+            catch is ClipboardHistoryStore.PinLimitReached {
+                let total = try await large.entries(at: date).filter(\.isPinned).reduce(0) { $0 + $1.text.utf8.count }
+                XCTAssertLessThanOrEqual(total, ClipboardHistoryStore.maximumPinnedBytes)
+                XCTAssertGreaterThan(total + value.utf8.count, ClipboardHistoryStore.maximumPinnedBytes)
+                return
+            }
+        }
+        XCTFail("Pinned bytes must be capped")
+    }
+
+    func testClearKeepsPinsWhileOptOutErasesThemAndPinsCanBeReorderedAndRemoved() async throws {
+        let store = ClipboardHistoryStore(inMemory: true)
+        for (index, text) in ["a", "b", "c", "recent"].enumerated() {
+            _ = try await record(text, version: index, in: store, at: date.addingTimeInterval(Double(index)))
+        }
+        var entries = try await store.entries(at: date.addingTimeInterval(10))
+        let ids = Dictionary(uniqueKeysWithValues: entries.map { ($0.text, $0.id) })
+        for text in ["a", "b", "c"] { try await store.setPinned(true, id: try XCTUnwrap(ids[text]), at: date) }
+        entries = try await store.entries(at: date.addingTimeInterval(10))
+        XCTAssertEqual(entries.map(\.text), ["c", "b", "a", "recent"], "New pins go first")
+        try await store.reorderPinned([ids["a"]!, ids["c"]!, ids["b"]!])
+        entries = try await store.entries(at: date.addingTimeInterval(10))
+        XCTAssertEqual(entries.map(\.text), ["a", "c", "b", "recent"])
+        try await store.clear()
+        entries = try await store.entries(at: date.addingTimeInterval(10))
+        XCTAssertEqual(entries.map(\.text), ["a", "c", "b"])
+        try await store.remove(id: ids["c"]!)
+        entries = try await store.entries(at: date.addingTimeInterval(10))
+        XCTAssertEqual(entries.map(\.text), ["a", "b"])
+        try await store.clear(includingReadState: true)
+        entries = try await store.entries(at: date.addingTimeInterval(10))
+        XCTAssertTrue(entries.isEmpty, "Turning the feature off erases pins too")
     }
 
     func testMonitorDoesNotReofferAfterHideOrRecreationButAllowsAThenBThenA() async throws {
