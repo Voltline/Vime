@@ -1213,34 +1213,6 @@
     "あ / ア" : {
       "shouldTranslate" : false
     },
-    "三步启用 Vime" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set Up Vime in 3 Steps"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3ステップで Vime を有効に"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3단계로 Vime 설정하기"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "三步啟用 Vime"
-          }
-        }
-      }
-    },
     "上一个假名" : {
       "localizations" : {
         "en" : {
@@ -1546,6 +1518,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下一個字"
+          }
+        }
+      }
+    },
+    "下一步" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次へ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一步"
           }
         }
       }
@@ -3550,34 +3550,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全形英數字"
-          }
-        }
-      }
-    },
-    "全部完成，正在打开试打…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All set. Opening Try It…"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完了しました。試し打ちを開いています…"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "준비가 끝났습니다. 입력해 보기를 여는 중…"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全部完成，正在開啟試打…"
           }
         }
       }
@@ -9115,34 +9087,6 @@
         }
       }
     },
-    "完成后这页会自动跳到试打，不用回来确认。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When you're done, this page opens Try It on its own."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完了すると自動で試し打ちに移ります。戻って確認する必要はありません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "완료하면 이 페이지에서 입력해 보기가 자동으로 열립니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完成後此頁會自動跳到試打，不用回來確認。"
-          }
-        }
-      }
-    },
     "完整许可汇总" : {
       "localizations" : {
         "en" : {
@@ -13342,34 +13286,6 @@
         }
       }
     },
-    "未完成" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not done"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未完了"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "완료 안 됨"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未完成"
-          }
-        }
-      }
-    },
     "本地数据说明" : {
       "localizations" : {
         "en" : {
@@ -15561,34 +15477,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "用於候選排序和下一詞聯想，在裝置上執行。"
-          }
-        }
-      }
-    },
-    "用于按键声音、振动、共享词典与学习。输入内容只在本机处理，不会上传。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Used for key sounds, haptics, the shared dictionary and learning. What you type stays on this device and is never uploaded."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "キーのサウンド、触覚、共有辞書と学習に使います。入力内容は端末内で処理され、アップロードされません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "키 소리, 햅틱, 사전 및 학습 공유에 사용됩니다. 입력한 내용은 이 기기에 남으며 업로드되지 않습니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "用於按鍵聲音、震動、共享詞典與學習。輸入內容只在本機處理，不會上傳。"
           }
         }
       }
@@ -19925,7 +19813,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共通"
+            "value" : "一般"
           }
         },
         "ko" : {
@@ -19937,7 +19825,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通用"
+            "value" : "一般"
           }
         }
       }
