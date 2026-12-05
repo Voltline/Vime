@@ -198,7 +198,10 @@ private struct UserDictionaryEntryEditor: View {
                         Text("短语快捷输入").tag(JapaneseUserDictionaryEntry.Kind.shortcut)
                     }
                 } footer: {
-                    if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
+                    VStack(alignment: .leading, spacing: 6) {
+                        if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
+                        Text("短语里可以写 {date} 或 {time}，候选中会换成当天的日期和当前时间；也可以指定格式，例如 {date:M/d(E)}。")
+                    }
                 }
             }
             .navigationTitle("词条")

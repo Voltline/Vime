@@ -33,6 +33,8 @@ nonisolated final class JapaneseUserDictionaryStore {
     private var loaded = false
     private var cached: [JapaneseUserDictionaryEntry] = []
     private var cachedNative: (words: [DicdataElement], shortcuts: [DicdataElement])?
+    /// Phrases with `{date}` or `{time}` are filled in again on every request.
+    private var cachedHasVariables = false
 
     init(directory: URL? = nil, defaults: UserDefaults? = nil) {
         let shared = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: KeyboardPreferences.appGroup)
@@ -122,6 +124,8 @@ nonisolated final class JapaneseUserDictionaryStore {
         guard compact.count <= Self.maximumBytes else { throw Failure.tooLarge }
         return compact
     }
+    static let templateLocale = Locale(identifier: "ja_JP")
+
     func nativeEntries() -> (words: [DicdataElement], shortcuts: [DicdataElement]) {
         let entries: [JapaneseUserDictionaryEntry]
         do { entries = try self.entries() }
@@ -131,15 +135,17 @@ nonisolated final class JapaneseUserDictionaryStore {
             loaded = true; revision = defaults.string(forKey: Self.revisionKey)
             entries = cached
         }
-        if let cachedNative { return cachedNative }
+        if let cachedNative, !cachedHasVariables { return cachedNative }
+        let now = Date()
         func elements(_ kind: JapaneseUserDictionaryEntry.Kind) -> [DicdataElement] {
             entries.filter { $0.kind == kind }.map {
-                DicdataElement(word: $0.surface, ruby: $0.reading, cid: CIDData.固有名詞.cid,
-                    mid: MIDData.一般.mid, value: -8)
+                DicdataElement(word: PhraseTemplate.expand($0.surface, at: now, locale: Self.templateLocale),
+                    ruby: $0.reading, cid: CIDData.固有名詞.cid, mid: MIDData.一般.mid, value: -8)
             }
         }
         let result = (words: elements(.word), shortcuts: elements(.shortcut))
         cachedNative = result
+        cachedHasVariables = entries.contains { PhraseTemplate.containsVariable($0.surface) }
         return result
     }
 }

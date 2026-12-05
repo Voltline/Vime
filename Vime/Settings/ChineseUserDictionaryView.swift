@@ -123,7 +123,10 @@ private struct ChinesePhraseEditor: View {
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                     TextField("词语或短语", text: $entry.text)
                 } footer: {
-                    if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
+                    VStack(alignment: .leading, spacing: 6) {
+                        if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
+                        Text("短语里可以写 {date} 或 {time}，候选中会换成当天的日期和当前时间；也可以指定格式，例如 {date:M月d日 EEEE}。")
+                    }
                 }
             }
             .navigationTitle("词条")

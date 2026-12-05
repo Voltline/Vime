@@ -4310,6 +4310,62 @@
         }
       }
     },
+    "短语里可以写 {date} 或 {time}，候选中会换成当天的日期和当前时间；也可以指定格式，例如 {date:M/d(E)}。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write {date} or {time} in a phrase and the candidate shows today’s date and the current time. You can also give a format, such as {date:M/d(E)}."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語句に {date} や {time} と書くと、候補では今日の日付と現在の時刻に置き換わります。{date:M/d(E)} のように書式も指定できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "구문에 {date}나 {time}을 쓰면 후보에서 오늘 날짜와 현재 시각으로 바뀝니다. {date:M/d(E)}처럼 형식도 지정할 수 있습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "短語裡可以寫 {date} 或 {time}，候選中會換成當天的日期和目前時間；也可以指定格式，例如 {date:M/d(E)}。"
+          }
+        }
+      }
+    },
+    "短语里可以写 {date} 或 {time}，候选中会换成当天的日期和当前时间；也可以指定格式，例如 {date:M月d日 EEEE}。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write {date} or {time} in a phrase and the candidate shows today’s date and the current time. You can also give a format, such as {date:M月d日 EEEE}."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語句に {date} や {time} と書くと、候補では今日の日付と現在の時刻に置き換わります。{date:M月d日 EEEE} のように書式も指定できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "구문에 {date}나 {time}을 쓰면 후보에서 오늘 날짜와 현재 시각으로 바뀝니다. {date:M月d日 EEEE}처럼 형식도 지정할 수 있습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "短語裡可以寫 {date} 或 {time}，候選中會換成當天的日期和目前時間；也可以指定格式，例如 {date:M月d日 EEEE}。"
+          }
+        }
+      }
+    },
     "符号键「%@」" : {
       "localizations" : {
         "en" : {
