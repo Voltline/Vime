@@ -5,15 +5,21 @@ import UIKit
 extension KeyboardView {
     static let noticeIdentifier = "vime.keyboard.notice"
 
-    /// Shows `text` near the top of the keyboard for a few seconds; a tap
-    /// puts it away. A new notice replaces the one showing.
+    /// Shows `text` as a dark toast near the bottom of the keyboard for a few
+    /// seconds, clear of panel titles; a tap puts it away. A new notice
+    /// replaces the one showing.
     func showNotice(_ text: String) {
         dismissNotice()
         let container = UIControl()
         container.accessibilityIdentifier = Self.noticeIdentifier
         container.isAccessibilityElement = true
         container.accessibilityLabel = text
-        container.backgroundColor = .secondarySystemBackground
+        // Inverted colors and a shadow keep it apart from whatever it covers.
+        container.backgroundColor = .label
+        container.layer.shadowColor = UIColor.black.cgColor
+        container.layer.shadowOpacity = 0.2
+        container.layer.shadowRadius = 8
+        container.layer.shadowOffset = CGSize(width: 0, height: 2)
         container.layer.cornerRadius = 12
         container.layer.cornerCurve = .continuous
         container.translatesAutoresizingMaskIntoConstraints = false
@@ -21,7 +27,7 @@ extension KeyboardView {
         label.text = text
         label.font = .preferredFont(forTextStyle: .subheadline)
         label.adjustsFontForContentSizeCategory = true
-        label.textColor = .label
+        label.textColor = .systemBackground
         label.textAlignment = .center
         label.numberOfLines = 0
         label.isUserInteractionEnabled = false
@@ -34,7 +40,7 @@ extension KeyboardView {
             label.topAnchor.constraint(equalTo: container.topAnchor, constant: 10),
             label.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -10),
             container.centerXAnchor.constraint(equalTo: centerXAnchor),
-            container.topAnchor.constraint(equalTo: topAnchor, constant: 8),
+            container.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
             container.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: 16),
             container.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -16),
         ])
