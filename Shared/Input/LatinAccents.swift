@@ -27,3 +27,17 @@ nonisolated enum LatinAccents {
         return forms.filter { $0 != "ß" }.map { $0.uppercased() }
     }
 }
+
+/// Toned vowels a held key offers in Chinese pinyin layouts (a → ā á ǎ à),
+/// for writing pinyin itself. v stands for ü, as in pinyin input.
+nonisolated enum PinyinTones {
+    private static let table: [Character: [String]] = [
+        "a": ["ā", "á", "ǎ", "à"], "e": ["ē", "é", "ě", "è"], "i": ["ī", "í", "ǐ", "ì"],
+        "o": ["ō", "ó", "ǒ", "ò"], "u": ["ū", "ú", "ǔ", "ù"], "v": ["ü", "ǖ", "ǘ", "ǚ", "ǜ"],
+    ]
+
+    static func options(for letter: Character, uppercase: Bool) -> [String] {
+        guard let forms = table[Character(letter.lowercased())] else { return [] }
+        return uppercase ? forms.map { $0.uppercased() } : forms
+    }
+}

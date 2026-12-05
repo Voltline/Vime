@@ -440,16 +440,21 @@ extension KeyboardView {
         item.0.showsPreview = previewsEnabled
         item.0.previewHold = previewHold
         item.0.accessibilityIdentifier = "vime.key." + value
-        // Holding an English letter offers its accented forms.
+        // Holding an English letter offers its accented forms; holding a
+        // vowel in a pinyin layout offers its tones.
         item.0.holdOptions = { [weak self] in
-            guard let self, !isKorean, self.session.inputTraits.isEnglish, self.shapeLayoutActive == nil else { return [] }
-            return LatinAccents.options(for: character, uppercase: self.shifted && self.shiftTypesCapitals)
+            guard let self, !isKorean, self.shapeLayoutActive == nil else { return [] }
+            let uppercase = self.shifted && self.shiftTypesCapitals
+            if self.session.inputTraits.isEnglish { return LatinAccents.options(for: character, uppercase: uppercase) }
+            if self.typesPinyinTones { return PinyinTones.options(for: character, uppercase: uppercase) }
+            return []
         }
         item.0.holdOptionAction = { [weak self] letter in
             guard let self else { return }
             self.lastShiftTap = 0
             if self.shifted && !self.capsLocked { self.shifted = false; self.updateKeyLabels() }
-            self.apply(self.session.type(letter))
+            // A toned vowel is text, not part of a reading: what is being typed goes in first.
+            self.apply(self.session.inputTraits.isEnglish ? self.session.type(letter) : self.session.insertLiteral(letter))
         }
         if isKorean, let baseJamo = KoreanLayout.jamo(forQWERTY: character, shifted: false),
            let activeJamo = KoreanLayout.jamo(forQWERTY: character, shifted: shifted) {

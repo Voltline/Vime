@@ -578,6 +578,12 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         }
     }
     /// The shape code layout (仓颉, 速成, 五笔) whose roots the letter keys show.
+    /// The 26-key pinyin layouts, whose held vowels offer the four tones.
+    var typesPinyinTones: Bool {
+        page == .letters && session.inputTraits.language == .chinese
+            && [.fullPinyin, .shuangpin].contains(preferences.chineseLayout)
+    }
+
     var usesShapeLayout: ChineseShapeLayout? {
         guard page == .letters, session.inputTraits.language == .chinese else { return nil }
         return preferences.chineseLayout.shapeSchema.map(ChineseShapeLayout.init(schema:))
