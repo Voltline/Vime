@@ -1238,6 +1238,34 @@
         }
       }
     },
+    "「%@」已经在词典里了。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is already in the dictionary."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」はすでに辞書にあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”은(는) 이미 사전에 있습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」已經在辭典裡了。"
+          }
+        }
+      }
+    },
     "あ / ア" : {
       "shouldTranslate" : false
     },
@@ -3806,6 +3834,34 @@
         }
       }
     },
+    "已添加「%@」。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added “%@”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」を追加しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”을(를) 추가했습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已加入「%@」。"
+          }
+        }
+      }
+    },
     "已自定义" : {
       "localizations" : {
         "en" : {
@@ -3886,6 +3942,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "恢復預設的上滑符號和底列？"
+          }
+        }
+      }
+    },
+    "把 ${word}（${reading}）加入 ${language}" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add ${word} (${reading}) to ${language}"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${word}（${reading}）を ${language} に追加"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${word}(${reading})을(를) ${language}에 추가"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把 ${word}（${reading}）加入 ${language}"
+          }
+        }
+      }
+    },
+    "把一个词语和它的读音加入 Vime 的日语或中文用户词典。日语读音填假名或罗马字，中文填拼音。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds a word and its reading to Vime’s Japanese or Chinese user dictionary. Enter Japanese readings in kana or romaji, and Chinese readings in pinyin."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語句と読みを Vime の日本語または中国語のユーザー辞書に追加します。日本語の読みはかなかローマ字、中国語はピンインで入力します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "단어와 읽기를 Vime의 일본어 또는 중국어 사용자 사전에 추가합니다. 일본어 읽기는 가나나 로마자로, 중국어는 병음으로 입력하세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把一個詞語和它的讀音加入 Vime 的日語或中文使用者辭典。日語讀音填假名或羅馬字，中文填拼音。"
           }
         }
       }
@@ -4058,6 +4170,34 @@
         }
       }
     },
+    "添加到 Vime 用户词典" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to Vime User Dictionary"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vime のユーザー辞書に追加"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vime 사용자 사전에 추가"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入 Vime 使用者辭典"
+          }
+        }
+      }
+    },
     "添加符号键" : {
       "localizations" : {
         "en" : {
@@ -4226,6 +4366,34 @@
         }
       }
     },
+    "词典" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictionary"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辞書"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사전"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辭典"
+          }
+        }
+      }
+    },
     "语言切换键" : {
       "localizations" : {
         "en" : {
@@ -4250,6 +4418,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "語言切換鍵"
+          }
+        }
+      }
+    },
+    "读音" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "읽기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讀音"
           }
         }
       }
