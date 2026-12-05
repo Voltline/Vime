@@ -25,7 +25,7 @@ extension KeyboardView {
     /// 注音. The flick and nine-key pads keep the phone's plan.
     func padRowsStyle(for style: KeyboardMetrics.PadStyle?) -> KeyboardMetrics.PadStyle? {
         guard let style else { return nil }
-        if page == .letters { return usesKanaLayout || usesChineseNineKey ? nil : style }
+        if page == .letters { return usesKanaLayout || usesChineseNineKey || usesKoreanTenKey ? nil : style }
         return usesNumberPad ? nil : style
     }
 

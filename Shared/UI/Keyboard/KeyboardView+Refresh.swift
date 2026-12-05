@@ -54,7 +54,7 @@ extension KeyboardView {
         // host keyboard type) swaps the flick pad and QWERTY.
         if !rebuildingKeys && page == .letters
             && (kanaLayoutActive != usesKanaLayout || chineseNineKeyActive != usesChineseNineKey
-                || koreanLayoutActive != usesKoreanLayout || shuangpinActive != wantedShuangpin
+                || koreanLayoutActive != usesKoreanLayout || koreanTenKeyActive != usesKoreanTenKey || shuangpinActive != wantedShuangpin
                 || bopomofoActive != usesBopomofo || shapeLayoutActive != usesShapeLayout) { rebuildKeys(); return }
         let traits = session.inputTraits
         let composing = session.isComposing
@@ -211,7 +211,7 @@ extension KeyboardView {
 
     func refreshActionKeys(_ traits: KeyboardInputTraits, composing: Bool) {
         let spaceTitle = usesNumberPad ? String(localized: "空格") : composing ? traits.compositionSpaceTitle
-            : kanaLayoutActive || chineseNineKeyActive ? String(localized: "空格") : ""
+            : flickGridActive || chineseNineKeyActive ? String(localized: "空格") : ""
         if spaceKey?.title(for: .normal) != spaceTitle {
             spaceKey?.setTitle(spaceTitle, for: .normal)
             // Typing right after a switch: the bar's own title takes over.

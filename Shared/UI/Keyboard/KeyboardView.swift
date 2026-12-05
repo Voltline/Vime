@@ -564,7 +564,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var layoutLanguage: KeyboardInputLanguage? {
         switch session {
         case is ChineseInputSession: .chinese
-        case is KoreanInputSession: nil
+        case is KoreanInputSession: .korean
         default: .japanese
         }
     }
@@ -575,8 +575,14 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     }
     var shapeLayoutActive: ChineseShapeLayout?
     var cangjieActive: Bool { shapeLayoutActive != nil }
-    var usesKoreanLayout: Bool { page == .letters && session.inputTraits.language == .korean }
+    var usesKoreanLayout: Bool { page == .letters && session.inputTraits.language == .korean && !preferences.koreanTenKey }
     var koreanLayoutActive = false
+    /// Korean on the 천지인 ten-key pad; English keeps QWERTY.
+    var usesKoreanTenKey: Bool { page == .letters && session.inputTraits.language == .korean && preferences.koreanTenKey }
+    var koreanTenKeyActive = false
+    /// Rows laid out as the flick pad: utility columns beside three letter
+    /// columns, with return spanning the last two rows.
+    var flickGridActive: Bool { kanaLayoutActive || koreanTenKeyActive }
     /// The last toggle-input tap: key row in KeyboardKanaLayout.keys, what it entered, and when.
     var kanaToggle: (key: Int, output: Character, time: TimeInterval)?
 
@@ -953,7 +959,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         settingsPanel?.setContentMargins(left: listInset ?? (compact ? metrics.contentLeft : 12),
             right: listInset ?? (compact ? width - metrics.contentRight : 12))
         let keyGrid = KeyGridLayout(size: bounds.size, compact: compact, pad: pad, padLarge: padLarge, showsFooter: showsFooter,
-            heightFactor: heightFactor, page: page, numberPad: padGridActive, kana: kanaLayoutActive,
+            heightFactor: heightFactor, page: page, numberPad: padGridActive, kana: flickGridActive,
             oneHanded: activeOneHandedSide, generation: keyGridGeneration)
         if keyGrid != laidOutKeyGrid {
             laidOutKeyGrid = keyGrid

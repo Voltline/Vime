@@ -31,7 +31,7 @@ extension KeyboardView {
                     layoutPadKey(pair.0, bottomRow: rowIndex == rows.count - 1)
                     continue
                 }
-                if kanaLayoutActive {
+                if flickGridActive {
                     pair.0.frame = metrics.kanaFrame(row: rowIndex, column: column, rows: pair.0 === returnKey ? 2 : 1)
                 } else if bopomofoActive {
                     pair.0.frame = metrics.bopomofoFrame(row: rowIndex, column: column, count: row.count)
@@ -64,8 +64,9 @@ extension KeyboardView {
                     pair.0.setPreferredSymbolConfiguration(UIImage.SymbolConfiguration(pointSize: compact ? 16 : 18 * textScale),
                         forImageIn: .normal)
                 }
-                if kanaLayoutActive {
-                    let kana = pair.0.flickOutputs != nil && pair.0.title(for: .normal)?.count == 1
+                if flickGridActive {
+                    let kana = koreanTenKeyActive ? letterKeys.contains { $0 === pair.0 }
+                        : pair.0.flickOutputs != nil && pair.0.title(for: .normal)?.count == 1
                     fontSize = compact ? (kana ? 20 : 14) : (kana ? 23 : 16) * textScale
                     pair.0.setPreferredSymbolConfiguration(UIImage.SymbolConfiguration(pointSize: compact ? 16 : 18 * textScale),
                         forImageIn: .normal)
@@ -147,7 +148,7 @@ extension KeyboardView {
                 var bottom = bottom
                 // The flick pad's 確定 spans two rows: it owns the rest of the
                 // column, and the row beside its lower half stops at the gap.
-                if kanaLayoutActive, let tall = returnKey {
+                if flickGridActive, let tall = returnKey {
                     if key === tall { bottom = bounds.height }
                     else if column == row.count - 1, tall.frame.minX > key.frame.maxX, tall.frame.maxY > key.frame.minY {
                         right = (key.frame.maxX + tall.frame.minX) / 2
@@ -219,6 +220,7 @@ extension KeyboardView {
         kanaLayoutActive = usesKanaLayout
         chineseNineKeyActive = usesChineseNineKey
         koreanLayoutActive = usesKoreanLayout
+        koreanTenKeyActive = usesKoreanTenKey
         shuangpinActive = wantedShuangpin
         bopomofoActive = usesBopomofo
         shapeLayoutActive = usesShapeLayout
@@ -234,6 +236,10 @@ extension KeyboardView {
         }
         if kanaLayoutActive {
             buildKanaKeys()
+            applyKeySkins(); updateKeyLabels(); refresh(); setNeedsLayout(); return
+        }
+        if koreanTenKeyActive {
+            buildCheonjiinKeys()
             applyKeySkins(); updateKeyLabels(); refresh(); setNeedsLayout(); return
         }
         if chineseNineKeyActive {

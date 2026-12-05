@@ -1269,6 +1269,90 @@
     "あ / ア" : {
       "shouldTranslate" : false
     },
+    "ㅡ（横）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ㅡ (horizontal)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ㅡ（横棒）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ㅡ(으)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ㅡ（橫）"
+          }
+        }
+      }
+    },
+    "ㅣ（竖）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ㅣ (vertical)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ㅣ（縦棒）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ㅣ(이)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ㅣ（豎）"
+          }
+        }
+      }
+    },
+    "ㆍ（点）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ㆍ (dot)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ㆍ（点）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ㆍ(아래아)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ㆍ（點）"
+          }
+        }
+      }
+    },
     "上一个假名" : {
       "localizations" : {
         "en" : {
@@ -3806,6 +3890,34 @@
         }
       }
     },
+    "天地人" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cheonjiin"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天地人（チョンジイン）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "천지인"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天地人"
+          }
+        }
+      }
+    },
     "字母 %@：最多 4 个字符。" : {
       "localizations" : {
         "en" : {
@@ -4590,6 +4702,34 @@
         }
       }
     },
+    "用ㅣ、ㆍ、ㅡ三笔拼出元音的十键键盘，连按辅音键切换" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten keys that build vowels from ㅣ, ㆍ and ㅡ; tap a consonant key again to cycle"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ㅣ・ㆍ・ㅡ の 3 画で母音を組み立てる 10 キー。子音キーは続けて押すと切り替わります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ㅣ, ㆍ, ㅡ 세 획으로 모음을 만드는 10키 자판, 자음 키를 반복해서 눌러 바꿉니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用ㅣ、ㆍ、ㅡ三筆拼出母音的十鍵鍵盤，連按子音鍵切換"
+          }
+        }
+      }
+    },
     "用时 %@ 秒，每分钟 %lld 字" : {
       "localizations" : {
         "en" : {
@@ -4922,6 +5062,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "讀音"
+          }
+        }
+      }
+    },
+    "辅音在左、元音在右的全键盘" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full keyboard with consonants on the left and vowels on the right"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左に子音、右に母音が並ぶフルキーボード"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자음은 왼쪽, 모음은 오른쪽에 있는 전체 자판"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "子音在左、母音在右的全鍵盤"
           }
         }
       }
@@ -22351,6 +22519,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "靠左"
+          }
+        }
+      }
+    },
+    "韩语键盘" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korean Keyboard"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "韓国語キーボード"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한국어 키보드"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "韓語鍵盤"
           }
         }
       }

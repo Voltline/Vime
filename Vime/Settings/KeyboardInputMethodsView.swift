@@ -14,7 +14,7 @@ struct KeyboardInputMethodsView: View {
             switch self {
             case .japanese: [String(localized: "罗马字"), String(localized: "假名九宫格")].joined(separator: " · ")
             case .chinese: ChineseKeyboardLayout.available.map(\.title).joined(separator: " · ")
-            case .korean: String(localized: "两套式")
+            case .korean: [String(localized: "两套式"), String(localized: "天地人")].joined(separator: " · ")
             }
         }
         var glyph: String {
@@ -27,6 +27,7 @@ struct KeyboardInputMethodsView: View {
     @AppStorage private var chinese: Bool
     @AppStorage private var korean: Bool
     @AppStorage private var kanaLayout: Bool
+    @AppStorage private var koreanTenKey: Bool
     @AppStorage private var chineseLayout: String
     @AppStorage private var shuangpinScheme: String
     @AppStorage private var inputLanguage: KeyboardInputLanguage
@@ -38,6 +39,7 @@ struct KeyboardInputMethodsView: View {
         _chinese = AppStorage(wrappedValue: prefs.chineseInputEnabled, "vime.chineseInputEnabled", store: store)
         _korean = AppStorage(wrappedValue: prefs.koreanInputEnabled, "vime.koreanInputEnabled", store: store)
         _kanaLayout = AppStorage(wrappedValue: prefs.kanaLayout, "vime.kanaLayout", store: store)
+        _koreanTenKey = AppStorage(wrappedValue: prefs.koreanTenKey, "vime.koreanTenKey", store: store)
         _chineseLayout = AppStorage(wrappedValue: prefs.chineseLayout.rawValue, "vime.chineseLayout", store: store)
         _shuangpinScheme = AppStorage(wrappedValue: prefs.shuangpinScheme.rawValue, "vime.shuangpinScheme", store: store)
         _inputLanguage = AppStorage(wrappedValue: prefs.inputLanguage, "vime.inputLanguage", store: store)
@@ -141,6 +143,14 @@ struct KeyboardInputMethodsView: View {
                     }
                 } header: { Text("中文键盘") }
             }
+            if korean {
+                Section {
+                    layoutRow(title: String(localized: "两套式"), detail: String(localized: "辅音在左、元音在右的全键盘"),
+                              selected: !koreanTenKey, identifier: "vime.settings.koreanLayout.twoSet") { koreanTenKey = false }
+                    layoutRow(title: String(localized: "天地人"), detail: String(localized: "用ㅣ、ㆍ、ㅡ三笔拼出元音的十键键盘，连按辅音键切换"),
+                              selected: koreanTenKey, identifier: "vime.settings.koreanLayout.tenKey") { koreanTenKey = true }
+                } header: { Text("韩语键盘") }
+            }
             if enabledCount >= 2 {
                 Section {
                     Picker("输入语言", selection: openingLanguage) {
@@ -199,7 +209,7 @@ extension KeyboardSettingsSummary {
         var names: [String] = []
         if japanese { names.append(kanaLayout ? String(localized: "假名九宫格") : String(localized: "罗马字")) }
         if chinese { names.append(chineseLayout.title) }
-        if korean { names.append(String(localized: "两套式")) }
+        if korean { names.append(koreanTenKey ? String(localized: "天地人") : String(localized: "两套式")) }
         return names.joined(separator: " · ")
     }
 }

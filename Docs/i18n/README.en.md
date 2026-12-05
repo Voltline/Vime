@@ -12,7 +12,7 @@
 
 </div>
 
-Vime is a fully offline multilingual keyboard for iPhone and iPad that types Japanese, Chinese, Korean and English. Japanese offers a romaji QWERTY layout and a 12-key kana pad, and switches between hiragana, katakana and English at any time. Chinese can be typed with full pinyin, Shuangpin, 9-key pinyin, Wubi, Zhuyin, Cangjie, Quick or Cantonese Jyutping, in Simplified or Traditional characters; Korean uses the 2-Set layout. Kana-kanji conversion is built on the [azooKey](https://github.com/azooKey/AzooKeyKanaKanjiConverter) dictionary engine, and Chinese input on [librime](https://github.com/rime/librime). Japanese and Chinese each have a small on-device Core ML language model that reranks candidates by what you wrote before and suggests the next word after you commit text. Conversion, correction, learning and suggestions all run on your device, and nothing you type is uploaded.
+Vime is a fully offline multilingual keyboard for iPhone and iPad that types Japanese, Chinese, Korean and English. Japanese offers a romaji QWERTY layout and a 12-key kana pad, and switches between hiragana, katakana and English at any time. Chinese can be typed with full pinyin, Shuangpin, 9-key pinyin, Wubi, Zhuyin, Cangjie, Quick or Cantonese Jyutping, in Simplified or Traditional characters; Korean uses the 2-Set layout or the Cheonjiin ten-key pad. Kana-kanji conversion is built on the [azooKey](https://github.com/azooKey/AzooKeyKanaKanjiConverter) dictionary engine, and Chinese input on [librime](https://github.com/rime/librime). Japanese and Chinese each have a small on-device Core ML language model that reranks candidates by what you wrote before and suggests the next word after you commit text. Conversion, correction, learning and suggestions all run on your device, and nothing you type is uploaded.
 
 The companion app handles setup, typing practice, appearance and settings. The keyboard extension works in any app that allows third-party keyboards.
 
@@ -23,7 +23,7 @@ The companion app handles setup, typing practice, appearance and settings. The k
 - **Two Japanese layouts**: full romaji QWERTY, or a 12-key kana pad. On the pad, tap for the あ-column kana and flick left, up, right or down for the others; tapping the same key repeatedly cycles through its kana (toggle input). The pad has `↶` (step back), `゛゜小` (voiced / semi-voiced / small) and `→` (end the toggle) keys, plus a two-row 確定 key that is easy to hit.
 - **Instant kana draft**: kana appear as you type, and unfinished consonants stay as romaji. Conversion and predictions update in the background without blocking input.
 - **Direct English input** with a one-tap Japanese/English switch and word completion in the candidate bar; turn on glide typing to type a word by sliding across its letters. Auto-capitalization and the double-space period can be turned on in Settings. The number page can be a 3×3 pad or a full row layout.
-- **Korean 2-Set input**: word and particle completions, next-word suggestions, jamo-level typo correction, and on-device learning, switching alongside Japanese, Chinese and English in one keyboard.
+- **Korean input**: 2-Set or Cheonjiin ten-key, with word and particle completions, next-word suggestions, jamo-level typo correction, and on-device learning, switching alongside Japanese, Chinese and English in one keyboard.
 - **Native iPad layouts**: full-size layouts close to the system keyboard, with a number row on the 13-inch iPad.
 
 ### Conversion and candidates
