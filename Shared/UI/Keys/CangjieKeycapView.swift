@@ -1,6 +1,6 @@
 import UIKit
 
-/// Keycap presentation for Cangjie (倉頡) and Quick (速成) letter keys:
+/// Keycap presentation for Cangjie (倉頡), Quick (速成) and 五笔 letter keys:
 /// a large centered radical with its uppercase Latin letter tucked in the
 /// bottom-trailing corner (the inverse hierarchy of 双拼's `keyHints`).
 ///
@@ -69,11 +69,15 @@ final class CangjieKeycapView: UIView {
     /// title, its VoiceOver label (`"日，A"`), and a small uppercase Latin letter
     /// badge in the bottom-trailing corner so it never collides with top-center
     /// swipe-up symbol hints.
-    static func configureKey(_ key: KeyboardKey, letter: Character) {
-        guard let radical = CangjieRadicals.radical(for: letter) else { return }
-        key.setTitle(radical, for: .normal)
-        key.accessibilityLabel = CangjieRadicals.voiceOverLabel(for: letter)
+    /// `roots` maps lowercase letters to what their keys show: the 仓颉
+    /// radicals by default, or 五笔's key names. A letter without one (五笔's
+    /// Z) keeps its plain letter key.
+    static func configureKey(_ key: KeyboardKey, letter: Character,
+                             roots: [Character: String] = CangjieRadicals.mapping) {
         key.correctionLetter = letter
+        guard let lower = String(letter).lowercased().first, let radical = roots[lower] else { return }
+        key.setTitle(radical, for: .normal)
+        key.accessibilityLabel = "\(radical)，\(String(lower).uppercased())"
 
         let badge: UILabel
         if let existing = key.viewWithTag(cornerBadgeTag) as? UILabel {

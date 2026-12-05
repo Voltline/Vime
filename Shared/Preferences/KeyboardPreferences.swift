@@ -225,10 +225,10 @@ struct KeyboardPreferences {
         nonmutating set { defaults.set(newValue, forKey: "vime.pinyinLookupInJapanese") }
     }
     /// Chinese input shows traditional characters, toggled by the 简/繁
-    /// button where Japanese has the kana toggle. The pinyin layouts and the
-    /// traditional ones (注音, 仓颉, 速成) keep a choice each: the pinyin one
-    /// starts simplified, the other traditional, and switching layouts never
-    /// changes either.
+    /// button where Japanese has the kana toggle. The simplified layouts
+    /// (pinyin, 五笔) and the traditional ones (注音, 仓颉, 速成) keep a choice
+    /// each: the first starts simplified, the other traditional, and
+    /// switching layouts never changes either.
     var traditionalChinese: Bool {
         get { traditionalChinese(for: chineseLayout) }
         nonmutating set { setTraditionalChinese(newValue, for: chineseLayout) }
@@ -438,6 +438,8 @@ nonisolated enum ChineseKeyboardLayout: String, CaseIterable, Sendable {
     case fullPinyin, nineKey, shuangpin, bopomofo
     /// 仓颉 and 速成 (shape codes); their schemas come with their own data.
     case cangjie, quick
+    /// 五笔字型 86, a simplified shape code; z and pinyin look a character up.
+    case wubi
     /// Cantonese 粤拼 on QWERTY, with its own dictionary.
     case jyutping
 
@@ -460,6 +462,7 @@ nonisolated enum ChineseKeyboardLayout: String, CaseIterable, Sendable {
         case .bopomofo: String(localized: "注音")
         case .cangjie: String(localized: "仓颉")
         case .quick: String(localized: "速成")
+        case .wubi: String(localized: "五笔")
         case .jyutping: String(localized: "粤拼")
         }
     }
@@ -473,16 +476,17 @@ nonisolated enum ChineseKeyboardLayout: String, CaseIterable, Sendable {
         case .bopomofo: String(localized: "大千排列，默认繁体")
         case .cangjie: String(localized: "仓颉五代，按字形取码，默认繁体")
         case .quick: String(localized: "取仓颉首尾两码，默认繁体")
+        case .wubi: String(localized: "五笔字型 86 版，z 加拼音反查")
         case .jyutping: String(localized: "粤语拼音，默认港式繁体")
         }
     }
 
     /// 注音, 仓颉, 速成 and 粤拼 are used in Taiwan and Hong Kong, so they
-    /// start in traditional characters; the pinyin layouts start simplified.
+    /// start in traditional characters; the pinyin layouts and 五笔 start simplified.
     var traditionalByDefault: Bool {
         switch self {
         case .bopomofo, .cangjie, .quick, .jyutping: true
-        case .fullPinyin, .nineKey, .shuangpin: false
+        case .fullPinyin, .nineKey, .shuangpin, .wubi: false
         }
     }
 
@@ -491,6 +495,7 @@ nonisolated enum ChineseKeyboardLayout: String, CaseIterable, Sendable {
         switch self {
         case .cangjie: "vime_cangjie5"
         case .quick: "vime_quick5"
+        case .wubi: "vime_wubi86"
         default: nil
         }
     }

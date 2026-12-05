@@ -104,6 +104,11 @@ void vime_rime_clear(VimeRimeSession session);
 /// Commits the whole composition with its current selections.
 bool vime_rime_commit_composition(VimeRimeSession session);
 bool vime_rime_is_composing(VimeRimeSession session);
+/// Commits the highlighted candidate when the input is exactly `length`
+/// letters of `alphabet` and the candidate is a table word, not a sentence:
+/// a shape code that tops out at that many codes (五笔's four) commits it
+/// as the next code key comes. True when it committed.
+bool vime_rime_commit_full_code(VimeRimeSession session, int32_t length, const char *alphabet);
 /// Turns a schema option on or off, such as the simplifier's.
 void vime_rime_set_option(VimeRimeSession session, const char *option, bool value);
 

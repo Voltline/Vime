@@ -509,6 +509,7 @@ struct KeyboardInputSettingsView: View {
                 // Shape codes and 粤拼 have no pinyin and no model.
                 let isShapeLayout = chineseLayout == ChineseKeyboardLayout.cangjie.rawValue
                     || chineseLayout == ChineseKeyboardLayout.quick.rawValue
+                    || chineseLayout == ChineseKeyboardLayout.wubi.rawValue
                     || chineseLayout == ChineseKeyboardLayout.jyutping.rawValue
                 Section {
                     if !isShapeLayout {

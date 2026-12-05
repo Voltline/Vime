@@ -234,7 +234,7 @@ final class ChineseInputSession: KeyboardInputSession {
         if let keyed {
             let (chosen, rest) = Self.unchosen(state, keys: true).map { ($0.chosen, String(state.preedit.dropFirst($0.chosen.count))) }
                 ?? ("", state.preedit.isEmpty ? state.input : state.preedit)
-            let displayedEcho = isShapeCode ? CangjieRadicals.radicals(forCode: echo) : echo
+            let displayedEcho = (keyed as? ChineseShapeLayout)?.display(code: echo) ?? echo
             return KeyboardPreedit(text: chosen + keyed.readings(ofPreedit: rest).joined(separator: Self.syllableGap) + displayedEcho)
         }
         // Rime's 拆字 preedit leaves out the u prefix; the letters show as typed.
@@ -679,7 +679,7 @@ final class ChineseInputSession: KeyboardInputSession {
         modelRankingChanged(from: wasRanking)
     }
 
-    /// Whether the active Chinese layout is a shape code (仓颉 or 速成).
+    /// Whether the active Chinese layout is a shape code (仓颉, 速成 or 五笔).
     private var isShapeCode: Bool { keyed is ChineseShapeLayout }
 
     /// The model reorders candidates: Chinese smart ranking is on (Japanese
@@ -752,7 +752,7 @@ final class ChineseInputSession: KeyboardInputSession {
         case .shuangpin: scheme
         case .bopomofo: Bopomofo.shared
         case .jyutping: Jyutping.shared
-        case .cangjie, .quick: layout.shapeSchema.map(ChineseShapeLayout.init(schema:))
+        case .cangjie, .quick, .wubi: layout.shapeSchema.map(ChineseShapeLayout.init(schema:))
         case .fullPinyin, .nineKey: nil
         }
         guard nextNineKey != nineKey || nextKeyed?.schema != keyed?.schema else { return }
@@ -1403,7 +1403,7 @@ final class ChineseInputSession: KeyboardInputSession {
                 let candidate = candidates[source]
                 let comment = candidate.comment.flatMap { text -> String? in
                     guard !text.isEmpty else { return nil }
-                    return isShapeCode ? CangjieRadicals.radicals(forCode: text) : text
+                    return (keyed as? ChineseShapeLayout)?.display(code: text) ?? text
                 }
                 return CandidatePresentation(text: candidate.text, source: .conversion, consumedInputCount: 0, correction: nil,
                     selectionToken: token, detailAnnotation: nineKey ? nil : comment)
