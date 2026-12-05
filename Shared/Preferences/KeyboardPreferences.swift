@@ -56,7 +56,7 @@ struct KeyboardPreferences {
         return cachedSharedStore
     }
     private static let sharedKeys = ["vime.sound", "vime.hapticLevel", "vime.hapticIntensity", "vime.hapticPreset", "vime.keySound", "vime.nineKeyNumbers", "vime.kanaLayout",
-        "vime.prolongedKey", "vime.previews", "vime.previewHold", "vime.theme", "vime.candidateRanking", "vime.phraseSuggestions", "vime.clipboardSuggestions", "vime.autoPairBrackets", "vime.autoCapitalize", "vime.doubleSpacePeriod", "vime.undoConversionOnBackspace", "vime.fullWidthSpace", "vime.liveConversion", "vime.textReplacements", "vime.englishCompletion", "vime.glideTyping", "vime.oneHanded", "vime.customSkinID", "vime.skinRevision", "vime.numberSymbols", "vime.inputLanguage",
+        "vime.prolongedKey", "vime.previews", "vime.previewHold", "vime.theme", "vime.candidateRanking", "vime.phraseSuggestions", "vime.clipboardSuggestions", "vime.autoPairBrackets", "vime.autoCapitalize", "vime.doubleSpacePeriod", "vime.undoConversionOnBackspace", "vime.fullWidthSpace", "vime.liveConversion", "vime.textReplacements", "vime.englishCompletion", "vime.glideTyping", "vime.oneHanded", "vime.customSkinID", "vime.skinRevision", "vime.numberSymbols", "vime.keyLayout", "vime.inputLanguage",
         "vime.chineseInputEnabled", "vime.japaneseInputEnabled", "vime.koreanInputEnabled", "vime.pinyinLookupInJapanese", "vime.traditionalChinese", "vime.traditionalChineseTraditionalLayouts", "vime.chineseLanguageModel", "vime.chineseModelVersion", "vime.japaneseModelVersion",
         "vime.fuzzyRetroflex", "vime.fuzzyNasal", "vime.fuzzyInitials", "vime.chinesePunctuation", "vime.japaneseFullWidthSymbols", "vime.correctionSpellingHints", "vime.chineseRadicalLookup",
         "vime.chineseDateFormat", "vime.chineseTimeFormat", "vime.chineseLayout", "vime.shuangpinScheme"]
@@ -90,6 +90,7 @@ struct KeyboardPreferences {
         let glideTyping: Bool
         let oneHanded: KeyboardOneHandedSide
         let numberSymbols: [String]
+        let keyLayout: KeyboardKeyLayout
         let neuralRetryID: String?
         let learningResetID: String?
         let inputLanguage: KeyboardInputLanguage
@@ -119,7 +120,7 @@ struct KeyboardPreferences {
             clipboardSuggestions: clipboardSuggestions, autoPairBrackets: autoPairBrackets,
             autoCapitalize: autoCapitalize, doubleSpacePeriod: doubleSpacePeriod,
             undoConversionOnBackspace: undoConversionOnBackspace, fullWidthSpace: fullWidthSpace, liveConversion: liveConversion, textReplacements: textReplacements,
-            englishCompletion: englishCompletion, glideTyping: glideTyping, oneHanded: oneHanded, numberSymbols: numberSymbols,
+            englishCompletion: englishCompletion, glideTyping: glideTyping, oneHanded: oneHanded, numberSymbols: numberSymbols, keyLayout: keyLayout,
             neuralRetryID: neuralRetryID,
             learningResetID: [learningResetRequests.requestID, learningResetRequests.chinese.requestID]
                 .map { $0 ?? "" }.joined(separator: "|"),
@@ -278,6 +279,13 @@ struct KeyboardPreferences {
     var numberSymbols: [String] {
         get { KeyboardNumberSymbols.normalized(defaults.stringArray(forKey: "vime.numberSymbols") ?? KeyboardNumberSymbols.defaults) }
         nonmutating set { defaults.set(KeyboardNumberSymbols.normalized(newValue), forKey: "vime.numberSymbols") }
+    }
+    var keyLayout: KeyboardKeyLayout {
+        get { KeyboardKeyLayout.decode(defaults.data(forKey: "vime.keyLayout")) }
+        nonmutating set {
+            if newValue.isDefault { defaults.removeObject(forKey: "vime.keyLayout") }
+            else { defaults.set(newValue.encoded(), forKey: "vime.keyLayout") }
+        }
     }
     static let emojiRecentLimit = 30
     /// Most recent first; shown as the first emoji category.

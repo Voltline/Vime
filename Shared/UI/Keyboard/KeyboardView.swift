@@ -48,6 +48,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         let previous = appliedPreferences
         guard next != previous else { return }
         appliedPreferences = next
+        keyLayout = next.keyLayout
         heightFactor = CGFloat(next.heightFactor)
         if next.keyCornerRadius != previous?.keyCornerRadius {
             KeyboardKey.baseCornerRadius = CGFloat(next.keyCornerRadius)
@@ -86,7 +87,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         if next.clipboardSuggestions != previous?.clipboardSuggestions { updateClipboardMonitoring() }
         if next.nineKeyNumbers != previous?.nineKeyNumbers || next.prolongedKey != previous?.prolongedKey
             || next.kanaLayout != previous?.kanaLayout || next.chinesePunctuation != previous?.chinesePunctuation
-            || next.japaneseFullWidthSymbols != previous?.japaneseFullWidthSymbols {
+            || next.japaneseFullWidthSymbols != previous?.japaneseFullWidthSymbols
+            || next.keyLayout != previous?.keyLayout {
             rebuildKeys()
         }
         if next.oneHanded != previous?.oneHanded { setNeedsLayout() }
@@ -509,6 +511,11 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     private var pendingGuardedTouchContexts: [String: KeyboardTouchSurface.LanguageKeyTouchContext] = [:]
     var returnKey: KeyboardKey?
     var numberSymbolRail: KeyboardNumberSymbolRail?
+    /// The user's swipe symbols and bottom row (iPhone full keyboard).
+    var keyLayout = KeyboardKeyLayout()
+    /// Widths of a rearranged letters bottom row between 123 and return, in
+    /// design points with nil for the space bar; nil keeps the standard row.
+    var bottomRowWidths: [CGFloat?]?
     var numberBackKey: KeyboardKey?
     /// On a docked iPad, .?123 keeps the full rows; the nine-key number pad
     /// serves only fields that take numbers alone.
@@ -590,6 +597,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         KeyboardPalette.theme = preferences.theme
         bind(session)
         appliedPreferences = preferences.snapshot
+        keyLayout = appliedPreferences?.keyLayout ?? KeyboardKeyLayout()
         backgroundColor = .clear
         autoresizingMask = [.flexibleWidth, .flexibleHeight]
         accessibilityIdentifier = "vime.keyboard"
