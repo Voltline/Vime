@@ -15,6 +15,31 @@ final class ShuangpinSchemeTests: XCTestCase {
         XCTAssertEqual(ShuangpinScheme.ziranma.code(for: "xiang"), "xd")
     }
 
+    func testOtherSchemes() {
+        let mspy = ShuangpinScheme.mspy
+        XCTAssertEqual(mspy.code(for: "ying"), "y;", "微软 ing is on the semicolon")
+        XCTAssertEqual(mspy.code(for: "lv"), "ly")
+        XCTAssertEqual(mspy.code(for: "lve"), "lt")
+        XCTAssertEqual(mspy.syllable(for: "lv"), "lve", "微软 takes üe on v too")
+        XCTAssertEqual(mspy.code(for: "ang"), "oh", "o starts a syllable without an initial")
+        XCTAssertEqual(mspy.code(for: "a"), "oa")
+        XCTAssertEqual(mspy.code(for: "er"), "or")
+        XCTAssertTrue(mspy.usesSemicolon)
+        XCTAssertEqual(ShuangpinScheme.sogou.code(for: "ying"), "y;")
+        XCTAssertNil(ShuangpinScheme.sogou.syllable(for: "lv"), "搜狗 has no v for üe")
+        let abc = ShuangpinScheme.abc
+        XCTAssertEqual(abc.code(for: "zhang"), "ah", "智能 ABC types zh on a")
+        XCTAssertEqual(abc.code(for: "chi"), "ei")
+        XCTAssertEqual(abc.code(for: "shi"), "vi")
+        XCTAssertEqual(abc.reading(of: "a"), "zh")
+        XCTAssertFalse(abc.usesSemicolon)
+        let pyjj = ShuangpinScheme.pyjj
+        XCTAssertEqual(pyjj.code(for: "chi"), "ui", "拼音加加 types ch on u")
+        XCTAssertEqual(pyjj.code(for: "shi"), "ii")
+        XCTAssertEqual(pyjj.code(for: "hao"), "hd")
+        XCTAssertEqual(ShuangpinScheme.mspy.keyHints[";"], "ing")
+    }
+
     func testEverySyllableHasItsOwnCode() {
         for scheme in ShuangpinScheme.allCases {
             for syllable in PinyinSpellingCorrection.syllables where syllable.contains(where: { "aeiouv".contains($0) }) {
@@ -105,6 +130,33 @@ final class ChineseShuangpinSessionTests: XCTestCase {
         waitUntilCurrent(session)
         XCTAssertEqual(session.candidatePresentations.first?.text, "你好")
         XCTAssertEqual(session.markedText?.text, "ni" + ChineseInputSession.syllableGap + "hao")
+    }
+
+    func testMicrosoftTypesIngOnTheSemicolon() throws {
+        let session = try session(.mspy)
+        _ = session.type("bz")
+        _ = session.type("j")
+        _ = session.type(";")
+        waitUntilCurrent(session)
+        XCTAssertTrue(session.candidatePresentations.prefix(3).contains { $0.text == "北京" })
+        XCTAssertEqual(session.markedText?.text, "bei" + ChineseInputSession.syllableGap + "jing")
+        session.reset(preservingContext: false)
+        let edits = session.type(";")
+        XCTAssertFalse(session.isComposing, "a semicolon starts no syllable")
+        XCTAssertFalse(edits.isEmpty, "it goes in as punctuation")
+    }
+
+    func testOtherSchemesType() throws {
+        for (scheme, keys) in [(ShuangpinScheme.sogou, "nihk"), (.abc, "nihk"), (.pyjj, "nihd")] {
+            let session = try session(scheme)
+            _ = session.type(keys)
+            waitUntilCurrent(session)
+            XCTAssertEqual(session.candidatePresentations.first?.text, "你好", "\(scheme)")
+        }
+        let abc = try session(.abc)
+        _ = abc.type("asgo")
+        waitUntilCurrent(abc)
+        XCTAssertTrue(abc.candidatePresentations.prefix(3).contains { $0.text == "中国" }, "zh on a")
     }
 
     func testFullPinyinAgain() throws {

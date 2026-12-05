@@ -37,7 +37,7 @@ The companion app handles setup, typing practice, appearance and settings. The k
 
 ### Chinese input
 
-- **Pinyin input**: full pinyin, Shuangpin (Xiaohe, Ziranma) or 9-key, with whole-sentence input, initials-only abbreviations and completion of unfinished syllables.
+- **Pinyin input**: full pinyin, Shuangpin (Xiaohe, Ziranma, Microsoft, Sogou, Intelligent ABC, Pinyin Jiajia) or 9-key, with whole-sentence input, initials-only abbreviations and completion of unfinished syllables.
 - **Wubi**: Wubi 86, in Simplified characters by default; type z and then pinyin to look up a character you can't break down, with its Wubi code beside the candidate.
 - **Zhuyin, Cangjie and Quick**: Zhuyin on the Dachen layout, Cangjie 5, and Quick (the first and last Cangjie codes), in Traditional characters by default.
 - **Cantonese Jyutping**: type Hong Kong Traditional Cantonese on the full keyboard, with or without tones.

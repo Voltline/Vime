@@ -212,6 +212,28 @@ final class KeyboardShuangpinTests: XCTestCase {
         XCTAssertNil(try key("vime.key.c", in: keyboard).footnote)
     }
 
+    func testMicrosoftShuangpinAddsTheSemicolonKey() throws {
+        let suite = "VimeShuangpinTests." + UUID().uuidString
+        suites.append(suite)
+        let preferences = KeyboardPreferences(defaults: UserDefaults(suiteName: suite)!)
+        preferences.chineseLanguageModel = false
+        preferences.chineseLayout = .shuangpin
+        preferences.shuangpinScheme = .mspy
+        let data = try XCTUnwrap(RimeEngine.bundledData, "RimeData.bundle is not bundled")
+        let session = ChineseInputSession(engine: RimeEngine(data: data, userDirectory: Self.user))
+        let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 440, height: 350), session: session, preferences: preferences)
+        defer { keyboard.stopInteractions() }
+        keyboard.frame.size.height = keyboard.preferredHeight(for: 440)
+        keyboard.layoutIfNeeded()
+        let semicolon = try key("vime.key.semicolon", in: keyboard)
+        XCTAssertEqual(semicolon.footnote, "ing")
+        XCTAssertEqual(keyboard.rows[1].count, 10, "a s d f g h j k l ;")
+        XCTAssertEqual(semicolon.frame.maxX, try key("vime.key.p", in: keyboard).frame.maxX, accuracy: 1, "ends the row like p")
+        preferences.shuangpinScheme = .flypy
+        keyboard.refresh()
+        XCTAssertNil(descendants(keyboard).first { $0.accessibilityIdentifier == "vime.key.semicolon" }, "小鹤 has none")
+    }
+
     func testTheKeyboardSettingsSwitchTheLayout() throws {
         let suite = "VimeShuangpinTests." + UUID().uuidString
         suites.append(suite)

@@ -132,6 +132,10 @@ struct KeyboardInputMethodsView: View {
                         Picker(selection: $shuangpinScheme) {
                             Text("小鹤双拼").tag(ShuangpinScheme.flypy.rawValue)
                             Text("自然码").tag(ShuangpinScheme.ziranma.rawValue)
+                            Text("微软双拼").tag(ShuangpinScheme.mspy.rawValue)
+                            Text("搜狗双拼").tag(ShuangpinScheme.sogou.rawValue)
+                            Text("智能 ABC").tag(ShuangpinScheme.abc.rawValue)
+                            Text("拼音加加").tag(ShuangpinScheme.pyjj.rawValue)
                         } label: { Text("双拼方案"); Text("键面标出各键的韵母") }
                         .accessibilityIdentifier("vime.settings.shuangpinScheme")
                     }

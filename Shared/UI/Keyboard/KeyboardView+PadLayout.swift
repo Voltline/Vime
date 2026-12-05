@@ -55,7 +55,12 @@ extension KeyboardView {
         rows.append(padLetters("qwertyuiop", isKorean: isKorean, corners: true) + [deleteKey(weight: 1.5)])
         var middle = padLetters("asdfghjkl", isKorean: isKorean, corners: true)
         var middleIndent: CGFloat = 0.5
-        if preferences.prolongedKey, let prolongedInput = session.inputTraits.prolongedInput {
+        if shuangpinActive?.usesSemicolon == true {
+            lettersRowHasProlongedKey = true
+            middle.append(shuangpinSemicolonKey())
+            middle.append(returnKeyItem(weight: 1.5))
+            middleIndent = 0
+        } else if preferences.prolongedKey, let prolongedInput = session.inputTraits.prolongedInput {
             lettersRowHasProlongedKey = true
             middle.append(prolongedKey(prolongedInput))
             middle.append(returnKeyItem(weight: 1.5))

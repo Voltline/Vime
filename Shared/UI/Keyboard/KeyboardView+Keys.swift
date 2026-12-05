@@ -260,7 +260,12 @@ extension KeyboardView {
                 }
                 if letters == "zxcvbnm" { row.append(deleteKey(weight: 1.35)) }
                 if letters == "asdfghjkl" { lettersRowHasProlongedKey = false }
-                if letters == "asdfghjkl", preferences.prolongedKey, let prolongedInput = session.inputTraits.prolongedInput {
+                if letters == "asdfghjkl", shuangpinActive?.usesSemicolon == true {
+                    // 微软 and 搜狗 双拼 type ing on the semicolon, at the row's end as on a
+                    // computer keyboard; the row then lays out like the one with ー.
+                    lettersRowHasProlongedKey = true
+                    row.append(shuangpinSemicolonKey())
+                } else if letters == "asdfghjkl", preferences.prolongedKey, let prolongedInput = session.inputTraits.prolongedInput {
                     lettersRowHasProlongedKey = true
                     let prolonged = key(prolongedInput) { [weak self] in
                         guard let self else { return }
@@ -784,5 +789,19 @@ extension KeyboardView {
         case .korean: "한국어"
         case .english: "English"
         }
+    }
+}
+
+extension KeyboardView {
+    /// The semicolon key of 微软 and 搜狗 双拼: ing while composing, a semicolon otherwise.
+    func shuangpinSemicolonKey() -> (KeyboardKey, CGFloat) {
+        let item = key(";") { [weak self] in
+            guard let self else { return }
+            self.apply(self.session.type(";"))
+        }
+        item.0.accessibilityLabel = String(localized: "分号")
+        item.0.accessibilityIdentifier = "vime.key.semicolon"
+        item.0.footnote = shuangpinHints?[";"]
+        return item
     }
 }

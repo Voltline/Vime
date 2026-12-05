@@ -33,7 +33,7 @@ python3 - "$work" <<'PY'
 import pathlib, sys
 work = pathlib.Path(sys.argv[1])
 names = sorted(p.name.removesuffix(".schema.yaml") for p in work.glob("vime_pinyin_fuzzy*.schema.yaml"))
-names += ["vime_t9", "vime_shuangpin_flypy", "vime_shuangpin_ziranma", "vime_bopomofo", "vime_cangjie5", "vime_quick5", "vime_wubi86", "vime_jyutping"]
+names += ["vime_t9", "vime_shuangpin_flypy", "vime_shuangpin_ziranma", "vime_shuangpin_mspy", "vime_shuangpin_sogou", "vime_shuangpin_abc", "vime_shuangpin_pyjj", "vime_bopomofo", "vime_cangjie5", "vime_quick5", "vime_wubi86", "vime_jyutping"]
 default = work / "default.yaml"
 anchor = "  - schema: vime_pinyin\n"
 assert anchor in default.read_text() and names
