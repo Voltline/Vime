@@ -88,6 +88,34 @@
         }
       }
     },
+    "%lld 条，不会过期" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld · never expire"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 件・期限なし"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld개 · 만료 없음"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 筆，不會過期"
+          }
+        }
+      }
+    },
     "「%@」已经在“我的皮肤”里。" : {
       "localizations" : {
         "en" : {
@@ -3246,6 +3274,566 @@
         }
       }
     },
+    "关闭后将删除全部剪贴板记录" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turning this off deletes all clipboard entries"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフにするとクリップボードの記録がすべて削除されます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끄면 모든 클립보드 기록이 삭제됩니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉後將刪除全部剪貼簿記錄"
+          }
+        }
+      }
+    },
+    "关闭并删除" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn Off and Delete"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフにして削除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끄고 삭제"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉並刪除"
+          }
+        }
+      }
+    },
+    "删除全部" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete All"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべて削除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모두 삭제"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部刪除"
+          }
+        }
+      }
+    },
+    "删除全部固定条目" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete All Pinned Items"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定した項目をすべて削除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고정한 항목 모두 삭제"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除所有釘選的項目"
+          }
+        }
+      }
+    },
+    "删除全部固定条目？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete all pinned items?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定した項目をすべて削除しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고정한 항목을 모두 삭제할까요?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要刪除所有釘選的項目嗎？"
+          }
+        }
+      }
+    },
+    "删除最近的记录，固定的条目会保留" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deletes recent entries. Pinned items stay."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近の履歴を削除します。固定した項目は残ります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최근 기록을 삭제합니다. 고정한 항목은 유지됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除最近的記錄，釘選的項目會保留"
+          }
+        }
+      }
+    },
+    "包括 %lld 条固定的条目。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This includes %lld pinned items."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定した %lld 件の項目も含まれます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고정한 항목 %lld개도 포함됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "包括 %lld 筆釘選的項目。"
+          }
+        }
+      }
+    },
+    "历史仅在本机保留 24 小时，不上传；固定的条目不会过期，清空历史时保留。关闭此功能会删除全部记录，包括固定的条目。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History stays on this device for 24 hours and is never uploaded. Pinned items never expire and are kept when you clear history. Turning this off deletes everything, pinned items included."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "履歴は端末内に 24 時間だけ保持され、送信されません。固定した項目は期限切れにならず、履歴を消去しても残ります。この機能をオフにすると、固定した項目も含めてすべて削除されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기록은 이 기기에 24시간 동안 보관되며 업로드되지 않습니다. 고정한 항목은 만료되지 않으며 기록을 지워도 유지됩니다. 이 기능을 끄면 고정한 항목을 포함해 모두 삭제됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歷史記錄僅在本機保留 24 小時，不會上傳；釘選的項目不會過期，清除歷史記錄時會保留。關閉此功能會刪除全部記錄，包括釘選的項目。"
+          }
+        }
+      }
+    },
+    "取消固定" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unpin"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定を解除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고정 해제"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消釘選"
+          }
+        }
+      }
+    },
+    "固定" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pin"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고정"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "釘選"
+          }
+        }
+      }
+    },
+    "固定的条目" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned Items"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定した項目"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고정한 항목"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "釘選的項目"
+          }
+        }
+      }
+    },
+    "固定的条目已满，请先取消固定或在 Vime App 中删除" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned items are full. Unpin some, or delete them in the Vime app."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定できる項目が上限に達しました。固定を解除するか、Vime アプリで削除してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고정 항목이 가득 찼습니다. 고정을 해제하거나 Vime 앱에서 삭제하세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "釘選的項目已滿，請先取消釘選或在 Vime App 中刪除"
+          }
+        }
+      }
+    },
+    "在键盘的剪贴板历史中点按图钉即可固定。固定的条目不会过期，最多 50 条、合计 1 MB，仅保存在本机。拖动可调整它们在键盘中的顺序；关闭剪贴板功能会删除全部记录。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the pin in the keyboard's clipboard history to pin an entry. Pinned items never expire, up to 50 items and 1 MB in total, and stay on this device. Drag to change their order in the keyboard. Turning off the clipboard feature deletes everything."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キーボードのクリップボード履歴でピンをタップすると固定できます。固定した項目は期限切れにならず、最大 50 件・合計 1 MB まで、端末内にのみ保存されます。ドラッグするとキーボードでの並び順を変更できます。クリップボード機能をオフにするとすべて削除されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키보드의 클립보드 기록에서 핀을 탭하면 고정됩니다. 고정한 항목은 만료되지 않으며 최대 50개, 총 1MB까지 이 기기에만 저장됩니다. 드래그하면 키보드에서 보이는 순서를 바꿀 수 있습니다. 클립보드 기능을 끄면 모두 삭제됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在鍵盤的剪貼簿歷史記錄中點選圖釘即可釘選。釘選的項目不會過期，最多 50 筆、合計 1 MB，僅儲存在本機。拖移可調整它們在鍵盤中的順序；關閉剪貼簿功能會刪除全部記錄。"
+          }
+        }
+      }
+    },
+    "已固定" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定済み"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고정됨"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已釘選"
+          }
+        }
+      }
+    },
+    "操作失败，请重试" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something went wrong. Try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作できませんでした。もう一度お試しください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "작업을 완료하지 못했습니다. 다시 시도하세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作失敗，請再試一次"
+          }
+        }
+      }
+    },
+    "暂无固定的条目" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No pinned items"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定した項目はありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고정한 항목이 없습니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無釘選的項目"
+          }
+        }
+      }
+    },
+    "最多保存 100 条记录、文本合计最多 1 MB，超出时先删除最旧记录。固定的条目另计，最多 50 条、合计最多 1 MB，保留到你取消固定或删除为止。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up to 100 entries and 1 MB of text are kept; the oldest are removed first. Pinned items count separately, up to 50 items and 1 MB, and are kept until you unpin or delete them."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大 100 件、テキスト合計 1 MB まで保存し、超えた場合は古い記録から削除します。固定した項目は別枠で最大 50 件・合計 1 MB まで、固定を解除するか削除するまで保持されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최대 100개 항목, 1MB 분량의 텍스트를 보관하며 오래된 항목부터 삭제됩니다. 고정한 항목은 따로 최대 50개, 총 1MB까지이며 고정을 해제하거나 삭제할 때까지 보관됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最多儲存 100 筆記錄、文字合計最多 1 MB，超出時先刪除最舊的記錄。釘選的項目另外計算，最多 50 筆、合計最多 1 MB，保留到你取消釘選或刪除為止。"
+          }
+        }
+      }
+    },
+    "最近 24 小时 · 固定的条目不过期 · 仅本机保存" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last 24 hours · pinned items stay · on this device"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直近 24 時間 · 固定した項目は残ります · 端末内のみ保存"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최근 24시간 · 고정한 항목은 유지 · 이 기기에 저장됨"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 24 小時 · 釘選的項目不會過期 · 僅本機儲存"
+          }
+        }
+      }
+    },
+    "最近 24 小时的剪贴板历史不受影响。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipboard history from the last 24 hours isn't affected."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直近 24 時間のクリップボード履歴はそのまま残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최근 24시간의 클립보드 기록은 영향을 받지 않습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 24 小時的剪貼簿歷史記錄不受影響。"
+          }
+        }
+      }
+    },
+    "点按记录右上角的图钉即可固定，固定的条目排在最上面，不会过期，适合存放常用语；再次点按取消固定后，按普通记录再保留 24 小时。可在本页“固定的条目”中删除或调整顺序。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the pin at the top right of an entry to pin it. Pinned items sit at the top and never expire, handy for phrases you use often. Tap again to unpin; the entry then stays for another 24 hours like any other. Delete or reorder them under Pinned Items on this page."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "項目右上のピンをタップすると固定できます。固定した項目は一番上に表示され、期限切れにならないので、よく使うフレーズの保存に便利です。もう一度タップすると固定が解除され、通常の記録としてさらに 24 時間保持されます。このページの「固定した項目」で削除や並べ替えができます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "항목 오른쪽 위의 핀을 탭하면 고정됩니다. 고정한 항목은 맨 위에 표시되고 만료되지 않아 자주 쓰는 문구를 보관하기 좋습니다. 다시 탭하면 고정이 해제되고, 일반 기록처럼 24시간 더 보관됩니다. 이 페이지의 고정한 항목에서 삭제하거나 순서를 바꿀 수 있습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點選記錄右上角的圖釘即可釘選，釘選的項目排在最上面，不會過期，適合存放常用語；再次點選取消釘選後，會像一般記錄一樣再保留 24 小時。可在本頁「釘選的項目」中刪除或調整順序。"
+          }
+        }
+      }
+    },
     "键盘" : {
       "localizations" : {
         "en" : {
@@ -4733,34 +5321,6 @@
         }
       }
     },
-    "最多保存 100 条记录、文本合计最多 1 MB，超出时先删除最旧记录。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Up to 100 entries and 1 MB of text are kept; the oldest are removed first."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最大 100 件、テキスト合計 1 MB まで保存し、超えた場合は古い記録から削除します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "최대 100개 항목, 1MB 분량의 텍스트를 보관하며 오래된 항목부터 삭제됩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最多儲存 100 筆記錄、文字合計最多 1 MB，超出時先刪除最舊的記錄。"
-          }
-        }
-      }
-    },
     "最多保留 10 个字体，请先删除不需要的字体" : {
       "localizations" : {
         "en" : {
@@ -4869,34 +5429,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最近 24 小時"
-          }
-        }
-      }
-    },
-    "最近 24 小时 · 仅本机保存" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last 24 hours · stored on this device"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "直近 24 時間 · 端末内のみ保存"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "최근 24시간 · 이 기기에 저장됨"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最近 24 小時 · 僅本機儲存"
           }
         }
       }
@@ -6188,34 +6720,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "單字補全"
-          }
-        }
-      }
-    },
-    "历史仅在本机保留 24 小时，不上传。关闭此功能会清空历史。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "History stays on this device for 24 hours and is never uploaded. Turning this off clears it."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "履歴は端末内に 24 時間だけ保持され、送信されません。この機能をオフにすると履歴は消去されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "기록은 이 기기에 24시간 동안 보관되며 업로드되지 않습니다. 끄면 기록이 삭제됩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "歷史記錄僅在本機保留 24 小時，不會上傳。關閉此功能會清除歷史記錄。"
           }
         }
       }
@@ -20082,30 +20586,30 @@
         }
       }
     },
-    "键盘显示时会读取你复制的文本，可能包含敏感信息。最近 24 小时的记录仅保存在本机，不上传；你可以清空历史，关闭功能也会删除记录。iOS 仍会单独请求粘贴权限。" : {
+    "键盘显示时会读取你复制的文本，可能包含敏感信息。最近 24 小时的记录和你固定的条目仅保存在本机，不上传；你可以清空历史，关闭功能也会删除全部记录。iOS 仍会单独请求粘贴权限。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "While the keyboard is shown, Vime reads text you copy, which may be sensitive. The last 24 hours are kept on this device only and never uploaded; you can clear history, and turning this off deletes it. iOS still asks separately for paste permission."
+            "value" : "While the keyboard is shown, Vime reads text you copy, which may be sensitive. The last 24 hours and items you pin are kept on this device only and never uploaded; you can clear history, and turning this off deletes everything. iOS still asks separately for paste permission."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "キーボード表示中に、コピーしたテキストを読み取ります。機密情報が含まれることがあります。直近 24 時間の記録は端末内にのみ保存され、送信されません。履歴は消去でき、機能をオフにしても削除されます。iOS は別途、貼り付けの許可を求めます。"
+            "value" : "キーボード表示中に、コピーしたテキストを読み取ります。機密情報が含まれることがあります。直近 24 時間の記録と固定した項目は端末内にのみ保存され、送信されません。履歴は消去でき、機能をオフにするとすべて削除されます。iOS は別途、貼り付けの許可を求めます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "키보드가 표시되어 있는 동안 Vime은 사용자가 복사한 텍스트를 읽으며, 여기에는 민감한 정보가 포함될 수 있습니다. 최근 24시간 분량은 이 기기에만 보관되고 업로드되지 않습니다. 기록을 지울 수 있으며, 이 기능을 끄면 기록이 삭제됩니다. 붙여넣기 권한은 iOS가 별도로 묻습니다."
+            "value" : "키보드가 표시되어 있는 동안 Vime은 사용자가 복사한 텍스트를 읽으며, 여기에는 민감한 정보가 포함될 수 있습니다. 최근 24시간 분량과 고정한 항목은 이 기기에만 보관되고 업로드되지 않습니다. 기록을 지울 수 있으며, 이 기능을 끄면 모두 삭제됩니다. 붙여넣기 권한은 iOS가 별도로 묻습니다."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "鍵盤顯示時會讀取你拷貝的文字，可能包含敏感資訊。最近 24 小時的記錄僅儲存在本機，不會上傳；你可以清除歷史記錄，關閉功能也會刪除記錄。iOS 仍會單獨要求貼上權限。"
+            "value" : "鍵盤顯示時會讀取你拷貝的文字，可能包含敏感資訊。最近 24 小時的記錄和你釘選的項目僅儲存在本機，不會上傳；你可以清除歷史記錄，關閉功能也會刪除全部記錄。iOS 仍會單獨要求貼上權限。"
           }
         }
       }

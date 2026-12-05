@@ -1,8 +1,8 @@
 # Vime Privacy Policy
 
-Updated: 2026-12-03
+Updated: 2026-12-05
 
-Effective: 2026-12-03
+Effective: 2026-12-05
 
 This policy applies to the Vime app (the “app”) and its iOS keyboard extension (the “keyboard”), together “Vime”.
 
@@ -43,7 +43,7 @@ Vime is a multilingual keyboard for Japanese, Chinese, Korean and English provid
 | Personal learning (Chinese) | Words you choose in pinyin input, their pinyin and how often you choose them | Rank the words you use often higher; you can view, delete, import or export them in the app | On this device; kept until you clear or delete them or delete the app |
 | Personal learning (Korean) | Korean words you commit, how often and when, and hashed adjacent-word pairs | Rank frequently used words higher and offer next-word suggestions; you can view, delete or export them in the app | On this device; up to 1,024 words and 512 adjacent-word pairs, kept until you clear them or delete the app |
 | User dictionary | Readings or pinyin, words and phrases you add | Offer them as conversion candidates | On this device; up to 1,024 entries each for Japanese and Chinese, kept until you delete them |
-| Clipboard (off by default) | Text on the clipboard and when it was read | Offer paste suggestions in the candidate bar and keep recent history | On this device; only the last 24 hours, up to 100 entries and 1 MB in total; excluded from system backups |
+| Clipboard (off by default) | Text on the clipboard and when it was read | Offer paste suggestions in the candidate bar and keep recent history and items you pin | On this device; recent history covers only the last 24 hours, up to 100 entries and 1 MB in total; items you pin are capped at 50 and 1 MB in total and kept until you unpin or delete them; all excluded from system backups |
 | Skins | Skins you create or import, and images you choose | Display the keyboard's appearance | On this device; kept until you delete them |
 | Custom fonts | Font files you import, and their names | Display the text on keys and candidates | On this device; up to 10, kept until you delete them |
 | Keyboard settings | Options such as keyboard height, sounds, haptics and ranking mode | Remember your preferences | On this device; kept until you change them or delete the app |
@@ -89,7 +89,7 @@ Vime is a multilingual keyboard for Japanese, Chinese, Korean and English provid
 
 ## 5. How We Protect Your Information
 
-5.1 We use safeguards suited to the information involved: all processing happens on your device; preceding text in learning data is kept only as hashes; clipboard history is limited in time and size and excluded from system backups; and system logs record only runtime state such as process and memory, never the text you type.
+5.1 We use safeguards suited to the information involved: all processing happens on your device; preceding text in learning data is kept only as hashes; clipboard history is limited in size, unpinned entries also in time, and excluded from system backups; and system logs record only runtime state such as process and memory, never the text you type.
 
 5.2 The security of data on your device also depends on the device itself. Please use a passcode, keep iOS up to date, and grant permissions and manage backups with care.
 
@@ -105,7 +105,7 @@ Vime is a multilingual keyboard for Japanese, Chinese, Korean and English provid
 | --- | --- |
 | Learning data | App: Settings › Learning & Privacy › Clear All Learning; it is cleared the next time the keyboard opens. In Settings › Learning & Privacy › Learned Words you can also delete words one by one or clear a single language |
 | User dictionary | App: Settings › User Dictionary, entry by entry on the Japanese or Chinese page |
-| Clipboard history | App: Settings › Clipboard › Clear Clipboard History, or clear it from the keyboard's clipboard history; turning off the clipboard feature also deletes it |
+| Clipboard history | App: Settings › Clipboard › Clear Clipboard History, or clear it from the keyboard's clipboard history (pinned items stay); delete pinned items in Settings › Clipboard › Pinned Items; turning off the clipboard feature deletes all history, pinned items included |
 | Custom skins | Delete them on the app's Customize page |
 | Custom fonts | Delete them in the app's Customize › Font |
 | All data | Delete the Vime app |
