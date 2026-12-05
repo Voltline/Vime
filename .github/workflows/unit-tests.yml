@@ -4,7 +4,7 @@ name: Unit tests
 # unit tests themselves run locally through Scripts/test.sh, not on GitHub.
 on:
   pull_request:
-    branches: [dev, beta]
+    branches: [dev, "release/**"]
   workflow_dispatch:
 
 permissions:
