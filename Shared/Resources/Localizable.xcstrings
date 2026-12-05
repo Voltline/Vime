@@ -88,6 +88,34 @@
         }
       }
     },
+    "%lld 条，不会过期" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld · never expire"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 件・期限なし"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld개 · 만료 없음"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 筆，不會過期"
+          }
+        }
+      }
+    },
     "「%@」已经在“我的皮肤”里。" : {
       "localizations" : {
         "en" : {
@@ -1210,6 +1238,34 @@
         }
       }
     },
+    "「%@」已经在词典里了。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” is already in the dictionary."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」はすでに辞書にあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”은(는) 이미 사전에 있습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」已經在辭典裡了。"
+          }
+        }
+      }
+    },
     "あ / ア" : {
       "shouldTranslate" : false
     },
@@ -1434,6 +1490,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上滑清除"
+          }
+        }
+      }
+    },
+    "上滑符号" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe-up symbols"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上フリック記号"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위로 밀기 기호"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上滑符號"
           }
         }
       }
@@ -1799,6 +1883,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下次打開鍵盤時生效"
+          }
+        }
+      }
+    },
+    "不上滑" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No swipe"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上フリックなし"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "밀기 없음"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不上滑"
           }
         }
       }
@@ -2819,6 +2931,34 @@
         }
       }
     },
+    "例如：。、@、.com" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For example: 。, @, .com"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "例：。、@、.com"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "예: 。, @, .com"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "例如：。、@、.com"
+          }
+        }
+      }
+    },
     "依赖的 tokenizer 支持" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3242,6 +3382,1350 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "允許完整取用"
+          }
+        }
+      }
+    },
+    "关闭后将删除全部剪贴板记录" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turning this off deletes all clipboard entries"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフにするとクリップボードの記録がすべて削除されます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끄면 모든 클립보드 기록이 삭제됩니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉後將刪除全部剪貼簿記錄"
+          }
+        }
+      }
+    },
+    "关闭并删除" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn Off and Delete"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフにして削除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끄고 삭제"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉並刪除"
+          }
+        }
+      }
+    },
+    "删除全部" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete All"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべて削除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모두 삭제"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部刪除"
+          }
+        }
+      }
+    },
+    "删除全部固定条目" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete All Pinned Items"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定した項目をすべて削除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고정한 항목 모두 삭제"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除所有釘選的項目"
+          }
+        }
+      }
+    },
+    "删除全部固定条目？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete all pinned items?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定した項目をすべて削除しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고정한 항목을 모두 삭제할까요?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要刪除所有釘選的項目嗎？"
+          }
+        }
+      }
+    },
+    "删除最近的记录，固定的条目会保留" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deletes recent entries. Pinned items stay."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近の履歴を削除します。固定した項目は残ります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최근 기록을 삭제합니다. 고정한 항목은 유지됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除最近的記錄，釘選的項目會保留"
+          }
+        }
+      }
+    },
+    "包括 %lld 条固定的条目。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This includes %lld pinned items."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定した %lld 件の項目も含まれます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고정한 항목 %lld개도 포함됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "包括 %lld 筆釘選的項目。"
+          }
+        }
+      }
+    },
+    "历史仅在本机保留 24 小时，不上传；固定的条目不会过期，清空历史时保留。关闭此功能会删除全部记录，包括固定的条目。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History stays on this device for 24 hours and is never uploaded. Pinned items never expire and are kept when you clear history. Turning this off deletes everything, pinned items included."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "履歴は端末内に 24 時間だけ保持され、送信されません。固定した項目は期限切れにならず、履歴を消去しても残ります。この機能をオフにすると、固定した項目も含めてすべて削除されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기록은 이 기기에 24시간 동안 보관되며 업로드되지 않습니다. 고정한 항목은 만료되지 않으며 기록을 지워도 유지됩니다. 이 기능을 끄면 고정한 항목을 포함해 모두 삭제됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歷史記錄僅在本機保留 24 小時，不會上傳；釘選的項目不會過期，清除歷史記錄時會保留。關閉此功能會刪除全部記錄，包括釘選的項目。"
+          }
+        }
+      }
+    },
+    "取消固定" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unpin"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定を解除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고정 해제"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消釘選"
+          }
+        }
+      }
+    },
+    "只影响 iPhone 的全键盘，修改后重新打开键盘即可生效。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applies to the full keyboard on iPhone only. Changes take effect the next time the keyboard opens."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone のフルキーボードのみに適用されます。変更はキーボードを開き直すと反映されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone의 전체 키보드에만 적용됩니다. 키보드를 다시 열면 변경 사항이 적용됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只影響 iPhone 的全鍵盤，修改後重新開啟鍵盤即可生效。"
+          }
+        }
+      }
+    },
+    "固定" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pin"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고정"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "釘選"
+          }
+        }
+      }
+    },
+    "固定的条目" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned Items"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定した項目"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고정한 항목"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "釘選的項目"
+          }
+        }
+      }
+    },
+    "固定的条目已满，请先取消固定或在 Vime App 中删除" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned items are full. Unpin some, or delete them in the Vime app."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定できる項目が上限に達しました。固定を解除するか、Vime アプリで削除してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고정 항목이 가득 찼습니다. 고정을 해제하거나 Vime 앱에서 삭제하세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "釘選的項目已滿，請先取消釘選或在 Vime App 中刪除"
+          }
+        }
+      }
+    },
+    "在键盘的剪贴板历史中点按图钉即可固定。固定的条目不会过期，最多 50 条、合计 1 MB，仅保存在本机。拖动可调整它们在键盘中的顺序；关闭剪贴板功能会删除全部记录。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the pin in the keyboard's clipboard history to pin an entry. Pinned items never expire, up to 50 items and 1 MB in total, and stay on this device. Drag to change their order in the keyboard. Turning off the clipboard feature deletes everything."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キーボードのクリップボード履歴でピンをタップすると固定できます。固定した項目は期限切れにならず、最大 50 件・合計 1 MB まで、端末内にのみ保存されます。ドラッグするとキーボードでの並び順を変更できます。クリップボード機能をオフにするとすべて削除されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키보드의 클립보드 기록에서 핀을 탭하면 고정됩니다. 고정한 항목은 만료되지 않으며 최대 50개, 총 1MB까지 이 기기에만 저장됩니다. 드래그하면 키보드에서 보이는 순서를 바꿀 수 있습니다. 클립보드 기능을 끄면 모두 삭제됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在鍵盤的剪貼簿歷史記錄中點選圖釘即可釘選。釘選的項目不會過期，最多 50 筆、合計 1 MB，僅儲存在本機。拖移可調整它們在鍵盤中的順序；關閉剪貼簿功能會刪除全部記錄。"
+          }
+        }
+      }
+    },
+    "字母 %@：最多 4 个字符。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letter %@: up to 4 characters."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ キー：4 文字まで。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 키: 최대 4자."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字母 %@：最多 4 個字元。"
+          }
+        }
+      }
+    },
+    "已固定" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定済み"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고정됨"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已釘選"
+          }
+        }
+      }
+    },
+    "已添加「%@」。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added “%@”."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」を追加しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”을(를) 추가했습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已加入「%@」。"
+          }
+        }
+      }
+    },
+    "已自定义" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カスタム"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용자 지정"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已自訂"
+          }
+        }
+      }
+    },
+    "底行" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bottom Row"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最下段"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "맨 아래 줄"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "底列"
+          }
+        }
+      }
+    },
+    "恢复默认的上滑符号和底行？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore the default swipe-up symbols and bottom row?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上フリック記号と最下段をデフォルトに戻しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위로 밀기 기호와 맨 아래 줄을 기본값으로 되돌릴까요?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢復預設的上滑符號和底列？"
+          }
+        }
+      }
+    },
+    "把 ${word}（${reading}）加入 ${language}" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add ${word} (${reading}) to ${language}"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${word}（${reading}）を ${language} に追加"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "${word}(${reading})을(를) ${language}에 추가"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把 ${word}（${reading}）加入 ${language}"
+          }
+        }
+      }
+    },
+    "把一个词语和它的读音加入 Vime 的日语或中文用户词典。日语读音填假名或罗马字，中文填拼音。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds a word and its reading to Vime’s Japanese or Chinese user dictionary. Enter Japanese readings in kana or romaji, and Chinese readings in pinyin."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語句と読みを Vime の日本語または中国語のユーザー辞書に追加します。日本語の読みはかなかローマ字、中国語はピンインで入力します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "단어와 읽기를 Vime의 일본어 또는 중국어 사용자 사전에 추가합니다. 일본어 읽기는 가나나 로마자로, 중국어는 병음으로 입력하세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把一個詞語和它的讀音加入 Vime 的日語或中文使用者辭典。日語讀音填假名或羅馬字，中文填拼音。"
+          }
+        }
+      }
+    },
+    "拖动调整顺序。123 总在最左，换行总在最右；空格和语言切换键不能移除，最多添加 2 个符号键。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag to reorder. 123 always stays on the left and Return on the right. Space and the language key can’t be removed; you can add up to 2 symbol keys."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ドラッグで並べ替えます。123 は常に左端、改行は常に右端です。空白と言語切り替えキーは削除できません。記号キーは 2 つまで追加できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "드래그해 순서를 바꿉니다. 123은 항상 왼쪽 끝, 줄바꿈은 항상 오른쪽 끝에 있습니다. 스페이스와 언어 전환 키는 뺄 수 없으며 기호 키는 2개까지 추가할 수 있습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖移調整順序。123 永遠在最左，換行永遠在最右；空白和語言切換鍵不能移除，最多加入 2 個符號鍵。"
+          }
+        }
+      }
+    },
+    "操作失败，请重试" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something went wrong. Try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作できませんでした。もう一度お試しください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "작업을 완료하지 못했습니다. 다시 시도하세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作失敗，請再試一次"
+          }
+        }
+      }
+    },
+    "新纪录！" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New best!"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自己ベスト更新！"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최고 기록 경신!"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新紀錄！"
+          }
+        }
+      }
+    },
+    "暂无固定的条目" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No pinned items"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定した項目はありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "고정한 항목이 없습니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無釘選的項目"
+          }
+        }
+      }
+    },
+    "最多保存 100 条记录、文本合计最多 1 MB，超出时先删除最旧记录。固定的条目另计，最多 50 条、合计最多 1 MB，保留到你取消固定或删除为止。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up to 100 entries and 1 MB of text are kept; the oldest are removed first. Pinned items count separately, up to 50 items and 1 MB, and are kept until you unpin or delete them."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大 100 件、テキスト合計 1 MB まで保存し、超えた場合は古い記録から削除します。固定した項目は別枠で最大 50 件・合計 1 MB まで、固定を解除するか削除するまで保持されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최대 100개 항목, 1MB 분량의 텍스트를 보관하며 오래된 항목부터 삭제됩니다. 고정한 항목은 따로 최대 50개, 총 1MB까지이며 고정을 해제하거나 삭제할 때까지 보관됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最多儲存 100 筆記錄、文字合計最多 1 MB，超出時先刪除最舊的記錄。釘選的項目另外計算，最多 50 筆、合計最多 1 MB，保留到你取消釘選或刪除為止。"
+          }
+        }
+      }
+    },
+    "最好成绩：每分钟 %lld 字" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Best: %lld characters per minute"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自己ベスト：1 分あたり %lld 文字"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최고 기록: 분당 %lld자"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最佳成績：每分鐘 %lld 字"
+          }
+        }
+      }
+    },
+    "最近 24 小时 · 固定的条目不过期 · 仅本机保存" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last 24 hours · pinned items stay · on this device"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直近 24 時間 · 固定した項目は残ります · 端末内のみ保存"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최근 24시간 · 고정한 항목은 유지 · 이 기기에 저장됨"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 24 小時 · 釘選的項目不會過期 · 僅本機儲存"
+          }
+        }
+      }
+    },
+    "最近 24 小时的剪贴板历史不受影响。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipboard history from the last 24 hours isn't affected."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直近 24 時間のクリップボード履歴はそのまま残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최근 24시간의 클립보드 기록은 영향을 받지 않습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近 24 小時的剪貼簿歷史記錄不受影響。"
+          }
+        }
+      }
+    },
+    "添加到 Vime 用户词典" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to Vime User Dictionary"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vime のユーザー辞書に追加"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vime 사용자 사전에 추가"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入 Vime 使用者辭典"
+          }
+        }
+      }
+    },
+    "添加符号键" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Symbol Key"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記号キーを追加"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기호 키 추가"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入符號鍵"
+          }
+        }
+      }
+    },
+    "点按字母修改上滑输入的符号，留空则不上滑。中文和日文会按标点设置换成全角。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a letter to change the symbol it types when you swipe up. Leave it empty for no swipe. Chinese and Japanese use full-width forms according to the punctuation settings."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字をタップすると上フリックで入力する記号を変更できます。空欄にすると上フリックなしになります。中国語と日本語では句読点の設定に従って全角になります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "글자를 탭해 위로 밀었을 때 입력할 기호를 바꿉니다. 비워 두면 위로 밀기를 쓰지 않습니다. 중국어와 일본어는 문장 부호 설정에 따라 전각으로 바뀝니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點按字母修改上滑輸入的符號，留空則不上滑。中文和日文會依標點設定換成全形。"
+          }
+        }
+      }
+    },
+    "点按记录右上角的图钉即可固定，固定的条目排在最上面，不会过期，适合存放常用语；再次点按取消固定后，按普通记录再保留 24 小时。可在本页“固定的条目”中删除或调整顺序。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the pin at the top right of an entry to pin it. Pinned items sit at the top and never expire, handy for phrases you use often. Tap again to unpin; the entry then stays for another 24 hours like any other. Delete or reorder them under Pinned Items on this page."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "項目右上のピンをタップすると固定できます。固定した項目は一番上に表示され、期限切れにならないので、よく使うフレーズの保存に便利です。もう一度タップすると固定が解除され、通常の記録としてさらに 24 時間保持されます。このページの「固定した項目」で削除や並べ替えができます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "항목 오른쪽 위의 핀을 탭하면 고정됩니다. 고정한 항목은 맨 위에 표시되고 만료되지 않아 자주 쓰는 문구를 보관하기 좋습니다. 다시 탭하면 고정이 해제되고, 일반 기록처럼 24시간 더 보관됩니다. 이 페이지의 고정한 항목에서 삭제하거나 순서를 바꿀 수 있습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點選記錄右上角的圖釘即可釘選，釘選的項目排在最上面，不會過期，適合存放常用語；再次點選取消釘選後，會像一般記錄一樣再保留 24 小時。可在本頁「釘選的項目」中刪除或調整順序。"
+          }
+        }
+      }
+    },
+    "用时 %@ 秒，每分钟 %lld 字" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ s · %lld characters per minute"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 秒・1 分あたり %lld 文字"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@초 · 분당 %lld자"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用時 %@ 秒，每分鐘 %lld 字"
+          }
+        }
+      }
+    },
+    "留空则不上滑" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave empty for no swipe"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空欄で上フリックなし"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "비워 두면 밀기 없음"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "留空則不上滑"
+          }
+        }
+      }
+    },
+    "短语里可以写 {date} 或 {time}，候选中会换成当天的日期和当前时间；也可以指定格式，例如 {date:M/d(E)}。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write {date} or {time} in a phrase and the candidate shows today’s date and the current time. You can also give a format, such as {date:M/d(E)}."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語句に {date} や {time} と書くと、候補では今日の日付と現在の時刻に置き換わります。{date:M/d(E)} のように書式も指定できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "구문에 {date}나 {time}을 쓰면 후보에서 오늘 날짜와 현재 시각으로 바뀝니다. {date:M/d(E)}처럼 형식도 지정할 수 있습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "短語裡可以寫 {date} 或 {time}，候選中會換成當天的日期和目前時間；也可以指定格式，例如 {date:M/d(E)}。"
+          }
+        }
+      }
+    },
+    "短语里可以写 {date} 或 {time}，候选中会换成当天的日期和当前时间；也可以指定格式，例如 {date:M月d日 EEEE}。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write {date} or {time} in a phrase and the candidate shows today’s date and the current time. You can also give a format, such as {date:M月d日 EEEE}."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語句に {date} や {time} と書くと、候補では今日の日付と現在の時刻に置き換わります。{date:M月d日 EEEE} のように書式も指定できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "구문에 {date}나 {time}을 쓰면 후보에서 오늘 날짜와 현재 시각으로 바뀝니다. {date:M月d日 EEEE}처럼 형식도 지정할 수 있습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "短語裡可以寫 {date} 或 {time}，候選中會換成當天的日期和目前時間；也可以指定格式，例如 {date:M月d日 EEEE}。"
+          }
+        }
+      }
+    },
+    "符号键「%@」" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbol key “%@”"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記号キー「%@」"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기호 키 “%@”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "符號鍵「%@」"
+          }
+        }
+      }
+    },
+    "表情键" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoji key"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "絵文字キー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이모지 키"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表情鍵"
+          }
+        }
+      }
+    },
+    "词典" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictionary"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辞書"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사전"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辭典"
+          }
+        }
+      }
+    },
+    "语言切换键" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Language key"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "言語切り替えキー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "언어 전환 키"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語言切換鍵"
+          }
+        }
+      }
+    },
+    "读音" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "읽기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讀音"
+          }
+        }
+      }
+    },
+    "输入 1–4 个字符，加在空格左边。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter 1–4 characters. The key goes to the left of Space."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1〜4 文字を入力してください。空白キーの左に追加されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1~4자를 입력하세요. 스페이스 왼쪽에 추가됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸入 1–4 個字元，加在空白左邊。"
+          }
+        }
+      }
+    },
+    "还没有词条。添加词语和拼音后，打拼音时就会出现在候选里。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No entries yet. Add a word and its pinyin, and it appears among the candidates as you type pinyin."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ単語がありません。単語とピンインを追加すると、ピンイン入力の候補に表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 단어가 없습니다. 단어와 병음을 추가하면 병음을 입력할 때 후보에 나타납니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有詞條。加入詞語和拼音後，打拼音時就會出現在候選中。"
+          }
+        }
+      }
+    },
+    "还没有词条。添加词语和读音后，转换时就会出现在候选里。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No entries yet. Add a word and its reading, and it appears among the conversion candidates."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ単語がありません。単語と読みを追加すると、変換候補に表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 단어가 없습니다. 단어와 읽기를 추가하면 변환 후보에 나타납니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有詞條。加入詞語和讀音後，轉換時就會出現在候選中。"
+          }
+        }
+      }
+    },
+    "逗号键（上滑句号）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comma key (swipe up for period)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読点キー（上フリックで句点）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "쉼표 키(위로 밀면 마침표)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "逗號鍵（上滑句號）"
+          }
+        }
+      }
+    },
+    "键位" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keys"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キー配置"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키 배치"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鍵位"
           }
         }
       }
@@ -4733,34 +6217,6 @@
         }
       }
     },
-    "最多保存 100 条记录、文本合计最多 1 MB，超出时先删除最旧记录。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Up to 100 entries and 1 MB of text are kept; the oldest are removed first."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最大 100 件、テキスト合計 1 MB まで保存し、超えた場合は古い記録から削除します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "최대 100개 항목, 1MB 분량의 텍스트를 보관하며 오래된 항목부터 삭제됩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最多儲存 100 筆記錄、文字合計最多 1 MB，超出時先刪除最舊的記錄。"
-          }
-        }
-      }
-    },
     "最多保留 10 个字体，请先删除不需要的字体" : {
       "localizations" : {
         "en" : {
@@ -4869,34 +6325,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最近 24 小時"
-          }
-        }
-      }
-    },
-    "最近 24 小时 · 仅本机保存" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Last 24 hours · stored on this device"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "直近 24 時間 · 端末内のみ保存"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "최근 24시간 · 이 기기에 저장됨"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最近 24 小時 · 僅本機儲存"
           }
         }
       }
@@ -6188,34 +7616,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "單字補全"
-          }
-        }
-      }
-    },
-    "历史仅在本机保留 24 小时，不上传。关闭此功能会清空历史。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "History stays on this device for 24 hours and is never uploaded. Turning this off clears it."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "履歴は端末内に 24 時間だけ保持され、送信されません。この機能をオフにすると履歴は消去されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "기록은 이 기기에 24시간 동안 보관되며 업로드되지 않습니다. 끄면 기록이 삭제됩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "歷史記錄僅在本機保留 24 小時，不會上傳。關閉此功能會清除歷史記錄。"
           }
         }
       }
@@ -8130,34 +9530,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在 iOS「設定 → 一般 → 鍵盤 → 鍵盤 → Vime」中開啟「允許完整取用」，並允許系統的貼上請求。這是兩項不同的授權。"
-          }
-        }
-      }
-    },
-    "在 Vime App 中编辑" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edit in the Vime App"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vime App で編集"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vime 앱에서 편집"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 Vime App 中編輯"
           }
         }
       }
@@ -14245,62 +15617,6 @@
         }
       }
     },
-    "添加中文常用词" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add Chinese Words"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "中国語の単語を追加"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "중국어 단어 추가"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "加入中文常用詞"
-          }
-        }
-      }
-    },
-    "添加日语常用词" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add Japanese Words"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日本語の単語を追加"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "일본어 단어 추가"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "加入日語常用詞"
-          }
-        }
-      }
-    },
     "添加符号" : {
       "localizations" : {
         "en" : {
@@ -15195,62 +16511,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "點選以採用建議讀音"
-          }
-        }
-      }
-    },
-    "点右上角 +，填写词语和拼音，打拼音时就会出现在候选里。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap + at the top right and enter a word with its pinyin. It will show up among candidates as you type."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "右上の + をタップして単語とピンインを登録すると、ピンイン入力の候補に表示されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "오른쪽 상단의 +를 탭해 단어와 병음을 입력하면 병음 입력 후보에 표시됩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點選右上角 +，填寫詞語和拼音，輸入拼音時就會出現在候選中。"
-          }
-        }
-      }
-    },
-    "点右上角 +，填写词语和读音，转换时就会出现在候选里。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap + at the top right and enter a word with its reading. It will show up among conversion candidates."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "右上の + をタップして単語と読みを登録すると、変換候補に表示されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "오른쪽 상단의 +를 탭해 단어와 읽기를 입력하면 변환 후보에 표시됩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點選右上角 +，填寫詞語和讀音，轉換時就會出現在候選中。"
           }
         }
       }
@@ -20082,30 +21342,30 @@
         }
       }
     },
-    "键盘显示时会读取你复制的文本，可能包含敏感信息。最近 24 小时的记录仅保存在本机，不上传；你可以清空历史，关闭功能也会删除记录。iOS 仍会单独请求粘贴权限。" : {
+    "键盘显示时会读取你复制的文本，可能包含敏感信息。最近 24 小时的记录和你固定的条目仅保存在本机，不上传；你可以清空历史，关闭功能也会删除全部记录。iOS 仍会单独请求粘贴权限。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "While the keyboard is shown, Vime reads text you copy, which may be sensitive. The last 24 hours are kept on this device only and never uploaded; you can clear history, and turning this off deletes it. iOS still asks separately for paste permission."
+            "value" : "While the keyboard is shown, Vime reads text you copy, which may be sensitive. The last 24 hours and items you pin are kept on this device only and never uploaded; you can clear history, and turning this off deletes everything. iOS still asks separately for paste permission."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "キーボード表示中に、コピーしたテキストを読み取ります。機密情報が含まれることがあります。直近 24 時間の記録は端末内にのみ保存され、送信されません。履歴は消去でき、機能をオフにしても削除されます。iOS は別途、貼り付けの許可を求めます。"
+            "value" : "キーボード表示中に、コピーしたテキストを読み取ります。機密情報が含まれることがあります。直近 24 時間の記録と固定した項目は端末内にのみ保存され、送信されません。履歴は消去でき、機能をオフにするとすべて削除されます。iOS は別途、貼り付けの許可を求めます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "키보드가 표시되어 있는 동안 Vime은 사용자가 복사한 텍스트를 읽으며, 여기에는 민감한 정보가 포함될 수 있습니다. 최근 24시간 분량은 이 기기에만 보관되고 업로드되지 않습니다. 기록을 지울 수 있으며, 이 기능을 끄면 기록이 삭제됩니다. 붙여넣기 권한은 iOS가 별도로 묻습니다."
+            "value" : "키보드가 표시되어 있는 동안 Vime은 사용자가 복사한 텍스트를 읽으며, 여기에는 민감한 정보가 포함될 수 있습니다. 최근 24시간 분량과 고정한 항목은 이 기기에만 보관되고 업로드되지 않습니다. 기록을 지울 수 있으며, 이 기능을 끄면 모두 삭제됩니다. 붙여넣기 권한은 iOS가 별도로 묻습니다."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "鍵盤顯示時會讀取你拷貝的文字，可能包含敏感資訊。最近 24 小時的記錄僅儲存在本機，不會上傳；你可以清除歷史記錄，關閉功能也會刪除記錄。iOS 仍會單獨要求貼上權限。"
+            "value" : "鍵盤顯示時會讀取你拷貝的文字，可能包含敏感資訊。最近 24 小時的記錄和你釘選的項目僅儲存在本機，不會上傳；你可以清除歷史記錄，關閉功能也會刪除全部記錄。iOS 仍會單獨要求貼上權限。"
           }
         }
       }
@@ -21568,6 +22828,706 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "預設"
+          }
+        }
+      }
+    },
+    "文本编辑" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text Editing"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "テキスト編集"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "텍스트 편집"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字編輯"
+          }
+        }
+      }
+    },
+    "移动光标、复制、剪切和粘贴" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move the cursor, copy, cut and paste"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カーソル移動、コピー、カット、ペースト"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "커서 이동, 복사, 오려두기, 붙여넣기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移動游標、拷貝、剪下和貼上"
+          }
+        }
+      }
+    },
+    "行首" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Line Start"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行頭"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "줄 처음"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行首"
+          }
+        }
+      }
+    },
+    "行尾" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Line End"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行末"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "줄 끝"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行尾"
+          }
+        }
+      }
+    },
+    "前一词" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prev Word"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前の単語"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이전 단어"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上一個詞"
+          }
+        }
+      }
+    },
+    "后一词" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next Word"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次の単語"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 단어"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一個詞"
+          }
+        }
+      }
+    },
+    "复制" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コピー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "복사"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷貝"
+          }
+        }
+      }
+    },
+    "剪切" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cut"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カット"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오려두기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剪下"
+          }
+        }
+      }
+    },
+    "粘贴" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ペースト"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "붙여넣기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "貼上"
+          }
+        }
+      }
+    },
+    "插入换行" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insert line break"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改行を入力"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "줄바꿈 입력"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "插入換行"
+          }
+        }
+      }
+    },
+    "光标上移一行" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move cursor up one line"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カーソルを1行上へ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "커서를 한 줄 위로"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "游標上移一行"
+          }
+        }
+      }
+    },
+    "光标下移一行" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move cursor down one line"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カーソルを1行下へ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "커서를 한 줄 아래로"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "游標下移一行"
+          }
+        }
+      }
+    },
+    "光标左移" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move cursor left"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カーソルを左へ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "커서를 왼쪽으로"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "游標左移"
+          }
+        }
+      }
+    },
+    "光标右移" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move cursor right"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カーソルを右へ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "커서를 오른쪽으로"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "游標右移"
+          }
+        }
+      }
+    },
+    "移到行首" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to start of line"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行頭へ移動"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "줄 처음으로 이동"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移到行首"
+          }
+        }
+      }
+    },
+    "移到行尾" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to end of line"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行末へ移動"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "줄 끝으로 이동"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移到行尾"
+          }
+        }
+      }
+    },
+    "移到前一个词" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to previous word"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前の単語へ移動"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이전 단어로 이동"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移到上一個詞"
+          }
+        }
+      }
+    },
+    "移到后一个词" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to next word"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次の単語へ移動"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 단어로 이동"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移到下一個詞"
+          }
+        }
+      }
+    },
+    "需要允许键盘完全访问" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requires Full Access for the keyboard"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キーボードのフルアクセスが必要です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키보드에 전체 접근 허용이 필요합니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要允許鍵盤完整取用"
+          }
+        }
+      }
+    },
+    "先在文本中选中文字" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select text in the field first"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先にテキストを選択してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "먼저 텍스트를 선택하세요"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先在文字中選取內容"
+          }
+        }
+      }
+    },
+    "复制、剪切和粘贴需允许完全访问" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy, cut and paste need Full Access"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コピー、カット、ペーストにはフルアクセスが必要です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "복사, 오려두기, 붙여넣기에는 전체 접근 허용이 필요합니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷貝、剪下和貼上需允許完整取用"
+          }
+        }
+      }
+    },
+    "已复制" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コピーしました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "복사됨"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已拷貝"
+          }
+        }
+      }
+    },
+    "已剪切" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cut"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カットしました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오려 둠"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已剪下"
+          }
+        }
+      }
+    },
+    "已粘贴" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pasted"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ペーストしました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "붙여넣음"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已貼上"
+          }
+        }
+      }
+    },
+    "剪贴板里没有文字" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No text on the clipboard"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "クリップボードにテキストがありません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "클립보드에 텍스트가 없습니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剪貼簿裡沒有文字"
           }
         }
       }

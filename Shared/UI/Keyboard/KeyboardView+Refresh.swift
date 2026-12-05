@@ -42,7 +42,7 @@ extension KeyboardView {
             hidesMode = strip || page != .letters || !keyboard || !supportsPrimaryVariant
             hidesCandidateScroll = !strip || showsQuick || showsClipboard || !keyboard
             hidesDivider = !strip || showsClipboard || !keyboard
-            hidesPanelTitle = panel != .candidates && panel != .settings
+            hidesPanelTitle = panel != .candidates && panel != .settings && panel != .edit
             hidesRangeControls = panel != .candidates || !hasConversionRange
         }
     }
@@ -120,7 +120,8 @@ extension KeyboardView {
         divider.isHidden = state.hidesDivider
         divider.backgroundColor = .separator
         panelTitle.isHidden = state.hidesPanelTitle
-        panelTitle.text = panel == .settings ? String(localized: "快捷设置") : rangeDescription ?? String(localized: "候选词")
+        panelTitle.text = panel == .settings ? String(localized: "快捷设置")
+            : panel == .edit ? String(localized: "文本编辑") : rangeDescription ?? String(localized: "候选词")
         for control in [shortenRange, lengthenRange, wholeRange] { control.isHidden = state.hidesRangeControls }
     }
 
@@ -202,6 +203,8 @@ extension KeyboardView {
         symbolPanel?.isHidden = panel != .symbols
         settingsPanel?.isHidden = panel != .settings
         clipboardHistoryPanel?.isHidden = panel != .clipboardHistory
+        editPanel?.isHidden = panel != .edit
+        refreshEditPanel()
         if panel == .candidates { rebuildCandidatePanel() }
         else if panel == .symbols { showSymbolPanel() }
     }

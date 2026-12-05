@@ -48,6 +48,7 @@ final class KeyboardSettingsPanel: UIScrollView {
     private var horizontal: [NSLayoutConstraint] = []
     var onRetryNeural: (() -> Void)?
     var onHistory: (() -> Void)?
+    var onEdit: (() -> Void)?
     var onOpenAppSettings: (() -> Void)?
     var onFeedback: (() -> Void)?
     var onNumberLayoutChange: (() -> Void)?
@@ -172,6 +173,27 @@ final class KeyboardSettingsPanel: UIScrollView {
         // iPad has no Taptic Engine.
         hapticGroup.isHidden = UIDevice.current.userInterfaceIdiom == .pad
         stack.addArrangedSubview(hapticGroup)
+
+        // Caret keys and copy/paste in place of the letters, back with the
+        // toolbar arrow like the other panels. Below the feedback controls,
+        // which must stay on the first screen.
+        let edit = UIButton(type: .custom)
+        let editRow = row(symbol: "character.cursor.ibeam",
+            content: [label(String(localized: "文本编辑"), weight: .medium), icon("chevron.right", size: 13)], height: 44)
+        editRow.isUserInteractionEnabled = false
+        editRow.translatesAutoresizingMaskIntoConstraints = false
+        edit.addSubview(editRow)
+        NSLayoutConstraint.activate([
+            editRow.leadingAnchor.constraint(equalTo: edit.leadingAnchor),
+            editRow.trailingAnchor.constraint(equalTo: edit.trailingAnchor),
+            editRow.topAnchor.constraint(equalTo: edit.topAnchor),
+            editRow.bottomAnchor.constraint(equalTo: edit.bottomAnchor)
+        ])
+        edit.accessibilityIdentifier = "vime.setting.edit"
+        edit.accessibilityLabel = String(localized: "文本编辑")
+        edit.accessibilityHint = String(localized: "移动光标、复制、剪切和粘贴")
+        edit.addAction(UIAction { [weak self] _ in self?.onEdit?() }, for: .touchUpInside)
+        stack.addArrangedSubview(group(edit))
 
         numbers.accessibilityLabel = String(localized: "数字键盘布局"); numbers.accessibilityIdentifier = "vime.setting.numbers"
         numbers.setContentHuggingPriority(.required, for: .horizontal)

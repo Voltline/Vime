@@ -43,7 +43,7 @@ Vime 使用一个 Xcode 工程构建 iOS 主 App 和系统键盘扩展，共享 
 | `Shared/UI/Symbols` | 符号、Emoji 和颜文字面板及目录模型 |
 | `Shared/UI/Symbols/Emoji` | Emoji 可用性检测、字体位图解码和图片缓存 |
 | `Shared/UI/Appearance` | 主题、皮肤文字、图标和 Logo 绘制 |
-| `Shared/UI/Clipboard` | 候选栏行内剪贴板预览、一天历史列表与清空操作 |
+| `Shared/UI/Clipboard` | 候选栏行内剪贴板预览、一天历史与固定条目列表、清空操作 |
 | `Shared/UI/Settings` | 键盘内快捷设置、分组控件与主题适配 |
 | `Shared/UI/Controls` | 振动强度滑块及高度调节控件 |
 

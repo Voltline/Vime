@@ -13,6 +13,9 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     let skinCanvas = KeyboardSkinCanvas()
     let brandArtwork = UIImageView()
     var onEdit: (([KeyboardEdit]) -> Void)?
+    /// Called before the line-deletion swipe touches the composition, while
+    /// the host still shows the text the user swiped away.
+    var onLineDeletionWillBegin: (() -> Void)?
     /// Called once when a caret drag ends, so the host can catch up on the
     /// selection changes it set aside while the drag was moving the caret.
     var onCursorGestureEnd: (() -> Void)?
@@ -48,6 +51,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         let previous = appliedPreferences
         guard next != previous else { return }
         appliedPreferences = next
+        keyLayout = next.keyLayout
         heightFactor = CGFloat(next.heightFactor)
         if next.keyCornerRadius != previous?.keyCornerRadius {
             KeyboardKey.baseCornerRadius = CGFloat(next.keyCornerRadius)
@@ -86,7 +90,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         if next.clipboardSuggestions != previous?.clipboardSuggestions { updateClipboardMonitoring() }
         if next.nineKeyNumbers != previous?.nineKeyNumbers || next.prolongedKey != previous?.prolongedKey
             || next.kanaLayout != previous?.kanaLayout || next.chinesePunctuation != previous?.chinesePunctuation
-            || next.japaneseFullWidthSymbols != previous?.japaneseFullWidthSymbols {
+            || next.japaneseFullWidthSymbols != previous?.japaneseFullWidthSymbols
+            || next.keyLayout != previous?.keyLayout {
             rebuildKeys()
         }
         if next.oneHanded != previous?.oneHanded { setNeedsLayout() }
@@ -399,7 +404,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var autocapitalizationType: UITextAutocapitalizationType = .sentences {
         didSet { if oldValue != autocapitalizationType { updateAutoCapitalization() } }
     }
-    enum Panel { case keyboard, candidates, settings, symbols, clipboardHistory }
+    enum Panel { case keyboard, candidates, settings, symbols, clipboardHistory, edit }
     var panel: Panel = .keyboard {
         didSet {
             if (oldValue == .candidates) != (panel == .candidates) {
@@ -424,6 +429,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     /// Typed readings search emoji; results replace the toolbar's candidates.
     var emojiSearchActive = false
     var clipboardHistoryPanel: ClipboardHistoryPanel?
+    var editPanel: KeyboardEditPanel?
+    var editPasteboard = KeyboardEditPasteboard.system
     var historyRequest = 0
     var stripButtons: [KeyboardCandidateButton] = []
     var spareCandidateButtons: [KeyboardCandidateButton] = []
@@ -509,6 +516,11 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     private var pendingGuardedTouchContexts: [String: KeyboardTouchSurface.LanguageKeyTouchContext] = [:]
     var returnKey: KeyboardKey?
     var numberSymbolRail: KeyboardNumberSymbolRail?
+    /// The user's swipe symbols and bottom row (iPhone full keyboard).
+    var keyLayout = KeyboardKeyLayout()
+    /// Widths of a rearranged letters bottom row between 123 and return, in
+    /// design points with nil for the space bar; nil keeps the standard row.
+    var bottomRowWidths: [CGFloat?]?
     var numberBackKey: KeyboardKey?
     /// On a docked iPad, .?123 keeps the full rows; the nine-key number pad
     /// serves only fields that take numbers alone.
@@ -590,6 +602,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         KeyboardPalette.theme = preferences.theme
         bind(session)
         appliedPreferences = preferences.snapshot
+        keyLayout = appliedPreferences?.keyLayout ?? KeyboardKeyLayout()
         backgroundColor = .clear
         autoresizingMask = [.flexibleWidth, .flexibleHeight]
         accessibilityIdentifier = "vime.keyboard"
@@ -757,11 +770,15 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         keysContainer.onDeleteLine = { [weak self] in
             guard let self else { return }
             self.recordCalibrationBackspace(bulk: true)
+            self.onLineDeletionWillBegin?()
             self.session.invalidateLearningFeedback()
-            let edits = self.session.confirmAll()
+            // The composition goes with the line. Committing it first and then
+            // reading the host's context missed the text before it: the
+            // context still lagged behind the commit.
+            self.session.reset()
             // The line's suggestions go with it.
             self.session.dismissSuggestions()
-            self.apply(edits + [.deleteToLineStart])
+            self.apply([.deleteToLineStart])
         }
         divider.isHidden = true
         for button in [brandButton, modeButton, undoButton, expandButton] {
@@ -911,7 +928,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         panelTitle.frame = CGRect(x: titleLeft, y: centerY - diameter / 2,
             width: max(0, titleRight - 8 - titleLeft), height: diameter)
         divider.frame = CGRect(x: expandButton.frame.midX - 22, y: centerY - 12, width: 0.5, height: 24)
-        if panel == .settings {
+        if panel == .settings || panel == .edit {
             panelTitle.frame = CGRect(x: brandButton.frame.maxX + 12, y: brandButton.frame.minY,
                 width: max(0, expandButton.frame.minX - brandButton.frame.maxX - 24), height: diameter)
         }
@@ -924,12 +941,15 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         symbolPanel?.frame = bounds
         previewOverlay.frame = bounds
         settingsPanel?.frame = body
+        editPanel?.frame = body
         // Lists keep a readable width on an iPad rather than spanning the screen.
         let listInset = metrics.regular ? max(metrics.contentLeft, (width - Self.padListWidth) / 2) : nil
         clipboardHistoryPanel?.headerHeight = headerHeight
         clipboardHistoryPanel?.contentMargins = UIEdgeInsets(top: 0, left: listInset ?? (compact ? metrics.contentLeft : 12),
             bottom: 0, right: listInset ?? (compact ? width - metrics.contentRight : 12))
         clipboardHistoryPanel?.frame = CGRect(x: 0, y: 0, width: width, height: metrics.contentHeight)
+        editPanel?.contentMargins = UIEdgeInsets(top: 4, left: listInset ?? (compact ? metrics.contentLeft : 8),
+            bottom: 8, right: listInset ?? (compact ? width - metrics.contentRight : 8))
         settingsPanel?.setContentMargins(left: listInset ?? (compact ? metrics.contentLeft : 12),
             right: listInset ?? (compact ? width - metrics.contentRight : 12))
         let keyGrid = KeyGridLayout(size: bounds.size, compact: compact, pad: pad, padLarge: padLarge, showsFooter: showsFooter,

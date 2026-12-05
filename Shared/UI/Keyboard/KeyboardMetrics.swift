@@ -172,6 +172,24 @@ struct KeyboardMetrics {
 
     /// `bottomKeys` is 5 on the number and symbol pages, which have no
     /// language key: 符号 takes its place and the space bar the comma's.
+    /// A rearranged bottom row: 123 and return keep their frames, the keys
+    /// between them keep their standard widths (`middle`, nil for the space
+    /// bar), and the space bar takes what is left.
+    func bottomFrame(column: Int, middle: [CGFloat?]) -> CGRect {
+        let standard = frame(row: 3, column: 0)
+        guard column > 0 else { return standard }
+        let returnKey = frame(row: 3, column: 5)
+        guard column <= middle.count else { return returnKey }
+        let xScale = width / 440
+        let start: CGFloat = 70.7, end: CGFloat = 342.3, gap: CGFloat = 6.6
+        let fixed = middle.compactMap { $0 }.reduce(0, +)
+        let spaces = CGFloat(middle.count - middle.compactMap { $0 }.count)
+        let flexible = max(36.8, (end - start - fixed - gap * CGFloat(middle.count - 1)) / max(1, spaces))
+        var x = start
+        for index in 0..<(column - 1) { x += (middle[index] ?? flexible) + gap }
+        return CGRect(x: x * xScale, y: standard.minY, width: (middle[column - 1] ?? flexible) * xScale, height: standard.height)
+    }
+
     func frame(row: Int, column: Int, letters: Bool = true, prolonged: Bool = false, bottomKeys: Int = 6) -> CGRect {
         let xScale = width / 440
         let y = headerHeight + CGFloat(row) * rowStep
