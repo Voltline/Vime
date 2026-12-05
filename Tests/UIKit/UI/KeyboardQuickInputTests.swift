@@ -264,6 +264,26 @@ final class KeyboardQuickInputTests: XCTestCase {
         XCTAssertEqual(fixture.text.selectedRange.location, 2)
     }
 
+    func testJapaneseNumberPageOffersKanjiFormsThatReplaceTheDigits() async throws {
+        let fixture = try await Fixture()
+        try fixture.tapKey(title: "123")
+        for digit in ["1", "2", "3"] { try fixture.tapKey(id: "vime.number." + digit) }
+        XCTAssertEqual(fixture.host.markedText, "123")
+        for form in ["百二十三", "一二三", "壱百弐拾参"] { XCTAssertFalse(try fixture.button("vime.numberForm." + form).isHidden) }
+        XCTAssertFalse(try fixture.button("vime.quickSymbol.（").isHidden, "Symbols stay after the forms")
+        try fixture.button("vime.numberForm.百二十三").sendActions(for: .touchUpInside)
+        XCTAssertEqual(fixture.text.text, "百二十三")
+        XCTAssertNil(fixture.text.markedTextRange)
+        XCTAssertFalse(fixture.session.isComposing)
+        fixture.close()
+
+        let english = try await Fixture(english: true)
+        defer { english.close() }
+        try english.tapKey(title: "123")
+        for digit in ["1", "2"] { try english.tapKey(id: "vime.number." + digit) }
+        XCTAssertFalse(english.descendants.contains { $0.accessibilityIdentifier?.hasPrefix("vime.numberForm.") == true })
+    }
+
     func testPairedBracketsNestAtCaretAndCanBeDisabledWithoutChangingPaste() async throws {
         let fixture = try await Fixture(english: true, clipboardText: "(literal)")
         defer { fixture.close() }
