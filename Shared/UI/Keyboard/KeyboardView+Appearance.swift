@@ -100,6 +100,7 @@ extension KeyboardView {
         panelTitle.textColor = KeyboardPalette.text
         gestureHint.textColor = KeyboardPalette.text
         settingsPanel?.applyTheme()
+        editPanel?.applyTheme()
         symbolPanel?.applyTheme()
         refresh()
     }

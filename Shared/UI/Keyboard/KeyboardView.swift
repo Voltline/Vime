@@ -401,7 +401,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var autocapitalizationType: UITextAutocapitalizationType = .sentences {
         didSet { if oldValue != autocapitalizationType { updateAutoCapitalization() } }
     }
-    enum Panel { case keyboard, candidates, settings, symbols, clipboardHistory }
+    enum Panel { case keyboard, candidates, settings, symbols, clipboardHistory, edit }
     var panel: Panel = .keyboard {
         didSet {
             if (oldValue == .candidates) != (panel == .candidates) {
@@ -426,6 +426,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     /// Typed readings search emoji; results replace the toolbar's candidates.
     var emojiSearchActive = false
     var clipboardHistoryPanel: ClipboardHistoryPanel?
+    var editPanel: KeyboardEditPanel?
+    var editPasteboard = KeyboardEditPasteboard.system
     var historyRequest = 0
     var stripButtons: [KeyboardCandidateButton] = []
     var spareCandidateButtons: [KeyboardCandidateButton] = []
@@ -919,7 +921,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         panelTitle.frame = CGRect(x: titleLeft, y: centerY - diameter / 2,
             width: max(0, titleRight - 8 - titleLeft), height: diameter)
         divider.frame = CGRect(x: expandButton.frame.midX - 22, y: centerY - 12, width: 0.5, height: 24)
-        if panel == .settings {
+        if panel == .settings || panel == .edit {
             panelTitle.frame = CGRect(x: brandButton.frame.maxX + 12, y: brandButton.frame.minY,
                 width: max(0, expandButton.frame.minX - brandButton.frame.maxX - 24), height: diameter)
         }
@@ -932,12 +934,15 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         symbolPanel?.frame = bounds
         previewOverlay.frame = bounds
         settingsPanel?.frame = body
+        editPanel?.frame = body
         // Lists keep a readable width on an iPad rather than spanning the screen.
         let listInset = metrics.regular ? max(metrics.contentLeft, (width - Self.padListWidth) / 2) : nil
         clipboardHistoryPanel?.headerHeight = headerHeight
         clipboardHistoryPanel?.contentMargins = UIEdgeInsets(top: 0, left: listInset ?? (compact ? metrics.contentLeft : 12),
             bottom: 0, right: listInset ?? (compact ? width - metrics.contentRight : 12))
         clipboardHistoryPanel?.frame = CGRect(x: 0, y: 0, width: width, height: metrics.contentHeight)
+        editPanel?.contentMargins = UIEdgeInsets(top: 4, left: listInset ?? (compact ? metrics.contentLeft : 8),
+            bottom: 8, right: listInset ?? (compact ? width - metrics.contentRight : 8))
         settingsPanel?.setContentMargins(left: listInset ?? (compact ? metrics.contentLeft : 12),
             right: listInset ?? (compact ? width - metrics.contentRight : 12))
         let keyGrid = KeyGridLayout(size: bounds.size, compact: compact, pad: pad, padLarge: padLarge, showsFooter: showsFooter,
