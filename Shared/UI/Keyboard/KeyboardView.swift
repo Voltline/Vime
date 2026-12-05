@@ -13,6 +13,9 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     let skinCanvas = KeyboardSkinCanvas()
     let brandArtwork = UIImageView()
     var onEdit: (([KeyboardEdit]) -> Void)?
+    /// Called before the line-deletion swipe touches the composition, while
+    /// the host still shows the text the user swiped away.
+    var onLineDeletionWillBegin: (() -> Void)?
     /// Called once when a caret drag ends, so the host can catch up on the
     /// selection changes it set aside while the drag was moving the caret.
     var onCursorGestureEnd: (() -> Void)?
@@ -767,11 +770,15 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         keysContainer.onDeleteLine = { [weak self] in
             guard let self else { return }
             self.recordCalibrationBackspace(bulk: true)
+            self.onLineDeletionWillBegin?()
             self.session.invalidateLearningFeedback()
-            let edits = self.session.confirmAll()
+            // The composition goes with the line. Committing it first and then
+            // reading the host's context missed the text before it: the
+            // context still lagged behind the commit.
+            self.session.reset()
             // The line's suggestions go with it.
             self.session.dismissSuggestions()
-            self.apply(edits + [.deleteToLineStart])
+            self.apply([.deleteToLineStart])
         }
         divider.isHidden = true
         for button in [brandButton, modeButton, undoButton, expandButton] {

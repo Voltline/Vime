@@ -28,6 +28,8 @@ class KeyboardViewController: UIInputViewController {
     private var attachedProxy: UITextDocumentProxy? { hostAttached ? textDocumentProxy : nil }
     private var partialCommitReceipt: KeyboardPartialCommitReceipt?
     private var consumedLineContext: KeyboardUndoAnchor?
+    /// The context and composition as the line-deletion swipe found them.
+    private var lineDeletionStart: (snapshot: KeyboardUndoAnchor, mark: String?)?
     private static let documentIdentifierSelector = NSSelectorFromString("documentIdentifier")
     private let cursorLayout = KeyboardProxyCursorLayout()
     private lazy var host = KeyboardHostConnection(
@@ -92,6 +94,10 @@ class KeyboardViewController: UIInputViewController {
             return proxy.hasText
         }
         keyboard.onEdit = { [weak self] edits in self?.apply(edits) }
+        keyboard.onLineDeletionWillBegin = { [weak self] in
+            guard let self, self.hostAttached else { return }
+            self.lineDeletionStart = (self.deletionUndoAnchor(), self.host.markedText)
+        }
         keyboard.onCursorGestureEnd = { [weak self] in self?.rememberContext() }
         keyboard.onEditsAndPreeditChange = { [weak self] in self?.apply($0, preedit: $1) }
         keyboard.onPreeditChange = { [weak self] in self?.updatePreedit($0) }
@@ -100,8 +106,7 @@ class KeyboardViewController: UIInputViewController {
         keyboard.onDismiss = { [weak self] in self?.dismissKeyboard() }
         keyboard.onOpenNumberSymbolSettings = { [weak self] in self?.openNumberSymbolSettings() }
         keyboard.onOpenAppSettings = { [weak self] in
-            self?.openApp(KeyboardAppLinks.settings, title: String(localized: "打开 App 设置"),
-                message: String(localized: "请打开 Vime App，点击底部的“设置”。"))
+            self?.openApp(KeyboardAppLinks.settings, message: String(localized: "请打开 Vime App，点击底部的“设置”。"))
         }
         NotificationCenter.default.addObserver(self, selector: #selector(hostWillResignActive),
             name: .NSExtensionHostWillResignActive, object: nil)
@@ -115,17 +120,20 @@ class KeyboardViewController: UIInputViewController {
     }
 
     private func openNumberSymbolSettings() {
-        openApp(KeyboardNumberSymbols.settingsURL, title: String(localized: "在 Vime App 中编辑"),
-            message: String(localized: "请打开 Vime → 设置 → 符号与括号。"))
+        openApp(KeyboardNumberSymbols.settingsURL, message: String(localized: "请打开 Vime → 设置 → 符号与括号。"))
     }
 
-    private func openApp(_ url: URL, title: String, message: String) {
+    /// Opens the app, or says where to go when the system will not (without
+    /// full access). A keyboard may not present UIAlertController: UIKit
+    /// aborts the extension, so the message shows over the keys.
+    private func openApp(_ url: URL, message: String) {
         guard let scene = view.window?.windowScene else { return }
         scene.open(url, options: nil) { [weak self] opened in
-            guard let self, !opened, self.view.window != nil, self.presentedViewController == nil else { return }
-            let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: String(localized: "好"), style: .cancel))
-            self.present(alert, animated: true)
+            guard !opened else { return }
+            DispatchQueue.main.async {
+                guard let self, self.view.window != nil else { return }
+                self.keyboard.showNotice(message)
+            }
         }
     }
 
@@ -464,11 +472,21 @@ class KeyboardViewController: UIInputViewController {
         // A context snapshot authorizes one batch only. Remote proxies can
         // return the same snapshot after every delete (and the next gesture).
         // Continue through a truncated line only when the host shows progress.
-        for _ in 0..<64 {
-            let snapshot = deletionUndoAnchor()
+        // The first batch reads the context from before the composition was
+        // dropped: the proxy may not show that edit yet.
+        let start = lineDeletionStart
+        lineDeletionStart = nil
+        for batch in 0..<64 {
+            let snapshot = batch == 0 ? start?.snapshot ?? deletionUndoAnchor() : deletionUndoAnchor()
             guard snapshot != consumedLineContext else { break }
-            let selected = snapshot.selection ?? ""
-            let before = snapshot.before ?? ""
+            var selected = snapshot.selection ?? ""
+            var before = snapshot.before ?? ""
+            if batch == 0, let mark = start?.mark, !mark.isEmpty {
+                // The mark sits at the caret and was taken away, with any
+                // selection inside it.
+                selected = ""
+                if before.hasSuffix(mark) { before.removeLast(mark.count) }
+            }
             let prefix = before.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).last ?? ""
             guard !prefix.isEmpty || !selected.isEmpty else { break }
             consumedLineContext = snapshot

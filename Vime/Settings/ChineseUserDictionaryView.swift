@@ -6,7 +6,6 @@ struct ChineseUserDictionaryList: View {
     private let store = ChineseUserDictionaryStore()
     @State private var entries: [ChineseUserPhrase] = []
     let search: String
-    let addRequest: Int
     @State private var editing: ChineseUserPhrase?
     @State private var importing = false
     @State private var exporting = false
@@ -24,7 +23,10 @@ struct ChineseUserDictionaryList: View {
 
     var body: some View {
         List {
+            // Adding comes first, with import and export; the entries follow
+            // right under them, and what pinyin learned and notes after the list.
             Section {
+                Button("添加词条", systemImage: "plus") { editing = .init(pinyin: "", text: "") }
                 Button("导入词典", systemImage: "square.and.arrow.down") { importing = true }
                 Menu("导出词典", systemImage: "square.and.arrow.up") {
                     Button("导出为 Vime JSON") { export(.json) { try store.exportData() } }
@@ -32,16 +34,9 @@ struct ChineseUserDictionaryList: View {
                 }
             } footer: { Text("词典只保存在本机。导入会与已有词条合并，可读取 Vime JSON 和每行“词语 + Tab + 拼音”的文本。") }
             Section {
-                NavigationLink { KeyboardLearnedWordsView(start: .chinese) } label: {
-                    Label("学到的词", systemImage: "brain")
-                }.accessibilityIdentifier("vime.dictionary.learned")
-            } footer: { Text("拼音输入从你的选择中学到的词语，可以逐条删除，或导出、导入 Rime 用户词典文本。") }
-            Section {
                 if visibleEntries.isEmpty {
-                    ContentUnavailableView(entries.isEmpty ? "添加中文常用词" : "没有匹配的词条",
-                        systemImage: "character.book.closed.zh",
-                        description: Text(entries.isEmpty ? "点右上角 +，填写词语和拼音，打拼音时就会出现在候选里。" : "试试其他词语或拼音。"))
-                        .listRowBackground(Color.clear)
+                    Text(entries.isEmpty ? "还没有词条。添加词语和拼音后，打拼音时就会出现在候选里。" : "没有匹配的词条")
+                        .font(.subheadline).foregroundStyle(.secondary)
                 }
                 ForEach(visibleEntries) { entry in
                     Button { editing = entry } label: {
@@ -55,7 +50,12 @@ struct ChineseUserDictionaryList: View {
                     let values = entries.filter { !ids.contains($0.id) }
                     perform { try store.save(values); entries = values }
                 }
-            }
+            } header: { Text("词条") }
+            Section {
+                NavigationLink { KeyboardLearnedWordsView(start: .chinese) } label: {
+                    Label("学到的词", systemImage: "brain")
+                }.accessibilityIdentifier("vime.dictionary.learned")
+            } footer: { Text("拼音输入从你的选择中学到的词语，可以逐条删除，或导出、导入 Rime 用户词典文本。") }
             Section {
                 DisclosureGroup("词典使用说明") {
                     Text("整段拼音与词条的完整拼音，或两个以上音节的首字母一致时，词条排在候选第一位，例如 weimai 或 wm。\n\n开启键盘完全访问后，词典会共享到其他 App；重新打开键盘或继续输入即可读取更新。最多保留 1,024 条。")
@@ -65,7 +65,6 @@ struct ChineseUserDictionaryList: View {
         }
         .listStyle(.insetGrouped)
         .appReadableList()
-        .onChange(of: addRequest) { editing = .init(pinyin: "", text: "") }
         .onAppear { perform { entries = try store.entries() } }
         .sheet(item: $editing) { entry in
             ChinesePhraseEditor(entry: entry) { value in

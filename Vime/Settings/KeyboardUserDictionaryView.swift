@@ -17,7 +17,6 @@ struct KeyboardUserDictionaryView: View {
     @State private var language: Language = .japanese
     @State private var progress: CGFloat = 0
     @State private var search = ""
-    @State private var addRequests: [Language: Int] = [:]
     /// Japanese always; Chinese while it is on.
     private let pages: [Language] = KeyboardPreferences().chineseInputEnabled ? [.japanese, .chinese] : [.japanese]
 
@@ -54,17 +53,13 @@ struct KeyboardUserDictionaryView: View {
                                    selection: $language, position: progress, identifier: "vime.dictionary.language")
                 }
             }
-            ToolbarItem(placement: .primaryAction) {
-                Button { addRequests[language, default: 0] += 1 } label: { Image(systemName: "plus") }
-                    .accessibilityLabel("添加词条")
-            }
         }
     }
 
     @ViewBuilder private func list(_ page: Language) -> some View {
         switch page {
-        case .japanese: JapaneseUserDictionaryList(search: search, addRequest: addRequests[.japanese, default: 0])
-        case .chinese: ChineseUserDictionaryList(search: search, addRequest: addRequests[.chinese, default: 0])
+        case .japanese: JapaneseUserDictionaryList(search: search)
+        case .chinese: ChineseUserDictionaryList(search: search)
         }
     }
 }
@@ -73,7 +68,6 @@ private struct JapaneseUserDictionaryList: View {
     private let store = JapaneseUserDictionaryStore()
     @State private var entries: [JapaneseUserDictionaryEntry] = []
     let search: String
-    let addRequest: Int
     @State private var editing: JapaneseUserDictionaryEntry?
     @State private var importing = false
     @State private var exporting = false
@@ -83,8 +77,8 @@ private struct JapaneseUserDictionaryList: View {
     @State private var errorMessage: String?
     @AppStorage private var textReplacements: Bool
 
-    init(search: String, addRequest: Int) {
-        self.search = search; self.addRequest = addRequest
+    init(search: String) {
+        self.search = search
         let preferences = KeyboardPreferences()
         _textReplacements = AppStorage(wrappedValue: preferences.textReplacements, "vime.textReplacements", store: preferences.store)
     }
@@ -97,7 +91,10 @@ private struct JapaneseUserDictionaryList: View {
 
     var body: some View {
         List {
+            // Adding comes first, with import and export; the entries follow
+            // right under them, and settings and notes after the list.
             Section {
+                Button("添加词条", systemImage: "plus") { editing = .init(reading: "", surface: "") }
                 Button("导入词典", systemImage: "square.and.arrow.down") { importing = true }
                 Menu("导出词典", systemImage: "square.and.arrow.up") {
                     Button("导出为 Vime JSON") { export(.json) { try store.exportData() } }
@@ -107,19 +104,9 @@ private struct JapaneseUserDictionaryList: View {
                 }
             } footer: { Text("词典只保存在本机。导入会与已有词条合并，可读取 Vime JSON、Google 日本語入力 / Microsoft IME / ATOK 导出的文本和 macOS 用户词典。") }
             Section {
-                Toggle("使用 iOS 文本替换", isOn: $textReplacements).accessibilityIdentifier("vime.settings.textReplacements")
-            } footer: {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("在“设置 > 通用 > 键盘 > 文本替换”中添加的短语会出现在候选中：假名输入码在日语转换时出现，英文输入码在英文输入时出现。系统短语只在键盘中读取，不会保存到 Vime 词典。")
-                    Text("读取系统文本替换和通讯录姓名，只在本机使用。")
-                }
-            }
-            Section {
                 if visibleEntries.isEmpty {
-                    ContentUnavailableView(entries.isEmpty ? "添加日语常用词" : "没有匹配的词条",
-                        systemImage: "character.book.closed.ja",
-                        description: Text(entries.isEmpty ? "点右上角 +，填写词语和读音，转换时就会出现在候选里。" : "试试其他词语或读音。"))
-                        .listRowBackground(Color.clear)
+                    Text(entries.isEmpty ? "还没有词条。添加词语和读音后，转换时就会出现在候选里。" : "没有匹配的词条")
+                        .font(.subheadline).foregroundStyle(.secondary)
                 }
                 ForEach(visibleEntries) { entry in
                     Button { editing = entry } label: {
@@ -135,6 +122,14 @@ private struct JapaneseUserDictionaryList: View {
                     let values = entries.filter { !ids.contains($0.id) }
                     perform { try store.save(values); entries = values }
                 }
+            } header: { Text("词条") }
+            Section {
+                Toggle("使用 iOS 文本替换", isOn: $textReplacements).accessibilityIdentifier("vime.settings.textReplacements")
+            } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("在“设置 > 通用 > 键盘 > 文本替换”中添加的短语会出现在候选中：假名输入码在日语转换时出现，英文输入码在英文输入时出现。系统短语只在键盘中读取，不会保存到 Vime 词典。")
+                    Text("读取系统文本替换和通讯录姓名，只在本机使用。")
+                }
             }
             Section {
                 DisclosureGroup("词典使用说明") {
@@ -145,7 +140,6 @@ private struct JapaneseUserDictionaryList: View {
         }
         .listStyle(.insetGrouped)
         .appReadableList()
-        .onChange(of: addRequest) { editing = .init(reading: "", surface: "") }
         .onAppear { perform { entries = try store.entries() } }
         .sheet(item: $editing) { entry in
             UserDictionaryEntryEditor(entry: entry) { value in
