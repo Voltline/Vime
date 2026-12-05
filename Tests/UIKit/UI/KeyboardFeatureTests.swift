@@ -1123,6 +1123,55 @@ final class KeyboardFeatureTests: XCTestCase {
         XCTAssertFalse(KeyboardView.capitalizes(after: "e.g, ", type: .sentences))
     }
 
+    func testEnglishContractionsAreFixedOnSpaceAndUndoneByDelete() throws {
+        XCTAssertEqual(EnglishContractions.fix("dont"), "don't")
+        XCTAssertEqual(EnglishContractions.fix("Dont"), "Don't")
+        XCTAssertEqual(EnglishContractions.fix("DONT"), "DON'T")
+        XCTAssertEqual(EnglishContractions.fix("im"), "I'm")
+        XCTAssertEqual(EnglishContractions.fix("i"), "I")
+        XCTAssertNil(EnglishContractions.fix("I"))
+        XCTAssertNil(EnglishContractions.fix("cant"), "A word in its own right stays")
+        XCTAssertNil(EnglishContractions.fix("well"))
+
+        let (keyboard, _, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        let preferences = keyboard.preferences
+        let old = preferences.englishContractions
+        defer { preferences.englishContractions = old; keyboard.reloadPreferences() }
+        keyboard.leftContextProvider = { text.text }
+        func delete() throws {
+            let key = try button("vime.key.delete", in: keyboard)
+            key.sendActions(for: .touchDown); key.sendActions(for: .touchUpInside)
+        }
+        func type(_ word: String) throws {
+            for letter in word { try button("vime.key." + String(letter), in: keyboard).sendActions(for: .touchUpInside) }
+        }
+        try button("vime.key.language", in: keyboard).sendActions(for: .touchUpInside)
+        preferences.englishContractions = false; keyboard.reloadPreferences()
+        try type("dont"); keyboard.space(at: 10)
+        XCTAssertEqual(text.text, "dont ", "Off by default")
+
+        text.text = ""
+        preferences.englishContractions = true; keyboard.reloadPreferences()
+        try type("i"); keyboard.space(at: 20)
+        try type("dont"); keyboard.space(at: 30)
+        try type("know"); keyboard.space(at: 40)
+        XCTAssertEqual(text.text, "I don't know ")
+        try type("im"); keyboard.space(at: 50)
+        XCTAssertEqual(text.text, "I don't know I'm ")
+        try delete()
+        XCTAssertEqual(text.text, "I don't know im", "A delete right after puts the typed word back")
+        try delete()
+        XCTAssertEqual(text.text, "I don't know i", "The next delete is an ordinary one")
+
+        text.text = "mail me@dont"
+        keyboard.space(at: 60)
+        XCTAssertEqual(text.text, "mail me@dont ", "Part of a longer token stays")
+        text.text = "x"
+        try type("thats"); keyboard.space(at: 70)
+        XCTAssertEqual(text.text, "xthats ")
+    }
+
     func testJapaneseSpaceWidthFollowsTheSettingAndShiftPicksTheOther() throws {
         let session = KeyboardSession()
         let (keyboard, _, text, window) = try fixture(session: session)

@@ -4730,6 +4730,34 @@
         }
       }
     },
+    "按空格时把 dont 改成 don't、i 改成 I；紧接着按删除可撤销" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space turns dont into don't and i into I; delete right after to undo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スペースで dont を don't に、i を I に直します。直後に削除キーで元に戻せます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스페이스를 누르면 dont를 don't로, i를 I로 고칩니다. 바로 삭제를 누르면 되돌립니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按空白鍵時把 dont 改成 don't、i 改成 I；緊接著按刪除可復原"
+          }
+        }
+      }
+    },
     "搜狗双拼" : {
       "localizations" : {
         "en" : {
@@ -5482,6 +5510,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "細胞詞庫不能超過 32 MB。"
+          }
+        }
+      }
+    },
+    "自动补上撇号" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Apostrophes Automatically"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アポストロフィを自動で補う"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아포스트로피 자동 추가"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自動補上撇號"
           }
         }
       }

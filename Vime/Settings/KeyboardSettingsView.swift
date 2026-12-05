@@ -402,6 +402,7 @@ struct KeyboardInputSettingsView: View {
     @AppStorage private var liveConversion: Bool
     @AppStorage private var autoCapitalize: Bool
     @AppStorage private var doubleSpacePeriod: Bool
+    @AppStorage private var englishContractions: Bool
     @AppStorage private var englishCompletion: Bool
     @AppStorage private var glideTyping: Bool
     @AppStorage private var japaneseInput: Bool
@@ -443,6 +444,7 @@ struct KeyboardInputSettingsView: View {
         _liveConversion = AppStorage(wrappedValue: prefs.liveConversion, "vime.liveConversion", store: prefs.store)
         _autoCapitalize = AppStorage(wrappedValue: prefs.autoCapitalize, "vime.autoCapitalize", store: prefs.store)
         _doubleSpacePeriod = AppStorage(wrappedValue: prefs.doubleSpacePeriod, "vime.doubleSpacePeriod", store: prefs.store)
+        _englishContractions = AppStorage(wrappedValue: prefs.englishContractions, "vime.englishContractions", store: prefs.store)
         _englishCompletion = AppStorage(wrappedValue: prefs.englishCompletion, "vime.englishCompletion", store: prefs.store)
         _glideTyping = AppStorage(wrappedValue: prefs.glideTyping, "vime.glideTyping", store: prefs.store)
         _chineseDateFormat = AppStorage(wrappedValue: prefs.chineseDateFormat.rawValue, "vime.chineseDateFormat", store: prefs.store)
@@ -566,6 +568,8 @@ struct KeyboardInputSettingsView: View {
                     .accessibilityIdentifier("vime.settings.autoCapitalize")
                 Toggle(isOn: $doubleSpacePeriod) { Text("连按两下空格输入句号"); Text("在单词后输入句号和空格") }
                     .accessibilityIdentifier("vime.settings.doubleSpacePeriod")
+                Toggle(isOn: $englishContractions) { Text("自动补上撇号"); Text("按空格时把 dont 改成 don't、i 改成 I；紧接着按删除可撤销") }
+                    .accessibilityIdentifier("vime.settings.englishContractions")
             } header: { LanguageHeader(glyph: "A", title: "英文") }
         }
         .appReadableList()

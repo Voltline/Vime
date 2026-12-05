@@ -385,6 +385,9 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var capsLocked = false
     var lastShiftTap: TimeInterval = 0
     var lastSpaceTap: TimeInterval = 0
+    /// The word Space just fixed (dont → don't), until the next edit; a
+    /// delete right after puts the typed word back.
+    var contractionFix: (typed: String, fixed: String)?
     /// Every iOS text replacement the host lexicon supplied, kana or Latin.
     var systemTextReplacements: [(shortcut: String, phrase: String)] = []
     var systemContactNames: [String] = []
@@ -1043,6 +1046,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
 
     func apply(_ edits: [KeyboardEdit]) {
         var edits = edits
+        if !edits.isEmpty { contractionFix = nil }
         if !applyingGlide {
             if glideCommit != nil { edits = glidePunctuationEdits(edits) }
             if !edits.isEmpty { glideCommit = nil }

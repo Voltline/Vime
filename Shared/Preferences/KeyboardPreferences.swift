@@ -56,7 +56,7 @@ struct KeyboardPreferences {
         return cachedSharedStore
     }
     private static let sharedKeys = ["vime.sound", "vime.hapticLevel", "vime.hapticIntensity", "vime.hapticPreset", "vime.keySound", "vime.nineKeyNumbers", "vime.kanaLayout", "vime.koreanTenKey",
-        "vime.prolongedKey", "vime.previews", "vime.previewHold", "vime.theme", "vime.candidateRanking", "vime.phraseSuggestions", "vime.clipboardSuggestions", "vime.autoPairBrackets", "vime.autoCapitalize", "vime.doubleSpacePeriod", "vime.undoConversionOnBackspace", "vime.fullWidthSpace", "vime.liveConversion", "vime.textReplacements", "vime.englishCompletion", "vime.glideTyping", "vime.oneHanded", "vime.customSkinID", "vime.skinRevision", "vime.numberSymbols", "vime.keyLayout", "vime.inputLanguage",
+        "vime.prolongedKey", "vime.previews", "vime.previewHold", "vime.theme", "vime.candidateRanking", "vime.phraseSuggestions", "vime.clipboardSuggestions", "vime.autoPairBrackets", "vime.autoCapitalize", "vime.doubleSpacePeriod", "vime.englishContractions", "vime.undoConversionOnBackspace", "vime.fullWidthSpace", "vime.liveConversion", "vime.textReplacements", "vime.englishCompletion", "vime.glideTyping", "vime.oneHanded", "vime.customSkinID", "vime.skinRevision", "vime.numberSymbols", "vime.keyLayout", "vime.inputLanguage",
         "vime.chineseInputEnabled", "vime.japaneseInputEnabled", "vime.koreanInputEnabled", "vime.pinyinLookupInJapanese", "vime.traditionalChinese", "vime.traditionalChineseTraditionalLayouts", "vime.chineseLanguageModel", "vime.chineseModelVersion", "vime.japaneseModelVersion",
         "vime.fuzzyRetroflex", "vime.fuzzyNasal", "vime.fuzzyInitials", "vime.chinesePunctuation", "vime.japaneseFullWidthSymbols", "vime.japanesePunctuation", "vime.correctionSpellingHints", "vime.chineseRadicalLookup",
         "vime.chineseDateFormat", "vime.chineseTimeFormat", "vime.chineseLayout", "vime.shuangpinScheme"]
@@ -88,6 +88,7 @@ struct KeyboardPreferences {
         let autoPairBrackets: Bool
         let autoCapitalize: Bool
         let doubleSpacePeriod: Bool
+        let englishContractions: Bool
         let undoConversionOnBackspace: Bool
         let fullWidthSpace: Bool
         let liveConversion: Bool
@@ -125,7 +126,7 @@ struct KeyboardPreferences {
             previewHold: previewHold,
             theme: theme, customSkinID: customSkinID, skinRevision: skinRevision, candidateRanking: candidateRanking, phraseSuggestions: phraseSuggestions,
             clipboardSuggestions: clipboardSuggestions, autoPairBrackets: autoPairBrackets,
-            autoCapitalize: autoCapitalize, doubleSpacePeriod: doubleSpacePeriod,
+            autoCapitalize: autoCapitalize, doubleSpacePeriod: doubleSpacePeriod, englishContractions: englishContractions,
             undoConversionOnBackspace: undoConversionOnBackspace, fullWidthSpace: fullWidthSpace, liveConversion: liveConversion, textReplacements: textReplacements,
             englishCompletion: englishCompletion, glideTyping: glideTyping, oneHanded: oneHanded, numberSymbols: numberSymbols, keyLayout: keyLayout,
             neuralRetryID: neuralRetryID,
@@ -383,6 +384,12 @@ struct KeyboardPreferences {
     var doubleSpacePeriod: Bool {
         get { defaults.object(forKey: "vime.doubleSpacePeriod") as? Bool ?? false }
         nonmutating set { defaults.set(newValue, forKey: "vime.doubleSpacePeriod") }
+    }
+    /// English mode only; space fixes unambiguous words without their
+    /// apostrophe (dont → don't) and a lone i.
+    var englishContractions: Bool {
+        get { defaults.object(forKey: "vime.englishContractions") as? Bool ?? false }
+        nonmutating set { defaults.set(newValue, forKey: "vime.englishContractions") }
     }
     var undoConversionOnBackspace: Bool {
         get { defaults.object(forKey: "vime.undoConversionOnBackspace") as? Bool ?? false }

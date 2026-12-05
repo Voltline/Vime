@@ -610,6 +610,7 @@ extension KeyboardView {
             }
             self.recordCalibrationBackspace()
             self.kanaToggle = nil
+            if self.undoContractionFix() { return }
             if self.glideCommit != nil, self.deleteGlideWord() { return }
             self.apply(self.session.backspace())
         }
