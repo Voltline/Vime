@@ -35,6 +35,12 @@ extension KeyboardView {
                     pair.0.frame = metrics.kanaFrame(row: rowIndex, column: column, rows: pair.0 === returnKey ? 2 : 1)
                 } else if bopomofoActive {
                     pair.0.frame = metrics.bopomofoFrame(row: rowIndex, column: column, count: row.count)
+                    if rowIndex == rows.count - 1, let widths = bottomRowWidths {
+                        let custom = metrics.bottomFrame(column: column, middle: widths)
+                        pair.0.frame.origin.x = custom.minX; pair.0.frame.size.width = custom.width
+                    }
+                } else if rowIndex == rows.count - 1, let widths = bottomRowWidths {
+                    pair.0.frame = metrics.bottomFrame(column: column, middle: widths)
                 } else if padGridActive {
                     pair.0.frame = metrics.numberPadFrame(row: rowIndex, column: column + (rowIndex < 3 ? 1 : 0), equalColumns: usesNumberPad)
                 } else {
@@ -209,6 +215,7 @@ extension KeyboardView {
         numberBackKey = nil
         nineKeyBreakKey = nil
         punctuationKey = nil
+        bottomRowWidths = nil
         kanaLayoutActive = usesKanaLayout
         chineseNineKeyActive = usesChineseNineKey
         koreanLayoutActive = usesKoreanLayout
@@ -365,37 +372,22 @@ extension KeyboardView {
             }
         }
         var bottom = [pageToggleKey(weight: 1.25)]
-        bottom.append(emojiKeyItem(weight: 1))
-        // An email or web address field gets @ or / where the comma is; the
-        // period stays on the swipe. English taps the period and swipes the
-        // comma (refreshPunctuationKey).
-        let fieldSymbol: String? = switch latinField { case .email: "@"; case .url: "/"; default: nil }
-        let letterSymbol = fieldSymbol ?? ","
-        let comma = key(page == .letters ? letterSymbol : String(localized: "符号"), utility: page != .letters, weight: 1) { [weak self] in
-            guard let self else { return }
-            if self.page != .letters { self.openSymbolPanel(mode: .symbols); return }
-            let traits = self.session.inputTraits
-            self.apply(self.session.insertLiteral(fieldSymbol ?? (traits.isEnglish ? "." : traits.comma)))
+        // The letters follow the user's bottom row; the number pages put 符号
+        // right of the space bar, in the language key's place.
+        let middle = page == .letters ? keyLayout.bottomRow : [.emoji, .space, .punctuation]
+        for item in middle {
+            switch item {
+            case .emoji: bottom.append(emojiKeyItem(weight: 1))
+            case .punctuation: bottom.append(punctuationKeyItem())
+            case .space: bottom.append(spaceKeyItem(weight: 1))
+            // The number and symbol pages leave the language switch to the letters.
+            case .language: bottom.append(languageKeyItem(weight: 1))
+            case .symbol(let text): bottom.append(customSymbolKeyItem(text))
+            }
         }
-        comma.0.accessibilityIdentifier = page == .letters ? (fieldSymbol == nil ? "vime.key.comma" : "vime.key.field-symbol") : "vime.key.symbols"
-        // An address field swipes an ASCII period, so the hint shows one too.
-        comma.0.hint = page == .letters ? (fieldSymbol == nil ? "°" : ".") : nil
-        // Addresses take an ASCII period whatever the language's own period is.
-        let period = fieldSymbol == nil ? session.inputTraits.period : "."
-        comma.0.alternateTitle = page == .letters ? period : nil
-        comma.0.alternateAction = { [weak self] in
-            guard let self else { return }
-            let traits = self.session.inputTraits
-            self.apply(self.session.insertLiteral(fieldSymbol == nil ? (traits.isEnglish ? "," : traits.period) : "."))
-        }
-        punctuationKey = page == .letters && fieldSymbol == nil ? comma.0 : nil
         refreshPunctuationKey()
-        // The number pages put 符号 right of the space bar, in the language key's place.
-        if page == .letters { bottom.append(comma) }
-        bottom.append(spaceKeyItem(weight: 1))
-        if page != .letters { bottom.append(comma) }
-        // The number and symbol pages leave the language switch to the letters.
-        if page == .letters { bottom.append(languageKeyItem(weight: 1)) } else { languageKey = nil }
+        bottomRowWidths = page == .letters && keyLayout.bottomRow != KeyboardKeyLayout.defaultBottomRow
+            ? middle.map(Self.bottomKeyWidth) : nil
         bottom.append(returnKeyItem(weight: 1.55))
         rows.append(bottom)
         applyKeySkins()
@@ -449,6 +441,52 @@ extension KeyboardView {
             guard let self, let swipeSymbol else { return }
             self.insertSymbol(swipeSymbol)
         }
+        return item
+    }
+
+    /// Design widths of the bottom row's keys, as in the standard row; the space bar takes the rest.
+    static func bottomKeyWidth(_ key: KeyboardKeyLayout.BottomKey) -> CGFloat? {
+        switch key {
+        case .space: nil
+        case .language: 41.2
+        case .emoji, .punctuation, .symbol: 36.8
+        }
+    }
+
+    /// The key beside the space bar: the comma, swiping the period, on the
+    /// letters (@ or / in address fields); 符号 on the number pages.
+    func punctuationKeyItem() -> (KeyboardKey, CGFloat) {
+        // An email or web address field gets @ or / where the comma is; the
+        // period stays on the swipe. English taps the period and swipes the
+        // comma (refreshPunctuationKey).
+        let fieldSymbol: String? = switch latinField { case .email: "@"; case .url: "/"; default: nil }
+        let letterSymbol = fieldSymbol ?? ","
+        let comma = key(page == .letters ? letterSymbol : String(localized: "符号"), utility: page != .letters, weight: 1) { [weak self] in
+            guard let self else { return }
+            if self.page != .letters { self.openSymbolPanel(mode: .symbols); return }
+            let traits = self.session.inputTraits
+            self.apply(self.session.insertLiteral(fieldSymbol ?? (traits.isEnglish ? "." : traits.comma)))
+        }
+        comma.0.accessibilityIdentifier = page == .letters ? (fieldSymbol == nil ? "vime.key.comma" : "vime.key.field-symbol") : "vime.key.symbols"
+        // An address field swipes an ASCII period, so the hint shows one too.
+        comma.0.hint = page == .letters ? (fieldSymbol == nil ? "°" : ".") : nil
+        // Addresses take an ASCII period whatever the language's own period is.
+        let period = fieldSymbol == nil ? session.inputTraits.period : "."
+        comma.0.alternateTitle = page == .letters ? period : nil
+        comma.0.alternateAction = { [weak self] in
+            guard let self else { return }
+            let traits = self.session.inputTraits
+            self.apply(self.session.insertLiteral(fieldSymbol == nil ? (traits.isEnglish ? "," : traits.period) : "."))
+        }
+        punctuationKey = page == .letters && fieldSymbol == nil ? comma.0 : nil
+        return comma
+    }
+
+    /// A bottom-row key the user added; it types its text like a symbol-page key.
+    func customSymbolKeyItem(_ text: String) -> (KeyboardKey, CGFloat) {
+        let item = key(text) { [weak self] in self?.insertSymbol(text) }
+        item.0.accessibilityLabel = text
+        item.0.accessibilityIdentifier = "vime.key.symbol." + text
         return item
     }
 
@@ -681,7 +719,7 @@ extension KeyboardView {
     /// The swipe-up symbol of a letter key, in the active language's own
     /// punctuation when its setting is on.
     func swipeSymbol(for letter: String) -> String? {
-        guard let hint = Self.letterHints[letter] else { return nil }
+        guard let hint = keyLayout.swipeSymbol(for: letter) else { return nil }
         return localizedSymbol(hint)
     }
 
@@ -695,11 +733,6 @@ extension KeyboardView {
         "-": "－", "/": "／", ":": "：", ";": "；", "(": "（", ")": "）", "~": "〜", "@": "＠", "#": "＃",
         "?": "？", "!": "！", "·": "・"
     ]
-
-    static let letterHints: [String: String] = Dictionary(uniqueKeysWithValues: zip(
-        Array("qwertyuiopasdfghjklzxcvbnm").map(String.init),
-        ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "/", ":", ";", "(", ")", "~", "“", "”", "@", "·", "#", "`", "?", "!", "…"]
-    ))
 }
 
 // A language switch names itself on the space bar. It starts after the keys

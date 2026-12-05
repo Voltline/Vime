@@ -44,7 +44,8 @@ final class KeyboardTouchSurface: UIView {
     }
     var onLanguageKeyPressContext: ((LanguageKeyTouchContext) -> Void)?
     /// Keys whose taps the accidental-tap guard judges. Their X is measured
-    /// toward the space bar: the language key's left edge, the emoji key's right.
+    /// toward the space bar: the language key's left edge, the emoji key's right
+    /// (in the default bottom row; a rearranged row measures toward the space bar too).
     static let guardedKeyMirrorsX: [String: Bool] = ["vime.key.language": false, "vime.key.emoji": true, "vime.number.emoji": true]
     var onAnyNonLanguageKeyDown: ((TimeInterval) -> Void)?
     private var lastLetterTouchDownAt: TimeInterval?
@@ -455,8 +456,14 @@ final class KeyboardTouchSurface: UIView {
 
     private func recordLanguageGuardTouchDown(id: AnyHashable, key: KeyboardKey, at point: CGPoint) {
         let ts = languageGuardNow()
-        if let identifier = key.accessibilityIdentifier, let mirrors = Self.guardedKeyMirrorsX[identifier] {
+        if let identifier = key.accessibilityIdentifier, var mirrors = Self.guardedKeyMirrorsX[identifier] {
             let body = regions.first(where: { $0.key === key })?.body ?? key.frame
+            // A rearranged bottom row can put either key on the other side of the space bar.
+            if identifier.hasPrefix("vime.key."),
+               let space = regions.first(where: { $0.key.accessibilityIdentifier == "vime.key.space" })?.body,
+               abs(space.midY - body.midY) < body.height / 2 {
+                mirrors = body.midX < space.midX
+            }
             let w = max(1, Double(body.width))
             let h = max(1, Double(body.height))
             let dx = (Double(point.x) - Double(body.midX)) / w * (mirrors ? -1 : 1)
