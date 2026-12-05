@@ -6,7 +6,7 @@ import Foundation
 nonisolated enum KeyboardEditAction: String, CaseIterable, Sendable {
     case lineStart, up, lineEnd, copy, deleteBackward
     case left, down, right, cut, newline
-    case wordLeft, wordRight, paste
+    case wordLeft, wordRight, transform, paste
 
     /// Arrows, word steps and backspace repeat while held.
     var repeats: Bool {
@@ -17,7 +17,7 @@ nonisolated enum KeyboardEditAction: String, CaseIterable, Sendable {
     }
 
     var needsClipboard: Bool { self == .copy || self == .cut || self == .paste }
-    var needsSelection: Bool { self == .copy || self == .cut }
+    var needsSelection: Bool { self == .copy || self == .cut || self == .transform }
 }
 
 /// The host text the panel plans against, read from the proxy at the tap.
@@ -53,7 +53,7 @@ nonisolated enum KeyboardEditCommands {
         case .wordRight: horizontal = wordRightSteps(after: after)
         case .deleteBackward: return [.deleteBackward]
         case .newline: return [.insert("\n")]
-        case .copy, .cut, .paste: return []
+        case .copy, .cut, .paste, .transform: return []
         }
         var edits: [KeyboardEdit] = [.moveCursor(horizontal: 0, vertical: 0)]
         if horizontal != 0 || vertical != 0 { edits.append(.moveCursor(horizontal: horizontal, vertical: vertical)) }

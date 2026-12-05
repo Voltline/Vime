@@ -89,6 +89,50 @@ final class KeyboardChineseNineKeyTests: XCTestCase {
         XCTAssertFalse(keyboard.chineseNineKeyActive)
     }
 
+    func testHoldingAPinyinVowelOffersItsTones() throws {
+        XCTAssertEqual(PinyinTones.options(for: "a", uppercase: false), ["ā", "á", "ǎ", "à"])
+        XCTAssertEqual(PinyinTones.options(for: "v", uppercase: false), ["ü", "ǖ", "ǘ", "ǚ", "ǜ"])
+        XCTAssertEqual(PinyinTones.options(for: "b", uppercase: false), [])
+        let (keyboard, surface, session, preferences) = try makeKeyboard()
+        preferences.chineseLayout = .fullPinyin
+        keyboard.refresh()
+        keyboard.layoutIfNeeded()
+        var edits: [KeyboardEdit] = []
+        keyboard.onEdit = { edits += $0 }
+        func center(_ id: String) throws -> CGPoint {
+            let key = try key(id, in: keyboard)
+            return key.convert(CGPoint(x: key.bounds.midX, y: key.bounds.midY), to: surface)
+        }
+        func hold() { RunLoop.main.run(until: Date().addingTimeInterval(KeyboardKey.holdDelay + 0.15)) }
+        func popup() -> KeyHoldOptionsPopup? { descendants(keyboard).compactMap { $0 as? KeyHoldOptionsPopup }.first }
+
+        // A tap still types the reading.
+        let n = try center("vime.key.n")
+        surface.beginPress(id: 1, at: n); surface.endPress(id: 1, at: n)
+        XCTAssertTrue(session.isComposing)
+        // Held, a vowel offers its tones; the choice goes in as text after what was typed.
+        let a = try center("vime.key.a")
+        surface.beginPress(id: 2, at: a); hold()
+        let row = try XCTUnwrap(popup())
+        XCTAssertEqual(row.options, ["ā", "á", "ǎ", "à"])
+        let third = row.cells[2].convert(CGPoint(x: row.cells[2].bounds.midX, y: row.cells[2].bounds.midY), to: surface)
+        surface.movePress(id: 2, to: third)
+        surface.endPress(id: 2, at: third)
+        XCTAssertFalse(session.isComposing)
+        XCTAssertEqual(edits.last, .insert("ǎ"))
+        XCTAssertEqual(edits.count, 2, "The composition was committed first: \(edits)")
+        // A consonant has no row.
+        let b = try center("vime.key.b")
+        surface.beginPress(id: 3, at: b); hold()
+        XCTAssertNil(popup())
+        surface.endPress(id: 3, at: b)
+        // 仓颉-style and 9-key layouts keep holds to themselves.
+        preferences.chineseLayout = .wubi
+        XCTAssertFalse(keyboard.typesPinyinTones)
+        preferences.chineseLayout = .shuangpin
+        XCTAssertTrue(keyboard.typesPinyinTones)
+    }
+
     private func attach(_ view: UIView, name: String) {
         let image = UIGraphicsImageRenderer(bounds: view.bounds).image { view.layer.render(in: $0.cgContext) }
         let attachment = XCTAttachment(image: image)

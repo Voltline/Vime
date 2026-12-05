@@ -129,6 +129,7 @@ protocol KeyboardInputSession: AnyObject {
     func setFullWidthSpace(_ enabled: Bool)
     /// The preedit shows the best conversion while typing (ライブ変換).
     func setLiveConversion(_ enabled: Bool)
+    func setJapanesePunctuation(_ style: JapanesePunctuationStyle)
     /// Japanese mode also offers kanji words typed by their Mandarin reading.
     func setPinyinLookupEnabled(_ enabled: Bool)
     /// Chinese mode shows traditional characters.
@@ -157,6 +158,11 @@ protocol KeyboardInputSession: AnyObject {
     /// The text of a candidate whose learning a long press can remove.
     func forgettableCandidate(_ token: CandidateSelectionToken) -> String?
     func forgetCandidate(_ token: CandidateSelectionToken)
+    /// The characters of a candidate word that can be typed alone (以词定字),
+    /// or nil when it offers none.
+    func candidateCharacters(_ token: CandidateSelectionToken) -> [String]?
+    /// Types one character of a candidate word in place of the whole input.
+    func chooseCharacter(_ token: CandidateSelectionToken, at offset: Int) -> [KeyboardEdit]
     func retryLanguageModel(requestID: String)
     func prepareForInput()
     func setCandidatePresentationPreparation(_ prepare: @escaping @Sendable (CandidatePresentation, Bool) -> Void)
@@ -179,6 +185,7 @@ extension KeyboardInputSession {
     func space(alternateWidth: Bool) -> [KeyboardEdit] { space() }
     func setFullWidthSpace(_ enabled: Bool) {}
     func setLiveConversion(_ enabled: Bool) {}
+    func setJapanesePunctuation(_ style: JapanesePunctuationStyle) {}
     func setPinyinLookupEnabled(_ enabled: Bool) {}
     func setTraditionalChinese(_ enabled: Bool) {}
     func setChineseLanguageModel(_ enabled: Bool) {}
@@ -196,6 +203,8 @@ extension KeyboardInputSession {
     func endReconversion() {}
     func forgettableCandidate(_ token: CandidateSelectionToken) -> String? { nil }
     func forgetCandidate(_ token: CandidateSelectionToken) {}
+    func candidateCharacters(_ token: CandidateSelectionToken) -> [String]? { nil }
+    func chooseCharacter(_ token: CandidateSelectionToken, at offset: Int) -> [KeyboardEdit] { [] }
     var leadingSyllables: [String] { [] }
     var currentLeadingSyllable: String? { nil }
     var correctedLeadingSyllables: Set<String> { [] }

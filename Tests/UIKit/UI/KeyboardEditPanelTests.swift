@@ -63,6 +63,37 @@ final class KeyboardEditPanelTests: XCTestCase {
         XCTAssertEqual(KeyboardEditCommands.edits(for: .lineEnd, context: hidden), [.moveCursor(horizontal: 0, vertical: 0)])
     }
 
+    func testTransformsOfferOnlyRewritesThatChangeTheText() {
+        let convert: KeyboardTextTransform.Converter = { text, config in
+            switch config {
+            case "s2t.json": text.replacingOccurrences(of: "软件", with: "軟件")
+            case "s2twp.json": text.replacingOccurrences(of: "软件", with: "軟體")
+            case "t2s.json": text.replacingOccurrences(of: "軟體", with: "软体")
+            default: nil
+            }
+        }
+        func offered(_ text: String) -> [KeyboardTextTransform] {
+            KeyboardTextTransform.options(for: text, convert: convert).map(\.transform)
+        }
+        XCTAssertEqual(offered("软件"), [.traditional, .taiwan])
+        XCTAssertEqual(offered("軟體"), [.simplified])
+        XCTAssertEqual(offered("hello world"), [.fullWidth, .uppercase, .capitalized])
+        XCTAssertEqual(offered("ＡＢＣ"), [.halfWidth, .lowercase, .capitalized])
+        XCTAssertEqual(KeyboardTextTransform.options(for: "ひらがな", convert: convert).map(\.result), ["ヒラガナ"])
+        let katakana = KeyboardTextTransform.options(for: "カーテン", convert: convert)
+        XCTAssertEqual(katakana.first { $0.transform == .hiragana }?.result, "かーてん", "The long-vowel mark stays")
+        XCTAssertEqual(katakana.first { $0.transform == .halfWidth }?.result, "ｶｰﾃﾝ")
+        XCTAssertEqual(offered("123"), [.fullWidth])
+        XCTAssertEqual(offered("。"), [.halfWidth])
+        XCTAssertEqual(offered("ABC"), [.fullWidth, .lowercase, .capitalized])
+        XCTAssertEqual(offered("Abc"), [.fullWidth, .uppercase, .lowercase], "Capitalized gives Abc again")
+        XCTAssertEqual(offered(""), [])
+        XCTAssertEqual(offered(String(repeating: "a", count: KeyboardTextTransform.maximumLength + 1)), [],
+                       "A selection the host may have cut short is left alone")
+        XCTAssertEqual(KeyboardTextTransform.options(for: "软件", convert: { _, _ in nil }).count, 0,
+                       "Without OpenCC data there are no Chinese options")
+    }
+
     // MARK: Panel
 
     func testSettingsOpensThePanelAndTheToolbarArrowReturns() async throws {
@@ -216,6 +247,65 @@ final class KeyboardEditPanelTests: XCTestCase {
         fixture.pasteboard = "Z"
         try fixture.tap(.paste)
         XCTAssertEqual(fixture.text.text, "Z(x) 👩🏽‍💻\n二行b")
+    }
+
+    func testTransformRewritesTheSelectionInPlace() async throws {
+        let fixture = try await Fixture()
+        defer { fixture.close() }
+        fixture.keyboard.textTransformConverter = { text, config in config == "s2t.json" ? text.replacingOccurrences(of: "软件", with: "軟件") : nil }
+        fixture.text.text = "用 vime 软件"
+        fixture.place(0)
+        fixture.keyboard.openEditPanel()
+        let panel = try XCTUnwrap(fixture.keyboard.editPanel)
+        let transform = try XCTUnwrap(panel.buttons[.transform])
+        XCTAssertFalse(transform.isEnabled, "Nothing selected")
+        XCTAssertEqual(transform.accessibilityHint, String(localized: "先在文本中选中文字"))
+
+        fixture.text.selectedRange = NSRange(location: 2, length: 4)
+        fixture.keyboard.hostContextDidChange()
+        XCTAssertTrue(transform.isEnabled)
+        try fixture.tap(.transform)
+        XCTAssertTrue(panel.showsTransforms)
+        XCTAssertTrue(transform.isHidden, "The choices take the keys' place")
+        fixture.keyboard.layoutIfNeeded()
+        XCTAssertEqual(panel.transformButtons.map(\.accessibilityIdentifier),
+                       ["vime.edit.transform.fullWidth", "vime.edit.transform.uppercase", "vime.edit.transform.capitalized"])
+        XCTAssertEqual(panel.transformButtons[1].accessibilityValue, "VIME")
+        let image = UIGraphicsImageRenderer(bounds: fixture.keyboard.bounds).image { fixture.keyboard.layer.render(in: $0.cgContext) }
+        let attachment = XCTAttachment(image: image)
+        attachment.name = "文本编辑-转换"; attachment.lifetime = .keepAlways; add(attachment)
+        for button in panel.transformButtons + [panel.transformBack] {
+            XCTAssertTrue(fixture.keyboard.bounds.contains(button.convert(button.bounds, to: fixture.keyboard)))
+            XCTAssertGreaterThanOrEqual(button.bounds.height, 36)
+        }
+        panel.transformBack.sendActions(for: .touchUpInside)
+        XCTAssertFalse(panel.showsTransforms)
+        XCTAssertFalse(transform.isHidden)
+        XCTAssertEqual(fixture.text.text, "用 vime 软件", "返回 changes nothing")
+
+        try fixture.tap(.transform)
+        panel.transformButtons[1].sendActions(for: .touchUpInside)
+        XCTAssertEqual(fixture.text.text, "用 VIME 软件")
+        XCTAssertFalse(panel.showsTransforms)
+        XCTAssertEqual(fixture.keyboard.panel, .edit, "The panel stays open")
+
+        // Chinese script, through the converter.
+        fixture.text.selectedRange = NSRange(location: 7, length: 2)
+        fixture.keyboard.hostContextDidChange()
+        try fixture.tap(.transform)
+        let traditional = try XCTUnwrap(panel.transformButtons.first { $0.accessibilityIdentifier == "vime.edit.transform.traditional" })
+        traditional.sendActions(for: .touchUpInside)
+        XCTAssertEqual(fixture.text.text, "用 VIME 軟件")
+
+        // Losing the selection while choosing puts the keys back.
+        fixture.text.selectedRange = NSRange(location: 2, length: 4)
+        fixture.keyboard.hostContextDidChange()
+        try fixture.tap(.transform)
+        XCTAssertTrue(panel.showsTransforms)
+        fixture.place(0)
+        fixture.keyboard.hostContextDidChange()
+        XCTAssertFalse(panel.showsTransforms)
+        XCTAssertEqual(fixture.text.text, "用 VIME 軟件")
     }
 
     func testBackspaceAndNewlineEditAtTheCaret() async throws {

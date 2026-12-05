@@ -15,6 +15,15 @@ final class KeyboardSymbolPanel: UIView, UICollectionViewDataSource, UICollectio
     var onFeedback: (() -> Void)?
     /// An emoji was inserted; the keyboard records it for emoji search.
     var onEmojiUse: ((String) -> Void)?
+    /// The tone last chosen for each emoji key, and where a new choice goes.
+    var emojiTones: [String: String] = [:] {
+        didSet {
+            guard emojiTones != oldValue, displayedMode == .emoji else { return }
+            let visible = collection.indexPathsForVisibleItems
+            if !visible.isEmpty { collection.reconfigureItems(at: visible) }
+        }
+    }
+    var onEmojiToneChoice: ((_ key: String, _ variant: String) -> Void)?
     var onSearch: (() -> Void)?
     /// The delete key; repeats while held.
     var onDelete: (() -> Void)?
@@ -59,6 +68,9 @@ final class KeyboardSymbolPanel: UIView, UICollectionViewDataSource, UICollectio
     private var headerProgress: CGFloat?
     private var headerSelection: Int?
     private var emojiItems: [Int: [KeyboardSymbolCatalog.Item]] = [:]
+    /// The toned forms behind each emoji key.
+    private var toneVariants: [String: [String]] = [:]
+    private var tonePicker: EmojiTonePicker?
     /// The displayed mode's categories.
     private var groupsShown: [Int] = KeyboardSymbolCatalog.emojiGroups.indices.map { $0 }
     private func groups(for mode: Mode) -> [KeyboardSymbolCatalog.Group] {
@@ -139,6 +151,9 @@ final class KeyboardSymbolPanel: UIView, UICollectionViewDataSource, UICollectio
         viewport.addSubview(collection); viewport.addSubview(loading)
         loading.hidesWhenStopped = true; loading.startAnimating()
         rebuildCategories()
+        let hold = UILongPressGestureRecognizer(target: self, action: #selector(holdEmoji(_:)))
+        hold.minimumPressDuration = 0.35
+        collection.addGestureRecognizer(hold)
         registerForTraitChanges(UITraitCollection.systemTraitsAffectingColorAppearance) {
             (panel: KeyboardSymbolPanel, _: UITraitCollection) in
             panel.traitCollection.performAsCurrent { panel.applyTheme() }
@@ -150,7 +165,9 @@ final class KeyboardSymbolPanel: UIView, UICollectionViewDataSource, UICollectio
         for (index, group) in emojiGroups.enumerated() {
             KeyboardEmojiAvailability.load(group) { [weak self] items in
                 guard let self else { return }
-                self.emojiItems[index] = items
+                let folded = KeyboardEmojiTones.fold(items)
+                self.emojiItems[index] = folded.items
+                self.toneVariants.merge(folded.variants) { first, _ in first }
                 if self.emojiItems.count == emojiGroups.count {
                     self.loading.stopAnimating()
                     if self.displayedMode == .emoji { self.reload(keeping: true) }
@@ -474,15 +491,21 @@ final class KeyboardSymbolPanel: UIView, UICollectionViewDataSource, UICollectio
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "symbol", for: indexPath) as! SymbolCell
         cells.add(cell)
         let item = items(in: indexPath.section)[indexPath.item], mode = displayedMode
-        cell.configure(item.text, emoji: mode == .emoji, scale: window?.screen.scale ?? traitCollection.displayScale)
+        let text = mode == .emoji ? shownEmoji(item.text) : item.text
+        cell.configure(text, emoji: mode == .emoji, scale: window?.screen.scale ?? traitCollection.displayScale)
         cell.label.textColor = KeyboardPalette.text
         cell.label.font = .systemFont(ofSize: mode == .kaomoji ? (compact ? 16 : 17) : mode == .symbols ? (compact ? 23 : 21) : 29)
         cell.contentView.backgroundColor = mode == .emoji ? .clear : KeyboardPalette.key
         cell.keyStyle = mode != .emoji && !compact
         // The character itself: VoiceOver names emoji in the user's language,
         // where the catalog only has English Unicode names.
-        cell.accessibilityLabel = item.text
+        cell.accessibilityLabel = text
         cell.accessibilityIdentifier = "vime.symbol.\(item.text)"
+        if mode == .emoji, (toneVariants[item.text]?.count ?? 0) > 1 {
+            cell.accessibilityHint = String(localized: "按住选择肤色")
+        } else {
+            cell.accessibilityHint = nil
+        }
         return cell
     }
     func collectionView(_ collectionView: UICollectionView, willDisplay cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
@@ -500,7 +523,7 @@ final class KeyboardSymbolPanel: UIView, UICollectionViewDataSource, UICollectio
             if let token = prefetches[path], KeyboardEmojiImages.isPending(token) { continue }
             let values = items(in: path.section)
             guard path.item < values.count else { continue }
-            prefetches[path] = KeyboardEmojiImages.request(values[path.item].text, scale: window?.screen.scale ?? traitCollection.displayScale)
+            prefetches[path] = KeyboardEmojiImages.request(shownEmoji(values[path.item].text), scale: window?.screen.scale ?? traitCollection.displayScale)
         }
     }
     func collectionView(_ collectionView: UICollectionView, cancelPrefetchingForItemsAt indexPaths: [IndexPath]) {
@@ -509,6 +532,7 @@ final class KeyboardSymbolPanel: UIView, UICollectionViewDataSource, UICollectio
     override var isHidden: Bool {
         didSet {
             if isHidden {
+                dismissTonePicker()
                 endDeleting()
                 cancelPrefetches()
                 cells.allObjects.forEach { $0.releaseImage() }
@@ -525,10 +549,108 @@ final class KeyboardSymbolPanel: UIView, UICollectionViewDataSource, UICollectio
     deinit { deleteRepeat?.invalidate() }
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         guard !collection.isDragging, !collection.isDecelerating else { return }
-        let text = items(in: indexPath.section)[indexPath.item].text
+        let key = items(in: indexPath.section)[indexPath.item].text
+        let text = displayedMode == .emoji ? shownEmoji(key) : key
         onSelect?(text)
         if displayedMode == .emoji { onEmojiUse?(text) }
         collectionView.deselectItem(at: indexPath, animated: false)
+    }
+
+    // MARK: Skin tones
+
+    private func shownEmoji(_ key: String) -> String {
+        KeyboardEmojiTones.shown(key, chosen: emojiTones, variants: toneVariants)
+    }
+
+    /// The forms a key offers; nil for a key with one form.
+    func toneVariants(for key: String) -> [String]? {
+        toneVariants[key].flatMap { $0.count > 1 ? $0 : nil }
+    }
+
+    @objc private func holdEmoji(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began, displayedMode == .emoji,
+              let path = collection.indexPathForItem(at: gesture.location(in: collection)),
+              let cell = collection.cellForItem(at: path) else { return }
+        let key = items(in: path.section)[path.item].text
+        guard let variants = toneVariants(for: key) else { return }
+        showTonePicker(for: key, variants: variants, from: cell.convert(cell.bounds, to: self))
+    }
+
+    /// Offers `variants` above the key at `anchor`, in the panel's coordinates.
+    func showTonePicker(for key: String, variants: [String], from anchor: CGRect) {
+        dismissTonePicker()
+        onFeedback?()
+        let picker = EmojiTonePicker(variants: variants, selected: shownEmoji(key))
+        picker.onChoose = { [weak self] variant in
+            guard let self else { return }
+            self.dismissTonePicker()
+            self.emojiTones[key] = variant
+            self.onEmojiToneChoice?(key, variant)
+            self.onSelect?(variant)
+            self.onEmojiUse?(variant)
+        }
+        picker.onDismiss = { [weak self] in self?.dismissTonePicker() }
+        picker.frame = bounds
+        addSubview(picker)
+        picker.place(above: anchor)
+        tonePicker = picker
+    }
+
+    func dismissTonePicker() {
+        tonePicker?.removeFromSuperview()
+        tonePicker = nil
+    }
+
+    /// A row (rows, for the many mixed tones of two people) of toned forms
+    /// over a dimmed backdrop that dismisses it.
+    final class EmojiTonePicker: UIControl {
+        var onChoose: ((String) -> Void)?
+        var onDismiss: (() -> Void)?
+        private let card = UIView()
+        private let variants: [String]
+        private var buttons: [UIButton] = []
+        private static let cell: CGFloat = 40
+        private var columns: Int { min(variants.count, 6) }
+
+        init(variants: [String], selected: String) {
+            self.variants = variants
+            super.init(frame: .zero)
+            accessibilityIdentifier = "vime.symbols.tones"
+            backgroundColor = UIColor.black.withAlphaComponent(0.08)
+            addAction(UIAction { [weak self] _ in self?.onDismiss?() }, for: .touchUpInside)
+            card.backgroundColor = KeyboardPalette.key
+            card.layer.cornerRadius = 10
+            card.layer.shadowColor = UIColor.black.cgColor
+            card.layer.shadowOpacity = 0.25; card.layer.shadowRadius = 6; card.layer.shadowOffset = CGSize(width: 0, height: 2)
+            addSubview(card)
+            buttons = variants.map { variant in
+                let button = UIButton(type: .custom)
+                button.setTitle(variant, for: .normal)
+                button.titleLabel?.font = .systemFont(ofSize: 28)
+                button.layer.cornerRadius = 8
+                button.backgroundColor = variant == selected ? KeyboardPalette.utility : .clear
+                button.accessibilityIdentifier = "vime.symbols.tone.\(variant)"
+                button.accessibilityLabel = variant
+                button.addAction(UIAction { [weak self] _ in self?.onChoose?(variant) }, for: .touchUpInside)
+                card.addSubview(button)
+                return button
+            }
+            accessibilityViewIsModal = true
+        }
+        required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+        func place(above anchor: CGRect) {
+            let rows = (variants.count + columns - 1) / columns
+            let size = CGSize(width: CGFloat(columns) * Self.cell + 8, height: CGFloat(rows) * Self.cell + 8)
+            var origin = CGPoint(x: anchor.midX - size.width / 2, y: anchor.minY - size.height - 4)
+            origin.x = max(4, min(bounds.width - size.width - 4, origin.x))
+            if origin.y < 4 { origin.y = min(bounds.height - size.height - 4, anchor.maxY + 4) }
+            card.frame = CGRect(origin: origin, size: size)
+            for (index, button) in buttons.enumerated() {
+                button.frame = CGRect(x: 4 + CGFloat(index % columns) * Self.cell, y: 4 + CGFloat(index / columns) * Self.cell,
+                                      width: Self.cell, height: Self.cell)
+            }
+        }
     }
 
     /// Calculate only attributes intersecting the viewport. No per-catalog

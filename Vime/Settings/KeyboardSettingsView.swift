@@ -402,6 +402,7 @@ struct KeyboardInputSettingsView: View {
     @AppStorage private var liveConversion: Bool
     @AppStorage private var autoCapitalize: Bool
     @AppStorage private var doubleSpacePeriod: Bool
+    @AppStorage private var englishContractions: Bool
     @AppStorage private var englishCompletion: Bool
     @AppStorage private var glideTyping: Bool
     @AppStorage private var japaneseInput: Bool
@@ -414,6 +415,7 @@ struct KeyboardInputSettingsView: View {
     @AppStorage private var fuzzyInitials: Bool
     @AppStorage private var chinesePunctuation: Bool
     @AppStorage private var japaneseFullWidthSymbols: Bool
+    @AppStorage private var japanesePunctuation: JapanesePunctuationStyle
     @AppStorage private var correctionSpellingHints: Bool
     @AppStorage private var radicalLookup: Bool
     @AppStorage private var chineseDateFormat: String
@@ -432,6 +434,7 @@ struct KeyboardInputSettingsView: View {
         _fuzzyInitials = AppStorage(wrappedValue: false, FuzzyPinyin.initials.key, store: prefs.store)
         _chinesePunctuation = AppStorage(wrappedValue: prefs.chinesePunctuation, "vime.chinesePunctuation", store: prefs.store)
         _japaneseFullWidthSymbols = AppStorage(wrappedValue: prefs.japaneseFullWidthSymbols, "vime.japaneseFullWidthSymbols", store: prefs.store)
+        _japanesePunctuation = AppStorage(wrappedValue: prefs.japanesePunctuation, "vime.japanesePunctuation", store: prefs.store)
         _correctionSpellingHints = AppStorage(wrappedValue: prefs.correctionSpellingHints, "vime.correctionSpellingHints", store: prefs.store)
         _radicalLookup = AppStorage(wrappedValue: prefs.chineseRadicalLookup, "vime.chineseRadicalLookup", store: prefs.store)
         _ranking = AppStorage(wrappedValue: prefs.candidateRanking, "vime.candidateRanking", store: prefs.store)
@@ -441,6 +444,7 @@ struct KeyboardInputSettingsView: View {
         _liveConversion = AppStorage(wrappedValue: prefs.liveConversion, "vime.liveConversion", store: prefs.store)
         _autoCapitalize = AppStorage(wrappedValue: prefs.autoCapitalize, "vime.autoCapitalize", store: prefs.store)
         _doubleSpacePeriod = AppStorage(wrappedValue: prefs.doubleSpacePeriod, "vime.doubleSpacePeriod", store: prefs.store)
+        _englishContractions = AppStorage(wrappedValue: prefs.englishContractions, "vime.englishContractions", store: prefs.store)
         _englishCompletion = AppStorage(wrappedValue: prefs.englishCompletion, "vime.englishCompletion", store: prefs.store)
         _glideTyping = AppStorage(wrappedValue: prefs.glideTyping, "vime.glideTyping", store: prefs.store)
         _chineseDateFormat = AppStorage(wrappedValue: prefs.chineseDateFormat.rawValue, "vime.chineseDateFormat", store: prefs.store)
@@ -501,6 +505,10 @@ struct KeyboardInputSettingsView: View {
                         .pickerStyle(.segmented).fixedSize()
                         .accessibilityIdentifier("vime.settings.fullWidthSpace")
                     } label: { Text("空格宽度"); Text("Shift + 空格输入另一种") }
+                    Picker(selection: $japanesePunctuation) {
+                        ForEach(JapanesePunctuationStyle.allCases, id: \.self) { Text(verbatim: $0.rawValue).tag($0) }
+                    } label: { Text("句读点"); Text("键盘输入的逗号和句号") }
+                    .accessibilityIdentifier("vime.settings.japanesePunctuation")
                     Toggle(isOn: $japaneseFullWidthSymbols) {
                         Text("上滑输入全角符号"); Text(verbatim: "！？（）：；")
                     }.accessibilityIdentifier("vime.settings.japaneseFullWidthSymbols")
@@ -560,6 +568,8 @@ struct KeyboardInputSettingsView: View {
                     .accessibilityIdentifier("vime.settings.autoCapitalize")
                 Toggle(isOn: $doubleSpacePeriod) { Text("连按两下空格输入句号"); Text("在单词后输入句号和空格") }
                     .accessibilityIdentifier("vime.settings.doubleSpacePeriod")
+                Toggle(isOn: $englishContractions) { Text("自动补上撇号"); Text("按空格时把 dont 改成 don't、i 改成 I；紧接着按删除可撤销") }
+                    .accessibilityIdentifier("vime.settings.englishContractions")
             } header: { LanguageHeader(glyph: "A", title: "英文") }
         }
         .appReadableList()
@@ -871,6 +881,10 @@ struct KeyboardDataPrivacyView: View {
                     NavigationLink { KeyboardUserDictionaryView() } label: {
                         AppSettingsActionRow(title: "用户词典", subtitle: "编辑、删除或导出已添加的词条", symbol: "character.book.closed")
                     }.accessibilityIdentifier("vime.privacy.dictionary")
+                    Divider().padding(.leading, 52)
+                    NavigationLink { KeyboardSettingsBackupView() } label: {
+                        AppSettingsActionRow(title: "设置备份", subtitle: "把设置和用户词典导出成一个文件，换机后恢复", symbol: "externaldrive")
+                    }.accessibilityIdentifier("vime.privacy.backup")
                     Divider().padding(.leading, 52)
                     NavigationLink { PrivacyPolicyView() } label: {
                         AppSettingsActionRow(title: "隐私政策", subtitle: "阅读完整的信息处理与权限说明", symbol: "doc.text")

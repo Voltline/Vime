@@ -900,12 +900,14 @@ final class ChineseInputSessionTests: XCTestCase {
         XCTAssertTrue(keyboard.candidateScroll.touchesShouldCancel(in: firstButton))
         XCTAssertTrue(keyboard.panelScroll.touchesShouldCancel(in: firstButton))
 
-        // Normal dictionary candidates that are not forgettable keep long-press disabled
-        // so holding and then dragging still scrolls the candidate strip.
+        // Long press is on only where it offers something (forgetting, or the
+        // characters of a word covering the input); elsewhere holding and then
+        // dragging still scrolls the candidate strip.
         let longPress = firstButton.gestureRecognizers?.compactMap { $0 as? UILongPressGestureRecognizer }.first
         XCTAssertNotNil(longPress)
-        let expectedEnabled = firstButton.selectionToken.flatMap { session.forgettableCandidate($0) } != nil
-        XCTAssertEqual(longPress?.isEnabled, expectedEnabled)
+        let token = try XCTUnwrap(firstButton.selectionToken)
+        XCTAssertEqual(longPress?.isEnabled, keyboard.candidateOffersActions(token))
+        XCTAssertEqual(session.candidateCharacters(token), ["你", "好"], "你好 covers nihao")
         session.reset()
     }
 

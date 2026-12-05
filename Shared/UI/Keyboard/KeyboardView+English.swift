@@ -15,11 +15,38 @@ extension KeyboardView {
             apply(session.backspace() + session.insertLiteral(". "))
             return
         }
+        let fix = pendingContractionFix()
+        if let fix { apply(Array(repeating: .deleteBackward, count: fix.typed.count) + [.insert(fix.fixed)]) }
         // Shift then space inserts the other width in Japanese mode, like a letter consumes it.
         let alternate = shifted && !session.inputTraits.isEnglish && !session.isComposing
         if alternate && !capsLocked { shifted = false; updateKeyLabels() }
         apply(session.space(alternateWidth: alternate))
+        if let fix { contractionFix = fix }
         announceConversion()
+    }
+
+    /// The English word before the caret and its fixed spelling, when
+    /// Space should fix it.
+    private func pendingContractionFix() -> (typed: String, fixed: String)? {
+        guard appliedPreferences?.englishContractions == true, session.inputTraits.isEnglish, !session.isComposing,
+              let context = leftContextProvider?() else { return nil }
+        let word = String(context.reversed().prefix(while: \.isLetter).reversed())
+        guard !word.isEmpty, word.allSatisfy(\.isASCII) else { return nil }
+        // Part of a longer token (an address, a path, a name with digits) stays as typed.
+        let before = context.dropLast(word.count).last
+        guard before.map({ $0.isWhitespace || "([\"“‘".contains($0) }) ?? true,
+              let fixed = EnglishContractions.fix(word) else { return nil }
+        return (word, fixed)
+    }
+
+    /// A delete right after Space fixed a word puts the typed word back,
+    /// without the space. False when there is nothing to undo.
+    func undoContractionFix() -> Bool {
+        guard let fix = contractionFix, let context = leftContextProvider?(), context.hasSuffix(fix.fixed + " ") else {
+            contractionFix = nil; return false
+        }
+        apply(Array(repeating: .deleteBackward, count: fix.fixed.count + 1) + [.insert(fix.typed)])
+        return true
     }
 
     /// VoiceOver says only the key's name, so after Space say which
@@ -99,7 +126,11 @@ extension KeyboardView {
         if preferences.textReplacements {
             titles += systemTextReplacements.filter { $0.shortcut.caseInsensitiveCompare(word) == .orderedSame }.map(\.phrase)
         }
-        if preferences.englishCompletion { titles += completions(for: word) }
+        if preferences.englishCompletion {
+            titles += completions(for: word)
+            // As on the system keyboard: the emoji a word names, in its place.
+            titles += KeyboardEmojiSearch.english(word, tones: self.preferences.emojiTones)
+        }
         var seen: Set<String> = [word]
         return titles.filter { seen.insert($0).inserted }.prefix(8).map {
             .init(title: $0, action: .replacement(KeyboardTextReplacement(anchor: anchor, markedText: nil,
@@ -119,7 +150,8 @@ extension KeyboardView {
             if word.first?.isUppercase == true { return value.prefix(1).uppercased() + value.dropFirst() }
             return value
         }
-        completionCache = (word, values)
+        // UITextChecker answers nothing while its English data loads; ask again next time.
+        if !values.isEmpty { completionCache = (word, values) }
         return values
     }
 }

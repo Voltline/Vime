@@ -5,6 +5,12 @@ import UIKit
 /// editing keys on the right. Arrows, word steps and backspace repeat while held.
 final class KeyboardEditPanel: UIView {
     private(set) var buttons: [KeyboardEditAction: UIButton] = [:]
+    /// The rewrites offered for the selection, shown in place of the keys
+    /// after 转换 until one is chosen or 返回 is tapped.
+    private(set) var transformButtons: [UIButton] = []
+    private(set) var transformBack = UIButton(type: .custom)
+    var showsTransforms: Bool { !transformButtons.isEmpty }
+    var onTransform: ((KeyboardTextTransform) -> Void)?
     private let notice = UILabel()
     private var repeatTimer: Timer?
     private var repeatingAction: KeyboardEditAction?
@@ -17,7 +23,7 @@ final class KeyboardEditPanel: UIView {
     private static let placement: [(KeyboardEditAction, CGFloat, Int, CGFloat)] = [
         (.lineStart, 0, 0, 1), (.up, 1, 0, 1), (.lineEnd, 2, 0, 1), (.copy, 3, 0, 1), (.deleteBackward, 4, 0, 1),
         (.left, 0, 1, 1), (.down, 1, 1, 1), (.right, 2, 1, 1), (.cut, 3, 1, 1), (.newline, 4, 1, 1),
-        (.wordLeft, 0, 2, 1.5), (.wordRight, 1.5, 2, 1.5), (.paste, 3, 2, 2),
+        (.wordLeft, 0, 2, 1), (.wordRight, 1, 2, 1), (.transform, 2, 2, 1), (.paste, 3, 2, 2),
     ]
 
     override init(frame: CGRect) {
@@ -64,6 +70,13 @@ final class KeyboardEditPanel: UIView {
             addSubview(button)
             buttons[action] = button
         }
+        transformBack.accessibilityIdentifier = "vime.edit.transform.back"
+        transformBack.setTitle(String(localized: "返回"), for: .normal)
+        transformBack.setImage(UIImage(systemName: "chevron.backward", withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .regular)), for: .normal)
+        transformBack.layer.cornerRadius = 10; transformBack.layer.cornerCurve = .continuous
+        transformBack.isHidden = true
+        transformBack.addAction(UIAction { [weak self] _ in self?.hideTransforms() }, for: .touchUpInside)
+        addSubview(transformBack)
         notice.font = .preferredFont(forTextStyle: .caption1)
         notice.adjustsFontForContentSizeCategory = true
         notice.adjustsFontSizeToFitWidth = true
@@ -83,7 +96,7 @@ final class KeyboardEditPanel: UIView {
     /// Access, which lets a keyboard read and write the clipboard.
     func update(hasFullAccess: Bool, hasSelection: Bool) {
         for (action, button) in buttons {
-            let enabled = !action.needsClipboard || (hasFullAccess && (!action.needsSelection || hasSelection))
+            let enabled = (!action.needsClipboard || hasFullAccess) && (!action.needsSelection || hasSelection)
             button.isEnabled = enabled
             button.alpha = enabled ? 1 : 0.4
             if !hasFullAccess && action.needsClipboard {
@@ -94,6 +107,7 @@ final class KeyboardEditPanel: UIView {
                 button.accessibilityHint = nil
             }
         }
+        if !hasSelection { hideTransforms() }
         notice.text = hasFullAccess ? nil : String(localized: "复制、剪切和粘贴需允许完全访问")
         notice.isHidden = hasFullAccess
         setNeedsLayout()
@@ -114,6 +128,66 @@ final class KeyboardEditPanel: UIView {
             button.frame = CGRect(x: x, y: y, width: span * unitWidth + (span - 1) * spacing, height: unitHeight).integral
         }
         notice.frame = CGRect(x: area.minX, y: area.maxY - noticeHeight, width: area.width, height: noticeHeight)
+        // Choices fill the grid two columns wide, back in the last cell.
+        let cells = transformButtons + (showsTransforms ? [transformBack] : [])
+        for (index, button) in cells.enumerated() {
+            let column = CGFloat(index % 2) * 2.5, row = CGFloat(index / 2)
+            let width = 2.5 * unitWidth + 1.5 * spacing
+            button.frame = CGRect(x: area.minX + column * (unitWidth + spacing), y: area.minY + row * (unitHeight + spacing),
+                                  width: width, height: unitHeight).integral
+        }
+        // A narrow key stacks its symbol over its title so the title fits.
+        for button in buttons.values {
+            guard var configuration = button.configuration else { continue }
+            let stacked = button.bounds.width < 96
+            guard (configuration.imagePlacement == .top) != stacked else { continue }
+            configuration.imagePlacement = stacked ? .top : .leading
+            configuration.imagePadding = stacked ? 2 : 6
+            button.configuration = configuration
+        }
+    }
+
+    /// Shows the rewrites in place of the keys, at most five so the grid
+    /// keeps a cell for 返回.
+    func showTransforms(_ options: [(transform: KeyboardTextTransform, result: String)]) {
+        hideTransforms()
+        guard !options.isEmpty else { return }
+        for (transform, result) in options.prefix(5) {
+            let button = UIButton(type: .custom)
+            button.accessibilityIdentifier = "vime.edit.transform.\(transform.rawValue)"
+            button.accessibilityLabel = transform.title
+            button.accessibilityValue = result
+            var configuration = UIButton.Configuration.plain()
+            configuration.title = transform.title
+            configuration.subtitle = result.replacingOccurrences(of: "\n", with: " ")
+            configuration.titleAlignment = .center
+            configuration.titleLineBreakMode = .byTruncatingTail
+            configuration.subtitleLineBreakMode = .byTruncatingTail
+            configuration.contentInsets = NSDirectionalEdgeInsets(top: 2, leading: 6, bottom: 2, trailing: 6)
+            button.configuration = configuration
+            button.layer.cornerRadius = 10; button.layer.cornerCurve = .continuous
+            button.addAction(UIAction { [weak self] _ in
+                self?.hideTransforms()
+                self?.onTransform?(transform)
+            }, for: .touchUpInside)
+            addSubview(button)
+            transformButtons.append(button)
+        }
+        for button in buttons.values { button.isHidden = true }
+        transformBack.isHidden = false
+        applyTheme()
+        setNeedsLayout()
+        UIAccessibility.post(notification: .layoutChanged, argument: transformButtons.first)
+    }
+
+    func hideTransforms() {
+        guard showsTransforms else { return }
+        for button in transformButtons { button.removeFromSuperview() }
+        transformButtons = []
+        transformBack.isHidden = true
+        for button in buttons.values { button.isHidden = false }
+        setNeedsLayout()
+        UIAccessibility.post(notification: .layoutChanged, argument: buttons[.transform])
     }
 
     func applyTheme() {
@@ -133,6 +207,27 @@ final class KeyboardEditPanel: UIView {
                 button.configuration = configuration
             }
         }
+        for button in transformButtons {
+            button.backgroundColor = KeyboardPalette.key
+            guard var configuration = button.configuration else { continue }
+            configuration.baseForegroundColor = KeyboardPalette.text
+            configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+                var attributes = attributes
+                attributes.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: .systemFont(ofSize: 15, weight: .medium))
+                return attributes
+            }
+            configuration.subtitleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+                var attributes = attributes
+                attributes.font = UIFontMetrics(forTextStyle: .caption1).scaledFont(for: .systemFont(ofSize: 12))
+                attributes.foregroundColor = KeyboardPalette.text.withAlphaComponent(0.6)
+                return attributes
+            }
+            button.configuration = configuration
+        }
+        transformBack.backgroundColor = KeyboardPalette.utility
+        transformBack.tintColor = KeyboardPalette.text
+        transformBack.setTitleColor(KeyboardPalette.text, for: .normal)
+        transformBack.titleLabel?.font = UIFontMetrics(forTextStyle: .body).scaledFont(for: .systemFont(ofSize: 15))
         notice.textColor = KeyboardPalette.text.withAlphaComponent(0.6)
     }
 
@@ -183,6 +278,7 @@ final class KeyboardEditPanel: UIView {
         case .copy: "doc.on.doc"
         case .cut: "scissors"
         case .paste: "doc.on.clipboard"
+        case .transform: "arrow.triangle.2.circlepath"
         }
     }
 
@@ -197,6 +293,7 @@ final class KeyboardEditPanel: UIView {
         case .cut: String(localized: "剪切")
         case .paste: String(localized: "粘贴")
         case .newline: String(localized: "换行")
+        case .transform: String(localized: "转换")
         case .up, .down, .left, .right, .deleteBackward: nil
         }
     }
@@ -216,6 +313,7 @@ final class KeyboardEditPanel: UIView {
         case .copy: String(localized: "复制")
         case .cut: String(localized: "剪切")
         case .paste: String(localized: "粘贴")
+        case .transform: String(localized: "转换选中的文字")
         }
     }
 }

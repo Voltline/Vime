@@ -159,6 +159,111 @@ final class KeyboardIntegrationTests: XCTestCase {
         XCTAssertTrue(actions.contains { $0.name == "换行" })
     }
 
+    func testHoldingAnEnglishLetterOffersItsAccents() throws {
+        XCTAssertEqual(LatinAccents.options(for: "e", uppercase: false).first, "è")
+        XCTAssertEqual(LatinAccents.options(for: "s", uppercase: true), ["Ś", "Š"], "ß has no capital here")
+        XCTAssertEqual(LatinAccents.options(for: "q", uppercase: false), [])
+
+        let keyboard = makeKeyboard()
+        var edits: [KeyboardEdit] = []
+        keyboard.onEdit = { edits += $0 }
+        let surface = try XCTUnwrap(descendants(keyboard).compactMap { $0 as? KeyboardTouchSurface }.first)
+        func center(_ letter: String) throws -> CGPoint {
+            let key = try button("vime.key." + letter, in: keyboard)
+            return key.convert(CGPoint(x: key.bounds.midX, y: key.bounds.midY), to: surface)
+        }
+        func hold() { RunLoop.main.run(until: Date().addingTimeInterval(KeyboardKey.holdDelay + 0.15)) }
+        func popup() -> KeyHoldOptionsPopup? { descendants(keyboard).compactMap { $0 as? KeyHoldOptionsPopup }.first }
+
+        // Japanese romaji: a hold is just a slow tap.
+        var e = try center("e")
+        surface.beginPress(id: 1, at: e); hold()
+        XCTAssertNil(popup())
+        surface.endPress(id: 1, at: e)
+        XCTAssertTrue(keyboard.session.isComposing)
+        keyboard.confirmComposition()
+        try button("vime.key.language", in: keyboard).sendActions(for: .touchUpInside)
+        keyboard.layoutIfNeeded()
+        edits = []
+        e = try center("e")
+
+        // English: the row appears, the finger slides along it, the release types the choice.
+        surface.beginPress(id: 2, at: e); hold()
+        let row = try XCTUnwrap(popup())
+        XCTAssertEqual(row.options.first, "è")
+        XCTAssertEqual(row.selectedOption, "è", "The cell over the key starts selected")
+        try capture(keyboard, name: "keyboard-hold-accents")
+        let second = row.cells[1].convert(CGPoint(x: row.cells[1].bounds.midX, y: row.cells[1].bounds.midY), to: surface)
+        surface.movePress(id: 2, to: second)
+        XCTAssertEqual(row.selectedOption, "é")
+        surface.endPress(id: 2, at: second)
+        XCTAssertEqual(edits, [.insert("é")])
+        XCTAssertNil(popup(), "The row goes with the release")
+
+        // A quick tap is the plain letter; a letter without accents types itself after a hold.
+        edits = []
+        surface.beginPress(id: 3, at: e); surface.endPress(id: 3, at: e)
+        let q = try center("q")
+        surface.beginPress(id: 4, at: q); hold()
+        XCTAssertNil(popup())
+        surface.endPress(id: 4, at: q)
+        XCTAssertEqual(edits, [.insert("e"), .insert("q")])
+
+        // A press that moves first does not become a hold.
+        edits = []
+        let n = try center("n")
+        surface.beginPress(id: 5, at: n)
+        surface.movePress(id: 5, to: CGPoint(x: n.x + 14, y: n.y))
+        hold()
+        XCTAssertNil(popup())
+        surface.endPress(id: 5, at: CGPoint(x: n.x + 14, y: n.y))
+        XCTAssertFalse(edits.contains(.insert("ñ")))
+
+        // A cancelled touch types nothing.
+        edits = []
+        surface.beginPress(id: 6, at: n); hold()
+        XCTAssertNotNil(popup())
+        surface.endPress(id: 6, at: n, cancelled: true)
+        XCTAssertEqual(edits, [])
+        XCTAssertNil(popup())
+
+        // VoiceOver offers each accent as an action.
+        let accents = try XCTUnwrap(try button("vime.key.n", in: keyboard).accessibilityCustomActions).map(\.name)
+        XCTAssertTrue(accents.contains("ñ"))
+
+        // A hold goes to the key under the finger even when hit correction
+        // would have typed its neighbour; a tap there stays corrected.
+        let eKey = try button("vime.key.e", in: keyboard)
+        let edge = eKey.convert(CGPoint(x: 1, y: eKey.bounds.midY), to: surface)
+        surface.letterPrior = { _ in { $0 == "w" ? 1 : 0.0001 } }
+        edits = []
+        surface.beginPress(id: 8, at: edge); surface.endPress(id: 8, at: edge)
+        XCTAssertEqual(edits, [.insert("w")], "The prior moves an edge tap")
+        edits = []
+        surface.beginPress(id: 9, at: edge); hold()
+        XCTAssertEqual(try XCTUnwrap(popup()).options.first, "è")
+        surface.endPress(id: 9, at: edge)
+        XCTAssertEqual(edits, [.insert("è")])
+        surface.letterPrior = nil
+
+        // The number page's symbols offer their relatives the same way.
+        XCTAssertEqual(SymbolVariants.options(for: "1"), ["¹", "½", "⅓", "¼", "⅛"])
+        keyboard.preferences.nineKeyNumbers = false
+        keyboard.page = .numbers
+        keyboard.rebuildKeys()
+        keyboard.layoutIfNeeded()
+        edits = []
+        let dash = try XCTUnwrap(descendants(keyboard).compactMap { $0 as? KeyboardKey }.first { $0.title(for: .normal) == "-" })
+        let dashCenter = dash.convert(CGPoint(x: dash.bounds.midX, y: dash.bounds.midY), to: surface)
+        surface.beginPress(id: 7, at: dashCenter); hold()
+        let symbols = try XCTUnwrap(popup())
+        XCTAssertEqual(symbols.options, ["–", "—", "•"])
+        let emDash = symbols.cells[1].convert(CGPoint(x: symbols.cells[1].bounds.midX, y: symbols.cells[1].bounds.midY), to: surface)
+        surface.movePress(id: 7, to: emDash)
+        surface.endPress(id: 7, at: emDash)
+        XCTAssertEqual(edits, [.insert("—")])
+    }
+
     func testDarkAndNarrowKeyboardSnapshots() throws {
         let keyboard = makeKeyboard()
         keyboard.overrideUserInterfaceStyle = .dark

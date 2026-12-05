@@ -26,25 +26,24 @@ nonisolated final class LanguageSwitchGuard: @unchecked Sendable {
 
     enum Decision: String, Equatable, Sendable {
         case allow
-        case overrideAllow = "override_allow"
         case suppress
     }
 
     enum Reason: String, Equatable, Sendable {
         case directAction = "direct_action"
         case normal
-        case doubleTapOverride = "double_tap_override"
         case rollingOverlap = "rolling_overlap"
         case leftEdgeFast = "left_edge_fast"
         case fastEdge = "fast_edge"
         case composingFastEdge = "composing_fast_edge"
+        case fastInnerHalf = "fast_inner_half"
     }
 
     struct Evaluation: Equatable, Sendable {
         /// The rule's recommendation independent of `enforcementEnabled`.
         let recommendation: Decision
-        /// The actual outcome applied to the UI (always `.allow` or `.overrideAllow`
-        /// when `enforcementEnabled == false`).
+        /// The actual outcome applied to the UI (always `.allow` when
+        /// `enforcementEnabled == false`).
         let effectiveDecision: Decision
         let reason: Reason
         /// True when the UI should proceed with toggling the language.
@@ -55,12 +54,12 @@ nonisolated final class LanguageSwitchGuard: @unchecked Sendable {
 
     static let shared = LanguageSwitchGuard()
 
-    /// Enabled by default (默认启用): suppresses high-confidence accidental edge grazes
-    /// and rolling overlaps while allowing an immediate retry within 1.0 s.
+    /// Enabled by default (默认启用): suppresses accidental grazes and rolling
+    /// overlaps. A quick second tap gets no exception: during a burst only the
+    /// outer, lower part of the key acts, and after a pause any part does.
     var enforcementEnabled = true
 
     // Tunable thresholds
-    static let doubleTapOverrideWindow: TimeInterval = 1.0
     static let quickRevertWindow: TimeInterval = 1.8
     static let leftEdgeFastIKI: TimeInterval = 0.20
     static let leftEdgeThreshold: Double = -0.25
@@ -70,6 +69,12 @@ nonisolated final class LanguageSwitchGuard: @unchecked Sendable {
     static let composingFastIKI: TimeInterval = 0.25
     static let composingEdgeX: Double = 0.25
     static let composingTopY: Double = -0.18
+    /// While typing fast, the half of the key toward Space and the half
+    /// toward the letter row both count as grazes: a deliberate tap during a
+    /// burst lands on the outer, lower part.
+    static let fastHalfIKI: TimeInterval = 0.30
+    static let fastHalfX: Double = 0.0
+    static let fastHalfTopY: Double = 0.0
 
     private let lock = NSLock()
 
@@ -80,7 +85,6 @@ nonisolated final class LanguageSwitchGuard: @unchecked Sendable {
     private(set) var totalEvaluations = 0
     private(set) var quickRevertCount = 0
     private(set) var unretriedSuppressCount = 0
-    private(set) var overrideAllowCount = 0
 
     init() {}
 
@@ -137,18 +141,9 @@ nonisolated final class LanguageSwitchGuard: @unchecked Sendable {
         totalEvaluations = 0
         quickRevertCount = 0
         unretriedSuppressCount = 0
-        overrideAllowCount = 0
     }
 
     private func evaluateLocked(context: TapContext) -> Evaluation {
-        if let suppressedAt = lastSuppressedAt,
-           context.timestamp - suppressedAt <= Self.doubleTapOverrideWindow,
-           context.timestamp >= suppressedAt {
-            lastSuppressedAt = nil
-            overrideAllowCount += 1
-            return Evaluation(recommendation: .overrideAllow, effectiveDecision: .overrideAllow, reason: .doubleTapOverride)
-        }
-
         let suppressReason = classifyAccidentalReason(context: context)
         let recommendation: Decision = suppressReason == nil ? .allow : .suppress
         let reason = suppressReason ?? .normal
@@ -184,6 +179,10 @@ nonisolated final class LanguageSwitchGuard: @unchecked Sendable {
 
         if context.isComposing && iki <= Self.composingFastIKI && (context.dy <= Self.composingTopY || abs(context.dx) >= Self.composingEdgeX) {
             return .composingFastEdge
+        }
+
+        if iki <= Self.fastHalfIKI && (context.dx <= Self.fastHalfX || context.dy <= Self.fastHalfTopY) {
+            return .fastInnerHalf
         }
 
         return nil

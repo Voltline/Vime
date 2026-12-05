@@ -64,7 +64,7 @@ extension KeyboardView {
             return [.init(title: String(localized: "输入读音搜索表情"), action: .prompt)]
                 + preferences.emojiRecents.map { .init(title: $0, action: .emoji($0)) }
         }
-        let results = KeyboardEmojiSearch.results(reading: session.composition, typed: session.raw)
+        let results = KeyboardEmojiSearch.results(reading: session.composition, typed: session.raw, tones: preferences.emojiTones)
         return results.isEmpty ? [.init(title: String(localized: "没有找到表情"), action: .prompt)]
             : results.map { .init(title: $0, action: .emoji($0)) }
     }
@@ -94,6 +94,8 @@ extension KeyboardView {
             }
             panel.onClose = { [weak self] in self?.closeSymbolPanelToInput() }
             panel.onEmojiUse = { [weak self] in self?.preferences.recordEmoji($0) }
+            panel.emojiTones = preferences.emojiTones
+            panel.onEmojiToneChoice = { [weak self] key, variant in self?.preferences.chooseEmojiTone(variant, for: key) }
             panel.onSearch = { [weak self] in self?.beginEmojiSearch() }
             panel.onDelete = { [weak self] in
                 guard let self else { return }

@@ -10,9 +10,13 @@ enum KeyboardEmojiSearch {
         (text: $0.text, words: $0.name.lowercased().split { !$0.isLetter })
     }
 
-    static func results(reading: String, typed: String) -> [String] {
+    /// Toned forms are left out; each emoji comes in the tone last chosen
+    /// for it in the panel (`tones`).
+    static func results(reading: String, typed: String, tones: [String: String] = [:]) -> [String] {
         var seen = Set<String>(), values: [String] = []
-        func add(_ text: String) {
+        func add(_ found: String) {
+            guard !KeyboardEmojiTones.hasTone(found) else { return }
+            let text = tones[found] ?? found
             if values.count < limit, KeyboardEmojiAvailability.supports(text), seen.insert(text).inserted { values.append(text) }
         }
         if !reading.isEmpty {
@@ -21,6 +25,21 @@ enum KeyboardEmojiSearch {
         let word = typed.lowercased()
         if word.count >= 2, word.allSatisfy({ $0.isASCII && $0.isLetter }) {
             for item in names where values.count < limit && item.words.contains(where: { $0.hasPrefix(word) }) { add(item.text) }
+        }
+        return values
+    }
+
+    /// Emoji named by an English word itself ("cat" → 🐱 🐈), for the
+    /// English suggestions: whole names only, so "face" does not bring every
+    /// face. Toned forms are left out, as in search.
+    static func english(_ word: String, tones: [String: String] = [:], limit: Int = 2) -> [String] {
+        let word = word.lowercased()
+        guard word.count >= 2, word.allSatisfy({ $0.isASCII && $0.isLetter }) else { return [] }
+        var values: [String] = []
+        for item in names where values.count < limit && (item.words == [Substring(word)] || item.words == [Substring(word), "face"]) {
+            guard !KeyboardEmojiTones.hasTone(item.text) else { continue }
+            let text = tones[item.text] ?? item.text
+            if KeyboardEmojiAvailability.supports(text), !values.contains(text) { values.append(text) }
         }
         return values
     }

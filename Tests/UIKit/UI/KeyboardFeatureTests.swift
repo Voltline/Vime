@@ -445,7 +445,8 @@ final class KeyboardFeatureTests: XCTestCase {
         var emoji = [[KeyboardSymbolCatalog.Item]]()
         for group in KeyboardSymbolCatalog.emojiGroups {
             emoji.append(await withCheckedContinuation { continuation in
-                KeyboardEmojiAvailability.load(group) { continuation.resume(returning: $0) }
+                // Skin tones fold into their emoji; a long press offers them.
+                KeyboardEmojiAvailability.load(group) { continuation.resume(returning: KeyboardEmojiTones.fold($0).items) }
             })
         }
         XCTAssertFalse(KeyboardSymbolCatalog.emojiGroups.contains { $0.name == "Component" || $0.name == "Symbols" },
@@ -876,7 +877,12 @@ final class KeyboardFeatureTests: XCTestCase {
             }
             try button("vime.symbols.category.\(groupIndex)", in: panel).sendActions(for: .touchUpInside)
             panel.layoutIfNeeded()
-            let path = IndexPath(item: try XCTUnwrap(items.firstIndex { $0.text == sample }), section: groupIndex)
+            // Toned forms fold into their emoji's key, which shows the chosen tone.
+            let folded = KeyboardEmojiTones.fold(items).items
+            let keyIndex = try XCTUnwrap(folded.firstIndex { KeyboardEmojiTones.base(of: $0.text) == KeyboardEmojiTones.base(of: sample) })
+            let key = folded[keyIndex].text
+            if key != sample { panel.emojiTones[key] = sample }
+            let path = IndexPath(item: keyIndex, section: groupIndex)
             grid.scrollToItem(at: path, at: .left, animated: false); grid.layoutIfNeeded()
             let deadline = Date().addingTimeInterval(2)
             while grid.cellForItem(at: path)?.contentView.subviews.compactMap({ $0 as? UIImageView }).first?.image == nil && Date() < deadline {
@@ -884,7 +890,8 @@ final class KeyboardFeatureTests: XCTestCase {
             }
             let cell = try XCTUnwrap(grid.cellForItem(at: path))
             XCTAssertNotNil(cell.contentView.subviews.compactMap { $0 as? UILabel }.first)
-            XCTAssertEqual(cell.accessibilityIdentifier, "vime.symbol.\(sample)")
+            XCTAssertEqual(cell.accessibilityIdentifier, "vime.symbol.\(key)")
+            XCTAssertEqual(cell.accessibilityLabel, sample)
             var selected: String?
             panel.onSelect = { selected = $0 }; panel.collectionView(grid, didSelectItemAt: path)
             XCTAssertEqual(selected, sample, "Insert the complete skin-tone/ZWJ sequence")
@@ -1116,6 +1123,55 @@ final class KeyboardFeatureTests: XCTestCase {
         XCTAssertFalse(KeyboardView.capitalizes(after: "e.g, ", type: .sentences))
     }
 
+    func testEnglishContractionsAreFixedOnSpaceAndUndoneByDelete() throws {
+        XCTAssertEqual(EnglishContractions.fix("dont"), "don't")
+        XCTAssertEqual(EnglishContractions.fix("Dont"), "Don't")
+        XCTAssertEqual(EnglishContractions.fix("DONT"), "DON'T")
+        XCTAssertEqual(EnglishContractions.fix("im"), "I'm")
+        XCTAssertEqual(EnglishContractions.fix("i"), "I")
+        XCTAssertNil(EnglishContractions.fix("I"))
+        XCTAssertNil(EnglishContractions.fix("cant"), "A word in its own right stays")
+        XCTAssertNil(EnglishContractions.fix("well"))
+
+        let (keyboard, _, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        let preferences = keyboard.preferences
+        let old = preferences.englishContractions
+        defer { preferences.englishContractions = old; keyboard.reloadPreferences() }
+        keyboard.leftContextProvider = { text.text }
+        func delete() throws {
+            let key = try button("vime.key.delete", in: keyboard)
+            key.sendActions(for: .touchDown); key.sendActions(for: .touchUpInside)
+        }
+        func type(_ word: String) throws {
+            for letter in word { try button("vime.key." + String(letter), in: keyboard).sendActions(for: .touchUpInside) }
+        }
+        try button("vime.key.language", in: keyboard).sendActions(for: .touchUpInside)
+        preferences.englishContractions = false; keyboard.reloadPreferences()
+        try type("dont"); keyboard.space(at: 10)
+        XCTAssertEqual(text.text, "dont ", "Off by default")
+
+        text.text = ""
+        preferences.englishContractions = true; keyboard.reloadPreferences()
+        try type("i"); keyboard.space(at: 20)
+        try type("dont"); keyboard.space(at: 30)
+        try type("know"); keyboard.space(at: 40)
+        XCTAssertEqual(text.text, "I don't know ")
+        try type("im"); keyboard.space(at: 50)
+        XCTAssertEqual(text.text, "I don't know I'm ")
+        try delete()
+        XCTAssertEqual(text.text, "I don't know im", "A delete right after puts the typed word back")
+        try delete()
+        XCTAssertEqual(text.text, "I don't know i", "The next delete is an ordinary one")
+
+        text.text = "mail me@dont"
+        keyboard.space(at: 60)
+        XCTAssertEqual(text.text, "mail me@dont ", "Part of a longer token stays")
+        text.text = "x"
+        try type("thats"); keyboard.space(at: 70)
+        XCTAssertEqual(text.text, "xthats ")
+    }
+
     func testJapaneseSpaceWidthFollowsTheSettingAndShiftPicksTheOther() throws {
         let session = KeyboardSession()
         let (keyboard, _, text, window) = try fixture(session: session)
@@ -1209,8 +1265,15 @@ final class KeyboardFeatureTests: XCTestCase {
         try tap("vime.key.language")
         try tap("vime.key.shift")
         for key in "hel" { try tap("vime.key.\(key)") }
-        let items = keyboard.quickCandidateItems()
+        // The system spell checker may still be loading its English data.
+        var items = keyboard.quickCandidateItems()
+        let deadline = Date().addingTimeInterval(5)
+        while items.isEmpty && Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+            items = keyboard.quickCandidateItems()
+        }
         XCTAssertFalse(items.isEmpty)
+        guard !items.isEmpty else { return }
         XCTAssertTrue(items.allSatisfy { $0.title.hasPrefix("Hel") && $0.title != "Hel" }, "\(items.map(\.title))")
         keyboard.selectQuickCandidate(items[0])
         XCTAssertEqual(text.text, items[0].title + " ")

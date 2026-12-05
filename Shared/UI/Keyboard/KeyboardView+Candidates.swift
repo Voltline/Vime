@@ -54,9 +54,9 @@ extension KeyboardView {
         let configurationStartedAt = KeyboardPerformance.start()
         defer { KeyboardPerformance.record(.candidateButtonConfiguration, since: configurationStartedAt) }
         button.present(presentation, index: index, highlighted: session.isComposing && index == (session.selectedIndex ?? 0))
-        let canForget = presentation.selectionToken.flatMap { session.forgettableCandidate($0) } != nil
+        let offersActions = presentation.selectionToken.map(candidateOffersActions) ?? false
         button.gestureRecognizers?.forEach {
-            if $0 is UILongPressGestureRecognizer { $0.isEnabled = canForget }
+            if $0 is UILongPressGestureRecognizer { $0.isEnabled = offersActions }
         }
     }
 
@@ -72,26 +72,43 @@ extension KeyboardView {
         apply(session.chooseCandidate(token))
     }
 
-    /// A long press on a candidate that past choices taught offers to forget them.
+    /// Whether a long press has something to offer: forgetting what was
+    /// learned, or one of the candidate's characters.
+    func candidateOffersActions(_ token: CandidateSelectionToken) -> Bool {
+        session.forgettableCandidate(token) != nil || session.candidateCharacters(token) != nil
+    }
+
+    /// A long press on a candidate offers its characters one by one, and to
+    /// forget what past choices taught.
     @objc func longPressCandidate(_ recognizer: UILongPressGestureRecognizer) {
         guard recognizer.state == .began, let button = recognizer.view as? KeyboardCandidateButton else { return }
         promptForget(button)
     }
 
     func promptForget(_ button: KeyboardCandidateButton) {
-        guard let token = button.selectionToken, let text = session.forgettableCandidate(token) else { return }
+        guard let token = button.selectionToken else { return }
+        let text = session.forgettableCandidate(token), characters = session.candidateCharacters(token) ?? []
+        guard text != nil || !characters.isEmpty else { return }
         playFeedback()
         let prompt = forgetPrompt ?? {
             let prompt = KeyboardForgetPrompt()
             prompt.confirm.addTarget(self, action: #selector(confirmForget), for: .touchUpInside)
             prompt.addTarget(self, action: #selector(dismissForgetPrompt), for: .touchDown)
+            prompt.onCharacter = { [weak self] offset in self?.chooseCandidateCharacter(offset) }
             addSubview(prompt)
             forgetPrompt = prompt
             return prompt
         }()
         prompt.frame = bounds
         bringSubviewToFront(prompt)
-        prompt.present(text, token: token, anchor: button.convert(button.bounds, to: self))
+        prompt.present(forgetting: text, characters: characters, token: token, anchor: button.convert(button.bounds, to: self))
+    }
+
+    func chooseCandidateCharacter(_ offset: Int) {
+        guard let token = forgetPrompt?.token else { return }
+        dismissForgetPrompt()
+        playFeedback()
+        apply(session.chooseCharacter(token, at: offset))
     }
 
     @objc func confirmForget() {

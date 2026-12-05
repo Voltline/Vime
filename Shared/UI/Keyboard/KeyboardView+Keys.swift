@@ -369,6 +369,11 @@ extension KeyboardView {
                         }
                     }
                     item.0.titleLabel?.font = .systemFont(ofSize: 21)
+                    let variants = SymbolVariants.options(for: value)
+                    if !variants.isEmpty {
+                        item.0.holdOptions = { variants }
+                        item.0.holdOptionAction = { [weak self] in self?.insertSymbol($0) }
+                    }
                     return item
                 }
                 if index == 2 {
@@ -435,6 +440,22 @@ extension KeyboardView {
         item.0.showsPreview = previewsEnabled
         item.0.previewHold = previewHold
         item.0.accessibilityIdentifier = "vime.key." + value
+        // Holding an English letter offers its accented forms; holding a
+        // vowel in a pinyin layout offers its tones.
+        item.0.holdOptions = { [weak self] in
+            guard let self, !isKorean, self.shapeLayoutActive == nil else { return [] }
+            let uppercase = self.shifted && self.shiftTypesCapitals
+            if self.session.inputTraits.isEnglish { return LatinAccents.options(for: character, uppercase: uppercase) }
+            if self.typesPinyinTones { return PinyinTones.options(for: character, uppercase: uppercase) }
+            return []
+        }
+        item.0.holdOptionAction = { [weak self] letter in
+            guard let self else { return }
+            self.lastShiftTap = 0
+            if self.shifted && !self.capsLocked { self.shifted = false; self.updateKeyLabels() }
+            // A toned vowel is text, not part of a reading: what is being typed goes in first.
+            self.apply(self.session.inputTraits.isEnglish ? self.session.type(letter) : self.session.insertLiteral(letter))
+        }
         if isKorean, let baseJamo = KoreanLayout.jamo(forQWERTY: character, shifted: false),
            let activeJamo = KoreanLayout.jamo(forQWERTY: character, shifted: shifted) {
             item.0.correctionLetter = baseJamo
@@ -594,6 +615,7 @@ extension KeyboardView {
             }
             self.recordCalibrationBackspace()
             self.kanaToggle = nil
+            if self.undoContractionFix() { return }
             if self.glideCommit != nil, self.deleteGlideWord() { return }
             self.apply(self.session.backspace())
         }

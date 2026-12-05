@@ -70,6 +70,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         session.setUndoesCommitOnBackspace(next.undoConversionOnBackspace)
         session.setFullWidthSpace(next.fullWidthSpace)
         session.setLiveConversion(next.liveConversion)
+        session.setJapanesePunctuation(next.japanesePunctuation)
         session.setPinyinLookupEnabled(next.pinyinLookupInJapanese)
         session.setTraditionalChinese(next.traditionalChinese)
         session.setChineseLanguageModel(next.chineseLanguageModel)
@@ -91,6 +92,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         if next.nineKeyNumbers != previous?.nineKeyNumbers || next.prolongedKey != previous?.prolongedKey
             || next.kanaLayout != previous?.kanaLayout || next.chinesePunctuation != previous?.chinesePunctuation
             || next.japaneseFullWidthSymbols != previous?.japaneseFullWidthSymbols
+            || next.japanesePunctuation != previous?.japanesePunctuation
             || next.keyLayout != previous?.keyLayout {
             rebuildKeys()
         }
@@ -248,6 +250,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         session.setRadicalLookup(preferences.chineseRadicalLookup)
         session.setSpecialConversionFormats(date: preferences.chineseDateFormat, time: preferences.chineseTimeFormat)
         session.setLiveConversion(preferences.liveConversion)
+        session.setJapanesePunctuation(preferences.japanesePunctuation)
         applyNeuralRetry()
         session.onCommittedEdits = { [weak self] batch in
             guard let self, batch.hostEpoch == self.session.hostEpoch else { return }
@@ -382,6 +385,9 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var capsLocked = false
     var lastShiftTap: TimeInterval = 0
     var lastSpaceTap: TimeInterval = 0
+    /// The word Space just fixed (dont → don't), until the next edit; a
+    /// delete right after puts the typed word back.
+    var contractionFix: (typed: String, fixed: String)?
     /// Every iOS text replacement the host lexicon supplied, kana or Latin.
     var systemTextReplacements: [(shortcut: String, phrase: String)] = []
     var systemContactNames: [String] = []
@@ -431,6 +437,9 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var clipboardHistoryPanel: ClipboardHistoryPanel?
     var editPanel: KeyboardEditPanel?
     var editPasteboard = KeyboardEditPasteboard.system
+    /// Chinese script conversion for the selection rewrites; OpenCC needs
+    /// Rime's data, so it gives nil until Chinese input has started once.
+    var textTransformConverter: KeyboardTextTransform.Converter = { RimeEngine.convertOpenCC($0, config: $1) }
     var historyRequest = 0
     var stripButtons: [KeyboardCandidateButton] = []
     var spareCandidateButtons: [KeyboardCandidateButton] = []
@@ -569,6 +578,12 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         }
     }
     /// The shape code layout (仓颉, 速成, 五笔) whose roots the letter keys show.
+    /// The 26-key pinyin layouts, whose held vowels offer the four tones.
+    var typesPinyinTones: Bool {
+        page == .letters && session.inputTraits.language == .chinese
+            && [.fullPinyin, .shuangpin].contains(preferences.chineseLayout)
+    }
+
     var usesShapeLayout: ChineseShapeLayout? {
         guard page == .letters, session.inputTraits.language == .chinese else { return nil }
         return preferences.chineseLayout.shapeSchema.map(ChineseShapeLayout.init(schema:))
@@ -1037,6 +1052,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
 
     func apply(_ edits: [KeyboardEdit]) {
         var edits = edits
+        if !edits.isEmpty { contractionFix = nil }
         if !applyingGlide {
             if glideCommit != nil { edits = glidePunctuationEdits(edits) }
             if !edits.isEmpty { glideCommit = nil }

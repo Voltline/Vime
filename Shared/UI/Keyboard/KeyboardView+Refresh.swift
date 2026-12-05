@@ -65,7 +65,7 @@ extension KeyboardView {
         refreshPanels(composing: composing)
         refreshSyllableRail()
         // The question is about one list; typing or a new list closes it.
-        if let token = forgetPrompt?.token, session.forgettableCandidate(token) == nil { dismissForgetPrompt() }
+        if let token = forgetPrompt?.token, !candidateOffersActions(token) { dismissForgetPrompt() }
         refreshActionKeys(traits, composing: composing)
         setNeedsLayout()
     }
