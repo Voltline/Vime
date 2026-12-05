@@ -106,8 +106,7 @@ class KeyboardViewController: UIInputViewController {
         keyboard.onDismiss = { [weak self] in self?.dismissKeyboard() }
         keyboard.onOpenNumberSymbolSettings = { [weak self] in self?.openNumberSymbolSettings() }
         keyboard.onOpenAppSettings = { [weak self] in
-            self?.openApp(KeyboardAppLinks.settings, title: String(localized: "打开 App 设置"),
-                message: String(localized: "请打开 Vime App，点击底部的“设置”。"))
+            self?.openApp(KeyboardAppLinks.settings, message: String(localized: "请打开 Vime App，点击底部的“设置”。"))
         }
         NotificationCenter.default.addObserver(self, selector: #selector(hostWillResignActive),
             name: .NSExtensionHostWillResignActive, object: nil)
@@ -121,17 +120,20 @@ class KeyboardViewController: UIInputViewController {
     }
 
     private func openNumberSymbolSettings() {
-        openApp(KeyboardNumberSymbols.settingsURL, title: String(localized: "在 Vime App 中编辑"),
-            message: String(localized: "请打开 Vime → 设置 → 符号与括号。"))
+        openApp(KeyboardNumberSymbols.settingsURL, message: String(localized: "请打开 Vime → 设置 → 符号与括号。"))
     }
 
-    private func openApp(_ url: URL, title: String, message: String) {
+    /// Opens the app, or says where to go when the system will not (without
+    /// full access). A keyboard may not present UIAlertController: UIKit
+    /// aborts the extension, so the message shows over the keys.
+    private func openApp(_ url: URL, message: String) {
         guard let scene = view.window?.windowScene else { return }
         scene.open(url, options: nil) { [weak self] opened in
-            guard let self, !opened, self.view.window != nil, self.presentedViewController == nil else { return }
-            let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-            alert.addAction(UIAlertAction(title: String(localized: "好"), style: .cancel))
-            self.present(alert, animated: true)
+            guard !opened else { return }
+            DispatchQueue.main.async {
+                guard let self, self.view.window != nil else { return }
+                self.keyboard.showNotice(message)
+            }
         }
     }
 

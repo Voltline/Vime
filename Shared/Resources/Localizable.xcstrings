@@ -8190,34 +8190,6 @@
         }
       }
     },
-    "在 Vime App 中编辑" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edit in the Vime App"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vime App で編集"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vime 앱에서 편집"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 Vime App 中編輯"
-          }
-        }
-      }
-    },
     "在 Vime App 中编辑常用符号" : {
       "localizations" : {
         "en" : {
