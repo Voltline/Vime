@@ -8,9 +8,12 @@ struct ChineseUserDictionaryList: View {
     let search: String
     @State private var editing: ChineseUserPhrase?
     @State private var importing = false
+    /// The picker is open for a .scel cell dictionary rather than a Vime dictionary.
+    @State private var importingCells = false
     @State private var exporting = false
     @State private var exportDocument = UserDictionaryDocument()
     @State private var exportType = UTType.json
+    private static let scel = UTType(filenameExtension: ScelDictionary.fileExtension, conformingTo: .data) ?? .data
     @State private var importSummary: String?
     @State private var errorMessage: String?
 
@@ -27,12 +30,16 @@ struct ChineseUserDictionaryList: View {
             // right under them, and what pinyin learned and notes after the list.
             Section {
                 Button("添加词条", systemImage: "plus") { editing = .init(pinyin: "", text: "") }
-                Button("导入词典", systemImage: "square.and.arrow.down") { importing = true }
+                Button("导入词典", systemImage: "square.and.arrow.down") { importingCells = false; importing = true }
+                Button("导入细胞词库（.scel）", systemImage: "books.vertical") { importingCells = true; importing = true }
+                    .accessibilityIdentifier("vime.dictionary.importScel")
                 Menu("导出词典", systemImage: "square.and.arrow.up") {
                     Button("导出为 Vime JSON") { export(.json) { try store.exportData() } }
                     Button("导出为文本（词语 + Tab + 拼音）") { export(.plainText) { try store.exportText() } }
                 }
-            } footer: { Text("词典只保存在本机。导入会与已有词条合并，可读取 Vime JSON 和每行“词语 + Tab + 拼音”的文本。") }
+            } footer: {
+                Text("词典只保存在本机。导入会与已有词条合并，可读取 Vime JSON 和每行“词语 + Tab + 拼音”的文本。细胞词库的词语加入“学到的词”，每个文件最多 50,000 个，下次打开键盘时生效。")
+            }
             Section {
                 if visibleEntries.isEmpty {
                     Text(entries.isEmpty ? "还没有词条。添加词语和拼音后，打拼音时就会出现在候选里。" : "没有匹配的词条")
@@ -74,7 +81,9 @@ struct ChineseUserDictionaryList: View {
                 try store.save(values); entries = try store.entries()
             }
         }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.json, .text, .tabSeparatedText]) { result in
+        .fileImporter(isPresented: $importing,
+                      allowedContentTypes: importingCells ? [Self.scel] : [.json, .text, .tabSeparatedText]) { result in
+            if importingCells { importCellDictionary(result); return }
             perform {
                 let data = try readImport(result, limit: ChineseUserDictionaryStore.maximumImportBytes)
                 let result = try store.importFile(data); entries = try store.entries()
@@ -95,6 +104,19 @@ struct ChineseUserDictionaryList: View {
 
     private func export(_ type: UTType, _ data: () throws -> Data) {
         perform { exportDocument = UserDictionaryDocument(data: try data()); exportType = type; exporting = true }
+    }
+
+    /// A cell dictionary goes to what pinyin learned (Rime's user dictionary),
+    /// which holds far more words than this list.
+    private func importCellDictionary(_ result: Result<URL, Error>) {
+        perform {
+            let data = try readImport(result, limit: ChineseLearnedWords.maximumCellDictionaryBytes)
+            let imported = try ChineseLearnedWords.shared().importCellDictionary(data)
+            let name = imported.name.isEmpty ? String(localized: "细胞词库") : imported.name
+            importSummary = imported.skipped == 0
+                ? String(localized: "已从“\(name)”导入 \(imported.added) 个词，下次打开键盘时生效。")
+                : String(localized: "已从“\(name)”导入 \(imported.added) 个词，跳过 \(imported.skipped) 个无法使用的词。下次打开键盘时生效。")
+        }
     }
     private func perform(_ operation: () throws -> Void) {
         do { try operation() } catch { errorMessage = error.localizedDescription }

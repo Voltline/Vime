@@ -52,7 +52,7 @@ The companion app handles setup, typing practice, appearance and settings. The k
 
 ### Productivity
 
-- **User dictionaries and phrase shortcuts**: one for Japanese and one for Chinese, up to 1,024 entries each. The Japanese dictionary imports from Google Japanese Input, Microsoft IME, ATOK and macOS and exports as JSON or Google Japanese Input text; the Chinese one imports and exports JSON or text. Your iOS text replacements work too.
+- **User dictionaries and phrase shortcuts**: one for Japanese and one for Chinese, up to 1,024 entries each. The Japanese dictionary imports from Google Japanese Input, Microsoft IME, ATOK and macOS and exports as JSON or Google Japanese Input text; the Chinese one imports and exports JSON or text and also imports .scel cell dictionaries. Your iOS text replacements work too.
 - **Clipboard suggestions** (off by default): newly copied text appears in the candidate bar, and the last 24 hours of history stay on the device only.
 - **Calculator on the number page**: typing `1+1` offers `2` and `1+1=2`.
 - **Symbol panel**: categorized symbols, emoji and kaomoji. In portrait, ABC, the panel switch, search and delete sit in a bottom bar, symbols come in pages, and the first page holds the common symbols of the input language. The symbol column on the number page is customizable.

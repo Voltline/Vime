@@ -3834,6 +3834,90 @@
         }
       }
     },
+    "导入细胞词库（.scel）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import Cell Dictionary (.scel)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セル辞書を読み込む（.scel）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "셀 사전 가져오기(.scel)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯入細胞詞庫（.scel）"
+          }
+        }
+      }
+    },
+    "已从“%@”导入 %lld 个词，下次打开键盘时生效。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imported %2$lld words from “%1$@”. They take effect the next time the keyboard opens."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」から %lld 語を読み込みました。次にキーボードを開いたときに反映されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”에서 단어 %lld개를 가져왔습니다. 다음에 키보드를 열 때 적용됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已從「%@」匯入 %lld 個詞，下次開啟鍵盤時生效。"
+          }
+        }
+      }
+    },
+    "已从“%@”导入 %lld 个词，跳过 %lld 个无法使用的词。下次打开键盘时生效。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imported %2$lld words from “%1$@” and skipped %3$lld that can't be used. They take effect the next time the keyboard opens."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」から %lld 語を読み込み、使えない %lld 語をスキップしました。次にキーボードを開いたときに反映されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”에서 단어 %lld개를 가져오고 사용할 수 없는 단어 %lld개를 건너뛰었습니다. 다음에 키보드를 열 때 적용됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已從「%@」匯入 %lld 個詞，略過 %lld 個無法使用的詞。下次開啟鍵盤時生效。"
+          }
+        }
+      }
+    },
     "已固定" : {
       "localizations" : {
         "en" : {
@@ -4194,6 +4278,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新紀錄！"
+          }
+        }
+      }
+    },
+    "无法读取这个文件。请选择 .scel 格式的细胞词库。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file can't be read. Choose a cell dictionary in .scel format."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このファイルを読み込めません。.scel 形式のセル辞書を選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 파일을 읽을 수 없습니다. .scel 형식의 셀 사전을 선택하세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取這個檔案。請選擇 .scel 格式的細胞詞庫。"
           }
         }
       }
@@ -4618,6 +4730,62 @@
         }
       }
     },
+    "细胞词库" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cell Dictionary"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セル辞書"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "셀 사전"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "細胞詞庫"
+          }
+        }
+      }
+    },
+    "细胞词库不能超过 32 MB。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cell dictionaries can't be larger than 32 MB."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セル辞書は 32 MB 以下にしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "셀 사전은 32MB를 넘을 수 없습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "細胞詞庫不能超過 32 MB。"
+          }
+        }
+      }
+    },
     "表情键" : {
       "localizations" : {
         "en" : {
@@ -4670,6 +4838,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "辭典"
+          }
+        }
+      }
+    },
+    "词典只保存在本机。导入会与已有词条合并，可读取 Vime JSON 和每行“词语 + Tab + 拼音”的文本。细胞词库的词语加入“学到的词”，每个文件最多 50,000 个，下次打开键盘时生效。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your dictionary stays on this device. Imports merge with existing entries; Vime JSON and text with “word + Tab + pinyin” on each line are supported. Words from a cell dictionary go to Learned Words, up to 50,000 per file, and take effect the next time the keyboard opens."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辞書はこのデバイスにのみ保存されます。読み込んだ内容は既存の単語と統合されます。Vime JSON と、1 行に「単語 + Tab + ピンイン」のテキストを読み込めます。セル辞書の単語は「学習した単語」に追加され、1 ファイル最大 50,000 語で、次にキーボードを開いたときに反映されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사전은 이 기기에만 저장됩니다. 가져온 항목은 기존 항목과 합쳐지며, Vime JSON과 줄마다 “단어 + Tab + 병음” 형식의 텍스트를 읽을 수 있습니다. 셀 사전의 단어는 “학습한 단어”에 추가되며 파일당 최대 50,000개, 다음에 키보드를 열 때 적용됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詞典只儲存在本機。匯入會與已有詞條合併，可讀取 Vime JSON 和每行「詞語 + Tab + 拼音」的文字。細胞詞庫的詞語加入「學到的詞」，每個檔案最多 50,000 個，下次開啟鍵盤時生效。"
           }
         }
       }
@@ -19514,34 +19710,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "辭典最多支援 1,024 條，匯入檔案不能超過 4 MB。"
-          }
-        }
-      }
-    },
-    "词典只保存在本机。导入会与已有词条合并，可读取 Vime JSON 和每行“词语 + Tab + 拼音”的文本。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The dictionary stays on this device. Imports merge with your entries; Vime reads Vime JSON and text with “word + Tab + pinyin” on each line."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辞書はこのデバイスにのみ保存されます。読み込んだ単語は既存の単語と統合されます。Vime JSON と、各行「単語 + タブ + ピンイン」のテキストに対応しています。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "사전은 이 기기에만 저장됩니다. 가져온 항목은 기존 항목과 합쳐지며, Vime JSON과 각 줄이 “단어 + 탭 + 병음”인 텍스트를 읽을 수 있습니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "詞典只儲存在本機。匯入會與現有詞條合併，可讀取 Vime JSON 和每行「詞語 + Tab + 拼音」的文字。"
           }
         }
       }
