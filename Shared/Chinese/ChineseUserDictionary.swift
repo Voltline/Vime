@@ -66,10 +66,17 @@ nonisolated final class ChineseUserDictionaryStore {
     /// The phrases the whole input spells, in the order they were added.
     /// A file that cannot be read keeps the last good list, without reading
     /// it again until the app saves.
-    func phrases(spelledBy input: String) -> [ChineseUserPhrase] {
+    /// `{date}` and `{time}` in a phrase are filled in for `date`.
+    func phrases(spelledBy input: String, at date: Date = Date()) -> [ChineseUserPhrase] {
         if (try? entries()) == nil { loaded = true; revision = defaults.string(forKey: Self.revisionKey) }
-        return index[input] ?? []
+        return (index[input] ?? []).map { phrase in
+            guard PhraseTemplate.containsVariable(phrase.text) else { return phrase }
+            var filled = phrase
+            filled.text = PhraseTemplate.expand(phrase.text, at: date, locale: Self.templateLocale)
+            return filled
+        }
     }
+    static let templateLocale = Locale(identifier: "zh_Hans_CN")
 
     private func remember(_ values: [ChineseUserPhrase], revision: String?) {
         cached = values; self.revision = revision; loaded = true
