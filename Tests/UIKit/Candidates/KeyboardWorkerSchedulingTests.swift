@@ -227,8 +227,8 @@ final class KeyboardWorkerSchedulingTests: XCTestCase {
         defer { worker.reset(); KeyboardPerformance.configure(enabled: false) }
         let ready = expectation(description: "native suggestions remain available when generation is ineligible")
         var publications = 0
-        // Longer than the model context; generation cannot add suggestions.
-        worker.suggestions(prompt: String(repeating: "東京", count: 200), leftContext: "駅に", useLanguageModel: true) { values in
+        // No sentence context; the model has nothing to continue and adds no suggestions.
+        worker.suggestions(prompt: "", leftContext: "駅に", useLanguageModel: true) { values in
             publications += 1
             XCTAssertFalse(values.isEmpty)
             XCTAssertTrue(values.allSatisfy { $0.nativePrediction != nil })

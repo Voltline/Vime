@@ -37,7 +37,7 @@
 
 显式调整过转换范围时和片假名模式下不使用模型。哪些情况跳过模型见 [候选与联想](../Architecture/Candidates.md)。
 
-**确认后联想目前不经过模型**：联想的模型生成和重排代码仍指向已退役的旧模型类型 `VimeLanguageModel`，实际只发布 AzooKey 原生联想。
+- **确认后联想**：先发布 AzooKey 原生联想。模型随后在语言模型模式下补充最多 5 个最可能的下一词（整 token、不含标点；单字除助词外概率需 ≥ 8%），并为记住的联想评分；合并后的列表按「来源分 − 名次代价 + 用户分」重排，名次由接在前文后的对数概率决定。重排超过 250 ms 时保留合并顺序。代码在 [JapaneseLanguageModelV6+NextWords](../../Shared/Models/JapaneseLanguageModelV6+NextWords.swift)。
 
 ## 中文
 

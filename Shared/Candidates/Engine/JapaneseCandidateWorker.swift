@@ -655,8 +655,12 @@ final class JapaneseCandidateWorker {
                 KeyboardPerformance.record(.modelQueueWait, since: modelQueuedAt)
                 guard !request.isCancelled, !LanguageModelStorage.shared.isSuspended else { return }
                 let scoring = SuggestionScoring()
-                let words = try? LanguageModelStorage.shared.model?.scoredNextWords(prompt: prompt, history: history, cache: scoring.cache,
-                    cancelled: { request.isCancelled || LanguageModelStorage.shared.isSuspended })
+                let stop = { request.isCancelled || LanguageModelStorage.shared.isSuspended }
+                let v6 = LanguageModelStorage.shared.japaneseV6Model
+                let words = v6 != nil
+                    ? try? v6?.scoredNextWords(prompt: prompt, history: history, cancelled: stop)
+                    : try? LanguageModelStorage.shared.model?.scoredNextWords(prompt: prompt, history: history, cache: scoring.cache,
+                        cancelled: stop)
                 guard !request.isCancelled, !LanguageModelStorage.shared.isSuspended else { return }
                 Self.candidateQueue.async {
                     guard !request.isCancelled, !LanguageModelStorage.shared.isSuspended else { return }
@@ -670,8 +674,10 @@ final class JapaneseCandidateWorker {
                     Self.modelQueue.async {
                         KeyboardPerformance.record(.modelQueueWait, since: rankingQueuedAt)
                         guard !request.isCancelled, !LanguageModelStorage.shared.isSuspended else { return }
-                        let suggestions = LanguageModelStorage.shared.model?.rerankPostComposition(pool, prompt: prompt, cache: scoring.cache,
-                            cancelled: { request.isCancelled || LanguageModelStorage.shared.isSuspended }) ?? pool
+                        let stop = { request.isCancelled || LanguageModelStorage.shared.isSuspended }
+                        let suggestions = LanguageModelStorage.shared.japaneseV6Model?.rerankPostComposition(pool, prompt: prompt, cancelled: stop)
+                            ?? LanguageModelStorage.shared.model?.rerankPostComposition(pool, prompt: prompt, cache: scoring.cache,
+                                cancelled: stop) ?? pool
                         guard !request.isCancelled, !suggestions.isEmpty else { return }
                         guard prepare(suggestions) else { return }
                         DispatchQueue.main.async { if !request.isCancelled { completion(suggestions) } }
