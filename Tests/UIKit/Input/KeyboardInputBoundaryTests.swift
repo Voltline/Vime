@@ -3,6 +3,31 @@ import UIKit
 
 @MainActor
 final class KeyboardInputBoundaryTests: XCTestCase {
+    /// Bilibili's comment box left the caret before 我 when 我在测试 was
+    /// inserted after an emptied mark; the commit now replaces the mark.
+    func testCommitReplacesTheMarkWithTheCaretAtItsEnd() {
+        var calls: [String] = []
+        let host = KeyboardHostConnection(
+            setMarkedText: { calls.append("mark \($0) \($1.location),\($1.length)") },
+            unmarkText: { calls.append("unmark") }, insertText: { calls.append("insert \($0)") },
+            deleteBackward: { calls.append("delete") })
+        host.updatePreedit(KeyboardPreedit(text: "wo zai ce shi"))
+        calls.removeAll()
+        host.apply([.insert("我在测试"), .insert(" ")])
+        XCTAssertEqual(calls, ["mark 我在测试 4,0", "unmark", "insert  "])
+        XCTAssertNil(host.markedText)
+
+        let field = UITextView()
+        let real = KeyboardHostConnection(setMarkedText: { field.setMarkedText($0, selectedRange: $1) },
+            unmarkText: { field.unmarkText() }, insertText: { field.insertText($0) }, deleteBackward: { field.deleteBackward() })
+        field.insertText("前")
+        real.updatePreedit(KeyboardPreedit(text: "wozai"))
+        real.apply([.insert("我在")])
+        XCTAssertEqual(field.text, "前我在")
+        XCTAssertNil(field.markedTextRange)
+        XCTAssertEqual(field.selectedRange, NSRange(location: 3, length: 0))
+    }
+
     func testNativeByteSelectionAndHostCaretUpdates() throws {
         let text = "中😀wen"
         let preedit = try XCTUnwrap(KeyboardPreedit.fromUTF8(text, selectedRange: NSRange(location: 3, length: 4)))
@@ -22,7 +47,8 @@ final class KeyboardInputBoundaryTests: XCTestCase {
                        "Same text with a new caret must reach the host; identical state is deduplicated")
         host.apply([.insert("中文")])
         XCTAssertNil(host.markedText)
-        XCTAssertEqual(inserted, ["中文"])
+        XCTAssertEqual(inserted, [], "the commit replaces the mark instead of inserting after it")
+        XCTAssertEqual(selections.last, NSRange(location: 2, length: 0))
     }
 
     func testCandidateTokensRejectReorderedListsAndOtherSessions() throws {

@@ -91,7 +91,19 @@ final class KeyboardHostConnection {
 
     private func apply(_ edits: [KeyboardEdit], keepsMarkedSession: Bool) {
         guard !edits.isEmpty else { return }
-        clearMarkedText(endsSession: !keepsMarkedSession)
+        var edits = edits[...]
+        if !keepsMarkedSession, markedText != nil, case .insert(let text) = edits.first, !text.isEmpty {
+            // Commit by turning the mark into the text, caret at its end. Some
+            // hosts (Bilibili's comment box) leave the caret at the start of
+            // text inserted right after an emptied mark.
+            setMarkedText(text, NSRange(location: text.utf16.count, length: 0))
+            unmarkText()
+            markedPreedit = nil
+            discardDeletionUndo()
+            edits = edits.dropFirst()
+        } else {
+            clearMarkedText(endsSession: !keepsMarkedSession)
+        }
         for edit in edits {
             if case .undoLineDeletion = edit {} else { discardDeletionUndo() }
             switch edit {
