@@ -213,6 +213,25 @@ final class KeyboardTactilePhase1Tests: XCTestCase {
         XCTAssertTrue(retried.shouldToggleLanguage)
     }
 
+    func testFastTypingIgnoresTheInnerAndUpperHalvesOfTheKey() {
+        let guardEngine = LanguageSwitchGuard()
+        func decide(dx: Double, dy: Double, iki: TimeInterval?, at time: TimeInterval) -> LanguageSwitchGuard.Evaluation {
+            guardEngine.evaluate(context: .init(dx: dx, dy: dy, ikiSinceLastLetter: iki, hasOtherHeldKey: false,
+                                                isComposing: false, timestamp: time))
+        }
+        // Halfway in toward Space, or in the upper half, during a burst: ignored.
+        XCTAssertEqual(decide(dx: -0.05, dy: 0.2, iki: 0.25, at: 100).reason, .fastInnerHalf)
+        XCTAssertEqual(decide(dx: 0.1, dy: -0.05, iki: 0.28, at: 110).reason, .fastInnerHalf)
+        XCTAssertEqual(decide(dx: 0, dy: 0, iki: 0.2, at: 120).reason, .fastInnerHalf, "The centre is half way")
+        // The outer, lower quarter still acts; so does any tap after a pause.
+        XCTAssertTrue(decide(dx: 0.15, dy: 0.15, iki: 0.2, at: 130).shouldToggleLanguage)
+        XCTAssertTrue(decide(dx: -0.3, dy: -0.3, iki: 0.35, at: 140).shouldToggleLanguage)
+        XCTAssertTrue(decide(dx: -0.3, dy: -0.3, iki: nil, at: 150).shouldToggleLanguage)
+        // Tapping again at once means it.
+        XCTAssertFalse(decide(dx: -0.1, dy: 0, iki: 0.2, at: 160).shouldToggleLanguage)
+        XCTAssertTrue(decide(dx: -0.1, dy: 0, iki: 0.2, at: 160.5).shouldToggleLanguage)
+    }
+
     func testEmojiKeyIgnoresAGrazeWhileTypingButOpensOnRetryOrACalmTap() throws {
         let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 390, height: 260),
                                     session: KeyboardSession(),

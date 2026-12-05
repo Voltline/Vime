@@ -38,6 +38,7 @@ nonisolated final class LanguageSwitchGuard: @unchecked Sendable {
         case leftEdgeFast = "left_edge_fast"
         case fastEdge = "fast_edge"
         case composingFastEdge = "composing_fast_edge"
+        case fastInnerHalf = "fast_inner_half"
     }
 
     struct Evaluation: Equatable, Sendable {
@@ -70,6 +71,13 @@ nonisolated final class LanguageSwitchGuard: @unchecked Sendable {
     static let composingFastIKI: TimeInterval = 0.25
     static let composingEdgeX: Double = 0.25
     static let composingTopY: Double = -0.18
+    /// While typing fast, the half of the key toward Space and the half
+    /// toward the letter row both count as grazes, as in other Chinese
+    /// keyboards: a deliberate tap during a burst lands on the outer, lower
+    /// part or comes again within `doubleTapOverrideWindow`.
+    static let fastHalfIKI: TimeInterval = 0.30
+    static let fastHalfX: Double = 0.0
+    static let fastHalfTopY: Double = 0.0
 
     private let lock = NSLock()
 
@@ -184,6 +192,10 @@ nonisolated final class LanguageSwitchGuard: @unchecked Sendable {
 
         if context.isComposing && iki <= Self.composingFastIKI && (context.dy <= Self.composingTopY || abs(context.dx) >= Self.composingEdgeX) {
             return .composingFastEdge
+        }
+
+        if iki <= Self.fastHalfIKI && (context.dx <= Self.fastHalfX || context.dy <= Self.fastHalfTopY) {
+            return .fastInnerHalf
         }
 
         return nil
