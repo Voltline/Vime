@@ -152,7 +152,9 @@ struct KeyboardHomeView: View {
                     }.font(.subheadline.weight(.semibold))
                     Group {
                         if progress.added {
-                            if chinese { Text("长按地球键切到 Vime，输入 nihao") } else { Text("长按地球键切到 Vime，输入 nihongo") }
+                            if chinese { Text("长按地球键切到 Vime，输入 nihao") }
+                            else if korean { Text("长按地球键切到 Vime，输入 안녕") }
+                            else { Text("长按地球键切到 Vime，输入 nihongo") }
                         } else { Text("添加键盘并开启完全访问后再来试打") }
                     }.font(.footnote).foregroundStyle(.white.opacity(0.85))
                         .fixedSize(horizontal: false, vertical: true)
