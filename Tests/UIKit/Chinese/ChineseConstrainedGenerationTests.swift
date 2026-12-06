@@ -187,6 +187,16 @@ final class ChineseConstrainedGenerationTests: XCTestCase {
         XCTAssertEqual(spelling.ends(of: ["中"], from: 0), [5], "zhong only, not z or zh")
     }
 
+    func testNineKeyDigitsAfterAPickedSyllable() throws {
+        let keys = try XCTUnwrap(ChinesePinyinKeys(nineKeyDigits: "zhong'" + NineKeyPinyin.digits(for: "wen")))
+        XCTAssertEqual(keys.breaks, [false, false, false, false, false, true, false, false])
+        XCTAssertEqual(try nineKeyTexts("zhong'" + NineKeyPinyin.digits(for: "wen")), ["中文"])
+        // The picked letters spell their own reading: 长 as zhang, never chang.
+        XCTAssertEqual(try nineKeyTexts("zhang'" + NineKeyPinyin.digits(for: "wen")), ["长文"])
+        XCTAssertThrowsError(try nineKeyTexts("chong'" + NineKeyPinyin.digits(for: "wen")))
+        XCTAssertNil(ChinesePinyinKeys(nineKeyDigits: "Zhong'936"))
+    }
+
     func testUnreachableKeys() {
         XCTAssertThrowsError(try generate("zhongq")) { XCTAssertEqual($0 as? Generation.Failure, .unreachable) }
         XCTAssertThrowsError(try generate("i")) { XCTAssertEqual($0 as? Generation.Failure, .unreachable) }

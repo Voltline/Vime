@@ -2244,7 +2244,9 @@ final class ChineseInputSession: KeyboardInputSession {
         let input = open.input
         guard let keyed else { return input }
         if let shuangpin = keyed as? ShuangpinScheme {
-            return shuangpin.completePinyin(ofKeys: input)
+            // A last lone key reads as its initial, as a pause in full pinyin
+            // ends on one (nihaosh).
+            return shuangpin.pinyin(ofKeys: input)
         }
         if let bopomofo = keyed as? Bopomofo {
             return bopomofo.pinyin(ofKeys: input)
@@ -2359,8 +2361,8 @@ final class ChineseInputSession: KeyboardInputSession {
         }
     }
 
-    /// The nine-key pause: whole digits only (no syllable picked from the
-    /// bar), searched as whole syllables and weighed with Rime's sentences
+    /// The nine-key pause: the digits, after any syllables picked from the
+    /// bar, searched as whole syllables and weighed with Rime's sentences
     /// (ChineseSentenceGeneration.NineKey).
     private func scheduleNineKeyGeneration() {
         let key = openKey
