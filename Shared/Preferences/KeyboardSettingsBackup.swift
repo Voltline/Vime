@@ -65,8 +65,12 @@ nonisolated enum KeyboardSettingsBackup {
         let allowed = Set(KeyboardPreferences.backupKeys)
         let values = settings.filter { allowed.contains($0.key) }
         var summary = Summary(settings: values.count, japaneseWords: 0, chineseWords: 0)
-        if let words = archive.japaneseDictionary { summary.japaneseWords = try japanese.importFile(words).added }
-        if let words = archive.chineseDictionary { summary.chineseWords = try chinese.importFile(words).added }
+        // Both dictionaries are checked before either is written, so a bad
+        // Chinese section cannot leave the Japanese words half restored.
+        let japaneseWords = try archive.japaneseDictionary.map { try japanese.prepareImport($0) }
+        let chineseWords = try archive.chineseDictionary.map { try chinese.prepareImport($0) }
+        if let japaneseWords { try japanese.save(japaneseWords.merged); summary.japaneseWords = japaneseWords.added }
+        if let chineseWords { try chinese.save(chineseWords.merged); summary.chineseWords = chineseWords.added }
         for (key, value) in values { defaults.set(value, forKey: key) }
         return summary
     }

@@ -427,6 +427,15 @@ final class AppPresentationTests: XCTestCase {
         XCTAssertEqual(preferences.snapshot, previous)
         withExtendedLifetime((errorSubscription, decoderSubscription, sheetSubscription)) {}
     }
+    func testFullNoticesSplitIntoSectionsThatGiveTheTextBack() throws {
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "ThirdPartyNotices", withExtension: "txt"))
+        let text = try String(contentsOf: url, encoding: .utf8)
+        let sections = Vime.FullLicenseNoticesView.sections(of: text)
+        XCTAssertEqual(sections.joined(separator: "\n\n"), text)
+        XCTAssertGreaterThan(sections.count, 50)
+        XCTAssertEqual(Vime.FullLicenseNoticesView.sections(of: "a\n\n\n\nb", size: 1).joined(separator: "\n\n"), "a\n\n\n\nb")
+        XCTAssertEqual(Vime.FullLicenseNoticesView.sections(of: "a\n\nb\nc", size: 10), ["a\n\nb\nc"])
+    }
     func testBundledComponentNoticesCoverOriginalBytesAndPolicyLoadsOffline() async throws {
         try skipSlowTestUnlessFullRun()
         let catalog = try Vime.LicenseCatalog()

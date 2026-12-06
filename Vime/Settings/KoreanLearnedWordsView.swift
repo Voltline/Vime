@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 /// The full list sits one level down (by frequency, swipe to delete); this page
 /// exports as `word\tcount` text and clears all.
 struct KoreanLearnedWordsList: View {
+    @Environment(\.scenePhase) private var scenePhase
     private let store: KoreanPersonalLearningStore
     @State private var words: [KoreanPersonalLearningStore.WordRecord] = []
     @State private var confirmClearAll = false
@@ -57,6 +58,8 @@ struct KoreanLearnedWordsList: View {
         .listStyle(.insetGrouped)
         .appReadableList()
         .onAppear { reload() }
+        // The keyboard keeps learning in other apps; coming back shows it.
+        .onChange(of: scenePhase) { _, phase in if phase == .active { reload() } }
         .confirmationDialog("清空韩语学习记录？", isPresented: $confirmClearAll, titleVisibility: .visible) {
             Button("清空韩语学习记录", role: .destructive) {
                 store.clearAllAndPersist()

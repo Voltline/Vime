@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct ChineseUserDictionaryList: View {
     private let store = ChineseUserDictionaryStore()
     @State private var entries: [ChineseUserPhrase] = []
+    @Environment(\.scenePhase) private var scenePhase
     let search: String
     @State private var editing: ChineseUserPhrase?
     @State private var importing = false
@@ -54,8 +55,8 @@ struct ChineseUserDictionaryList: View {
                     }
                 }.onDelete { offsets in
                     let ids = Set(offsets.map { visibleEntries[$0].id })
-                    let values = entries.filter { !ids.contains($0.id) }
-                    perform { try store.save(values); entries = values }
+                    // From the store, not the list: a Shortcuts action may have added words since.
+                    perform { let values = try store.entries().filter { !ids.contains($0.id) }; try store.save(values); entries = values }
                 }
             } header: { Text("词条") }
             Section {
@@ -73,9 +74,13 @@ struct ChineseUserDictionaryList: View {
         .listStyle(.insetGrouped)
         .appReadableList()
         .onAppear { perform { entries = try store.entries() } }
+        // A Shortcuts action may add words while the app is in the background.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { perform { entries = try store.entries() } }
+        }
         .sheet(item: $editing) { entry in
             ChinesePhraseEditor(entry: entry) { value in
-                var values = entries
+                var values = try store.entries()
                 if let index = values.firstIndex(where: { $0.id == value.id }) { values[index] = value }
                 else { values.append(value) }
                 try store.save(values); entries = try store.entries()
@@ -165,6 +170,7 @@ private struct ChinesePhraseEditor: View {
 /// time the keyboard opens, which is when it merges the changes.
 /// What pinyin input learned: the Chinese page of 学到的词.
 struct ChineseLearnedWordsList: View {
+    @Environment(\.scenePhase) private var scenePhase
     private let learned = ChineseLearnedWords.shared()
     @State private var words: [ChineseLearnedWord] = []
     @State private var loading = true
@@ -204,7 +210,7 @@ struct ChineseLearnedWordsList: View {
             Section {
                 Button("导入 Rime 用户词典", systemImage: "square.and.arrow.down") { importing = true }
                 Button("导出 Rime 用户词典", systemImage: "square.and.arrow.up") {
-                    perform { exportDocument = UserDictionaryDocument(data: try learned.exportText()); exporting = true }
+                    exportDocument = UserDictionaryDocument(data: ChineseLearnedWords.exportText(words)); exporting = true
                 }.disabled(words.isEmpty)
             } footer: { Text("文本每行为“词语 + Tab + 拼音 + Tab + 次数”，与 Rime 的用户词典导出格式相同，可用于备份或在其他 Rime 输入法之间迁移。") }
             Section {
@@ -224,6 +230,8 @@ struct ChineseLearnedWordsList: View {
             Text("下次打开键盘时清空拼音输入学到的词语偏好，此操作无法撤销。日语学习、用户词典、剪贴板历史和皮肤不会删除。")
         }
         .task { await reload() }
+        // The keyboard keeps learning in other apps; coming back shows it.
+        .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await reload() } } }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.text, .tabSeparatedText]) { result in
             perform {
                 let data = try readImport(result, limit: ChineseLearnedWords.maximumImportBytes)
