@@ -61,4 +61,18 @@ final class KeyboardSettingsBackupTests: XCTestCase {
         XCTAssertEqual(summary.settings, 1)
         XCTAssertNil(defaults.object(forKey: "other.key"))
     }
+
+    func testABadChineseSectionChangesNothing() throws {
+        let (old, oldJapanese, oldChinese) = try device()
+        try oldJapanese.save([JapaneseUserDictionaryEntry(reading: "ゔぃめ", surface: "Vime")])
+        old.set(true, forKey: "vime.kanaLayout")
+        var archive = try JSONSerialization.jsonObject(with: try KeyboardSettingsBackup.make(defaults: old, japanese: oldJapanese,
+                                                                                             chinese: oldChinese)) as! [String: Any]
+        archive["chineseDictionary"] = Data("{ not json".utf8).base64EncodedString()
+        let (defaults, japanese, chinese) = try device()
+        XCTAssertThrowsError(try KeyboardSettingsBackup.restore(try JSONSerialization.data(withJSONObject: archive),
+                                                                defaults: defaults, japanese: japanese, chinese: chinese))
+        XCTAssertEqual(try japanese.entries(), [], "the Japanese words must not be written before the Chinese ones fail")
+        XCTAssertNil(defaults.object(forKey: "vime.kanaLayout"))
+    }
 }

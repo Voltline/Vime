@@ -18,6 +18,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var onLineDeletionWillBegin: (() -> Void)?
     /// Called once when a caret drag ends, so the host can catch up on the
     /// selection changes it set aside while the drag was moving the caret.
+    /// A swipe on the keys starts moving the caret; the zero move follows.
+    var onCursorGestureBegin: (() -> Void)?
     var onCursorGestureEnd: (() -> Void)?
     /// A caret drag is moving the caret. Each step makes the host report a
     /// selection change; refreshing the whole keyboard for each one made the
@@ -57,12 +59,15 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             KeyboardKey.baseCornerRadius = CGFloat(next.keyCornerRadius)
             invalidateKeyGrid(); numberSymbolRail?.setNeedsLayout()
         }
+        // The keys are rebuilt at most once below, whatever asked for it.
+        var needsRebuild = false, switched = false
         if followsInputLanguage, let previous, next.inputLanguage != previous.inputLanguage {
-            switchSession(to: Self.session(for: next.inputLanguage))
+            switchSession(to: Self.session(for: next.inputLanguage)) // Rebuilds with the new layout already.
+            switched = true
         } else if next.chineseInputEnabled != previous?.chineseInputEnabled
                     || next.japaneseInputEnabled != previous?.japaneseInputEnabled
                     || next.koreanInputEnabled != previous?.koreanInputEnabled {
-            rebuildKeys() // The language key gains, loses, or updates its swipe-up switch.
+            needsRebuild = true // The language key gains, loses, or updates its swipe-up switch.
         }
         settingsPanel?.enabledLanguages = enabledPrimaryLanguages
         settingsPanel?.showsInputLanguage = enabledPrimaryLanguages.count > 1 && followsInputLanguage
@@ -94,8 +99,9 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             || next.japaneseFullWidthSymbols != previous?.japaneseFullWidthSymbols
             || next.japanesePunctuation != previous?.japanesePunctuation
             || next.keyLayout != previous?.keyLayout {
-            rebuildKeys()
+            needsRebuild = true
         }
+        if needsRebuild && !switched { rebuildKeys() }
         if next.oneHanded != previous?.oneHanded { setNeedsLayout() }
         if next.numberSymbols != previous?.numberSymbols { numberSymbolRail?.present(next.numberSymbols) }
         if next.autoCapitalize != previous?.autoCapitalize { updateAutoCapitalization() }
@@ -251,6 +257,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         session.setSpecialConversionFormats(date: preferences.chineseDateFormat, time: preferences.chineseTimeFormat)
         session.setLiveConversion(preferences.liveConversion)
         session.setJapanesePunctuation(preferences.japanesePunctuation)
+        (session as? ChineseInputSession)?.emojiTonesProvider = { [weak self] in self?.preferences.emojiTones ?? [:] }
         applyNeuralRetry()
         session.onCommittedEdits = { [weak self] batch in
             guard let self, batch.hostEpoch == self.session.hostEpoch else { return }
@@ -258,6 +265,18 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         }
         session.onCandidatesChange = { [weak self] in
             guard let self else { return }
+            if self.session.publishesCandidatesSynchronously {
+                // Usually a key's own call: its apply refreshes right after,
+                // and this turn's refresh would be the same work again.
+                guard !self.candidatesAwaitRefresh else { return }
+                self.candidatesAwaitRefresh = true
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, self.candidatesAwaitRefresh else { return }
+                    self.publishPreedit()
+                    self.refresh()
+                }
+                return
+            }
             self.publishPreedit()
             let publicationStartedAt = KeyboardPerformance.start()
             self.refresh()
@@ -325,16 +344,41 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var keyboardType: UIKeyboardType = .default {
         didSet {
             guard oldValue != keyboardType else { return }
+            let before = FieldKeys(latin: Self.latinField(keyboardType: oldValue, contentType: textContentType), page: page,
+                                   numeric: Self.numericKeyboardTypes.contains(oldValue))
             if [.numberPad, .decimalPad, .phonePad, .asciiCapableNumberPad, .numbersAndPunctuation].contains(keyboardType) { page = .numbers }
             else { page = .letters }
-            fieldDidChange(wasLatin: Self.latinField(keyboardType: oldValue, contentType: textContentType) != nil)
+            guard !settingField else { return }
+            fieldDidChange(from: before)
         }
     }
     var textContentType: UITextContentType? {
         didSet {
-            guard oldValue != textContentType else { return }
-            fieldDidChange(wasLatin: Self.latinField(keyboardType: keyboardType, contentType: oldValue) != nil)
+            guard oldValue != textContentType, !settingField else { return }
+            fieldDidChange(from: FieldKeys(latin: Self.latinField(keyboardType: keyboardType, contentType: oldValue),
+                                           page: page, numeric: Self.numericKeyboardTypes.contains(keyboardType)))
         }
+    }
+    private var settingField = false
+    /// What of a field the keys are built for.
+    private struct FieldKeys: Equatable {
+        let latin: LatinField?
+        let page: Page
+        let numeric: Bool
+    }
+    private var fieldKeys: FieldKeys {
+        FieldKeys(latin: latinField, page: page, numeric: Self.numericKeyboardTypes.contains(keyboardType))
+    }
+    /// A new field's keyboard and content type together: an address field
+    /// sets both, and the keys are rebuilt once rather than for each.
+    func setField(keyboardType: UIKeyboardType, textContentType: UITextContentType?) {
+        guard keyboardType != self.keyboardType || textContentType != self.textContentType else { return }
+        let before = fieldKeys
+        settingField = true
+        self.textContentType = textContentType
+        self.keyboardType = keyboardType
+        settingField = false
+        fieldDidChange(from: before)
     }
 
     /// A field that takes Latin text only, by its keyboard or content type.
@@ -350,9 +394,11 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     /// next ordinary field gets the language back. Choosing a language in
     /// the field keeps that choice instead.
     var restoresLanguageAfterLatinField = false
+    /// A synchronous session changed its candidates; cleared by the next refresh.
+    var candidatesAwaitRefresh = false
 
-    private func fieldDidChange(wasLatin: Bool) {
-        let isLatin = latinField != nil
+    private func fieldDidChange(from before: FieldKeys) {
+        let isLatin = latinField != nil, wasLatin = before.latin != nil
         if isLatin && !wasLatin {
             restoresLanguageAfterLatinField = !session.inputTraits.isEnglish
             if restoresLanguageAfterLatinField { switchLanguageForField() }
@@ -360,12 +406,15 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             if restoresLanguageAfterLatinField && session.inputTraits.isEnglish { switchLanguageForField() }
             restoresLanguageAfterLatinField = false
         }
-        rebuildKeys()
+        // Moving between ordinary fields (a message box, a search field)
+        // keeps the keys; an address field, a number field or a page
+        // change does not. A language switch above rebuilds here too.
+        if fieldKeys != before || builtLanguage != session.inputTraits.language { rebuildKeys() } else { refresh() }
         updateAutoCapitalization()
     }
 
     private func switchLanguageForField() {
-        apply(session.toggleEnglish())
+        applyLanguageToggle()
         shifted = false
         capsLocked = false
     }
@@ -388,6 +437,10 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     /// The word Space just fixed (dont → don't), until the next edit; a
     /// delete right after puts the typed word back.
     var contractionFix: (typed: String, fixed: String)?
+    /// Brackets and quotes the keyboard closed itself, innermost last, each
+    /// with the last few characters before the caret right after its opening
+    /// mark (hosts give a window of text that drops its start as one types).
+    var autoPairs: [(closing: String, tail: String)] = []
     /// Every iOS text replacement the host lexicon supplied, kana or Latin.
     var systemTextReplacements: [(shortcut: String, phrase: String)] = []
     var systemContactNames: [String] = []
@@ -410,6 +463,13 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var autocapitalizationType: UITextAutocapitalizationType = .sentences {
         didSet { if oldValue != autocapitalizationType { updateAutoCapitalization() } }
     }
+    /// The keyboard appearance the field asks for.
+    var hostKeyboardAppearance: UIKeyboardAppearance = .default {
+        didSet { if oldValue != hostKeyboardAppearance { applyInterfaceStyle() } }
+    }
+    /// The field's own autocorrection setting; `.no` (a terminal, a code
+    /// editor) keeps Space from rewriting what was typed.
+    var autocorrectionType: UITextAutocorrectionType = .default
     enum Panel { case keyboard, candidates, settings, symbols, clipboardHistory, edit }
     var panel: Panel = .keyboard {
         didSet {
@@ -437,8 +497,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var clipboardHistoryPanel: ClipboardHistoryPanel?
     var editPanel: KeyboardEditPanel?
     var editPasteboard = KeyboardEditPasteboard.system
-    /// Chinese script conversion for the selection rewrites; OpenCC needs
-    /// Rime's data, so it gives nil until Chinese input has started once.
+    /// Chinese script conversion for the selection rewrites, from the bundled
+    /// OpenCC data whether or not Chinese input has started.
     var textTransformConverter: KeyboardTextTransform.Converter = { RimeEngine.convertOpenCC($0, config: $1) }
     var historyRequest = 0
     var stripButtons: [KeyboardCandidateButton] = []
@@ -759,6 +819,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
                 self.confirmComposition()
                 self.session.finishLearningFeedback()
                 // A zero move starts a new caret gesture and resets its column.
+                self.onCursorGestureBegin?()
                 self.onEdit?([.moveCursor(horizontal: 0, vertical: 0)])
                 self.isMovingCursor = true
             }
@@ -1106,6 +1167,9 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     }
     func finishLearningFeedback() { session.finishLearningFeedback() }
     func prepareForInput() {
+        // Each appearance may be in another field, whose text can end the
+        // same way: the last field's pairs and glided word are not in it.
+        autoPairs = []; glideCommit = nil; contractionFix = nil
         session.prepareForInput()
         if (appliedPreferences?.hapticIntensity ?? preferences.hapticIntensity) > 0 {
             haptics.preset = appliedPreferences?.hapticPreset ?? preferences.hapticPreset
@@ -1113,6 +1177,10 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         }
         if (appliedPreferences?.sound ?? preferences.sound) && hasFullAccess {
             KeySoundPlayer.shared.prepare(appliedPreferences?.keySound ?? preferences.keySound)
+        }
+        // The first English word would otherwise read the emoji names on the main thread.
+        if appliedPreferences?.englishCompletion ?? preferences.englishCompletion {
+            DispatchQueue.global(qos: .utility).async { KeyboardEmojiSearch.warm() }
         }
     }
 
@@ -1129,6 +1197,9 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     func stopInteractions() {
         keysContainer.cancelAllPresses()
         for row in rows { for (key, _) in row { key.stopTracking() } }
+        // Panels' held keys repeat on timers of their own.
+        editPanel?.endRepeat()
+        symbolPanel?.endDeleting()
     }
 
     func releaseInactiveResources() {

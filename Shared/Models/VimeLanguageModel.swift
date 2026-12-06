@@ -215,9 +215,10 @@ nonisolated final class VimeLanguageModel {
     /// The model was trained on independent sentences (BOS + one sentence).
     /// Feed it only the unfinished sentence before the caret, bounded so the
     /// prompt stays short; scoring and generation still check the token limit.
+    /// ． ends a sentence too: the Japanese ，． style types it for 。.
     static func sentenceContext(_ text: String, limit: Int = 64) -> String {
         var tail = Substring(text.suffix(limit))
-        if let end = tail.lastIndex(where: { $0.isNewline || "。！？!?".contains($0) }) {
+        if let end = tail.lastIndex(where: { $0.isNewline || "。．！？!?".contains($0) }) {
             tail = tail[tail.index(after: end)...]
         }
         return String(tail.drop(while: \.isWhitespace))

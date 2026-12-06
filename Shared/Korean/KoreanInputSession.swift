@@ -77,8 +77,8 @@ final class KoreanInputSession: KeyboardInputSession {
             supportsPrimaryVariant: false,
             comma: ",",
             period: ".",
-            compositionSpaceTitle: String(localized: "空格"),
-            compositionReturnTitle: String(localized: "换行")
+            compositionSpaceTitle: KeyboardInputTraits.Titles.space,
+            compositionReturnTitle: KeyboardInputTraits.Titles.newline
         )
     }
 
@@ -100,6 +100,9 @@ final class KoreanInputSession: KeyboardInputSession {
     var candidateResultReadyAt: TimeInterval? { nil }
 
     // MARK: - Commands
+
+    /// Candidates are worked out inside each call, so the change is announced there too.
+    var publishesCandidatesSynchronously: Bool { true }
 
     func type(_ text: String) -> [KeyboardEdit] {
         clearSuggestions()

@@ -324,6 +324,8 @@ struct KeyboardHomeView: View {
     private func trackPractice() {
         let target = practice.target
         guard practiceResult == nil else { return }
+        // Clearing the field starts over: the next keystroke starts the clock again.
+        if text.isEmpty && composition.isEmpty { practiceStart = nil; return }
         let matched = TypingPractice.matchedCount(typed: text, target: target)
         if practiceStart == nil && (!composition.isEmpty || !text.isEmpty) && matched < target.count {
             practiceStart = Date()

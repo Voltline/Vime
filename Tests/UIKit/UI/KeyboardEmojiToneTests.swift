@@ -70,4 +70,24 @@ final class KeyboardEmojiToneTests: XCTestCase {
         XCTAssertNil(descendants(panel).first { $0.accessibilityIdentifier == "vime.symbols.tones" }, "a tap outside dismisses it")
         XCTAssertEqual(entered.count, 1)
     }
+
+    func testTwoPeoplesTonesFitALandscapeKeyboard() {
+        let panel = KeyboardSymbolPanel(frame: CGRect(x: 0, y: 0, width: 800, height: 170))
+        let people = "🧑\u{200D}🤝\u{200D}🧑"
+        let tones = ["🏻", "🏼", "🏽", "🏾", "🏿"]
+        let variants = [people] + tones.flatMap { a in tones.map { b in "🧑\(a)\u{200D}🤝\u{200D}🧑\(b)" } }
+        XCTAssertEqual(variants.count, 26)
+        panel.showTonePicker(for: people, variants: variants, from: CGRect(x: 380, y: 90, width: 40, height: 40))
+        func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
+        let picker = descendants(panel).first { $0.accessibilityIdentifier == "vime.symbols.tones" }
+        let card = picker?.subviews.first
+        XCTAssertNotNil(card)
+        if let card {
+            XCTAssertTrue(panel.bounds.contains(card.frame), "\(card.frame)")
+            XCTAssertEqual(card.layer.shadowPath?.boundingBox, card.bounds)
+        }
+        let buttons = descendants(panel).filter { $0.accessibilityIdentifier?.hasPrefix("vime.symbols.tone.") == true }
+        XCTAssertEqual(buttons.count, 26)
+        XCTAssertTrue(buttons.allSatisfy { panel.bounds.contains($0.convert($0.bounds, to: panel)) })
+    }
 }

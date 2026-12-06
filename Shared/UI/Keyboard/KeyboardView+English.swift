@@ -10,7 +10,9 @@ extension KeyboardView {
         if glideCommit != nil, consumeSpaceAfterGlide() { return }
         if quick, appliedPreferences?.doubleSpacePeriod == true, session.inputTraits.isEnglish, !session.isComposing,
            let context = leftContextProvider?(), context.hasSuffix(" "),
-           let word = context.dropLast().last, word.isLetter || word.isNumber {
+           // A closing quote or bracket may follow the word: (hello) → (hello).
+           let word = context.dropLast().last(where: { !"\"')]}”’»".contains($0) }), word.isLetter || word.isNumber,
+           context.dropLast().last.map({ !$0.isWhitespace }) == true {
             lastSpaceTap = 0
             apply(session.backspace() + session.insertLiteral(". "))
             return
@@ -29,7 +31,7 @@ extension KeyboardView {
     /// Space should fix it.
     private func pendingContractionFix() -> (typed: String, fixed: String)? {
         guard appliedPreferences?.englishContractions == true, session.inputTraits.isEnglish, !session.isComposing,
-              let context = leftContextProvider?() else { return nil }
+              latinField == nil, autocorrectionType != .no, let context = leftContextProvider?() else { return nil }
         let word = String(context.reversed().prefix(while: \.isLetter).reversed())
         guard !word.isEmpty, word.allSatisfy(\.isASCII) else { return nil }
         // Part of a longer token (an address, a path, a name with digits) stays as typed.
@@ -77,8 +79,10 @@ extension KeyboardView {
             guard let last = text.last else { return true }
             guard last.isWhitespace else { return false }
             if last.isNewline { return true }
-            guard let end = text.last(where: { !$0.isWhitespace }) else { return true }
-            return ".!?".contains(end)
+            // A closing quote or bracket after the mark still ends the
+            // sentence: "Stop!" he… → "Stop!" He.
+            guard let end = text.last(where: { !$0.isWhitespace && !"\"'”’)]»」』）".contains($0) }) else { return true }
+            return ".!?。！？".contains(end)
         default: return false
         }
     }
@@ -98,12 +102,29 @@ extension KeyboardView {
 
     func applyTextReplacements() {
         let enabled = appliedPreferences?.textReplacements == true
-        JapaneseSystemShortcuts.update(enabled ? systemTextReplacements : [])
-        ChineseSystemLexicon.update(
-            replacements: enabled ? systemTextReplacements : [],
-            contacts: enabled ? systemContactNames : []
-        )
+        let replacements = enabled ? systemTextReplacements : []
+        let contacts = enabled ? systemContactNames : []
+        JapaneseSystemShortcuts.update(replacements)
         refresh()
+        // Spelling contact names in pinyin takes a system transform per name:
+        // 500 names cost about 180 ms, which on the main thread held up the
+        // first keys of every new keyboard process. A serial queue keeps the
+        // last update the one that stays.
+        Self.systemLexiconQueue.async { [weak self] in
+            ChineseSystemLexicon.update(replacements: replacements, contacts: contacts)
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.refresh() } }
+        }
+    }
+
+    static let systemLexiconQueue = DispatchQueue(label: "com.Voltline.Vime.systemLexicon", qos: .userInitiated)
+
+    /// The space a suggested or glided word takes, given the character after
+    /// the caret: none before a space already there, or before punctuation
+    /// that follows a word ("hello." rather than "hello ."). A straight quote
+    /// right after a word closes it: "hello" rather than "hello ".
+    static func autoSpace(before next: Character?) -> String {
+        guard let next else { return " " }
+        return next.isWhitespace || ".,!?;:)]}”’»」』）\"'".contains(next) ? "" : " "
     }
 
     /// The word before the caret, for completions and Latin shortcuts.
@@ -120,13 +141,19 @@ extension KeyboardView {
               let preferences = appliedPreferences, preferences.textReplacements || preferences.englishCompletion,
               onReplaceText != nil, let anchor = learningContextProvider?(), !anchor.hasSelection,
               let before = anchor.before else { return [] }
+        // The caret inside a word (hel|lo) has no whole word before it to replace.
+        let next = anchor.after?.first
+        if let next, next.isLetter || next.isNumber || next == "'" { return [] }
+        let space = Self.autoSpace(before: next)
         let word = Self.trailingWord(in: before)
         guard !word.isEmpty else { return [] }
         var titles: [String] = []
         if preferences.textReplacements {
             titles += systemTextReplacements.filter { $0.shortcut.caseInsensitiveCompare(word) == .orderedSame }.map(\.phrase)
         }
-        if preferences.englishCompletion {
+        // An address or user name takes no spelling or emoji suggestions; a
+        // text replacement (an address for its shortcut) still comes.
+        if preferences.englishCompletion, latinField == nil {
             titles += completions(for: word)
             // As on the system keyboard: the emoji a word names, in its place.
             titles += KeyboardEmojiSearch.english(word, tones: self.preferences.emojiTones)
@@ -134,7 +161,7 @@ extension KeyboardView {
         var seen: Set<String> = [word]
         return titles.filter { seen.insert($0).inserted }.prefix(8).map {
             .init(title: $0, action: .replacement(KeyboardTextReplacement(anchor: anchor, markedText: nil,
-                committedSuffix: word, text: $0 + " ", kind: .word)))
+                committedSuffix: word, text: $0 + space, kind: .word)))
         }
     }
 
@@ -150,8 +177,10 @@ extension KeyboardView {
             if word.first?.isUppercase == true { return value.prefix(1).uppercased() + value.dropFirst() }
             return value
         }
-        // UITextChecker answers nothing while its English data loads; ask again next time.
-        if !values.isEmpty { completionCache = (word, values) }
+        // UITextChecker answers nothing while its English data loads; ask again
+        // next time. Once it works, a word with no completions is kept too, or
+        // every refresh while it is typed asks the checker again (~2.5 ms).
+        if !values.isEmpty || englishCheckerWorks { completionCache = (word, values) }
         return values
     }
 }

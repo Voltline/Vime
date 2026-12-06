@@ -76,10 +76,16 @@ final class ClipboardHistoryPanel: UIView, UITableViewDataSource, UITableViewDel
     }
 
     /// A short-lived note in place of the retention line, such as a full pin list.
-    func showNotice(_ text: String) {
+    func showNotice(_ text: String, duration: TimeInterval = 4) {
         notice.text = text
         UIAccessibility.post(notification: .announcement, argument: text)
+        // Then the retention line returns, unless something else replaced the note.
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration) { [weak self] in
+            guard let self, self.notice.text == text else { return }
+            self.notice.text = Self.defaultNotice
+        }
     }
+    var noticeText: String? { notice.text }
 
     private func entry(at indexPath: IndexPath) -> ClipboardHistoryStore.Entry? {
         let rows = rows(in: indexPath.section)

@@ -67,6 +67,7 @@ struct KeyboardUserDictionaryView: View {
 private struct JapaneseUserDictionaryList: View {
     private let store = JapaneseUserDictionaryStore()
     @State private var entries: [JapaneseUserDictionaryEntry] = []
+    @Environment(\.scenePhase) private var scenePhase
     let search: String
     @State private var editing: JapaneseUserDictionaryEntry?
     @State private var importing = false
@@ -119,8 +120,8 @@ private struct JapaneseUserDictionaryList: View {
                     }
                 }.onDelete { offsets in
                     let ids = Set(offsets.map { visibleEntries[$0].id })
-                    let values = entries.filter { !ids.contains($0.id) }
-                    perform { try store.save(values); entries = values }
+                    // From the store, not the list: a Shortcuts action may have added words since.
+                    perform { let values = try store.entries().filter { !ids.contains($0.id) }; try store.save(values); entries = values }
                 }
             } header: { Text("词条") }
             Section {
@@ -141,9 +142,13 @@ private struct JapaneseUserDictionaryList: View {
         .listStyle(.insetGrouped)
         .appReadableList()
         .onAppear { perform { entries = try store.entries() } }
+        // A Shortcuts action may add words while the app is in the background.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { perform { entries = try store.entries() } }
+        }
         .sheet(item: $editing) { entry in
             UserDictionaryEntryEditor(entry: entry) { value in
-                var values = entries
+                var values = try store.entries()
                 if let index = values.firstIndex(where: { $0.id == value.id }) { values[index] = value }
                 else { values.append(value) }
                 try store.save(values); entries = try store.entries()

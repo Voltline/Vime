@@ -193,7 +193,7 @@ final class KeyboardSymbolPanel: UIView, UICollectionViewDataSource, UICollectio
             }
         }
     }
-    private func endDeleting() { deleteRepeat?.invalidate(); deleteRepeat = nil }
+    func endDeleting() { deleteRepeat?.invalidate(); deleteRepeat = nil }
 
     /// Opens on `mode` straight away, without feedback: the key that opened
     /// the panel already gave it. The same mode keeps its place.
@@ -610,7 +610,7 @@ final class KeyboardSymbolPanel: UIView, UICollectionViewDataSource, UICollectio
         private let variants: [String]
         private var buttons: [UIButton] = []
         private static let cell: CGFloat = 40
-        private var columns: Int { min(variants.count, 6) }
+        private var columns = 1
 
         init(variants: [String], selected: String) {
             self.variants = variants
@@ -640,12 +640,19 @@ final class KeyboardSymbolPanel: UIView, UICollectionViewDataSource, UICollectio
         required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
         func place(above anchor: CGRect) {
-            let rows = (variants.count + columns - 1) / columns
+            // Six to a row; the 26 forms of two people take wider rows when
+            // five rows would not fit (a landscape keyboard is ~170 pt tall).
+            columns = min(variants.count, 6)
+            func rowCount() -> Int { (variants.count + columns - 1) / columns }
+            while CGFloat(rowCount()) * Self.cell + 16 > bounds.height, columns < variants.count,
+                  CGFloat(columns + 1) * Self.cell + 16 <= bounds.width { columns += 1 }
+            let rows = rowCount()
             let size = CGSize(width: CGFloat(columns) * Self.cell + 8, height: CGFloat(rows) * Self.cell + 8)
             var origin = CGPoint(x: anchor.midX - size.width / 2, y: anchor.minY - size.height - 4)
             origin.x = max(4, min(bounds.width - size.width - 4, origin.x))
             if origin.y < 4 { origin.y = min(bounds.height - size.height - 4, anchor.maxY + 4) }
             card.frame = CGRect(origin: origin, size: size)
+            card.layer.shadowPath = UIBezierPath(roundedRect: card.bounds, cornerRadius: card.layer.cornerRadius).cgPath
             for (index, button) in buttons.enumerated() {
                 button.frame = CGRect(x: 4 + CGFloat(index % columns) * Self.cell, y: 4 + CGFloat(index / columns) * Self.cell,
                                       width: Self.cell, height: Self.cell)
@@ -799,6 +806,9 @@ final class KeyboardSymbolPanel: UIView, UICollectionViewDataSource, UICollectio
             didSet {
                 contentView.layer.cornerRadius = keyStyle ? 7 : 6
                 layer.shadowOpacity = keyStyle ? 0.22 : 0
+                // The shadow path follows in layoutSubviews, which a reused
+                // cell of the same size would otherwise skip.
+                if keyStyle != oldValue { setNeedsLayout() }
             }
         }
         func configure(_ text: String, emoji isEmoji: Bool, scale: CGFloat) {

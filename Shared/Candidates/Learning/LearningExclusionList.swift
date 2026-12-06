@@ -18,6 +18,24 @@ nonisolated struct LearningExclusionList: Sendable {
 
     var isAvailable: Bool { !blocked.isEmpty }
 
+    /// Answers for short texts already checked. Candidates repeat from key to
+    /// key, and one check hashes every substring (34 µs for a five-syllable
+    /// Korean word); a refresh checks every candidate.
+    private final class Memo: @unchecked Sendable {
+        private let lock = NSLock()
+        private var answers: [String: Bool] = [:]
+        static let capacity = 512
+        func answer(_ text: String) -> Bool? { lock.lock(); defer { lock.unlock() }; return answers[text] }
+        func store(_ value: Bool, for text: String) {
+            lock.lock(); defer { lock.unlock() }
+            // Words seen while typing repeat; a full table just starts over.
+            if answers.count >= Self.capacity { answers.removeAll(keepingCapacity: true) }
+            answers[text] = value
+        }
+    }
+    private let memo = Memo()
+    static let memoizedLength = 64
+
     init(bundle: Bundle, resource: String = "LearningExclusions") {
         guard let url = bundle.url(forResource: resource, withExtension: "bin"),
               let data = try? Data(contentsOf: url, options: .mappedIfSafe) else {
@@ -74,6 +92,14 @@ nonisolated struct LearningExclusionList: Sendable {
     /// Whether any blocked term occurs in `text`.
     func matches(_ text: String) -> Bool {
         guard isAvailable else { return false }
+        guard text.utf8.count <= Self.memoizedLength else { return computeMatches(text) }
+        if let answer = memo.answer(text) { return answer }
+        let answer = computeMatches(text)
+        memo.store(answer, for: text)
+        return answer
+    }
+
+    private func computeMatches(_ text: String) -> Bool {
         let scalars = Self.normalized(text)
         guard !scalars.isEmpty else { return false }
         var bytes: [UInt8] = []

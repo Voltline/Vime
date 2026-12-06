@@ -1057,6 +1057,119 @@ final class KeyboardFeatureTests: XCTestCase {
         attachAppearance(keyboard, name: "midnight-keyboard")
     }
 
+    func testTheSystemThemeFollowsAFieldThatAsksForADarkKeyboard() throws {
+        let old = KeyboardPreferences().theme
+        defer { KeyboardPreferences().theme = old; KeyboardPalette.theme = old }
+        let (keyboard, _, _, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        KeyboardPreferences().theme = .system
+        keyboard.reloadPreferences()
+        XCTAssertEqual(keyboard.overrideUserInterfaceStyle, .unspecified)
+        keyboard.hostKeyboardAppearance = .dark
+        XCTAssertEqual(keyboard.overrideUserInterfaceStyle, .dark)
+        KeyboardPreferences().theme = .sakura
+        keyboard.reloadPreferences()
+        XCTAssertEqual(keyboard.overrideUserInterfaceStyle, .unspecified, "A chosen theme keeps its own colors")
+        keyboard.hostKeyboardAppearance = .default
+    }
+
+    func testEnglishHitCorrectionLeavesAddressesAndUncorrectedFieldsAlone() throws {
+        let (keyboard, _, _, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        try button("vime.key.language", in: keyboard).sendActions(for: .touchUpInside)
+        keyboard.leftContextProvider = { "th" }
+        guard keyboard.hitCorrectionPrior(held: "") != nil else { throw XCTSkip("English spelling data not loaded") }
+        keyboard.keyboardType = .emailAddress
+        XCTAssertNil(keyboard.hitCorrectionPrior(held: ""), "An address is typed as tapped")
+        keyboard.keyboardType = .default
+        keyboard.autocorrectionType = .no
+        XCTAssertNil(keyboard.hitCorrectionPrior(held: ""))
+        keyboard.autocorrectionType = .default
+        XCTAssertNotNil(keyboard.hitCorrectionPrior(held: ""))
+    }
+
+    func testAnAddressFieldRebuildsTheKeysOnce() throws {
+        let (keyboard, _, _, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        XCTAssertFalse(keyboard.session.inputTraits.isEnglish)
+        // One rebuild's worth of grid invalidations, from a single type change.
+        var generation = keyboard.keyGridGeneration
+        keyboard.rebuildKeys()
+        let oneRebuild = keyboard.keyGridGeneration - generation
+        XCTAssertGreaterThan(oneRebuild, 0)
+        generation = keyboard.keyGridGeneration
+        keyboard.setField(keyboardType: .twitter, textContentType: .name)
+        XCTAssertEqual(keyboard.keyGridGeneration, generation, "Another ordinary field keeps its keys")
+        keyboard.setField(keyboardType: .default, textContentType: nil)
+        generation = keyboard.keyGridGeneration
+        keyboard.setField(keyboardType: .emailAddress, textContentType: .emailAddress)
+        XCTAssertEqual(keyboard.keyGridGeneration - generation, oneRebuild, "Both types change, one rebuild")
+        XCTAssertTrue(keyboard.session.inputTraits.isEnglish, "An address field still switches to English")
+        keyboard.setField(keyboardType: .default, textContentType: nil)
+        XCTAssertFalse(keyboard.session.inputTraits.isEnglish, "And back on leaving it")
+        generation = keyboard.keyGridGeneration
+        keyboard.setField(keyboardType: .URL, textContentType: nil)
+        keyboard.setField(keyboardType: .emailAddress, textContentType: nil)
+        XCTAssertEqual(keyboard.keyGridGeneration - generation, 2 * oneRebuild, "Into a URL field, then email's own @ key")
+        keyboard.setField(keyboardType: .default, textContentType: nil)
+        let unchanged = keyboard.keyGridGeneration
+        keyboard.setField(keyboardType: .default, textContentType: nil)
+        XCTAssertEqual(keyboard.keyGridGeneration, unchanged)
+    }
+
+    func testSettingsChangedTogetherRebuildTheKeysOnce() throws {
+        let preferences = KeyboardPreferences()
+        let old = (preferences.keyLayout, preferences.nineKeyNumbers, preferences.koreanInputEnabled)
+        defer { preferences.keyLayout = old.0; preferences.nineKeyNumbers = old.1; preferences.koreanInputEnabled = old.2 }
+        let (keyboard, _, _, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        var generation = keyboard.keyGridGeneration
+        preferences.nineKeyNumbers.toggle(); keyboard.reloadPreferences()
+        let oneRebuild = keyboard.keyGridGeneration - generation
+        XCTAssertGreaterThan(oneRebuild, 0)
+        generation = keyboard.keyGridGeneration
+        var layout = preferences.keyLayout; layout.swipeSymbols["q"] = "Q1"
+        preferences.keyLayout = layout
+        preferences.koreanInputEnabled.toggle()
+        keyboard.reloadPreferences()
+        XCTAssertEqual(keyboard.keyGridGeneration - generation, oneRebuild)
+    }
+
+    func testVoiceOverNamesTheSpaceByWhatItDoes() throws {
+        let (keyboard, _, _, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        try button("vime.key.language", in: keyboard).sendActions(for: .touchUpInside)
+        XCTAssertTrue(keyboard.session.inputTraits.isEnglish)
+        XCTAssertEqual(try button("vime.key.space", in: keyboard).accessibilityLabel, "空格", "An English space converts nothing")
+        let numbers = try XCTUnwrap(descendants(keyboard).first { ($0 as? UIButton)?.title(for: .normal) == "123" } as? UIButton)
+        XCTAssertEqual(numbers.accessibilityLabel, "数字", "Not read as one hundred twenty-three")
+        numbers.sendActions(for: .touchUpInside)
+        func titled(_ title: String) throws -> UIButton {
+            try XCTUnwrap(descendants(keyboard).first { ($0 as? UIButton)?.title(for: .normal) == title } as? UIButton)
+        }
+        XCTAssertEqual(try titled("ABC").accessibilityLabel, "字母", "The number pad's way back")
+        try titled("ABC").sendActions(for: .touchUpInside)
+        let nineKey = KeyboardPreferences().nineKeyNumbers
+        defer { KeyboardPreferences().nineKeyNumbers = nineKey }
+        KeyboardPreferences().nineKeyNumbers = false
+        keyboard.reloadPreferences()
+        try titled("123").sendActions(for: .touchUpInside)
+        XCTAssertEqual(try titled("ABC").accessibilityLabel, "字母")
+        try titled("#+=").sendActions(for: .touchUpInside)
+        XCTAssertEqual(try titled("123").accessibilityLabel, "数字", "The symbols page's way back to the numbers")
+        try titled("ABC").sendActions(for: .touchUpInside)
+        try button("vime.key.language", in: keyboard).sendActions(for: .touchUpInside)
+        XCTAssertEqual(try button("vime.key.space", in: keyboard).accessibilityLabel, "空格，转换候选")
+        keyboard.returnKeyType = .send
+        keyboard.refresh()
+        XCTAssertEqual(try button("vime.key.return", in: keyboard).accessibilityLabel, "发送", "Read as what it does, not 换行")
+        try button("vime.key.a", in: keyboard).sendActions(for: .touchUpInside)
+        let returnKey = try button("vime.key.return", in: keyboard)
+        XCTAssertEqual(returnKey.accessibilityLabel, returnKey.title(for: .normal), "While composing too")
+        keyboard.resetComposition()
+        keyboard.returnKeyType = .default
+    }
+
     func testDoubleTapShiftLocksCapitalsUntilTappedAgain() throws {
         let (keyboard, _, text, window) = try fixture()
         defer { keyboard.stopInteractions(); window.isHidden = true }
@@ -1113,6 +1226,8 @@ final class KeyboardFeatureTests: XCTestCase {
         try tap("vime.key.o"); try tap("vime.key.k")
         keyboard.space(at: 30); keyboard.space(at: 31)
         XCTAssertEqual(text.text, "Hi. Ok  ", "Slow spaces stay spaces")
+        text.text = "(see)"; keyboard.space(at: 40); keyboard.space(at: 40.3)
+        XCTAssertEqual(text.text, "(see). ", "A closing bracket after the word takes the period too")
 
         keyboard.autocapitalizationType = .none
         text.text = ""; keyboard.hostContextDidChange()
@@ -1121,6 +1236,10 @@ final class KeyboardFeatureTests: XCTestCase {
         XCTAssertFalse(KeyboardView.capitalizes(after: "one", type: .words))
         XCTAssertTrue(KeyboardView.capitalizes(after: "Done!\n", type: .sentences))
         XCTAssertFalse(KeyboardView.capitalizes(after: "e.g, ", type: .sentences))
+        XCTAssertTrue(KeyboardView.capitalizes(after: "\"Stop!\" ", type: .sentences), "A closing quote keeps the sentence end")
+        XCTAssertTrue(KeyboardView.capitalizes(after: "(Done.) ", type: .sentences))
+        XCTAssertTrue(KeyboardView.capitalizes(after: "好的。 ", type: .sentences))
+        XCTAssertFalse(KeyboardView.capitalizes(after: "\"stop\" ", type: .sentences))
     }
 
     func testEnglishContractionsAreFixedOnSpaceAndUndoneByDelete() throws {
@@ -1170,6 +1289,27 @@ final class KeyboardFeatureTests: XCTestCase {
         text.text = "x"
         try type("thats"); keyboard.space(at: 70)
         XCTAssertEqual(text.text, "xthats ")
+        // A field with autocorrection off (a terminal, a code editor) keeps the word too.
+        keyboard.autocorrectionType = .no
+        text.text = ""
+        try type("dont"); keyboard.space(at: 75)
+        XCTAssertEqual(text.text, "dont ", "Autocorrection off keeps the word")
+        keyboard.autocorrectionType = .default
+
+        // An address field takes words as typed, and offers no spelling or emoji for them.
+        keyboard.keyboardType = .emailAddress
+        defer { keyboard.keyboardType = .default }
+        text.text = ""
+        try type("im"); keyboard.space(at: 80)
+        XCTAssertEqual(text.text, "im ", "An address field keeps the word")
+        text.text = "cat"
+        keyboard.learningContextProvider = { KeyboardLearningContext(document: "test", before: text.text, after: "") }
+        let completion = preferences.englishCompletion
+        defer { preferences.englishCompletion = completion; keyboard.reloadPreferences() }
+        preferences.englishCompletion = true; keyboard.reloadPreferences()
+        XCTAssertFalse(keyboard.englishWordItems().map(\.title).contains("🐱"))
+        keyboard.keyboardType = .default
+        XCTAssertTrue(keyboard.englishWordItems().map(\.title).contains("🐱"), "An ordinary field names the emoji")
     }
 
     func testJapaneseSpaceWidthFollowsTheSettingAndShiftPicksTheOther() throws {
@@ -1246,11 +1386,60 @@ final class KeyboardFeatureTests: XCTestCase {
         keyboard.selectQuickCandidate(item)
         XCTAssertEqual(text.text, "On my way! ")
         XCTAssertTrue(keyboard.quickCandidateItems().isEmpty)
+        keyboard.space(at: 100)
+        XCTAssertEqual(text.text, "On my way! ", "The chosen phrase already has its space")
 
         preferences.textReplacements = false; keyboard.reloadPreferences()
         XCTAssertTrue(JapaneseSystemShortcuts.entries.isEmpty)
         for key in "omw" { try tap("vime.key.\(key)") }
         XCTAssertTrue(keyboard.quickCandidateItems().isEmpty, "The setting turns replacements off")
+    }
+
+    func testSuggestionsLookAtTheTextAfterTheCaret() throws {
+        let (keyboard, _, _, window) = try fixture()
+        let preferences = keyboard.preferences
+        let old = (preferences.textReplacements, preferences.englishCompletion)
+        defer {
+            preferences.textReplacements = old.0; preferences.englishCompletion = old.1
+            keyboard.reloadPreferences(); keyboard.stopInteractions(); window.isHidden = true
+        }
+        var before = "omw", after = ""
+        keyboard.leftContextProvider = { before }
+        keyboard.learningContextProvider = { KeyboardLearningContext(document: "fixture", before: before, after: after) }
+        preferences.textReplacements = true; preferences.englishCompletion = false; keyboard.reloadPreferences()
+        keyboard.setTextReplacements([("omw", "On my way!")])
+        try button("vime.key.language", in: keyboard).sendActions(for: .touchUpInside)
+        func replacementText() -> String? {
+            guard case .replacement(let replacement) = keyboard.englishWordItems().first?.action else { return nil }
+            return replacement.text
+        }
+        XCTAssertEqual(replacementText(), "On my way! ")
+        after = " later"
+        XCTAssertEqual(replacementText(), "On my way!", "The space after the caret serves")
+        after = ", later"
+        XCTAssertEqual(replacementText(), "On my way!", "Punctuation after the caret follows the word")
+        after = "\" she said"
+        XCTAssertEqual(replacementText(), "On my way!", "A quote right after the word closes it")
+        after = "x later"
+        XCTAssertNil(replacementText(), "The caret inside a word offers nothing")
+        before = "om"; after = "w"
+        XCTAssertNil(replacementText())
+    }
+
+    func testContactNamesAreSpelledOffTheMainThread() throws {
+        let (keyboard, _, _, window) = try fixture()
+        let preferences = keyboard.preferences
+        let old = preferences.textReplacements
+        defer {
+            preferences.textReplacements = old; keyboard.reloadPreferences()
+            KeyboardView.systemLexiconQueue.sync {}; ChineseSystemLexicon.clear()
+            keyboard.stopInteractions(); window.isHidden = true
+        }
+        preferences.textReplacements = true; keyboard.reloadPreferences()
+        KeyboardView.systemLexiconQueue.sync {}
+        keyboard.setTextReplacements([], contacts: ["欧阳娜娜"])
+        KeyboardView.systemLexiconQueue.sync {}
+        XCTAssertEqual(ChineseSystemLexicon.contacts(for: "ouyangnana"), ["欧阳娜娜"])
     }
 
     func testEnglishCompletionsKeepTheWordsCaseAndCanBeTurnedOff() throws {
@@ -1278,10 +1467,19 @@ final class KeyboardFeatureTests: XCTestCase {
         keyboard.selectQuickCandidate(items[0])
         XCTAssertEqual(text.text, items[0].title + " ")
         XCTAssertTrue(keyboard.quickCandidateItems().isEmpty, "A finished word has nothing to complete")
+        try tap("vime.key.comma")
+        XCTAssertEqual(text.text, items[0].title + ". ", "Punctuation goes before the chosen word's space")
+        let delete = try button("vime.key.delete", in: keyboard)
+        delete.sendActions(for: .touchDown); delete.sendActions(for: .touchUpInside)
+        XCTAssertEqual(text.text, items[0].title + ".", "Delete takes one character, not the word")
         XCTAssertTrue(keyboard.completions(for: "HEL").allSatisfy { $0 == $0.uppercased() })
         let contractions = keyboard.completions(for: "I'")
         XCTAssertTrue(contractions.allSatisfy { $0.hasPrefix("I'") && $0 != $0.uppercased() }, "\(contractions)")
         XCTAssertTrue(keyboard.completions(for: "h").isEmpty, "One letter is too little to guess from")
+        if keyboard.englishCheckerWorks {
+            XCTAssertTrue(keyboard.completions(for: "qzxvjk").isEmpty)
+            XCTAssertEqual(keyboard.completionCache?.word, "qzxvjk", "a word with no completions is not asked again")
+        }
 
         preferences.englishCompletion = false; keyboard.reloadPreferences()
         for key in "hel" { try tap("vime.key.\(key)") }

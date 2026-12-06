@@ -51,6 +51,23 @@ final class KeyboardInputDetailTests: XCTestCase {
         XCTAssertEqual(keyboard.swipeSymbol(for: "b"), "？")
     }
 
+    /// An address field types ASCII however the language was chosen, as the
+    /// iPad's punctuation keys and the phone's comma key there do.
+    func testSwipeSymbolsInAnAddressFieldAreASCII() throws {
+        let preferences = try preferences()
+        let session = KeyboardSession()
+        let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 440, height: 350), session: session,
+                                    preferences: preferences)
+        defer { keyboard.stopInteractions() }
+        keyboard.keyboardType = .emailAddress
+        XCTAssertTrue(session.inputTraits.isEnglish, "The field switches to English")
+        _ = session.toggleEnglish()
+        XCTAssertFalse(session.inputTraits.isEnglish, "Chosen in the field, Japanese stays")
+        XCTAssertEqual(["z", "s", "b", "k"].map { keyboard.swipeSymbol(for: $0) }, ["@", "/", "?", "\""])
+        keyboard.keyboardType = .default
+        XCTAssertEqual(keyboard.swipeSymbol(for: "z"), "＠")
+    }
+
     func testEnglishSwipeSymbolsAreASCII() throws {
         let preferences = try preferences()
         let session = KeyboardSession()
@@ -61,6 +78,19 @@ final class KeyboardInputDetailTests: XCTestCase {
         let symbols = Array("qwertyuiopasdfghjklzxcvbnm").compactMap { keyboard.swipeSymbol(for: String($0)) }
         XCTAssertEqual(symbols.count, 26)
         XCTAssertTrue(symbols.allSatisfy { $0.unicodeScalars.allSatisfy(\.isASCII) }, "\(symbols)")
+    }
+
+    func testASwipeSymbolTheUserPickedIsTypedAsPickedInEnglish() throws {
+        let preferences = try preferences()
+        var layout = preferences.keyLayout; layout.swipeSymbols["q"] = "“"
+        preferences.keyLayout = layout
+        let session = KeyboardSession()
+        let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 440, height: 350), session: session,
+                                    preferences: preferences)
+        defer { keyboard.stopInteractions() }
+        _ = session.activateEnglish()
+        XCTAssertEqual(keyboard.swipeSymbol(for: "q"), "“")
+        XCTAssertEqual(keyboard.swipeSymbol(for: "k"), "\"", "The default stays ASCII")
     }
 
 }

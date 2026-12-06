@@ -15,12 +15,13 @@ final class KeyboardKanaLayoutTests: XCTestCase {
         [view] + view.subviews.flatMap(descendants)
     }
 
-    private func makeKeyboard(kana: Bool = true) -> (KeyboardView, KeyboardTouchSurface, KeyboardSession) {
+    private func makeKeyboard(kana: Bool = true, punctuation: JapanesePunctuationStyle = .touten) -> (KeyboardView, KeyboardTouchSurface, KeyboardSession) {
         let suite = "VimeKanaLayoutTests." + UUID().uuidString
         suites.append(suite)
         let preferences = KeyboardPreferences(defaults: UserDefaults(suiteName: suite)!)
         preferences.phraseSuggestions = false
         preferences.kanaLayout = kana
+        preferences.japanesePunctuation = punctuation
         let session = KeyboardSession()
         let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 440, height: 350), session: session, preferences: preferences)
         keyboard.frame.size.height = keyboard.preferredHeight(for: 440)
@@ -130,6 +131,72 @@ final class KeyboardKanaLayoutTests: XCTestCase {
         XCTAssertTrue(Set(["き", "く", "け", "こ"]).isSubset(of: hints(ka)))
         let punctuation = try key("vime.kana.punctuation", in: keyboard)
         XCTAssertTrue(Set(hints(punctuation)).isDisjoint(with: KeyboardKanaLayout.punctuation))
+    }
+
+    func testThePunctuationKeyShowsTheChosenStyle() throws {
+        let (keyboard, surface, _) = makeKeyboard(punctuation: .comma)
+        var edits: [KeyboardEdit] = []
+        keyboard.onEdit = { edits += $0 }
+        let punctuation = try key("vime.kana.punctuation", in: keyboard)
+        XCTAssertEqual(punctuation.title(for: .normal), "，．?!")
+        XCTAssertEqual(punctuation.flickOutputs, ["，", "．", "？", "！", "…"])
+        press(punctuation, on: surface)
+        XCTAssertEqual(edits, [.insert("，")], "the key types what it shows")
+    }
+
+    func testHoldingSendOnThePadStartsANewLine() throws {
+        let (keyboard, _, _) = makeKeyboard()
+        var edits: [KeyboardEdit] = []
+        keyboard.onEdit = { edits += $0 }
+        let enter = try key("vime.key.return", in: keyboard)
+        XCTAssertEqual(enter.holdAccessibilityName, "换行", "As on the other pads")
+        keyboard.returnKeyType = .send
+        XCTAssertEqual(enter.holdAction?(), true)
+        XCTAssertEqual(edits, [.insert("\r")])
+        keyboard.returnKeyType = .default
+        XCTAssertEqual(enter.holdAction?(), false, "Return already starts a line")
+    }
+
+    func testABCOnThePadCapitalizesTheSentenceStart() throws {
+        let (keyboard, _, session) = makeKeyboard()
+        keyboard.preferences.autoCapitalize = true
+        keyboard.reloadPreferences()
+        keyboard.autocapitalizationType = .sentences
+        keyboard.leftContextProvider = { "" }
+        try key("vime.key.language", in: keyboard).sendActions(for: .touchUpInside)
+        XCTAssertTrue(session.inputTraits.isEnglish)
+        XCTAssertTrue(keyboard.shifted, "The first letter of the field is a capital, as from the QWERTY language key")
+    }
+
+    func testSendOnThePadDropsItsAccentOnceTheFieldEmpties() throws {
+        let (keyboard, _, _) = makeKeyboard()
+        var hostHasText = true
+        keyboard.documentHasTextProvider = { hostHasText }
+        keyboard.onEdit = { _ in DispatchQueue.main.async { hostHasText = false } }
+        keyboard.returnKeyType = .send
+        keyboard.refresh()
+        let enter = try key("vime.key.return", in: keyboard)
+        let blue = UIColor(cgColor: VimeLogo.blue).resolvedColor(with: keyboard.traitCollection)
+        XCTAssertTrue(enter.fillColor.resolvedColor(with: keyboard.traitCollection).isEqual(blue))
+        enter.sendActions(for: .touchUpInside)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        XCTAssertFalse(enter.fillColor.resolvedColor(with: keyboard.traitCollection).isEqual(blue),
+                       "A chat that empties its field without telling the keyboard")
+    }
+
+    func testABCOnThePadRebuildsTheKeysOnce() throws {
+        let (keyboard, _, _) = makeKeyboard()
+        var generation = keyboard.keyGridGeneration
+        keyboard.rebuildKeys()
+        let oneRebuild = keyboard.keyGridGeneration - generation
+        generation = keyboard.keyGridGeneration
+        try key("vime.key.language", in: keyboard).sendActions(for: .touchUpInside)
+        XCTAssertFalse(keyboard.kanaLayoutActive)
+        XCTAssertEqual(keyboard.keyGridGeneration - generation, oneRebuild, "To QWERTY")
+        generation = keyboard.keyGridGeneration
+        try key("vime.key.language", in: keyboard).sendActions(for: .touchUpInside)
+        XCTAssertTrue(keyboard.kanaLayoutActive)
+        XCTAssertEqual(keyboard.keyGridGeneration - generation, oneRebuild, "And back to the pad")
     }
 
     func testConfirmSpansTwoRowsAndOwnsItsColumn() throws {

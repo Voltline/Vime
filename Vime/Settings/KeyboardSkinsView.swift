@@ -25,6 +25,7 @@ struct KeyboardSkinsView: View {
     @State private var skins: [KeyboardSkinStore.Summary] = []
     @State private var selectedID = KeyboardPreferences().customSkinID
     @State private var previewDocument: KeyboardSkinDocument?
+    @State private var previewRequest = 0
     @State private var importing = false
     @State private var exporting = false
     @State private var exportFile: KeyboardSkinFile?
@@ -346,13 +347,25 @@ struct KeyboardSkinsView: View {
         selectedID = KeyboardPreferences().customSkinID
         heightFactor = KeyboardPreferences().heightFactor
         keyCornerRadius = KeyboardPreferences().keyCornerRadius
-        if theme == .custom, let document = try? store.load(selectedID) { previewDocument = document; return }
+        if theme == .custom { loadPreview(selectedID); return }
         previewDocument = builtInDocument(theme)
     }
     private func refreshPreview() {
         if theme != .custom { previewDocument = builtInDocument(theme); return }
-        guard previewDocument?.id != selectedID, let document = try? store.load(selectedID) else { return }
-        previewDocument = document
+        guard previewDocument?.id != selectedID else { return }
+        loadPreview(selectedID)
+    }
+    /// A custom skin can be megabytes of artwork: it is read off the main
+    /// thread, and the old preview stays until it arrives. A newer choice wins.
+    private func loadPreview(_ id: String) {
+        guard let file = store.file(id) else { return }
+        previewRequest += 1
+        let request = previewRequest
+        Task {
+            let document = await Task.detached(priority: .userInitiated) { try? KeyboardSkinDocument.read(from: file) }.value
+            guard let document, request == previewRequest, theme == .custom, selectedID == id else { return }
+            previewDocument = document
+        }
     }
     private func builtInDocument(_ item: KeyboardTheme) -> KeyboardSkinDocument {
         var document = KeyboardSkinDocument(); document.name = item.title

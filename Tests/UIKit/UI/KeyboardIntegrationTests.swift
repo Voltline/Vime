@@ -192,6 +192,7 @@ final class KeyboardIntegrationTests: XCTestCase {
         let row = try XCTUnwrap(popup())
         XCTAssertEqual(row.options.first, "è")
         XCTAssertEqual(row.selectedOption, "è", "The cell over the key starts selected")
+        XCTAssertEqual(row.layer.shadowPath?.boundingBox, row.bounds, "the card's shadow needs no offscreen pass")
         try capture(keyboard, name: "keyboard-hold-accents")
         let second = row.cells[1].convert(CGPoint(x: row.cells[1].bounds.midX, y: row.cells[1].bounds.midY), to: surface)
         surface.movePress(id: 2, to: second)

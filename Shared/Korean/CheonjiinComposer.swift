@@ -102,15 +102,19 @@ nonisolated struct CheonjiinComposer: Equatable, Sendable {
         func flushRun(atEnd: Bool) {
             var start = 0
             while start < run.count {
+                // A third ㆍ starts over, as on the system pad: three or more
+                // in a row count as their last one or two, so ㆍㆍㆍ then ㅣ
+                // is ㅓ, the way ㆍ alone shows them.
+                var heavens = 0
+                while start + heavens < run.count, run[start + heavens] == Self.heaven { heavens += 1 }
+                if heavens >= 3 { start += heavens - (heavens % 2 == 1 ? 1 : 2) }
                 let longest = min(Self.longestVowel, run.count - start)
                 if let length = (1...longest).reversed().first(where: { Self.vowels[String(run[start..<start + $0])] != nil }) {
                     composer.input(Self.vowels[String(run[start..<start + length])]!)
                     start += length
                 } else if atEnd, run[start...].allSatisfy({ $0 == Self.heaven }) {
-                    // ㆍ and ㆍㆍ wait for the stroke that makes them a vowel;
-                    // a third ㆍ starts over, as on the system pad.
-                    let count = run.count - start
-                    pending = count % 2 == 1 ? String(Self.heaven) : "ᆢ"
+                    // ㆍ and ㆍㆍ wait for the stroke that makes them a vowel.
+                    pending = run.count - start == 1 ? String(Self.heaven) : "ᆢ"
                     start = run.count
                 } else {
                     start += 1

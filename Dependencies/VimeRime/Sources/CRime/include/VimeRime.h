@@ -132,9 +132,12 @@ void vime_rime_continuations_free(VimeRimeContinuations *continuations);
 /// the table's, the log of the dictionary's); NULL when the table cannot
 /// be read. Needs no running engine. Free with vime_rime_string_free.
 char *vime_rime_character_readings(const char *table);
+/// Points OpenCC at `shared`'s `opencc/` folder when nothing has yet (the
+/// engine's start sets it too), so conversion needs no running engine.
+void vime_rime_opencc_set_shared_data(const char *shared);
 /// Converts `text` with the OpenCC config (e.g. "s2t.json", "s2tw.json") under
-/// the running engine's shared `opencc/` directory. Returns NULL when the
-/// engine is not started, `config` is invalid, or conversion fails. Free with
+/// the shared data's `opencc/` directory. Returns NULL when no shared data
+/// is set, `config` is invalid, or conversion fails. Free with
 /// vime_rime_string_free.
 char *vime_rime_opencc_convert(const char *config, const char *text);
 /// The `simplifier/opencc_config` of `session`'s active schema (e.g.

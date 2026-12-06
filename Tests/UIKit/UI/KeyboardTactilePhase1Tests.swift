@@ -128,6 +128,11 @@ final class KeyboardTactilePhase1Tests: XCTestCase {
         XCTAssertEqual(KeyboardTextNavigation.trailingWordDeletionCount(in: "今天天气很好"), 2)
         XCTAssertEqual(KeyboardTextNavigation.trailingWordDeletionCount(in: "你好\n"), 1)
         XCTAssertEqual(KeyboardTextNavigation.trailingWordDeletionCount(in: "ok!"), 1)
+        XCTAssertEqual(KeyboardTextNavigation.trailingWordDeletionCount(in: "un café"), 4, "An accent does not end the word")
+        XCTAssertEqual(KeyboardTextNavigation.trailingWordDeletionCount(in: "naïve"), 5)
+        XCTAssertEqual(KeyboardTextNavigation.trailingWordDeletionCount(in: "인사 안녕하세요"), 5)
+        XCTAssertEqual(KeyboardTextNavigation.trailingWordDeletionCount(in: "hi今天天气"), 2, "Chinese still goes two at a time")
+        XCTAssertEqual(KeyboardTextNavigation.trailingWordDeletionCount(in: "カタカナ"), 2)
     }
 
     func testLanguageSwitchGuardShadowModeAndQuickRevert() {

@@ -43,14 +43,7 @@ extension KeyboardView {
         next.0.accessibilityIdentifier = "vime.cheonjiin.next"
         let emoji = symbol("face.smiling", label: String(localized: "表情"), weight: 1) { [weak self] in self?.tapEmojiKey() }
         emoji.0.accessibilityIdentifier = "vime.key.emoji"
-        let letters = key("ABC", utility: true, weight: 1) { [weak self] in
-            guard let self else { return }
-            guard self.consumeLanguageSwitchGuardDecision().shouldToggleLanguage else { return }
-            self.apply(self.session.toggleEnglish())
-            self.shifted = false
-            self.capsLocked = false
-            self.rebuildKeys()
-        }
+        let letters = key("ABC", utility: true, weight: 1) { [weak self] in self?.languageKeyTapped() }
         letters.0.accessibilityIdentifier = "vime.key.language"
         letters.0.accessibilityLabel = session.inputTraits.languageSwitchAccessibilityLabel
         configureQuickSwitch(letters.0)
@@ -62,10 +55,7 @@ extension KeyboardView {
         let space = key(String(localized: "空格"), utility: true, weight: 1) { [weak self] in self?.space() }
         space.0.accessibilityIdentifier = "vime.key.space"
         spaceKey = space.0
-        let enter = key(String(localized: "换行"), utility: true, weight: 1) { [weak self] in
-            guard let self else { return }
-            self.apply(self.session.enter())
-        }
+        let enter = key(String(localized: "换行"), utility: true, weight: 1) { [weak self] in self?.returnTapped() }
         enter.0.accessibilityIdentifier = "vime.key.return"
         configureReturnHold(enter.0)
         returnKey = enter.0

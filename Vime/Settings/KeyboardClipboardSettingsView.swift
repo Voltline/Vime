@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct KeyboardClipboardSettingsView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage private var enabled: Bool
     @State private var confirming = false
     @State private var historyCount = 0
@@ -91,6 +92,8 @@ struct KeyboardClipboardSettingsView: View {
         .navigationTitle("剪贴板").navigationBarTitleDisplayMode(.inline)
         .task(id: enabled) { await reload() }
         .onAppear { Task { await reload() } }
+        // The keyboard records copies made in other apps meanwhile.
+        .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await reload() } } }
         .confirmationDialog("关闭后将删除全部剪贴板记录", isPresented: $confirmingDisable, titleVisibility: .visible) {
             Button("关闭并删除", role: .destructive) { enabled = false }
         } message: {

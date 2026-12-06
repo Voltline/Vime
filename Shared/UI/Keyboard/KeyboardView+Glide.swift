@@ -1,19 +1,27 @@
 import UIKit
 
-/// A word typed by gliding over the letters, still last before the caret.
+/// A word typed by gliding over the letters, or chosen from the English
+/// suggestions, still last before the caret with its automatic space.
 struct GlideCommit: Equatable {
-    /// The word as inserted, followed by its automatic space.
+    /// The word as inserted, followed by its automatic space unless a space
+    /// already followed the caret.
     let inserted: String
     /// The other words the glide could mean, best first.
     let alternatives: [String]
+    /// False for a chosen suggestion: its space takes punctuation and a
+    /// following Space the same way, but Delete removes only the space.
+    var glided = true
 }
 
 // Glide typing: drag across the English letters, lift to type a word.
 extension KeyboardView {
     /// Glides type on the English letter keys while the setting is on; the
-    /// sideways caret swipe on those keys is off then.
+    /// sideways caret swipe on those keys is off then. Not in email, web
+    /// address or user name fields: a glided word brings its own spaces,
+    /// which break an address ("john @", "apple. ") or a name.
     var glideTypingActive: Bool {
         (appliedPreferences?.glideTyping ?? preferences.glideTyping) && session.inputTraits.isEnglish
+            && latinField != .email && latinField != .url && textContentType != .username
             && page == .letters && panel == .keyboard && !flickGridActive && !chineseNineKeyActive
             && !cangjieActive && !koreanLayoutActive
     }
@@ -59,7 +67,10 @@ extension KeyboardView {
         let words = GlideTypingClassifier(layout: layout).candidates(for: points, limit: 5).map(\.text)
         KeyboardPerformance.record(.glideRecognition, since: started)
         guard let best = words.first else { return }
-        let upper = capsLocked && shiftTypesCapitals
+        // A field that capitalizes every letter keeps Shift on after each one,
+        // so a glided word comes out the way tapped letters would.
+        let allCapitals = shifted && autocapitalizationType == .allCharacters && appliedPreferences?.autoCapitalize == true
+        let upper = (capsLocked || allCapitals) && shiftTypesCapitals
         let capitalize = shifted && shiftTypesCapitals
         let shape: (String) -> String = { word in
             if upper { return word.uppercased() }
@@ -70,7 +81,8 @@ extension KeyboardView {
         let before = leftContextProvider?() ?? ""
         let space = Self.glideNeedsLeadingSpace(after: before) ? " " : ""
         let word = shape(best)
-        let commit = GlideCommit(inserted: word + " ", alternatives: words.dropFirst().map(shape))
+        let trailing = Self.autoSpace(before: learningContextProvider?()?.after?.first)
+        let commit = GlideCommit(inserted: word + trailing, alternatives: words.dropFirst().map(shape))
         playFeedback()
         session.invalidateLearningFeedback()
         glideCommit = commit
@@ -83,7 +95,13 @@ extension KeyboardView {
     /// after a space, an opening bracket or quote, or at the start does not.
     static func glideNeedsLeadingSpace(after text: String) -> Bool {
         guard let last = text.last else { return false }
-        return !last.isWhitespace && !"([{<\"'“‘«¿¡/@#-–—_".contains(last)
+        // A straight quote opens after a space or at the start and closes
+        // after a word: "|word but "hi" |word.
+        if last == "\"" || last == "'" {
+            let previous = text.dropLast().last
+            return previous.map { !$0.isWhitespace && !"([{".contains($0) } ?? false
+        }
+        return !last.isWhitespace && !"([{<“‘«¿¡/@#-–—_".contains(last)
     }
 
     /// The glided word still last before the caret, with its space.
@@ -103,25 +121,32 @@ extension KeyboardView {
     func glideCandidateItems() -> [KeyboardQuickCandidate] {
         guard glideTypingActive, onReplaceText != nil, let commit = activeGlideCommit,
               let anchor = learningContextProvider?() else { return [] }
+        let space = commit.inserted.hasSuffix(" ") ? " " : ""
         return commit.alternatives.map {
             .init(title: $0, action: .replacement(KeyboardTextReplacement(anchor: anchor, markedText: nil,
-                committedSuffix: commit.inserted, text: $0 + " ", kind: .word)))
+                committedSuffix: commit.inserted, text: $0 + space, kind: .word)))
         }
     }
 
     /// After a candidate replaced the glided word, the replaced word becomes
     /// an alternative, so the choice can be undone from the bar.
     func didReplaceGlideWord(_ replacement: KeyboardTextReplacement) {
-        guard let commit = glideCommit, replacement.committedSuffix == commit.inserted else { return }
-        let old = String(commit.inserted.dropLast())
-        let chosen = String(replacement.text.dropLast())
+        guard replacement.kind == .word else { return }
+        guard let commit = glideCommit, replacement.committedSuffix == commit.inserted else {
+            // A chosen suggestion's space works like a glided word's.
+            glideCommit = replacement.text.hasSuffix(" ")
+                ? GlideCommit(inserted: replacement.text, alternatives: [], glided: false) : nil
+            return
+        }
+        let old = commit.inserted.trimmingCharacters(in: .whitespaces)
+        let chosen = replacement.text.trimmingCharacters(in: .whitespaces)
         glideCommit = GlideCommit(inserted: replacement.text,
-            alternatives: [old] + commit.alternatives.filter { $0 != chosen })
+            alternatives: [old] + commit.alternatives.filter { $0 != chosen }, glided: commit.glided)
     }
 
     /// Space right after a glide: the word already has its space.
     func consumeSpaceAfterGlide() -> Bool {
-        guard activeGlideCommit != nil else { glideCommit = nil; return false }
+        guard activeGlideCommit?.inserted.hasSuffix(" ") == true else { glideCommit = nil; return false }
         glideCommit = nil
         playFeedback()
         refresh()
@@ -130,7 +155,7 @@ extension KeyboardView {
 
     /// Delete right after a glide removes the whole word and its space.
     func deleteGlideWord() -> Bool {
-        guard let commit = activeGlideCommit else { glideCommit = nil; return false }
+        guard let commit = activeGlideCommit, commit.glided else { glideCommit = nil; return false }
         glideCommit = nil
         session.noteDeletedBackward(count: commit.inserted.count)
         session.invalidateLearningFeedback()
@@ -139,10 +164,11 @@ extension KeyboardView {
         return true
     }
 
-    /// Punctuation typed right after a glide goes before its space: "word, ".
+    /// Punctuation or a closing bracket typed right after a glide goes before
+    /// its space: "word, ", "(word) ".
     func glidePunctuationEdits(_ edits: [KeyboardEdit]) -> [KeyboardEdit] {
         guard edits.count == 1, case .insert(let text) = edits[0], text.count == 1,
-              ".,!?;:".contains(text), activeGlideCommit != nil else { return edits }
+              ".,!?;:)]}”’»".contains(text), activeGlideCommit?.inserted.hasSuffix(" ") == true else { return edits }
         return [.deleteBackward, .insert(text + " ")]
     }
 
@@ -186,10 +212,14 @@ extension KeyboardView {
         }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        trail.frame = bounds
+        // Only the trail's own box is drawn, not the whole keyboard, at every frame.
+        let points = glideTrailPoints.map(\.point)
+        let box = GlideTrailLayer.box(around: points)
+        trail.frame = box
+        trail.bounds = box
         trail.color = KeyboardPalette.accent.resolvedColor(with: traitCollection).cgColor
-        trail.points = glideTrailPoints.map(\.point)
-        trail.widths = glideTrailPoints.map { 6 * max(0, 1 - CGFloat((now - $0.time) / lifetime)) }
+        trail.points = points
+        trail.widths = glideTrailPoints.map { GlideTrailLayer.maximumWidth * max(0, 1 - CGFloat((now - $0.time) / lifetime)) }
         trail.setNeedsDisplay()
         CATransaction.commit()
         if glideTrailPoints.isEmpty {
@@ -205,6 +235,17 @@ final class GlideTrailLayer: CALayer {
     var points: [CGPoint] = []
     var widths: [CGFloat] = []
     var color: CGColor?
+    /// The widest a point is drawn: its line and the dot at the head.
+    static let maximumWidth: CGFloat = 6
+
+    /// What the layer covers for `points`, in its superlayer's coordinates
+    /// (the layer's bounds share them); empty without points.
+    static func box(around points: [CGPoint]) -> CGRect {
+        guard let first = points.first else { return .zero }
+        var box = CGRect(origin: first, size: .zero)
+        for point in points.dropFirst() { box = box.union(CGRect(origin: point, size: .zero)) }
+        return box.insetBy(dx: -maximumWidth, dy: -maximumWidth).integral
+    }
 
     override func draw(in ctx: CGContext) {
         guard let color, points.count == widths.count, let head = points.last, let headWidth = widths.last else { return }

@@ -129,8 +129,12 @@ nonisolated struct ChineseLearnedWords: @unchecked Sendable {
         return (added, skipped)
     }
 
-    func exportText() throws -> Data {
-        Data(("# Rime user dictionary export\n" + (try words()).map { "\($0.text)\t\($0.pinyin)\t\($0.commits)\n" }.joined()).utf8)
+    func exportText() throws -> Data { Self.exportText(try words()) }
+
+    /// Words already read (the app's list), so exporting does not copy and
+    /// read the database again on the main thread.
+    static func exportText(_ words: [ChineseLearnedWord]) -> Data {
+        Data(("# Rime user dictionary export\n" + words.map { "\($0.text)\t\($0.pinyin)\t\($0.commits)\n" }.joined()).utf8)
     }
 
     /// Changes waiting are dropped with the dictionary they were meant for.

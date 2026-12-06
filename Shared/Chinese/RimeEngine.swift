@@ -144,13 +144,16 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         openCCConfigLock.lock(); defer { openCCConfigLock.unlock() }
         return cachedOpenCCConfig
     }
-    /// Converts `text` using the given OpenCC config under the running engine's
-    /// shared `opencc/` directory; returns nil if conversion fails. Safe off `queue`.
+    /// Converts `text` using the given OpenCC config under the bundled data's
+    /// `opencc/` directory, with or without a running engine (the editing
+    /// panel converts in any language); nil if conversion fails. Safe off `queue`.
     static func convertOpenCC(_ text: String, config: String) -> String? {
+        _ = openCCData
         guard let raw = vime_rime_opencc_convert(config, text) else { return nil }
         defer { vime_rime_string_free(raw) }
         return String(cString: raw)
     }
+    private static let openCCData: Void = bundledData.map { vime_rime_opencc_set_shared_data($0.path) } ?? ()
     /// Rime's index for each candidate the last state shows.
     private var shown: [Int] = []
     /// The split spelling of a lone vowel-led syllable (PinyinVowelSplit)

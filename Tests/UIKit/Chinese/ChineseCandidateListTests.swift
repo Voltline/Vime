@@ -174,4 +174,23 @@ final class ChineseEmojiTests: XCTestCase {
         XCTAssertTrue(edits.contains(.insert("😄")), "\(edits)")
         XCTAssertFalse(session.isComposing)
     }
+
+    /// A word's emoji show in the skin tone last chosen on the emoji panel.
+    @MainActor
+    func testWordEmojiFollowTheChosenSkinTone() throws {
+        guard let session = ChineseInputSession.bundled() else { throw XCTSkip("Bundled Rime data unavailable") }
+        session.emojiTonesProvider = { ["👍": "👍🏽"] }
+        for letter in "dianzan" { _ = session.type(String(letter)) }
+        let ready = expectation(description: "dianzan candidates ready")
+        func poll() {
+            if session.candidatesAreCurrent && session.candidatePresentations.contains(where: { $0.source == .emoji }) {
+                ready.fulfill()
+            } else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { poll() } }
+        }
+        poll()
+        wait(for: [ready], timeout: 5)
+        let emoji = session.candidatePresentations.filter { $0.source == .emoji }.map(\.text)
+        XCTAssertTrue(emoji.contains("👍🏽"), "\(emoji)")
+        XCTAssertFalse(emoji.contains("👍"), "\(emoji)")
+    }
 }

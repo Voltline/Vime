@@ -172,6 +172,9 @@ final class GlideTypingTests: XCTestCase {
         XCTAssertFalse(KeyboardView.glideNeedsLeadingSpace(after: "line\n"))
         XCTAssertTrue(KeyboardView.glideNeedsLeadingSpace(after: "Hi"))
         XCTAssertTrue(KeyboardView.glideNeedsLeadingSpace(after: "Hi,"))
+        XCTAssertTrue(KeyboardView.glideNeedsLeadingSpace(after: "say \"hi\""), "A quote after a word closes it")
+        XCTAssertFalse(KeyboardView.glideNeedsLeadingSpace(after: "\""))
+        XCTAssertFalse(KeyboardView.glideNeedsLeadingSpace(after: "(\'"))
     }
 
     // MARK: - Keyboard
@@ -279,6 +282,40 @@ final class GlideTypingTests: XCTestCase {
         XCTAssertEqual(text.text, "Hello world this is glide typing keyboard thanks ")
     }
 
+    func testAGlideBeforeASpaceAddsNoSecondSpace() throws {
+        let (keyboard, surface, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        text.text = "Hi there"
+        text.selectedRange = NSRange(location: 2, length: 0)
+        keyboard.hostContextDidChange()
+        try glide("you", on: surface)
+        XCTAssertEqual(text.text, "Hi you there", "The space after the caret serves as the word's")
+        try press("vime.key.comma", on: surface)
+        XCTAssertEqual(text.text, "Hi you. there", "Punctuation follows the word with no space to move")
+    }
+
+    func testAnAllCapitalsFieldGlidesUppercase() throws {
+        let (keyboard, surface, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        keyboard.autocapitalizationType = .allCharacters
+        try glide("team", on: surface)
+        XCTAssertEqual(text.text, "TEAM ")
+    }
+
+    func testAddressFieldsTypeLettersInsteadOfGliding() throws {
+        let (keyboard, _, _, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        for type in [UIKeyboardType.emailAddress, .URL] {
+            keyboard.keyboardType = type
+            XCTAssertFalse(keyboard.glideTypingActive, "A glided word's spaces would break an address")
+        }
+        keyboard.keyboardType = .default
+        keyboard.textContentType = .username
+        XCTAssertFalse(keyboard.glideTypingActive, "A user name takes no spaces either")
+        keyboard.textContentType = nil
+        XCTAssertTrue(keyboard.glideTypingActive)
+    }
+
     func testGlideAddsSpaceAfterTypedWord() throws {
         let (keyboard, surface, text, window) = try fixture()
         defer { keyboard.stopInteractions(); window.isHidden = true }
@@ -306,6 +343,10 @@ final class GlideTypingTests: XCTestCase {
         try glide("hello", on: surface)
         try press("vime.key.comma", on: surface)
         XCTAssertEqual(text.text, "I said hello. ")
+        text.text = "(I said "; keyboard.hostContextDidChange()
+        try glide("hello", on: surface)
+        keyboard.insertSymbol(")")
+        XCTAssertEqual(text.text, "(I said hello) ", "A closing bracket joins the word too")
     }
 
     func testAlternativeReplacesGlidedWord() throws {
@@ -366,5 +407,35 @@ final class GlideTypingTests: XCTestCase {
         surface.endPress(id: 1, at: CGPoint(x: q.x + 104, y: q.y))
         XCTAssertGreaterThan(text.selectedRange.location, 0)
         XCTAssertEqual(text.text, "abcdef")
+    }
+
+    /// The trail layer covers only its points, and still draws them where
+    /// they are in the keyboard's coordinates.
+    func testTrailDrawsOnlyAroundItsPoints() throws {
+        let points = [CGPoint(x: 100, y: 200), CGPoint(x: 140, y: 210), CGPoint(x: 180, y: 190)]
+        let box = GlideTrailLayer.box(around: points)
+        XCTAssertEqual(box, CGRect(x: 94, y: 184, width: 92, height: 32))
+        XCTAssertEqual(GlideTrailLayer.box(around: []), .zero)
+
+        let host = CALayer()
+        host.frame = CGRect(x: 0, y: 0, width: 300, height: 300)
+        let trail = GlideTrailLayer()
+        trail.frame = box
+        trail.bounds = box
+        trail.points = points
+        trail.widths = [6, 6, 6]
+        trail.color = UIColor.black.cgColor
+        host.addSublayer(trail)
+        trail.setNeedsDisplay()
+        trail.displayIfNeeded()
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(size: host.bounds.size, format: format).image { host.render(in: $0.cgContext) }
+        let data = try XCTUnwrap(image.cgImage?.dataProvider?.data as Data?)
+        let width = try XCTUnwrap(image.cgImage).bytesPerRow / 4
+        func alpha(_ x: Int, _ y: Int) -> UInt8 { data[(y * width + x) * 4 + 3] }
+        XCTAssertGreaterThan(alpha(140, 210), 0, "The line passes through its middle point")
+        XCTAssertGreaterThan(alpha(180, 190), 0, "The head is drawn")
+        XCTAssertEqual(alpha(140, 240), 0, "Nothing is drawn away from the line")
     }
 }

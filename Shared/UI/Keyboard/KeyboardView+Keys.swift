@@ -184,6 +184,8 @@ extension KeyboardView {
             button.isUtility = true
             button.fillColor = KeyboardPalette.utility
             button.titleLabel?.font = .systemFont(ofSize: 16)
+            // VoiceOver would read the page key "123" as a number.
+            if title == "123" { button.accessibilityLabel = String(localized: "数字") }
         }
         keysContainer.addSubview(button)
         return (button, weight)
@@ -317,10 +319,10 @@ extension KeyboardView {
                     let item = key(Self.numberPadTitle(value), utility: ["ABC", "符号", "空格", "换行"].contains(value)) { [weak self] in
                         guard let self else { return }
                         switch value {
-                        case "ABC": self.page = .letters; self.rebuildKeys()
+                        case "ABC": self.page = .letters; self.rebuildKeys(); self.updateAutoCapitalization()
                         case "空格": self.apply(self.session.insertLiteral(" "))
                         case "符号": self.openSymbolPanel(mode: .symbols)
-                        case "换行": self.apply(self.session.enter())
+                        case "换行": self.returnTapped()
                         default:
                             let composes = self.composesNumberPageInput(value)
                             if composes { self.apply(self.session.type(value)) } else { self.insertSymbol(value) }
@@ -329,7 +331,8 @@ extension KeyboardView {
                     item.0.accessibilityIdentifier = "vime.number." + value
                     if value == "ABC" {
                         numberBackKey = item.0
-                        if prefersKanaLayout { item.0.setTitle("かな", for: .normal) }
+                        if prefersKanaLayout { item.0.setTitle("かな", for: .normal); item.0.accessibilityLabel = "かな" }
+                        else { item.0.accessibilityLabel = String(localized: "字母") }
                     }
                     if r == 3 && value == "换行" {
                         returnKey = item.0; item.0.accessibilityIdentifier = "vime.key.return"
@@ -351,7 +354,7 @@ extension KeyboardView {
             case .chinese:
                 punctuation = ["。", "，", "、", "？", "！", ".", "'"]
             case .japanese:
-                punctuation = ["。", "、", "？", "！", "'", "ー", "・"]
+                punctuation = japaneseMarks(["。", "、", "？", "！", "'", "ー", "・"])
             case .korean, .english:
                 punctuation = [".", ",", "?", "!", "'", "-", "~"]
             }
@@ -528,9 +531,13 @@ extension KeyboardView {
             guard let self else { return }
             self.page = self.page == .letters ? .numbers : .letters
             self.rebuildKeys()
+            // What was typed on the numbers (". ") decides the letters' Shift.
+            self.updateAutoCapitalization()
         }
         // Back to the letters stands out like the number pad's return (refreshActionKeys).
         if page != .letters { numberBackKey = item.0 }
+        // VoiceOver names ABC by what it does; `key` names 123.
+        if title == nil, !prefersKanaLayout, page != .letters { item.0.accessibilityLabel = String(localized: "字母") }
         return item
     }
 
@@ -549,17 +556,30 @@ extension KeyboardView {
         return space
     }
 
+    /// The other language's edits. The refresh they cause would rebuild a
+    /// pad that changes with the language (kana, nine-key, Korean) on its
+    /// own; the caller rebuilds once after.
+    func applyLanguageToggle() {
+        let edits = session.toggleEnglish()
+        rebuildingKeys = true
+        apply(edits)
+        rebuildingKeys = false
+    }
+
+    /// A tap on any pad's language key (ABC on the kana and 천지인 pads):
+    /// the other language, its keys, and Shift for where the caret is.
+    func languageKeyTapped() {
+        guard consumeLanguageSwitchGuardDecision().shouldToggleLanguage else { return }
+        applyLanguageToggle()
+        restoresLanguageAfterLatinField = false
+        shifted = false
+        capsLocked = false
+        rebuildKeys()
+        updateAutoCapitalization()
+    }
+
     func languageKeyItem(weight: CGFloat) -> (KeyboardKey, CGFloat) {
-        let language = key("", weight: weight) { [weak self] in
-            guard let self else { return }
-            guard self.consumeLanguageSwitchGuardDecision().shouldToggleLanguage else { return }
-            self.apply(self.session.toggleEnglish())
-            self.restoresLanguageAfterLatinField = false
-            self.shifted = false
-            self.capsLocked = false
-            self.rebuildKeys()
-            self.updateAutoCapitalization()
-        }
+        let language = key("", weight: weight) { [weak self] in self?.languageKeyTapped() }
         language.0.feedback = { [weak self] in self?.playFeedback(.utility) }
         language.0.setImage(KeyboardGlyphs.language(active: session.inputTraits.language, other: session.inputTraits.alternateLanguage), for: .normal)
         languageKey = language.0
@@ -570,11 +590,7 @@ extension KeyboardView {
     }
 
     func returnKeyItem(weight: CGFloat) -> (KeyboardKey, CGFloat) {
-        let enter = key(String(localized: "换行"), weight: weight) { [weak self] in
-            guard let self else { return }
-            self.apply(self.session.enter())
-            DispatchQueue.main.async { [weak self] in self?.refresh() }
-        }
+        let enter = key(String(localized: "换行"), weight: weight) { [weak self] in self?.returnTapped() }
         enter.0.feedback = { [weak self] in self?.playFeedback(.utility) }
         enter.0.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
         enter.0.fillColor = KeyboardPalette.utility
@@ -583,6 +599,14 @@ extension KeyboardView {
         configureReturnHold(enter.0)
         returnKey = enter.0
         return enter
+    }
+
+    /// Return on any pad. A host that clears its field after Send may not
+    /// report it, so the key's accent is checked again a moment later.
+    func returnTapped() {
+        kanaToggle = nil
+        apply(session.enter())
+        DispatchQueue.main.async { [weak self] in self?.refresh() }
     }
 
     /// Holding a Send key starts a new line instead of sending: what is being
@@ -617,6 +641,7 @@ extension KeyboardView {
             self.kanaToggle = nil
             if self.undoContractionFix() { return }
             if self.glideCommit != nil, self.deleteGlideWord() { return }
+            if self.deleteEmptyAutoPair() { return }
             self.apply(self.session.backspace())
         }
         item.0.accessibilityIdentifier = "vime.key.delete"
@@ -648,13 +673,20 @@ extension KeyboardView {
         apply(Array(repeating: .deleteBackward, count: count))
     }
 
+    /// 、 and 。 as the Japanese punctuation style types them: the session
+    /// maps both, so a key shows the mark it types (，． style: ，．).
+    func japaneseMarks(_ values: [String]) -> [String] {
+        let traits = session.inputTraits
+        return values.map { $0 == "、" ? traits.comma : $0 == "。" ? traits.period : $0 }
+    }
+
     var hasDeletableContent: Bool {
         session.isComposing || (deletionAvailabilityProvider?() ?? true)
     }
 
     static let bracketPairs: [String: String] = [
         "(": ")", "（": "）", "[": "]", "［": "］", "{": "}", "｛": "｝",
-        "「": "」", "『": "』", "【": "】", "〔": "〕", "〈": "〉", "《": "》",
+        "“": "”", "‘": "’", "「": "」", "『": "』", "【": "】", "〔": "〕", "〈": "〉", "《": "》",
         "〖": "〗", "〘": "〙", "〚": "〛", "⌈": "⌉", "⌊": "⌋", "⟨": "⟩"
     ]
 
@@ -662,13 +694,59 @@ extension KeyboardView {
         if session.acceptsCompositionSymbol(text) {
             apply(session.type(text)); return
         }
+        if stepOverAutoClosing(text) { return }
         guard preferences.autoPairBrackets, let closing = Self.bracketPairs[text] else {
             apply(session.insertLiteral(text)); return
         }
+        insertAutoPair(opening: text, closing: closing)
+    }
+
+    /// Types both marks with the caret between them, and remembers the pair
+    /// so its closing mark can be typed over or deleted with the opening.
+    func insertAutoPair(opening: String, closing: String) {
         let edits = session.confirmAll()
         session.invalidateLearningFeedback()
         session.reset()
-        apply(edits + [.insertPair(opening: text, closing: closing)])
+        apply(edits + [.insertPair(opening: opening, closing: closing)])
+        if let before = learningContextProvider?()?.before, before.hasSuffix(opening) {
+            autoPairs.append((closing, String(before.suffix(8))))
+            if autoPairs.count > 16 { autoPairs.removeFirst() }
+        }
+    }
+
+    /// The innermost remembered pair the caret may still be inside, or nil;
+    /// pairs whose opening is gone from the text before the caret are forgotten.
+    private func currentAutoPair() -> (pair: (closing: String, tail: String), before: String, after: String)? {
+        guard !autoPairs.isEmpty, let context = learningContextProvider?(), !context.hasSelection,
+              let before = context.before else { autoPairs.removeAll(); return nil }
+        while let last = autoPairs.last, !before.contains(last.tail) { autoPairs.removeLast() }
+        guard let last = autoPairs.last else { return nil }
+        return (last, before, context.after ?? "")
+    }
+
+    /// Typing the closing mark of a pair the keyboard closed, with that mark
+    /// right after the caret, steps over it instead of adding another.
+    func stepOverAutoClosing(_ text: String) -> Bool {
+        guard autoPairs.last?.closing == text, let current = currentAutoPair(),
+              current.pair.closing == text, current.after.hasPrefix(text) else { return false }
+        autoPairs.removeLast()
+        let edits = session.confirmAll()
+        session.invalidateLearningFeedback()
+        session.reset()
+        // A zero move first: the host lays out the caret's text for each move.
+        apply(edits + [.moveCursor(horizontal: 0, vertical: 0), .moveCursor(horizontal: text.count, vertical: 0)])
+        return true
+    }
+
+    /// Delete right after the opening of a pair the keyboard closed, with
+    /// nothing typed inside, removes both marks.
+    func deleteEmptyAutoPair() -> Bool {
+        guard !session.isComposing, !autoPairs.isEmpty, let current = currentAutoPair(),
+              current.before.hasSuffix(current.pair.tail), current.after.hasPrefix(current.pair.closing) else { return false }
+        let closing = current.pair.closing
+        autoPairs.removeLast()
+        apply([.moveCursor(horizontal: 0, vertical: 0), .moveCursor(horizontal: closing.count, vertical: 0), .deleteBackward, .deleteBackward])
+        return true
     }
 
     var returnTitle: String {
@@ -753,10 +831,16 @@ extension KeyboardView {
     /// punctuation when its setting is on.
     func swipeSymbol(for letter: String) -> String? {
         guard let hint = keyLayout.swipeSymbol(for: letter) else { return nil }
+        // An address field takes ASCII in any language, as its punctuation keys do.
+        if latinField != nil { return Self.asciiSymbols[hint] ?? hint }
+        // A symbol the user picked is typed as picked in English and Korean;
+        // only the defaults stand in for ASCII there.
+        let language = session.inputTraits.language
+        if keyLayout.swipeSymbols[letter] != nil, language == .english || language == .korean { return hint }
         return localizedSymbol(hint)
     }
 
-    /// English and Korean swipe half-width ASCII only.
+    /// English and Korean swipe half-width ASCII in place of the default symbols.
     static let asciiSymbols: [String: String] = ["“": "\"", "”": "'", "·": "&", "…": "*"]
 
     static let chinesePunctuation: [String: String] = [

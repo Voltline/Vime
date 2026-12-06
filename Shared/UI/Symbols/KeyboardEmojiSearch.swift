@@ -36,13 +36,27 @@ enum KeyboardEmojiSearch {
         let word = word.lowercased()
         guard word.count >= 2, word.allSatisfy({ $0.isASCII && $0.isLetter }) else { return [] }
         var values: [String] = []
-        for item in names where values.count < limit && (item.words == [Substring(word)] || item.words == [Substring(word), "face"]) {
-            guard !KeyboardEmojiTones.hasTone(item.text) else { continue }
-            let text = tones[item.text] ?? item.text
+        for emoji in namedBy[word] ?? [] where values.count < limit {
+            let text = tones[emoji] ?? emoji
             if KeyboardEmojiAvailability.supports(text), !values.contains(text) { values.append(text) }
         }
         return values
     }
+
+    /// Reads the emoji names ahead of the first English word; any thread.
+    static func warm() { _ = namedBy.count }
+
+    /// Untoned emoji by the one word that names them ("cat" and "cat face"
+    /// both under cat), in catalog order. English suggestions ask on every
+    /// refresh, so the names are not scanned each time.
+    private static let namedBy: [String: [String]] = {
+        var index: [String: [String]] = [:]
+        for item in names where !KeyboardEmojiTones.hasTone(item.text) {
+            guard item.words.count == 1 || (item.words.count == 2 && item.words[1] == "face") else { continue }
+            index[String(item.words[0]), default: []].append(item.text)
+        }
+        return index
+    }()
 
     /// The dictionary appends U+FE0F even to emoji-presentation characters;
     /// use the catalog's spelling so recents and the panel agree.

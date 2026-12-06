@@ -37,6 +37,14 @@ final class ShuangpinSchemeTests: XCTestCase {
         XCTAssertEqual(pyjj.code(for: "chi"), "ui", "拼音加加 types ch on u")
         XCTAssertEqual(pyjj.code(for: "shi"), "ii")
         XCTAssertEqual(pyjj.code(for: "hao"), "hd")
+        XCTAssertEqual(pyjj.code(for: "an"), "of")
+        // Rime's 拼音加加 also takes a and e doubled: an -> af, e -> ee, er -> eq.
+        XCTAssertEqual(pyjj.syllable(for: "af"), "an")
+        XCTAssertEqual(pyjj.syllable(for: "of"), "an")
+        XCTAssertEqual(pyjj.syllable(for: "ee"), "e")
+        XCTAssertEqual(pyjj.syllable(for: "eq"), "er")
+        XCTAssertEqual(pyjj.syllable(for: "aa"), "a")
+        XCTAssertNil(ShuangpinScheme.mspy.syllable(for: "af"), "only 拼音加加 doubles the vowel")
         XCTAssertEqual(ShuangpinScheme.mspy.keyHints[";"], "ing")
     }
 
@@ -157,6 +165,14 @@ final class ChineseShuangpinSessionTests: XCTestCase {
         _ = abc.type("asgo")
         waitUntilCurrent(abc)
         XCTAssertTrue(abc.candidatePresentations.prefix(3).contains { $0.text == "中国" }, "zh on a")
+        // 拼音加加 types 安全 as af + qc (an doubled) as well as of + qc.
+        for keys in ["afqc", "ofqc"] {
+            let pyjj = try session(.pyjj)
+            _ = pyjj.type(keys)
+            waitUntilCurrent(pyjj)
+            XCTAssertTrue(pyjj.candidatePresentations.prefix(3).contains { $0.text == "安全" }, keys)
+            XCTAssertEqual(pyjj.markedText?.text, "an" + ChineseInputSession.syllableGap + "quan", keys)
+        }
     }
 
     func testFullPinyinAgain() throws {

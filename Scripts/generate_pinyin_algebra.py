@@ -357,6 +357,10 @@ def shuangpin_code(syllable, scheme, finals=None):
 
 def shuangpin_alternate(syllable, scheme):
     """The scheme's other code for `syllable`, or None."""
+    if scheme == "pyjj" and syllable[0] in "ae":
+        # 拼音加加 also types a and e syllables with the vowel doubled
+        # (an -> af, e -> ee), as Rime's double_pinyin_pyjj does.
+        return syllable[0] + (syllable if len(syllable) == 1 else SHUANGPIN[scheme][syllable])
     alternates = SHUANGPIN_ALTERNATES.get(scheme, {})
     if not any(syllable.endswith(f) for f in alternates):
         return None

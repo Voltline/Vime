@@ -13,6 +13,9 @@ extension KeyboardView {
             let jamos = HangulComposer.decomposeToJamo(koreanSession.composition) + Array(held)
             return KoreanKeyPrior.prior(afterJamos: jamos, activeState: koreanSession.activeSyllableState)
         case .english:
+            // An address, a user name or a field with autocorrection off
+            // takes letters as tapped, not nudged toward English words.
+            guard latinField == nil, autocorrectionType != .no else { return nil }
             let word = Self.trailingWord(in: session.leftContextProvider?() ?? "") + held
             return englishPrior(after: word)
         }
@@ -20,9 +23,11 @@ extension KeyboardView {
 
     /// Pinyin continuations, plus any letter that keeps an English word going:
     /// English is typed in Chinese mode too ("hi", "ok"), so such a letter is
-    /// never treated as a slip.
+    /// never treated as a slip. Only full pinyin spells pinyin syllables:
+    /// 双拼, 粤拼 and shape codes type other letter sequences, which the
+    /// pinyin prior would call slips and move to a neighbouring key.
     func chinesePrior(after raw: String) -> KeyHitCorrection.Prior? {
-        guard !cangjieActive else { return nil }
+        guard preferences.chineseLayout == .fullPinyin, !cangjieActive, shuangpinActive == nil else { return nil }
         guard let pinyin = KeyHitCorrection.pinyinPrior(after: raw) else { return nil }
         guard raw.allSatisfy({ $0.isASCII && $0.isLetter }) else { return pinyin }
         return { [weak self] letter in

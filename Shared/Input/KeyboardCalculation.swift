@@ -65,11 +65,47 @@ nonisolated struct KeyboardCalculation: Equatable, Sendable {
             }
         }
         if normalized.hasSuffix("=") { normalized.removeLast() }
+        guard !looksLikeDateOrPhone(normalized) else { return nil }
         var parser = Parser(characters: Array(normalized))
         guard let value = parser.sum(depth: 0), parser.atEnd, parser.operations > 0 else { return nil }
-        let result = NSDecimalNumber(decimal: value).stringValue
+        let result = NSDecimalNumber(decimal: rounded(value)).stringValue
         guard result != "NaN", result.count <= 80 else { return nil }
         return Self(expression: expression, result: result)
+    }
+
+    /// 2026-12-6, 6/12/2026, 138-1234-5678: three digit groups joined by one
+    /// kind of dash or slash, shaped like a date or a phone number.
+    static func looksLikeDateOrPhone(_ text: String) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        for separator: Character in ["-", "/"] {
+            let groups = trimmed.split(separator: separator, omittingEmptySubsequences: false)
+            guard groups.count == 3, groups.allSatisfy({ !$0.isEmpty && $0.allSatisfy { $0.isASCII && $0.isNumber } }) else { continue }
+            let lengths = groups.map(\.count)
+            let short = { (n: Int) in n == 1 || n == 2 }
+            if lengths[0] == 4, short(lengths[1]), short(lengths[2]) { return true }
+            if short(lengths[0]), short(lengths[1]), lengths[2] == 4 { return true }
+            if separator == "-", lengths.reduce(0, +) >= 10 { return true }
+        }
+        return false
+    }
+
+    /// At most 10 significant digits after the point: 10÷3 → 3.333333333.
+    /// Whole numbers keep every digit.
+    static func rounded(_ value: Decimal) -> Decimal {
+        let digits = NSDecimalNumber(decimal: value).stringValue.filter(\.isNumber)
+        guard value != 0, value.exponent < 0 else { return value }
+        let magnitude = abs(value)
+        let wholeDigits = magnitude >= 1 ? NSDecimalNumber(decimal: magnitude).stringValue.prefix { $0 != "." }.count : 0
+        var scale = max(0, 10 - wholeDigits)
+        if wholeDigits == 0 {
+            // 0.000123…: the zeros after the point are not significant.
+            let fraction = NSDecimalNumber(decimal: magnitude).stringValue.drop { $0 != "." }.dropFirst()
+            scale = fraction.prefix { $0 == "0" }.count + 10
+        }
+        guard digits.count > 10 else { return value }
+        var input = value, result = Decimal()
+        NSDecimalRound(&result, &input, scale, .plain)
+        return result
     }
 
     private static func isExpressionCharacter(_ c: Character) -> Bool {

@@ -227,6 +227,13 @@ final class KeyboardClipboardHistoryTests: XCTestCase {
         try await store.reorderPinned([ids["a"]!, ids["c"]!, ids["b"]!])
         entries = try await store.entries(at: date.addingTimeInterval(10))
         XCTAssertEqual(entries.map(\.text), ["a", "c", "b", "recent"])
+        // A pin made since the list was read (by the keyboard) follows the listed ones.
+        try await store.setPinned(true, id: ids["recent"]!, at: date)
+        try await store.reorderPinned([ids["c"]!, ids["a"]!, ids["b"]!])
+        entries = try await store.entries(at: date.addingTimeInterval(10))
+        XCTAssertEqual(entries.map(\.text), ["c", "a", "b", "recent"])
+        try await store.setPinned(false, id: ids["recent"]!, at: date.addingTimeInterval(10))
+        try await store.reorderPinned([ids["a"]!, ids["c"]!, ids["b"]!])
         try await store.clear()
         entries = try await store.entries(at: date.addingTimeInterval(10))
         XCTAssertEqual(entries.map(\.text), ["a", "c", "b"])

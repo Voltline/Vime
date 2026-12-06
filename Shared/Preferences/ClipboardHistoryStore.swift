@@ -147,9 +147,19 @@ actor ClipboardHistoryStore {
     func reorderPinned(_ ids: [Int64]) throws {
         try open()
         try transaction {
-            for (offset, id) in ids.enumerated() {
+            // A pin made elsewhere since the list was read (the keyboard) is
+            // renumbered after the listed ones rather than left before them.
+            let query = try statement("SELECT id FROM history WHERE pin_order IS NOT NULL ORDER BY pin_order, id")
+            var pinned: [Int64] = []
+            var status = sqlite3_step(query)
+            while status == SQLITE_ROW { pinned.append(sqlite3_column_int64(query, 0)); status = sqlite3_step(query) }
+            sqlite3_finalize(query)
+            guard status == SQLITE_DONE else { throw Failure.database }
+            let listed = Set(ids)
+            let order = ids + pinned.filter { !listed.contains($0) }
+            for (offset, id) in order.enumerated() {
                 try execute("UPDATE history SET pin_order=? WHERE id=? AND pin_order IS NOT NULL",
-                            [.integer(Int64(offset - ids.count)), .integer(id)])
+                            [.integer(Int64(offset - order.count)), .integer(id)])
             }
         }
     }

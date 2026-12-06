@@ -64,6 +64,7 @@ final class KeyboardChineseNineKeyTests: XCTestCase {
         XCTAssertTrue(rail.symbols.contains("xiong"), "\(rail.symbols)")
         XCTAssertEqual(rail.highlighted, rail.symbols.first)
         XCTAssertEqual(try key("vime.nineKey.1", in: keyboard).title(for: .normal), String(localized: "分词"))
+        XCTAssertEqual(try key("vime.nineKey.1", in: keyboard).accessibilityLabel, String(localized: "分词"), "VoiceOver follows the title")
         attach(keyboard, name: "nine-key-composing")
         rail.onSelect?("xiong")
         waitUntilCurrent(session, keyboard: keyboard)
@@ -73,6 +74,7 @@ final class KeyboardChineseNineKeyTests: XCTestCase {
         waitUntilCurrent(session, keyboard: keyboard)
         XCTAssertFalse(session.isComposing)
         XCTAssertEqual(rail.symbols, KeyboardView.nineKeyPunctuation)
+        XCTAssertEqual(try key("vime.nineKey.1", in: keyboard).accessibilityLabel, String(localized: "标点"))
     }
 
     func testEnglishAndFullPinyinKeepQWERTY() throws {
