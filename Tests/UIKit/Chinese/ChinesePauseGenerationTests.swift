@@ -147,11 +147,26 @@ final class ChinesePauseGenerationTests: XCTestCase {
         XCTAssertTrue(ChineseSentenceGeneration.wants(String(repeating: "a", count: 48)))
         XCTAssertFalse(ChineseSentenceGeneration.wants(String(repeating: "a", count: 49)))
         XCTAssertFalse(ChineseSentenceGeneration.wants("Abcd"))
-        XCTAssertFalse(ChineseSentenceGeneration.wants("ni'hao"))
+        XCTAssertTrue(ChineseSentenceGeneration.wants("ni'hao"), "apostrophes split syllables and do not count")
+        XCTAssertFalse(ChineseSentenceGeneration.wants("a'b'c"), "three letters")
+        XCTAssertFalse(ChineseSentenceGeneration.wants("'abcd"))
         XCTAssertFalse(ChineseSentenceGeneration.wants("2345"))
     }
 
     // MARK: End-to-end session integration
+
+    func testFullSyllablesSearchOnlyWholeSyllables() throws {
+        XCTAssertEqual(ChineseSentenceGeneration.plainKeys("xi'an'shi"), "xianshi")
+        XCTAssertTrue(ChineseSentenceGeneration.isFullSyllables("woxiangqu"))
+        XCTAssertTrue(ChineseSentenceGeneration.isFullSyllables("xi'an"))
+        XCTAssertFalse(ChineseSentenceGeneration.isFullSyllables("wxq"))
+        let lexicon = try XCTUnwrap(ChinesePinyinLexicon.bundled)
+        let whole = try XCTUnwrap(ChinesePinyinKeys("zhongguo", wholeSyllables: true))
+        let loose = try XCTUnwrap(ChinesePinyinKeys("zhongguo"))
+        XCTAssertTrue(lexicon.types(Array("zhong".utf8), in: whole, at: 0))
+        XCTAssertFalse(lexicon.types(Array("zh".utf8), in: whole, at: 0), "no initials when every syllable is whole")
+        XCTAssertTrue(lexicon.types(Array("zh".utf8), in: loose, at: 0))
+    }
 
     func testPauseGenerationSurfacesAndCommitsGeneratedCandidate() throws {
         try injectV2Model()

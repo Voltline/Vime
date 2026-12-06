@@ -199,6 +199,22 @@ final class ChineseSentenceGenerationTests: XCTestCase {
         XCTAssertEqual(s.batched.batch.predictions - before, 2, "the prompt again, then the fresh engine's prompt")
     }
 
+    // MARK: Unified pool
+
+    func testFullSyllablesNeedAMarginToTakeRankOne() {
+        typealias Generation = ChineseSentenceGeneration
+        let margin = Generation.tuning.fullLeadMargin
+        XCTAssertGreaterThan(margin, 0)
+        let lead = Generation.Pooled(text: "甲", task: -10, model: 0, tokens: 1, generated: false)
+        let near = Generation.Pooled(text: "乙", task: -10 + margin / 2, model: 0, tokens: 1)
+        let clear = Generation.Pooled(text: "乙", task: -10 + margin + 0.01, model: 0, tokens: 1)
+        XCTAssertEqual(Generation.decide(pool: [lead, near], currentLead: "甲", leadProtected: false)?.leads, true,
+                       "abbreviated keys: the search's best leads")
+        XCTAssertEqual(Generation.decide(pool: [lead, near], currentLead: "甲", leadProtected: false, fullSyllables: true)?.leads, false)
+        XCTAssertEqual(Generation.decide(pool: [lead, clear], currentLead: "甲", leadProtected: false, fullSyllables: true)?.leads, true)
+        XCTAssertTrue(Generation.tuning.unifiedFullSyllables)
+    }
+
     // MARK: Nine-key pool
 
     func testNineKeyPoolWeighsRimesPlaceAndAgreement() {

@@ -275,6 +275,39 @@ final class ChineseSentenceCorrectionTests: XCTestCase {
                        "a dictionary word keeps rank 1")
     }
 
+    func testACorrectionTakesRankOneFromAGeneratedSentenceOnlyByAClearMargin() throws {
+        let mended = Correction.Option(spelling: "woxiangqu", edit: .neighbour, rank: 0, candidate: candidate("我想去"))
+        let decision = try XCTUnwrap(Correction.decide(literal: -20, text: "我像去", options: [mended], scores: [-8]))
+        XCTAssertTrue(decision.leads)
+        XCTAssertEqual(decision.total, -8 - mended.penalty, accuracy: 1e-9)
+        let margin = Correction.overGeneratedMargin
+        XCTAssertTrue(Correction.overtakesGenerated(decision, typed: "woxisngqu", generatedScore: decision.total - margin - 1e-9))
+        XCTAssertFalse(Correction.overtakesGenerated(decision, typed: "woxisngqu", generatedScore: decision.total - margin + 0.01))
+        // Full syllables as typed (a slip that spells other syllables) need more.
+        let full = Correction.overGeneratedFullMargin
+        XCTAssertGreaterThan(full, margin)
+        XCTAssertTrue(Correction.overtakesGenerated(decision, typed: "woxiangqu", generatedScore: decision.total - full - 1e-9))
+        XCTAssertFalse(Correction.overtakesGenerated(decision, typed: "woxiangqu", generatedScore: decision.total - full + 0.01))
+        XCTAssertFalse(Correction.overtakesGenerated(decision, typed: "woxisngqu", generatedScore: nil), "other context")
+        let abbreviated = Correction.Option(spelling: "wxq", edit: .neighbour, rank: 0, candidate: candidate("我想去"))
+        let short = try XCTUnwrap(Correction.decide(literal: nil, text: "", options: [abbreviated], scores: [-8]))
+        XCTAssertFalse(Correction.overtakesGenerated(short, typed: "wxw", generatedScore: -100), "the spelling must be full syllables")
+    }
+
+    func testKeysThatAreNotFullSyllablesNeedLessToLead() throws {
+        let mended = Correction.Option(spelling: "woxiangqu", edit: .neighbour, rank: 0, candidate: candidate("我想去"))
+        let partial = Correction.leadMargin(partial: true), full = Correction.leadMargin(partial: false)
+        XCTAssertLessThan(partial, full)
+        // A gain between the two margins: the penalty comes off the score.
+        let score = -20 + (partial + full) / 2 + mended.penalty
+        let slip = try XCTUnwrap(Correction.decide(literal: -20, text: "我像去", options: [mended], scores: [score], typed: "woxisngqu"))
+        XCTAssertTrue(slip.leads)
+        let clean = try XCTUnwrap(Correction.decide(literal: -20, text: "我像去", options: [mended], scores: [score], typed: "woxiangqu"))
+        XCTAssertFalse(clean.leads, "full syllables as typed keep the higher margin")
+        XCTAssertEqual(Correction.decide(literal: -20, text: "我像去", options: [mended], scores: [score])?.leads, false,
+                       "keys unknown: the higher margin")
+    }
+
     func testOnlyPlainLettersOfASearchedLengthAreSearched() {
         XCTAssertTrue(Correction.wants("woxiangqu"))
         XCTAssertFalse(Correction.wants("wo"))

@@ -47,6 +47,19 @@ final class ChineseCandidateListTests: XCTestCase {
         XCTAssertEqual(slots(["这个不过我"], mixed: 1, placement: .none), [.rime(0)])
     }
 
+    func testASentenceThatBeatTheModelsReadingKeepsRankOne() {
+        XCTAssertEqual(
+            List.slots(rime: ["这个不过我", "这个"], order: [0, 1], corrections: [], correctionLeads: false,
+                       mixed: 1, placement: .overRime, phrases: [], generated: ["这个不错哦"], generatedLeads: true),
+            [.generated(0), .mixed(0), .rime(0), .rime(1)]
+        )
+        XCTAssertEqual(
+            List.slots(rime: ["我像去", "我"], order: [0, 1], corrections: ["我想去"], correctionLeads: true,
+                       mixed: 1, placement: .overRime, phrases: []),
+            [.correction(0), .mixed(0), .rime(0), .rime(1)]
+        )
+    }
+
     func testUserPhrasesComeFirstAndOnce() {
         XCTAssertEqual(slots(["你好", "你"], phrases: ["你好呀", "你好"]), [.phrase(0), .phrase(1), .rime(1)])
     }

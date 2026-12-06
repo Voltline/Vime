@@ -119,7 +119,7 @@ nonisolated final class ChinesePinyinLexicon: @unchecked Sendable {
     /// Whether `spelling` types from key `start` of `keys`: on nine-key only
     /// whole syllables do.
     func types(_ spelling: [UInt8], in keys: ChinesePinyinKeys, at start: Int) -> Bool {
-        (!keys.nineKey || syllables.contains(spelling)) && keys.matches(spelling, at: start)
+        (!keys.wholeSyllables || syllables.contains(spelling)) && keys.matches(spelling, at: start)
     }
 }
 
@@ -136,6 +136,9 @@ nonisolated struct ChinesePinyinKeys: Equatable, Sendable {
     let breaks: [Bool]
     /// The keys are from the nine-key pad: digits 2–9, after any picked syllables.
     let nineKey: Bool
+    /// Only whole syllables spell: always on nine-key; on letters when the
+    /// caller knows they read as full syllables.
+    let wholeSyllables: Bool
 
     /// Nine-key input: digits 2–9, after any syllables picked from the bar
     /// (xiong'486). Picked letters and digits are kept apart by a break.
@@ -157,10 +160,12 @@ nonisolated struct ChinesePinyinKeys: Equatable, Sendable {
         self.letters = letters
         self.breaks = breaks
         nineKey = true
+        wholeSyllables = true
     }
 
     /// Nil for anything but ASCII letters and apostrophes, or no letters.
-    init?(_ keys: String) {
+    /// `wholeSyllables`: no character may be spelled by its initial alone.
+    init?(_ keys: String, wholeSyllables: Bool = false) {
         var letters: [UInt8] = [], breaks: [Bool] = []
         var pending = false
         for byte in keys.utf8 {
@@ -175,6 +180,7 @@ nonisolated struct ChinesePinyinKeys: Equatable, Sendable {
         self.letters = letters
         self.breaks = breaks
         nineKey = false
+        self.wholeSyllables = wholeSyllables
     }
 
     var count: Int { letters.count }
