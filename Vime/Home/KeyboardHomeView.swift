@@ -41,7 +41,7 @@ struct KeyboardHomeView: View {
     private var korean: Bool { activeLanguage == .korean }
 
     var body: some View {
-        AppDashboardPage {
+        AppDashboardPage(sky: true) {
             if !progress.fullAccess { setupBanner }
             editorCard
             practiceCard
@@ -309,8 +309,15 @@ struct KeyboardHomeView: View {
     private func practiceResultView(_ result: TypingPractice.Result) -> some View {
         let seconds = result.seconds.formatted(.number.precision(.fractionLength(1)))
         return VStack(alignment: .leading, spacing: 2) {
-            Text("用时 \(seconds) 秒，每分钟 \(result.speed) 字")
-                .font(.footnote.monospacedDigit())
+            // The speed is the hero: a large rounded number with its unit.
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(result.speed, format: .number)
+                    .font(.largeTitle.weight(.bold)).vimeHeroNumber()
+                    .foregroundStyle(VimeDesign.Palette.brandText)
+                Text("字/分").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            }
+            Text("用时 \(seconds) 秒")
+                .font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
             Group {
                 if result.isRecord { Text("新纪录！") }
                 else if let best = result.best { Text("最好成绩：每分钟 \(best) 字") }
