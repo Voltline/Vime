@@ -932,9 +932,7 @@ final class ChineseInputSession: KeyboardInputSession {
     /// and a late answer never reorders a list already shown.
     private func rankSuggestions(_ rime: [RimeContinuation], after word: String, request: Int,
                                  allows: @escaping @Sendable (RimeContinuation) -> Bool) {
-        var left = leftContextProvider?() ?? ""
-        // The host may already show the committed word before the caret.
-        if left.hasSuffix(word) { left.removeLast(word.count) }
+        let left = Self.suggestionContext(left: leftContextProvider?() ?? "", after: word, sent: sentMessageProvider())
         let config = traditional ? engine.activeOpenCCConfig : nil
         let display: @Sendable (String) -> String = { text in
             config.flatMap { RimeEngine.convertOpenCC(text, config: $0) } ?? text
@@ -953,6 +951,16 @@ final class ChineseInputSession: KeyboardInputSession {
             let shown = (ranked ?? rime).filter(allows)
             if !shown.isEmpty { self.showSuggestions(shown) }
         }
+    }
+
+    /// What suggestions after `word` read before it: the text before the
+    /// caret less the word (the host may already show it), or in an empty
+    /// field the message just sent, as generation reads it.
+    static func suggestionContext(left: String, after word: String, sent: String?) -> String {
+        var left = left
+        if left.hasSuffix(word) { left.removeLast(word.count) }
+        guard left.allSatisfy(\.isWhitespace), let sent else { return left }
+        return KeyboardSentMessage.generationContext(after: sent)
     }
 
     private final class SuggestionRound: @unchecked Sendable {
@@ -1507,7 +1515,7 @@ final class ChineseInputSession: KeyboardInputSession {
     /// Generation's left context: `modelContext`, or at the start of an empty
     /// field the message just sent from it (offline, +2 points full pinyin and
     /// +3.5 abbreviations on adjacent chat messages). The live ranking reads it
-    /// too; late correction and suggestions keep `modelContext`.
+    /// too, and suggestions after the first word; late correction keeps `modelContext`.
     private var generationContext: String {
         let left = (leftContextProvider?() ?? "") + open.chosen
         guard left.allSatisfy(\.isWhitespace), let message = sentMessageProvider() else { return modelContext }
