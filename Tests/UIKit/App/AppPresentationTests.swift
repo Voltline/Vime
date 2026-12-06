@@ -71,6 +71,16 @@ final class AppPresentationTests: XCTestCase {
         XCTAssertEqual(preferences.inputLanguage, Vime.KeyboardInputMethodsView.opening(.korean, on: [.japanese, .chinese]))
     }
 
+    func testUserDictionaryShowsLanguagesInUseOrHoldingEntries() {
+        typealias View = Vime.KeyboardUserDictionaryView
+        XCTAssertEqual(View.pages(japanese: false, japaneseEntries: false, chinese: true, chineseEntries: false), [.chinese],
+                       "Chinese-only input opens on its own dictionary")
+        XCTAssertEqual(View.pages(japanese: true, japaneseEntries: false, chinese: false, chineseEntries: true), [.japanese, .chinese],
+                       "Entries stay reachable after Chinese is turned off")
+        XCTAssertEqual(View.pages(japanese: true, japaneseEntries: false, chinese: true, chineseEntries: false), [.japanese, .chinese])
+        XCTAssertEqual(View.pages(japanese: false, japaneseEntries: false, chinese: false, chineseEntries: false), [.japanese])
+    }
+
     func testLearnedWordsKeepAPageForALanguageTurnedOffWithRecords() throws {
         typealias View = Vime.KeyboardLearnedWordsView
         XCTAssertEqual(View.pages(japanese: true, japaneseRecords: false, chinese: false, chineseRecords: true,

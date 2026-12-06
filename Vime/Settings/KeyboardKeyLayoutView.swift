@@ -133,6 +133,8 @@ struct KeyboardKeyLayoutView: View {
                     .lineLimit(1).minimumScaleFactor(0.5)
                 Text(letter.uppercased()).font(.body.weight(.medium)).foregroundStyle(.primary)
             }
+            // Ten to a row, about 30 points each: a letter at accessibility sizes was cut to "…".
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(Color(uiColor: .tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 6))
             .overlay {

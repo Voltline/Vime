@@ -185,8 +185,7 @@ struct KeyboardInputMethodsView: View {
             if let glyph {
                 Text(glyph)
                     .font(.body.weight(.semibold)).foregroundStyle(.tint)
-                    .frame(width: 28)
-                    .accessibilityHidden(true)
+                    .appListIcon(width: 28)
             }
             VStack(alignment: .leading, spacing: 2) {
                 title.foregroundStyle(Color.primary)

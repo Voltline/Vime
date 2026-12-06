@@ -10,15 +10,32 @@ struct UserDictionaryDocument: FileDocument {
 }
 
 /// Japanese and Chinese keep separate dictionaries, a swipe apart; the page
-/// always opens on the first one, Japanese. Korean has no dictionary: what it
-/// learned is on 学到的词.
+/// opens on the first one. Korean has no dictionary: what it learned is on 学到的词.
 struct KeyboardUserDictionaryView: View {
     enum Language: Hashable { case japanese, chinese }
-    @State private var language: Language = .japanese
+    @State private var language: Language
     @State private var progress: CGFloat = 0
     @State private var search = ""
-    /// Japanese always; Chinese while it is on.
-    private let pages: [Language] = KeyboardPreferences().chineseInputEnabled ? [.japanese, .chinese] : [.japanese]
+    /// A language while it is on or still holds entries; Japanese when none is.
+    private let pages: [Language]
+
+    init() {
+        let preferences = KeyboardPreferences()
+        let pages = Self.pages(japanese: preferences.japaneseInputEnabled,
+                               japaneseEntries: (try? JapaneseUserDictionaryStore().entries().isEmpty) == false,
+                               chinese: preferences.chineseInputEnabled,
+                               chineseEntries: (try? ChineseUserDictionaryStore().entries().isEmpty) == false)
+        self.pages = pages
+        _language = State(initialValue: pages[0])
+    }
+
+    static func pages(japanese: Bool, japaneseEntries: @autoclosure () -> Bool,
+                      chinese: Bool, chineseEntries: @autoclosure () -> Bool) -> [Language] {
+        var pages: [Language] = []
+        if japanese || japaneseEntries() { pages.append(.japanese) }
+        if chinese || chineseEntries() { pages.append(.chinese) }
+        return pages.isEmpty ? [.japanese] : pages
+    }
 
     private static func title(_ page: Language) -> LocalizedStringKey {
         switch page {
@@ -41,7 +58,7 @@ struct KeyboardUserDictionaryView: View {
                     list(page)
                 }
             } else {
-                list(.japanese)
+                list(language)
             }
         }
         .navigationTitle("用户词典").navigationBarTitleDisplayMode(.inline)
