@@ -2217,16 +2217,17 @@ final class ChineseInputSession: KeyboardInputSession {
                 MainActor.assumeIsolated {
                     guard let self, self.sentenceRequest === request, !request.isCancelled, self.openKey == key else { return }
                     self.sentenceRequest = nil
+                    let typed = key.components(separatedBy: "\u{0}").last ?? ""
                     guard let scores,
                           let decision = ChineseSentenceCorrection.decide(literal: literal, text: text, options: options,
-                                                                          scores: scores, protected: protected)
+                                                                          scores: scores, protected: protected, typed: typed)
                     else { return }
                     self.sentenceCorrection = (decision.option.spelling, decision.option.candidate)
                     // It was weighed against Rime's sentence: a generated
                     // sentence that took the lead meanwhile keeps it, rather
                     // than the lead changing twice in a row.
                     self.sentenceLeads = decision.leads && (!self.generatedLeads || (self.keyed == nil
-                        && ChineseSentenceCorrection.overtakesGenerated(decision, typed: key.components(separatedBy: "\u{0}").last ?? "",
+                        && ChineseSentenceCorrection.overtakesGenerated(decision, typed: typed,
                                                                         generatedScore: self.generatedLeadScore)))
                     if self.sentenceLeads { self.leadBeforeLateCorrection = self.presentations.first?.text }
                     self.refreshCorrections()

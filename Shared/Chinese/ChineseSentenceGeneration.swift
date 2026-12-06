@@ -25,12 +25,13 @@ nonisolated enum ChineseSentenceGeneration {
         /// model too, and every sentence competes on the same total. Off: only
         /// generated sentences, gated on the reranking model alone.
         var unified = true
-        /// Full-syllable input (nihaoshijie) keeps the earlier gate: the lead
-        /// there is already Rime's reranked best, and taking it over cost more
-        /// than it won. Abbreviated or mixed input (nhsj, woxhd) is where
-        /// Rime is weakest: its lead is right about one time in six, the
-        /// search's best about one in three.
-        var unifiedFullSyllables = false
+        /// Full-syllable input (nihaoshijie) joins the pool too, but the lead
+        /// there is already Rime's reranked best, so the search's best needs
+        /// `fullLeadMargin` over it. Abbreviated or mixed input (nhsj, woxhd)
+        /// is where Rime is weakest: its lead is right about one time in six,
+        /// the search's best about one in three. Offline (12-06, with the
+        /// correction overtaking on full syllables): ab full +27/−8, typo +32/−6.
+        var unifiedFullSyllables = true
         /// Rime candidates that join the pool.
         var rimePool = 0
         /// Per-token bonus: the search favors sentences that pack into fewer,
@@ -40,6 +41,8 @@ nonisolated enum ChineseSentenceGeneration {
         /// abbreviated input none: the search's best leads unless the lead
         /// is protected (a learned word, a phrase, or a tolerated slip).
         var leadMargin = -Double.infinity
+        /// The same for full-syllable input.
+        var fullLeadMargin = 1.0
         /// Keep a lead the keys do not spell as typed (Rime's tolerance read
         /// zhogn as 中): the task model scores it under the slip, unfairly low.
         var toleranceGuard = true
@@ -172,7 +175,7 @@ nonisolated enum ChineseSentenceGeneration {
     /// one total: the best takes rank 1 when it clears `leadMargin` over the
     /// lead (never over a protected one), else shows second; one more shows
     /// within `secondaryMargin`. nil when the lead is not in the pool.
-    static func decide(pool: [Pooled], currentLead: String, leadProtected: Bool) -> Decision? {
+    static func decide(pool: [Pooled], currentLead: String, leadProtected: Bool, fullSyllables: Bool = false) -> Decision? {
         guard let lead = pool.first(where: { $0.text == currentLead }) else { return nil }
         let ranked = pool.enumerated().sorted { a, b in
             a.element.total != b.element.total ? a.element.total > b.element.total : a.offset < b.offset
@@ -183,7 +186,7 @@ nonisolated enum ChineseSentenceGeneration {
         var seen: Set<String> = [currentLead]
         if top.text != currentLead {
             let margin = top.total - lead.total
-            if !leadProtected && margin >= tuning.leadMargin {
+            if !leadProtected && margin >= (fullSyllables ? tuning.fullLeadMargin : tuning.leadMargin) {
                 leads = true
             }
             if leads || margin >= showMargin {
@@ -435,7 +438,7 @@ nonisolated enum ChineseSentenceGeneration {
                                 of: currentLead, in: plainKeys(keys), lexicon: generator.lexicon) == nil
                             poolObserver?(pool, currentLead, leadProtected || tolerated)
                             if let raw = decide(pool: pool, currentLead: currentLead,
-                                                leadProtected: leadProtected || tolerated) {
+                                                leadProtected: leadProtected || tolerated, fullSyllables: isFullSyllables(keys)) {
                                 decision = transform == nil ? raw
                                     : applyTransform(raw, currentLeadDisplay: currentLeadDisplay,
                                                      transform: { convertedBySimplified[$0] })

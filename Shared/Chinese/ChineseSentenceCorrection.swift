@@ -29,8 +29,13 @@ nonisolated enum ChineseSentenceCorrection {
         /// What each kind of slip costs, in log probability. Dropping a typed
         /// letter costs most: it throws away what the user did type; a swap
         /// of two neighbours least.
-        var penalties: [Edit: Double] = [.swap: 0.5, .neighbour: 1.0, .drop: 2.0, .insert: 1.0]
+        var penalties: [Edit: Double] = [.swap: 0.5, .neighbour: 1.0, .drop: 2.0, .insert: 0.5]
+        /// Full syllables as typed are usually clean typing: a correction
+        /// needs this much to lead there.
         var leadMargin = 5.5
+        /// Keys that are not full syllables hold a slip or an abbreviation:
+        /// less is needed. Offline (12-06): typo +26/−0, abbreviations −1.
+        var partialLeadMargin = 4.0
         var showMargin = 2.5
         var slack = 2
         var perSpelling = 3
@@ -40,8 +45,9 @@ nonisolated enum ChineseSentenceCorrection {
 
     /// What each kind of slip costs, in log probability.
     static var penalties: [Edit: Double] { tuning.penalties }
-    /// A correction goes first only when it beats the sentence by this much.
-    static var leadMargin: Double { tuning.leadMargin }
+    /// A correction goes first only when it beats the sentence by this much
+    /// (`partial`: the keys typed are not full syllables).
+    static func leadMargin(partial: Bool) -> Double { partial ? tuning.partialLeadMargin : tuning.leadMargin }
     /// It shows second when it beats the sentence by more than this.
     static var showMargin: Double { tuning.showMargin }
     /// Each place down Rime's list for a corrected spelling costs this much.
@@ -187,17 +193,21 @@ nonisolated enum ChineseSentenceCorrection {
     /// A generated sentence already leads when the correction lands (the
     /// search runs in one go on the model queue; the correction goes back
     /// to Rime first, so it comes second). A correction may still take
-    /// rank 1 when the keys typed are not full syllables, its spelling is
-    /// (a slip mended, not an abbreviation: no one edit turns nhsj into
-    /// syllables), and it beats the generated sentence by this much under
-    /// the same context. Offline (Gemini 12-06, typo sets): +126/−7.
+    /// rank 1 when its spelling is full syllables (a slip mended, not an
+    /// abbreviation: no one edit turns nhsj into syllables) and it beats the
+    /// generated sentence by this much under the same context. Offline
+    /// (Gemini 12-06, typo sets): +126/−7.
     static let overGeneratedMargin = 1.5
+    /// The same when the keys typed are full syllables too: a slip that
+    /// spells other syllables (shenem → shen'e'm) was generated from as
+    /// typed, so the correction needs more. Offline (12-06): typo +32/−6.
+    static let overGeneratedFullMargin = 4.0
 
     static func overtakesGenerated(_ decision: Decision, typed: String, generatedScore: Double?) -> Bool {
         guard decision.leads, let generatedScore, generatedScore.isFinite,
-              !PinyinSpellingCorrection.isFullSyllables(typed),
               PinyinSpellingCorrection.isFullSyllables(decision.option.spelling) else { return false }
-        return decision.total - generatedScore >= overGeneratedMargin
+        let margin = PinyinSpellingCorrection.isFullSyllables(typed) ? overGeneratedFullMargin : overGeneratedMargin
+        return decision.total - generatedScore >= margin
     }
 
     /// Whether `correction` keeps all of `sentence` but its last character.
@@ -209,9 +219,9 @@ nonisolated enum ChineseSentenceCorrection {
     /// `literal`), when it beats it after its penalty; nil otherwise.
     /// Without a sentence as typed (`literal` nil: Shuangpin keys that are
     /// no syllable), the best option leads. A protected sentence (a
-    /// dictionary word) keeps rank 1.
+    /// dictionary word) keeps rank 1. `typed` are the keys, when known.
     static func decide(literal: Double?, text: String, options: [Option], scores: [Double],
-                       protected: Bool = false) -> Decision? {
+                       protected: Bool = false, typed: String? = nil) -> Decision? {
         guard literal?.isFinite ?? true, options.count == scores.count else { return nil }
         let best = zip(options, scores).filter { $0.1.isFinite }
             .map { (option: $0.0, gain: $0.1 - $0.0.penalty - (literal ?? 0)) }
@@ -222,7 +232,8 @@ nonisolated enum ChineseSentenceCorrection {
         guard literal != nil else { return Decision(option: best.option, leads: true, total: total) }
         guard best.gain > showMargin else { return nil }
         return Decision(option: best.option,
-                        leads: !protected && best.gain > leadMargin && !changesOnlyTheEnd(best.option.candidate.genuine, of: text),
+                        leads: !protected && best.gain > leadMargin(partial: typed.map { !PinyinSpellingCorrection.isFullSyllables($0) } ?? false)
+                            && !changesOnlyTheEnd(best.option.candidate.genuine, of: text),
                         total: total)
     }
 }
