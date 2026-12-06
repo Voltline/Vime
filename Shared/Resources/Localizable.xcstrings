@@ -606,30 +606,30 @@
         }
       }
     },
-    "1. 打开 iPhone 的“设置”。" : {
+    "1. 打开“设置”。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Open Settings on your iPhone."
+            "value" : "1. Open Settings."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. iPhone の「設定」を開きます。"
+            "value" : "1. 「設定」を開きます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. iPhone에서 설정을 엽니다."
+            "value" : "1. 설정을 엽니다."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. 打開 iPhone 的「設定」。"
+            "value" : "1. 打開「設定」。"
           }
         }
       }
