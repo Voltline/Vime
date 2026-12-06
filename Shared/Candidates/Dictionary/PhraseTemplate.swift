@@ -46,10 +46,24 @@ nonisolated enum PhraseTemplate {
     }
 
     private static func format(_ date: Date, pattern: String, locale: Locale) -> String {
+        let key = locale.identifier + "\u{1F}" + pattern
+        formattersLock.lock(); defer { formattersLock.unlock() }
+        if let formatter = formatters[key] { return formatter.string(from: date) }
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.locale = locale
+        // A kept formatter still follows a change of time zone.
+        formatter.timeZone = .autoupdatingCurrent
         formatter.dateFormat = pattern
+        // Phrases are few and patterns repeat; a full table just starts over.
+        if formatters.count >= 32 { formatters.removeAll() }
+        formatters[key] = formatter
         return formatter.string(from: date)
     }
+
+    /// Formatters are costly to make and are asked for on every key while a
+    /// phrase with a variable matches. Used from the Japanese and Chinese
+    /// worker queues, so the table and its formatters stay under the lock.
+    private static let formattersLock = NSLock()
+    nonisolated(unsafe) private static var formatters: [String: DateFormatter] = [:]
 }

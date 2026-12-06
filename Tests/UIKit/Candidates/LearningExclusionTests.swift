@@ -41,6 +41,19 @@ final class LearningExclusionTests: XCTestCase {
         XCTAssertTrue(list.matches("很长的词语"), "longer matches are never cancelled")
     }
 
+    func testRemembersAnswersWithoutChangingThem() {
+        let list = LearningExclusionList(data: LearningExclusionList.encode(blocked: ["红茶"], allowed: []))
+        // Past the memo's capacity, and asked twice: every answer stays what the table says.
+        let texts = (0..<1200).map { $0 % 3 == 0 ? "喝\($0)红茶" : "喝\($0)绿茶" }
+        for _ in 0..<2 {
+            for (index, text) in texts.enumerated() { XCTAssertEqual(list.matches(text), index % 3 == 0, text) }
+        }
+        let long = String(repeating: "绿", count: 40) + "红茶"
+        XCTAssertTrue(list.matches(long), "Long texts are checked without the memo")
+        XCTAssertFalse(LearningExclusionList(data: LearningExclusionList.encode(blocked: ["绿茶"], allowed: [])).matches("喝红茶"),
+                       "Each list keeps its own answers")
+    }
+
     func testMalformedDataIsUnavailable() {
         XCTAssertFalse(LearningExclusionList(data: Data()).isAvailable)
         XCTAssertFalse(LearningExclusionList(data: Data("VLX0".utf8) + Data(count: 24)).isAvailable)

@@ -171,7 +171,8 @@ nonisolated final class JapaneseCandidateEngine {
         // building snapshots or starting unrelated conversion sessions.
         guard !cancelled() else { return [] }
         let builder = SnapshotBuilder(query: query, composing: composing, revision: revision,
-                                      explicitScope: conversionLength != nil, registered: registered)
+                                      explicitScope: conversionLength != nil, registered: registered,
+                                      filledIn: userDictionary.filledInKeys)
         let scripts = (katakana ? [builder.queryReading, builder.kana] : [builder.kana, builder.queryReading]).map {
             builder.snapshot(builder.wholeQuery($0), source: .scriptVariant)
         }

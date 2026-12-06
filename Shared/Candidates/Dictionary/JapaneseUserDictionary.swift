@@ -35,6 +35,11 @@ nonisolated final class JapaneseUserDictionaryStore {
     private var cachedNative: (words: [DicdataElement], shortcuts: [DicdataElement])?
     /// Phrases with `{date}` or `{time}` are filled in again on every request.
     private var cachedHasVariables = false
+    /// The second the variables in `cachedNative` were filled in for.
+    private var cachedNativeSecond: Int?
+    /// `word + "\u{0}" + ruby` of the entries `nativeEntries` filled in from
+    /// variables. Such a word is right only now, so it is never learned.
+    private(set) var filledInKeys: Set<String> = []
 
     init(directory: URL? = nil, defaults: UserDefaults? = nil) {
         let shared = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: KeyboardPreferences.appGroup)
@@ -108,10 +113,17 @@ nonisolated final class JapaneseUserDictionaryStore {
     /// Any format `JapaneseUserDictionaryInterchange` reads. Entries Vime cannot
     /// use are skipped one by one; the merge itself is all or nothing.
     func importFile(_ data: Data) throws -> (added: Int, skipped: Int) {
+        let prepared = try prepareImport(data)
+        try save(prepared.merged)
+        return (prepared.added, prepared.skipped)
+    }
+    /// Checks and merges `importFile`'s input without writing it.
+    func prepareImport(_ data: Data) throws -> (merged: [JapaneseUserDictionaryEntry], added: Int, skipped: Int) {
         let parsed = try JapaneseUserDictionaryInterchange.parse(data)
-        let before = try entries().count
-        try save(try entries() + parsed.entries)
-        return (try entries().count - before, parsed.skipped)
+        let current = try entries()
+        let merged = try Self.validated(current + parsed.entries)
+        guard try JSONEncoder().encode(Archive(entries: merged)).count <= Self.maximumBytes else { throw Failure.tooLarge }
+        return (merged, merged.count - current.count, parsed.skipped)
     }
     func exportData() throws -> Data {
         let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -135,8 +147,10 @@ nonisolated final class JapaneseUserDictionaryStore {
             loaded = true; revision = defaults.string(forKey: Self.revisionKey)
             entries = cached
         }
-        if let cachedNative, !cachedHasVariables { return cachedNative }
         let now = Date()
+        // Variables change at most once a second; typing asks on every key.
+        let second = Int(now.timeIntervalSince1970.rounded(.down))
+        if let cachedNative, !cachedHasVariables || cachedNativeSecond == second { return cachedNative }
         func elements(_ kind: JapaneseUserDictionaryEntry.Kind) -> [DicdataElement] {
             entries.filter { $0.kind == kind }.map {
                 DicdataElement(word: PhraseTemplate.expand($0.surface, at: now, locale: Self.templateLocale),
@@ -144,7 +158,10 @@ nonisolated final class JapaneseUserDictionaryStore {
             }
         }
         let result = (words: elements(.word), shortcuts: elements(.shortcut))
+        filledInKeys = Set(zip(entries.filter { $0.kind == .word } + entries.filter { $0.kind == .shortcut }, result.words + result.shortcuts)
+            .filter { PhraseTemplate.containsVariable($0.0.surface) }.map { $0.1.word + "\u{0}" + $0.1.ruby })
         cachedNative = result
+        cachedNativeSecond = second
         cachedHasVariables = entries.contains { PhraseTemplate.containsVariable($0.surface) }
         return result
     }

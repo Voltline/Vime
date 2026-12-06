@@ -63,7 +63,7 @@ extension JapaneseLanguageModelV6 {
         guard let peak = logits.max().map(Double.init) else { return [] }
         let total = logits.reduce(0.0) { $0 + exp(Double($1) - peak) }
         let normalizer = peak + log(total)
-        let ranked = logits.indices.filter { $0 > 6 }.sorted { logits[$0] > logits[$1] }.prefix(NextWords.topTokens)
+        let ranked = LogitRanking.top(logits, count: NextWords.topTokens) { $0 > 6 }
         var result: [ScoredNextWord] = []
         for index in ranked where result.count < NextWords.count {
             guard let text = decode(Int32(index)), (1...6).contains(text.count), !text.contains("\u{fffd}"),
