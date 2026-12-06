@@ -78,6 +78,7 @@ struct KeyboardClipboardPinsView: View {
 
     private func perform(_ change: () async throws -> Void) async {
         do { try await change(); await reload() }
-        catch { failure = String(localized: "操作失败，请重试"); await reload() }
+        // Reload first: a successful read clears the message.
+        catch { await reload(); failure = String(localized: "操作失败，请重试") }
     }
 }

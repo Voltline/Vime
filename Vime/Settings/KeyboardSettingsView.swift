@@ -296,6 +296,8 @@ private struct SettingsQuickToggles: View {
     @AppStorage private var sound: Bool
     @AppStorage private var clipboard: Bool
     @State private var confirmingClipboard = false
+    /// Turning reading off deletes pinned entries too; with some, ask first.
+    @State private var pinnedToDelete = 0
     let onChange: () -> Void
 
     init(onChange: @escaping () -> Void) {
@@ -316,12 +318,15 @@ private struct SettingsQuickToggles: View {
                 toggle("按键声音", "需要允许完全访问", symbol: "speaker.wave.2", isOn: $sound, id: "vime.settings.quick.sound")
                 Divider().padding(.leading, 52)
                 // Same consent as the clipboard page: confirm before reading,
-                // and turning it off deletes the history.
+                // and turning it off deletes the history, pinned entries
+                // included, so with any pinned it asks first.
                 toggle("自动读取剪贴板", "复制的文字出现在候选栏", symbol: "doc.on.clipboard",
                        isOn: Binding(get: { clipboard }, set: { value in
                            if value { confirmingClipboard = true; return }
-                           clipboard = false
-                           Task { try? await ClipboardHistoryStore().clear(includingReadState: true) }
+                           Task {
+                               let pinned = (try? await ClipboardHistoryStore().entries().filter(\.isPinned).count) ?? 0
+                               if pinned > 0 { pinnedToDelete = pinned } else { turnClipboardOff() }
+                           }
                        }), id: "vime.settings.quick.clipboard")
             }
         }
@@ -332,8 +337,19 @@ private struct SettingsQuickToggles: View {
             Button("取消", role: .cancel) {}
             Button("了解并开启") { clipboard = true }
         } message: {
-            Text("键盘显示时会读取你复制的文本，可能包含敏感信息。最近 24 小时的记录仅保存在本机，不上传；你可以清空历史，关闭功能也会删除记录。iOS 仍会单独请求粘贴权限。")
+            Text("键盘显示时会读取你复制的文本，可能包含敏感信息。最近 24 小时的记录和你固定的条目仅保存在本机，不上传；你可以清空历史，关闭功能也会删除全部记录。iOS 仍会单独请求粘贴权限。")
         }
+        .confirmationDialog("关闭后将删除全部剪贴板记录", isPresented: Binding(get: { pinnedToDelete > 0 }, set: { if !$0 { pinnedToDelete = 0 } }),
+                            titleVisibility: .visible) {
+            Button("关闭并删除", role: .destructive) { turnClipboardOff() }
+        } message: {
+            Text("包括 \(pinnedToDelete) 条固定的条目。")
+        }
+    }
+
+    private func turnClipboardOff() {
+        clipboard = false
+        Task { try? await ClipboardHistoryStore().clear(includingReadState: true) }
     }
 
     private func toggle(_ title: LocalizedStringResource, _ subtitle: LocalizedStringResource, symbol: String,

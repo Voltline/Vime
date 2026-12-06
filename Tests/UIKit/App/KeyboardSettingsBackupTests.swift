@@ -39,6 +39,25 @@ final class KeyboardSettingsBackupTests: XCTestCase {
         XCTAssertEqual(Set(try chinese.entries().map(\.text)), ["词语", "维麦"], "merged, not replaced")
     }
 
+    func testClipboardReadingStaysAsItIsOnThisDevice() throws {
+        let (old, oldJapanese, oldChinese) = try device()
+        KeyboardPreferences(defaults: old, sharedDefaults: old).clipboardSuggestions = true
+        let data = try KeyboardSettingsBackup.make(defaults: old, japanese: oldJapanese, chinese: oldChinese)
+        let (new, japanese, chinese) = try device()
+        new.set(false, forKey: "vime.clipboardSuggestions")
+        _ = try KeyboardSettingsBackup.restore(data, defaults: new, japanese: japanese, chinese: chinese)
+        XCTAssertFalse(KeyboardPreferences(defaults: new, sharedDefaults: new).clipboardSuggestions,
+                       "turning reading on asks for consent here")
+        // Nor an older backup that still carries it.
+        var archive = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+        archive["settings"] = try PropertyListSerialization.data(fromPropertyList: ["vime.clipboardSuggestions": true], format: .binary, options: 0)
+            .base64EncodedString()
+        let summary = try KeyboardSettingsBackup.restore(try JSONSerialization.data(withJSONObject: archive),
+                                                         defaults: new, japanese: japanese, chinese: chinese)
+        XCTAssertEqual(summary.settings, 0)
+        XCTAssertFalse(new.bool(forKey: "vime.clipboardSuggestions"))
+    }
+
     func testOnlyVimeBackupsAreRead() throws {
         let (defaults, japanese, chinese) = try device()
         XCTAssertThrowsError(try KeyboardSettingsBackup.restore(Data("{}".utf8), defaults: defaults, japanese: japanese, chinese: chinese))

@@ -62,9 +62,12 @@ struct KeyboardPreferences {
         "vime.chineseDateFormat", "vime.chineseTimeFormat", "vime.chineseLayout", "vime.shuangpinScheme"]
     var store: UserDefaults { defaults }
     /// Settings a backup carries: the user's choices, not the skin in use
-    /// (skins travel on their own), model versions or per-device state.
+    /// (skins travel on their own), model versions or per-device state. Nor
+    /// clipboard reading: turning it on asks for consent on this device, and
+    /// turning it off deletes the history and pinned entries.
     static let backupKeys: [String] = sharedKeys.filter {
-        !["vime.customSkinID", "vime.skinRevision", "vime.chineseModelVersion", "vime.japaneseModelVersion", "vime.hapticLevel"].contains($0)
+        !["vime.customSkinID", "vime.skinRevision", "vime.chineseModelVersion", "vime.japaneseModelVersion", "vime.hapticLevel",
+          "vime.clipboardSuggestions"].contains($0)
     } + ["vime.emojiTones", "vime.heightFactor", "vime.keyCornerRadius"]
     struct Snapshot: Equatable {
         let heightFactor: Double
