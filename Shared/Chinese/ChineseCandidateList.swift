@@ -88,7 +88,11 @@ nonisolated enum ChineseCandidateList {
             case .leadAll:
                 slots.insert(contentsOf: (0..<mixed).map(Slot.mixed), at: 0)
             case .overRime:
-                slots.insert(.mixed(0), at: 0)
+                // Pause generation and sentence correction weigh themselves against this
+                // reading; one that won it keeps rank 1.
+                let won: Bool
+                switch slots.first { case .generated?, .correction?: won = true; default: won = false }
+                slots.insert(.mixed(0), at: won ? 1 : 0)
             case .leadFirst where corrections.isEmpty:
                 slots.insert(.mixed(0), at: 0)
                 slots.insert(contentsOf: (1..<mixed).map(Slot.mixed), at: min(2, slots.count))
