@@ -686,7 +686,7 @@ extension KeyboardView {
 
     static let bracketPairs: [String: String] = [
         "(": ")", "（": "）", "[": "]", "［": "］", "{": "}", "｛": "｝",
-        "「": "」", "『": "』", "【": "】", "〔": "〕", "〈": "〉", "《": "》",
+        "“": "”", "‘": "’", "「": "」", "『": "』", "【": "】", "〔": "〕", "〈": "〉", "《": "》",
         "〖": "〗", "〘": "〙", "〚": "〛", "⌈": "⌉", "⌊": "⌋", "⟨": "⟩"
     ]
 
@@ -832,10 +832,15 @@ extension KeyboardView {
     func swipeSymbol(for letter: String) -> String? {
         guard let hint = keyLayout.swipeSymbol(for: letter) else { return nil }
         // An address field takes ASCII in any language, as its punctuation keys do.
-        return latinField != nil ? Self.asciiSymbols[hint] ?? hint : localizedSymbol(hint)
+        if latinField != nil { return Self.asciiSymbols[hint] ?? hint }
+        // A symbol the user picked is typed as picked in English and Korean;
+        // only the defaults stand in for ASCII there.
+        let language = session.inputTraits.language
+        if keyLayout.swipeSymbols[letter] != nil, language == .english || language == .korean { return hint }
+        return localizedSymbol(hint)
     }
 
-    /// English and Korean swipe half-width ASCII only.
+    /// English and Korean swipe half-width ASCII in place of the default symbols.
     static let asciiSymbols: [String: String] = ["“": "\"", "”": "'", "·": "&", "…": "*"]
 
     static let chinesePunctuation: [String: String] = [

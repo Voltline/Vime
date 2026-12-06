@@ -196,11 +196,25 @@ extension KeyboardView {
         text == "‘’" || text == "“”" ? String(text.prefix(1)) : text
     }
 
+    /// Whether the paragraph before the caret holds more opening quotes than closing ones.
+    static func closesQuote(opening: String, closing: String, before: String) -> Bool {
+        let paragraph = before.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).last ?? ""
+        var open = 0
+        for ch in paragraph {
+            if String(ch) == opening { open += 1 } else if String(ch) == closing, open > 0 { open -= 1 }
+        }
+        return open > 0
+    }
+
     func typePadSymbol(_ text: String) {
         if text == "‘’" || text == "“”" {
             let opening = String(text.prefix(1)), closing = String(text.suffix(1))
             // The key types the closing quote over the one it put in.
             if stepOverAutoClosing(closing) { return }
+            // Inside a quote opened earlier in the paragraph, the key closes it.
+            if Self.closesQuote(opening: opening, closing: closing, before: session.leftContextProvider?() ?? "") {
+                apply(session.insertLiteral(closing)); return
+            }
             guard preferences.autoPairBrackets else { apply(session.insertLiteral(opening)); return }
             insertAutoPair(opening: opening, closing: closing)
             return

@@ -80,4 +80,17 @@ final class KeyboardInputDetailTests: XCTestCase {
         XCTAssertTrue(symbols.allSatisfy { $0.unicodeScalars.allSatisfy(\.isASCII) }, "\(symbols)")
     }
 
+    func testASwipeSymbolTheUserPickedIsTypedAsPickedInEnglish() throws {
+        let preferences = try preferences()
+        var layout = preferences.keyLayout; layout.swipeSymbols["q"] = "“"
+        preferences.keyLayout = layout
+        let session = KeyboardSession()
+        let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 440, height: 350), session: session,
+                                    preferences: preferences)
+        defer { keyboard.stopInteractions() }
+        _ = session.activateEnglish()
+        XCTAssertEqual(keyboard.swipeSymbol(for: "q"), "“")
+        XCTAssertEqual(keyboard.swipeSymbol(for: "k"), "\"", "The default stays ASCII")
+    }
+
 }

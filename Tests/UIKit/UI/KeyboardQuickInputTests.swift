@@ -58,6 +58,10 @@ final class KeyboardQuickInputTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(fixture.keyboard.hitTest(point, with: nil)).isDescendant(of: rail))
         try fixture.tapKey(id: "vime.number.+")
         XCTAssertEqual(fixture.text.text, "+")
+        for symbol in ["-", "×", "/"] {
+            XCTAssertEqual(try fixture.button("vime.number." + symbol).title(for: .normal), symbol, "The rail shows what it types")
+        }
+        XCTAssertEqual(Array(KeyboardNumberSymbols.defaults.prefix(4)), ["+", "-", "×", "/"])
         fixture.preferences.numberSymbols = ["¥", "(", "00", "%", "=", "§"]
         fixture.keyboard.reloadPreferences(); fixture.keyboard.layoutIfNeeded(); rail.layoutIfNeeded()
         XCTAssertEqual(rail.symbols, ["¥", "(", "00", "%", "=", "§"])
@@ -107,6 +111,17 @@ final class KeyboardQuickInputTests: XCTestCase {
         XCTAssertEqual(KeyboardCalculation.trailing(in: "合計は 1+1")?.equation, "1+1=2")
         XCTAssertEqual(KeyboardCalculation.trailing(in: "total 1+1")?.result, "2")
         XCTAssertEqual(KeyboardCalculation.evaluate("１＋１＝")?.equation, "１＋１＝2")
+    }
+
+    func testDatesAndPhoneNumbersAreNotArithmeticAndResultsStayShort() {
+        for expression in ["2026-12-15", "2026/12/6", "6/12/2026", "138-1234-5678", "２０２６－１２－６"] {
+            XCTAssertNil(KeyboardCalculation.evaluate(expression), expression)
+        }
+        let examples = ["10/3": "3.333333333", "1/3": "0.3333333333", "2/3": "0.6666666667", "1/7000": "0.0001428571429",
+                        "100-20-30": "50", "12/4/3": "1", "123456789*1000": "123456789000", "0.125*2": "0.25"]
+        for (expression, expected) in examples {
+            XCTAssertEqual(KeyboardCalculation.evaluate(expression)?.result, expected, expression)
+        }
     }
 
     func testIncompleteUnsafeAndOverlongExpressionsDoNotOfferPartialResults() {
@@ -345,6 +360,36 @@ final class KeyboardQuickInputTests: XCTestCase {
         fixture.keyboard.prepareForInput()
         delete.sendActions(for: .touchDown); delete.sendActions(for: .touchUpInside)
         XCTAssertEqual(fixture.text.text, ")", "The keyboard shown again (maybe in another field) forgets its pairs")
+    }
+
+    func testCurlyQuotesPairAndAreTypedOver() async throws {
+        let fixture = try await Fixture(english: true)
+        defer { fixture.close() }
+        fixture.keyboard.insertSymbol("“")
+        XCTAssertEqual(fixture.text.text, "“”")
+        XCTAssertEqual(fixture.text.selectedRange.location, 1)
+        fixture.keyboard.insertSymbol("‘")
+        XCTAssertEqual(fixture.text.text, "“‘’”")
+        fixture.keyboard.insertSymbol("’")
+        fixture.keyboard.insertSymbol("”")
+        XCTAssertEqual(fixture.text.text, "“‘’”", "Both closing quotes the keyboard put in are typed over")
+        XCTAssertEqual(fixture.text.selectedRange.location, 4)
+    }
+
+    func testThePadQuoteKeyClosesAnOpenQuote() async throws {
+        let fixture = try await Fixture(english: true)
+        defer { fixture.close() }
+        fixture.preferences.autoPairBrackets = false
+        fixture.keyboard.reloadPreferences()
+        fixture.keyboard.typePadSymbol("“”")
+        XCTAssertEqual(fixture.text.text, "“")
+        fixture.text.insertText("hi"); fixture.keyboard.hostContextDidChange()
+        fixture.keyboard.typePadSymbol("“”")
+        XCTAssertEqual(fixture.text.text, "“hi”", "With pairing off, the key closes the quote it opened")
+        fixture.keyboard.typePadSymbol("“”")
+        XCTAssertEqual(fixture.text.text, "“hi”“")
+        XCTAssertTrue(KeyboardView.closesQuote(opening: "“", closing: "”", before: "“a”“b"))
+        XCTAssertFalse(KeyboardView.closesQuote(opening: "“", closing: "”", before: "“a\nb"), "A new paragraph starts over")
     }
 
     func testAClosingMarkTypedDuringAConversionCommitsItAndStepsOver() async throws {

@@ -36,11 +36,11 @@ nonisolated enum KeyboardTextTransform: String, CaseIterable, Sendable {
         case .traditional: convert(text, "s2t.json")
         case .taiwan: convert(text, "s2twp.json")
         case .simplified: convert(text, "t2s.json")
-        case .halfWidth: text.applyingTransform(.fullwidthToHalfwidth, reverse: false)
+        case .halfWidth: Self.halfWidth(text)
         case .fullWidth: text.applyingTransform(.fullwidthToHalfwidth, reverse: true)
         case .uppercase: text.uppercased()
         case .lowercase: text.lowercased()
-        case .capitalized: text.capitalized
+        case .capitalized: Self.capitalized(text)
         case .katakana: text.applyingTransform(.hiraganaToKatakana, reverse: false)
         case .hiragana: Self.hiragana(text)
         }
@@ -56,6 +56,42 @@ nonisolated enum KeyboardTextTransform: String, CaseIterable, Sendable {
             else { return nil }
             return (transform, result)
         }
+    }
+
+    /// Chinese text keeps 。、「」 and ・: the half-width forms are
+    /// Japanese (｡､｢｣･). Text with kana, Japanese, turns them too.
+    private static func halfWidth(_ text: String) -> String? {
+        let hasKana = text.unicodeScalars.contains { (0x3041...0x30FA).contains($0.value) }
+        if hasKana { return text.applyingTransform(.fullwidthToHalfwidth, reverse: false) }
+        var result = "", run = ""
+        func flush() {
+            result += run.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? run
+            run = ""
+        }
+        for character in text {
+            if "。、「」『』・".contains(character) { flush(); result.append(character) } else { run.append(character) }
+        }
+        flush()
+        return result
+    }
+
+    /// The first letter of each word in capitals and the rest as typed:
+    /// 3rd and iPhone keep their letters; a word in all capitals is lowered.
+    private static func capitalized(_ text: String) -> String {
+        var result = "", word = ""
+        func flush() {
+            guard let first = word.first else { return }
+            let rest = word.dropFirst()
+            let shouting = rest.contains(where: \.isLetter) && word.allSatisfy { !$0.isLowercase }
+            result += (first.isLetter ? first.uppercased() : String(first)) + (shouting ? rest.lowercased() : String(rest))
+            word = ""
+        }
+        for character in text {
+            if character.isLetter || character.isNumber || character == "'" || character == "’" { word.append(character) }
+            else { flush(); result.append(character) }
+        }
+        flush()
+        return result
     }
 
     /// Katakana to hiragana one letter at a time. The system transform

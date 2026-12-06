@@ -19,7 +19,7 @@ extension KeyboardView {
                 guard let self, self.chineseNineKeyActive, self.panel == .keyboard else { return }
                 self.playFeedback()
                 if self.session.isComposing { self.apply(self.session.chooseLeadingSyllable(item)) }
-                else { self.apply(self.session.insertLiteral(item)) }
+                else { self.insertSymbol(item) }
             }
             syllableRail = rail
             addSubview(rail)

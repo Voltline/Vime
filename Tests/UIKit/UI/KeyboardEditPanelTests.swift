@@ -114,7 +114,12 @@ final class KeyboardEditPanelTests: XCTestCase {
         XCTAssertEqual(katakana.first { $0.transform == .hiragana }?.result, "かーてん", "The long-vowel mark stays")
         XCTAssertEqual(katakana.first { $0.transform == .halfWidth }?.result, "ｶｰﾃﾝ")
         XCTAssertEqual(offered("123"), [.fullWidth])
-        XCTAssertEqual(offered("。"), [.halfWidth])
+        XCTAssertEqual(offered("。"), [], "Chinese punctuation has no half-width form of its own")
+        func result(_ transform: KeyboardTextTransform, _ text: String) -> String? { transform.apply(text, convert: convert) }
+        XCTAssertEqual(result(.halfWidth, "你好，世界。「ＡＢ」"), "你好,世界。「AB」")
+        XCTAssertEqual(result(.halfWidth, "タワー。「ＡＢ」"), "ﾀﾜｰ｡｢AB｣", "Japanese text turns its marks too")
+        XCTAssertEqual(result(.capitalized, "the 3rd iPhone of o'neil"), "The 3rd IPhone Of O'neil")
+        XCTAssertEqual(result(.capitalized, "HELLO WORLD"), "Hello World")
         XCTAssertEqual(offered("ABC"), [.fullWidth, .lowercase, .capitalized])
         XCTAssertEqual(offered("Abc"), [.fullWidth, .uppercase, .lowercase], "Capitalized gives Abc again")
         XCTAssertEqual(offered(""), [])
