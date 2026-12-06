@@ -233,7 +233,11 @@ final class KeyboardNativeFeaturesTests: XCTestCase {
 
     func testNumberFieldStaysLiteralWhileNormalTextOffersConversion() throws {
         let session = KeyboardSession()
-        let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 440, height: 350), session: session)
+        let suite = "vime.numberForms.\(UUID())"
+        defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        let preferences = KeyboardPreferences(defaults: try XCTUnwrap(UserDefaults(suiteName: suite)))
+        preferences.japaneseNumberForms = true
+        let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 440, height: 350), session: session, preferences: preferences)
         defer { keyboard.stopInteractions() }
         var edits: [KeyboardEdit] = []; keyboard.onEdit = { edits += $0 }
         func keys(_ view: UIView) -> [KeyboardKey] { (view as? KeyboardKey).map { [$0] } ?? view.subviews.flatMap(keys) }

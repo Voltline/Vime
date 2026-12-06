@@ -3,7 +3,7 @@ import UIKit
 // Key rows: building each page, layout and touch regions, and key actions.
 extension KeyboardView {
     func shouldConvertNumber(_ text: String) -> Bool {
-        session.inputTraits.convertsNumbers && keyboardType == .default
+        session.inputTraits.convertsNumbers && keyboardType == .default && preferences.japaneseNumberForms
             && !text.isEmpty && text.allSatisfy { $0.isASCII && $0.isNumber }
     }
     func composesNumberPageInput(_ text: String) -> Bool {
@@ -393,7 +393,8 @@ extension KeyboardView {
         var bottom = [pageToggleKey(weight: 1.25)]
         // The letters follow the user's bottom row; the number pages put 符号
         // right of the space bar, in the language key's place.
-        let middle = page == .letters ? keyLayout.bottomRow : [.emoji, .space, .punctuation]
+        let letterRow = Self.letterBottomRow(keyLayout.bottomRow, field: latinField)
+        let middle = page == .letters ? letterRow : [.emoji, .space, .punctuation]
         for item in middle {
             switch item {
             case .emoji: bottom.append(emojiKeyItem(weight: 1))
@@ -405,7 +406,7 @@ extension KeyboardView {
             }
         }
         refreshPunctuationKey()
-        bottomRowWidths = page == .letters && keyLayout.bottomRow != KeyboardKeyLayout.defaultBottomRow
+        bottomRowWidths = page == .letters && letterRow != KeyboardKeyLayout.defaultBottomRow
             ? middle.map(Self.bottomKeyWidth) : nil
         bottom.append(returnKeyItem(weight: 1.55))
         rows.append(bottom)
@@ -416,8 +417,9 @@ extension KeyboardView {
     }
 
     /// A letter key of the QWERTY plane: its letter (or jamo, or 仓颉 radical),
-    /// the swipe symbol, and the 双拼 finals.
-    func letterKey(_ character: Character, isKorean: Bool) -> (KeyboardKey, CGFloat) {
+    /// the swipe symbol, and the 双拼 finals. `layout` gives the swipe
+    /// symbols: the user's on the phone, the defaults on the iPad.
+    func letterKey(_ character: Character, isKorean: Bool, layout: KeyboardKeyLayout? = nil) -> (KeyboardKey, CGFloat) {
         let value = String(character)
         let displayTitle: String
         if isKorean, let jamo = KoreanLayout.jamo(forQWERTY: character, shifted: shifted) {
@@ -468,14 +470,13 @@ extension KeyboardView {
         } else {
             item.0.correctionLetter = character
         }
-        let swipeSymbol = swipeSymbol(for: value)
+        let swipeSymbol = swipeSymbol(for: value, layout: layout)
         item.0.hint = swipeSymbol
         item.0.footnote = cangjieActive ? nil : shuangpinHints?[character]
         item.0.alternateTitle = swipeSymbol
-        item.0.alternateAction = { [weak self] in
-            guard let self, let swipeSymbol else { return }
-            self.insertSymbol(swipeSymbol)
-        }
+        // A letter whose swipe symbol was cleared takes no swipe, so an
+        // upward tap still types the letter.
+        item.0.alternateAction = swipeSymbol.map { symbol in { [weak self] in self?.insertSymbol(symbol) } }
         return item
     }
 
@@ -490,6 +491,16 @@ extension KeyboardView {
 
     /// The key beside the space bar: the comma, swiping the period, on the
     /// letters (@ or / in address fields); 符号 on the number pages.
+    /// The user's bottom row for the letters. An email or web address field
+    /// keeps the comma key even when the user removed it: there it is the @
+    /// or / key, with the period on its swipe, which addresses need.
+    static func letterBottomRow(_ row: [KeyboardKeyLayout.BottomKey], field: LatinField?) -> [KeyboardKeyLayout.BottomKey] {
+        guard field == .email || field == .url, !row.contains(.punctuation) else { return row }
+        var row = row
+        row.insert(.punctuation, at: row.firstIndex(of: .space) ?? row.endIndex)
+        return row
+    }
+
     func punctuationKeyItem() -> (KeyboardKey, CGFloat) {
         // An email or web address field gets @ or / where the comma is; the
         // period stays on the swipe. English taps the period and swipes the
@@ -829,14 +840,15 @@ extension KeyboardView {
 
     /// The swipe-up symbol of a letter key, in the active language's own
     /// punctuation when its setting is on.
-    func swipeSymbol(for letter: String) -> String? {
-        guard let hint = keyLayout.swipeSymbol(for: letter) else { return nil }
+    func swipeSymbol(for letter: String, layout: KeyboardKeyLayout? = nil) -> String? {
+        let layout = layout ?? keyLayout
+        guard let hint = layout.swipeSymbol(for: letter) else { return nil }
         // An address field takes ASCII in any language, as its punctuation keys do.
         if latinField != nil { return Self.asciiSymbols[hint] ?? hint }
         // A symbol the user picked is typed as picked in English and Korean;
         // only the defaults stand in for ASCII there.
         let language = session.inputTraits.language
-        if keyLayout.swipeSymbols[letter] != nil, language == .english || language == .korean { return hint }
+        if layout.swipeSymbols[letter] != nil, language == .english || language == .korean { return hint }
         return localizedSymbol(hint)
     }
 

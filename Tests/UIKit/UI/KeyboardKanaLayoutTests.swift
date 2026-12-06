@@ -142,6 +142,8 @@ final class KeyboardKanaLayoutTests: XCTestCase {
         XCTAssertEqual(punctuation.flickOutputs, ["，", "．", "？", "！", "…"])
         press(punctuation, on: surface)
         XCTAssertEqual(edits, [.insert("，")], "the key types what it shows")
+        punctuation.flickAction?(try XCTUnwrap(KeyFlick(rawValue: 1)))
+        XCTAssertEqual(edits.last, .insert("．"), "its flicks too")
     }
 
     func testHoldingSendOnThePadStartsANewLine() throws {
@@ -239,7 +241,7 @@ final class KeyboardKanaLayoutTests: XCTestCase {
     func testNextWordSuggestionsTakeTheWholeRowAndYieldToComposition() {
         func chrome(composing: Bool, quick: Bool = false, page: KeyboardView.Page = .letters) -> KeyboardView.ChromeState {
             KeyboardView.ChromeState(panel: .keyboard, page: page, composing: composing, sessionStrip: true,
-                                     quickAvailable: quick, clipboardOffered: false, neuralPaused: false, canUndo: false,
+                                     quickAvailable: quick, clipboardOffered: false, canUndo: false,
                                      supportsPrimaryVariant: false, hasConversionRange: false)
         }
         let idle = chrome(composing: false)
@@ -249,5 +251,20 @@ final class KeyboardKanaLayoutTests: XCTestCase {
         XCTAssertFalse(composing.showsNextWords)
         XCTAssertTrue(composing.hidesBrand)
         XCTAssertFalse(chrome(composing: false, quick: true).showsNextWords)
+    }
+
+    func testEnglishWordCandidatesHideTheBrandKeyLikeOtherCandidates() {
+        func chrome(words: Bool) -> KeyboardView.ChromeState {
+            KeyboardView.ChromeState(panel: .keyboard, page: .letters, composing: false, sessionStrip: false,
+                                     quickAvailable: true, clipboardOffered: false, canUndo: false,
+                                     supportsPrimaryVariant: false, hasConversionRange: false, wordCandidates: words)
+        }
+        XCTAssertFalse(chrome(words: false).hidesBrand, "a calculation or reconversion offer keeps the brand key")
+        XCTAssertTrue(chrome(words: true).hidesBrand, "glide alternatives and completions take its place")
+        let anchor = KeyboardLearningContext(document: "great", before: "great", after: nil)
+        let word = KeyboardQuickCandidate(title: "graft", action: .replacement(KeyboardTextReplacement(
+            anchor: anchor, markedText: nil, committedSuffix: "great", text: "graft", kind: .word)))
+        XCTAssertTrue(word.isWord)
+        XCTAssertFalse(KeyboardQuickCandidate(title: "→", action: .symbol("→")).isWord)
     }
 }

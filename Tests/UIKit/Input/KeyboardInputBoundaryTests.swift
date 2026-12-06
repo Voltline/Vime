@@ -14,7 +14,7 @@ final class KeyboardInputBoundaryTests: XCTestCase {
         host.updatePreedit(KeyboardPreedit(text: "wo zai ce shi"))
         calls.removeAll()
         host.apply([.insert("我在测试"), .insert(" ")])
-        XCTAssertEqual(calls, ["mark 我在测试 4,0", "unmark", "insert  "])
+        XCTAssertEqual(calls, ["mark 我在测试  5,0", "unmark"], "text typed in the same step joins the commit")
         XCTAssertNil(host.markedText)
 
         let field = UITextView()
@@ -26,6 +26,32 @@ final class KeyboardInputBoundaryTests: XCTestCase {
         XCTAssertEqual(field.text, "前我在")
         XCTAssertNil(field.markedTextRange)
         XCTAssertEqual(field.selectedRange, NSRange(location: 3, length: 0))
+    }
+
+    /// A remote proxy can run insertText before a setMarkedText queued ahead
+    /// of it: 1 then - typed -1, あ then 、 typed 、あ, in every app.
+    func testCommitAndFollowingTextKeepTheirOrderWhenTheProxyDefersMarks() {
+        let field = UITextView()
+        var deferred: [() -> Void] = []
+        let host = KeyboardHostConnection(
+            setMarkedText: { text, range in deferred.append { field.setMarkedText(text, selectedRange: range) } },
+            unmarkText: { deferred.append { field.unmarkText() } },
+            insertText: { field.insertText($0) }, deleteBackward: { field.deleteBackward() },
+            adjustInsertionPosition: { offset in
+                if let position = field.position(from: field.selectedTextRange!.start, offset: offset) {
+                    field.selectedTextRange = field.textRange(from: position, to: position)
+                }
+            })
+        func flush() { let pending = deferred; deferred = []; pending.forEach { $0() } }
+        for (preedit, edits, expected) in [("1", [KeyboardEdit.insert("1"), .insert("-")], "1-"),
+                                           ("あ", [.insert("あ"), .insert("、")], "あ、"),
+                                           ("あ", [.insert("あ"), .insertPair(opening: "「", closing: "」")], "あ「」")] {
+            field.text = ""
+            host.updatePreedit(KeyboardPreedit(text: preedit)); flush()
+            host.apply(edits, preedit: nil); flush()
+            XCTAssertEqual(field.text, expected)
+            XCTAssertNil(field.markedTextRange)
+        }
     }
 
     func testNativeByteSelectionAndHostCaretUpdates() throws {

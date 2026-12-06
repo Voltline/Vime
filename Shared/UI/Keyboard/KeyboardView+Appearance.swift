@@ -111,12 +111,14 @@ extension KeyboardView {
         }
         // The logo sits directly on the toolbar; only the trailing controls get a backing.
         for button in [undoButton, modeButton, expandButton] { button.backgroundColor = KeyboardPalette.key }
+        // Builds installed from Scripts/install_device.sh try the logo on the
+        // same floating backing; a skin's own brand image keeps none.
+        brandButton.backgroundColor = Self.brandKeyHasBacking && brandArtwork.image == nil ? KeyboardPalette.key : .clear
         // Toolbar glyphs and hints in the secondary ink, which follows a skin.
         modeButton.tintColor = KeyboardPalette.secondaryText
         modeButton.setTitleColor(KeyboardPalette.secondaryText, for: .normal)
         modeButton.setTitleColor(KeyboardPalette.tertiaryText, for: .highlighted)
         expandButton.tintColor = KeyboardPalette.secondaryText
-        neuralStatusLabel.textColor = KeyboardPalette.secondaryText
         syllableDivider.backgroundColor = KeyboardPalette.separator
         divider.backgroundColor = KeyboardPalette.separator
         if showsNextWordClose { expandButton.backgroundColor = .clear }

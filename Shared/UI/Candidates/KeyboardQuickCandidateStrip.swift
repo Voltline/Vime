@@ -14,6 +14,12 @@ nonisolated struct KeyboardQuickCandidate: Equatable {
     }
     let title: String
     let action: Action
+    /// A word for the one before the caret (glide alternatives, English
+    /// completions), as opposed to an offer such as a calculation result.
+    var isWord: Bool {
+        if case .replacement(let replacement) = action { return replacement.kind == .word }
+        return false
+    }
 }
 
 /// Utility candidates do not enter the converter/learning pipeline. Capture

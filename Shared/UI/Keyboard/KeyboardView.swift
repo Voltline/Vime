@@ -111,7 +111,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             for key in letterKeys { key.showsPreview = next.previews; key.previewHold = next.previewHold }
         }
         if next.theme != previous?.theme || next.customSkinID != previous?.customSkinID || next.skinRevision != previous?.skinRevision { applyTheme() }
-        settingsPanel?.update(hasFullAccess: hasFullAccess, neuralPaused: session.neuralModeSuspendedForMemoryPressure)
+        settingsPanel?.update(hasFullAccess: hasFullAccess)
     }
     /// Enabled primary languages in canonical left-to-right order (`あ`, `中`, `한`).
     var enabledPrimaryLanguages: [KeyboardInputLanguage] {
@@ -437,6 +437,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     /// The word Space just fixed (dont → don't), until the next edit; a
     /// delete right after puts the typed word back.
     var contractionFix: (typed: String, fixed: String)?
+    /// The word a delete just put back; the next Space leaves it as typed.
+    var contractionKept: String?
     /// Brackets and quotes the keyboard closed itself, innermost last, each
     /// with the last few characters before the caret right after its opening
     /// mark (hosts give a window of text that drops its start as one types).
@@ -509,11 +511,20 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var displayedLanguage: KeyboardInputLanguage?
     var displayedAlternateLanguage: KeyboardInputLanguage?
     let brandButton = KeyboardToolbarButton(type: .custom)
+    /// The logo on a floating backing like the trailing controls: only in
+    /// builds installed by Scripts/install_device.sh (VIME_DEVICE_BUILD);
+    /// shipped builds keep it straight on the toolbar.
+    static var brandKeyHasBacking: Bool {
+        #if VIME_DEVICE_BUILD
+        true
+        #else
+        false
+        #endif
+    }
     let globeButton = UIButton(type: .custom)
     /// A custom button: a system one cross-fades its new title and fades
     /// back from the highlight, which made the toggle feel slow.
     let modeButton = KeyboardToolbarButton(type: .custom)
-    let neuralStatusLabel = UILabel()
     let undoButton = KeyboardToolbarButton(type: .system)
     let expandButton = KeyboardToolbarButton(type: .system)
     /// Fills the strip beside one-handed keys and restores full width.
@@ -705,11 +716,6 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         globeButton.accessibilityLabel = String(localized: "切换系统键盘")
         globeButton.addTarget(self, action: #selector(switchKeyboard), for: .touchUpInside)
         header.addSubview(modeButton)
-        header.addSubview(neuralStatusLabel)
-        neuralStatusLabel.font = .systemFont(ofSize: 12)
-        neuralStatusLabel.text = String(localized: "内存不足，暂用词典")
-        neuralStatusLabel.accessibilityIdentifier = "vime.neural.status"
-        neuralStatusLabel.isHidden = true
         modeButton.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
         modeButton.backgroundColor = KeyboardPalette.key
         modeButton.addTarget(self, action: #selector(toggleKana), for: .touchUpInside)
@@ -950,12 +956,11 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         brandButton.frame = CGRect(x: globeInToolbar ? metrics.leadingToolbarFrame(index: 1).minX : toolbarLeft,
             y: centerY - diameter / 2, width: diameter, height: diameter)
         brandArtwork.frame = brandButton.bounds.insetBy(dx: 2, dy: 2)
+        brandButton.layer.cornerRadius = diameter / 2
         brandButton.imageView?.isHidden = brandArtwork.image != nil
         modeButton.frame = metrics.trailingToolbarFrame(index: 1)
         // Undo sits beside the kana toggle, or takes its place when Chinese hides it.
         undoButton.frame = metrics.trailingToolbarFrame(index: modeButton.isHidden ? 1 : 2)
-        neuralStatusLabel.frame = CGRect(x: brandButton.frame.maxX + 8, y: centerY - diameter / 2,
-            width: max(0, undoButton.frame.minX - brandButton.frame.maxX - 16), height: diameter)
         expandButton.frame = metrics.trailingToolbarFrame(index: 0)
         for button in [undoButton, modeButton, expandButton] { button.layer.cornerRadius = diameter / 2 }
         // A toolbar globe keeps its place beside every toolbar state.
@@ -1155,7 +1160,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     func prepareForInput() {
         // Each appearance may be in another field, whose text can end the
         // same way: the last field's pairs and glided word are not in it.
-        autoPairs = []; glideCommit = nil; contractionFix = nil
+        autoPairs = []; glideCommit = nil; contractionFix = nil; contractionKept = nil
         session.prepareForInput()
         if (appliedPreferences?.hapticIntensity ?? preferences.hapticIntensity) > 0 {
             haptics.preset = appliedPreferences?.hapticPreset ?? preferences.hapticPreset

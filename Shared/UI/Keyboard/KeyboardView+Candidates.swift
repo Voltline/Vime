@@ -58,6 +58,31 @@ extension KeyboardView {
         button.gestureRecognizers?.forEach {
             if $0 is UILongPressGestureRecognizer { $0.isEnabled = offersActions }
         }
+        // What the long press offers, as VoiceOver actions; built only while
+        // VoiceOver runs, since every refresh configures every candidate.
+        button.accessibilityCustomActions = offersActions && UIAccessibility.isVoiceOverRunning
+            ? presentation.selectionToken.map(candidateAccessibilityActions) : nil
+    }
+
+    /// The long-press bubble's choices: each character (以词定字), then forgetting.
+    func candidateAccessibilityActions(_ token: CandidateSelectionToken) -> [UIAccessibilityCustomAction] {
+        var actions = (session.candidateCharacters(token) ?? []).enumerated().map { offset, character in
+            UIAccessibilityCustomAction(name: String(localized: "只输入「\(character)」")) { [weak self] _ in
+                guard let self else { return false }
+                self.playFeedback()
+                self.apply(self.session.chooseCharacter(token, at: offset))
+                return true
+            }
+        }
+        if session.forgettableCandidate(token) != nil {
+            actions.append(UIAccessibilityCustomAction(name: String(localized: "删除学习记录")) { [weak self] _ in
+                guard let self else { return false }
+                self.playFeedback()
+                self.session.forgetCandidate(token)
+                return true
+            })
+        }
+        return actions
     }
 
     @objc func selectCandidate(_ sender: UIButton) {

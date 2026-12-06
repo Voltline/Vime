@@ -93,7 +93,8 @@ extension KeyboardView {
 
     private func padLetters(_ letters: String, isKorean: Bool, corners: Bool) -> [(KeyboardKey, CGFloat)] {
         letters.map { character in
-            let item = letterKey(character, isKorean: isKorean)
+            // The key layout set in the app is the phone's: iPad corners keep the defaults.
+            let item = letterKey(character, isKorean: isKorean, layout: KeyboardKeyLayout())
             if !corners {
                 // The full-size layout has a key for every symbol, as Apple's does.
                 item.0.hint = nil
@@ -196,12 +197,17 @@ extension KeyboardView {
         text == "‘’" || text == "“”" ? String(text.prefix(1)) : text
     }
 
-    /// Whether the paragraph before the caret holds more opening quotes than closing ones.
+    /// Whether the paragraph before the caret holds more opening quotes than
+    /// closing ones. A ’ between two letters is an apostrophe (it’s), not a close.
     static func closesQuote(opening: String, closing: String, before: String) -> Bool {
-        let paragraph = before.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).last ?? ""
+        let paragraph = Array(before.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).last ?? "")
         var open = 0
-        for ch in paragraph {
-            if String(ch) == opening { open += 1 } else if String(ch) == closing, open > 0 { open -= 1 }
+        for (index, ch) in paragraph.enumerated() {
+            if String(ch) == opening { open += 1; continue }
+            guard String(ch) == closing, open > 0 else { continue }
+            let apostrophe = closing == "’" && index > 0 && index + 1 < paragraph.count
+                && paragraph[index - 1].isLetter && paragraph[index + 1].isLetter
+            if !apostrophe { open -= 1 }
         }
         return open > 0
     }

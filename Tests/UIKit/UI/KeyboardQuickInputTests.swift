@@ -280,7 +280,17 @@ final class KeyboardQuickInputTests: XCTestCase {
     }
 
     func testJapaneseNumberPageOffersKanjiFormsThatReplaceTheDigits() async throws {
+        // Off by default: digits go straight in, with no forms to pick.
+        let plain = try await Fixture()
+        try plain.tapKey(title: "123")
+        for digit in ["1", "2"] { try plain.tapKey(id: "vime.number." + digit) }
+        XCTAssertEqual(plain.text.text, "12")
+        XCTAssertNil(plain.host.markedText)
+        XCTAssertFalse(plain.descendants.contains { $0.accessibilityIdentifier?.hasPrefix("vime.numberForm.") == true && !$0.isHidden })
+        plain.close()
+
         let fixture = try await Fixture()
+        fixture.preferences.japaneseNumberForms = true
         try fixture.tapKey(title: "123")
         for digit in ["1", "2", "3"] { try fixture.tapKey(id: "vime.number." + digit) }
         XCTAssertEqual(fixture.host.markedText, "123")
@@ -390,6 +400,8 @@ final class KeyboardQuickInputTests: XCTestCase {
         XCTAssertEqual(fixture.text.text, "“hi”“")
         XCTAssertTrue(KeyboardView.closesQuote(opening: "“", closing: "”", before: "“a”“b"))
         XCTAssertFalse(KeyboardView.closesQuote(opening: "“", closing: "”", before: "“a\nb"), "A new paragraph starts over")
+        XCTAssertTrue(KeyboardView.closesQuote(opening: "‘", closing: "’", before: "‘it’s"), "an apostrophe closes nothing")
+        XCTAssertFalse(KeyboardView.closesQuote(opening: "‘", closing: "’", before: "‘a’ b"))
     }
 
     func testAClosingMarkTypedDuringAConversionCommitsItAndStepsOver() async throws {
@@ -409,6 +421,7 @@ final class KeyboardQuickInputTests: XCTestCase {
     func testPairConfirmsNumericCompositionAndContinuesInsideJapaneseBrackets() async throws {
         let fixture = try await Fixture()
         defer { fixture.close() }
+        fixture.preferences.japaneseNumberForms = true
         try fixture.tapKey(title: "123")
         for value in ["1", "2"] { try fixture.tapKey(id: "vime.number." + value) }
         try fixture.button("vime.quickSymbol.「").sendActions(for: .touchUpInside)

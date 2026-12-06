@@ -70,7 +70,7 @@ extension KeyboardView {
         punctuation.0.flickAction = { [weak self] flick in
             guard let self else { return }
             self.kanaToggle = nil
-            self.apply(self.session.insertLiteral(KeyboardKanaLayout.punctuation[flick.rawValue]))
+            self.apply(self.session.insertLiteral(self.japaneseMarks(KeyboardKanaLayout.punctuation)[flick.rawValue]))
         }
         punctuation.0.action = { [weak button = punctuation.0] in button?.flickAction?(.center) }
         punctuation.0.accessibilityLabel = String(localized: "标点")

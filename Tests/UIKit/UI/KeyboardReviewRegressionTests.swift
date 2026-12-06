@@ -120,7 +120,7 @@ final class KeyboardReviewRegressionTests: XCTestCase {
         panel.frame = CGRect(x: 0, y: 0, width: 320, height: 210)
         panel.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge
         panel.updateTraitsIfNeeded()
-        panel.update(hasFullAccess: false, neuralPaused: true)
+        panel.update(hasFullAccess: false)
         panel.layoutIfNeeded()
         let shown = { (view: UIView) in !sequence(first: view, next: \.superview).contains { $0.isHidden } }
         for label in descendants(panel).compactMap({ $0 as? UILabel }).filter({ shown($0) && $0.adjustsFontForContentSizeCategory }) {
@@ -136,11 +136,6 @@ final class KeyboardReviewRegressionTests: XCTestCase {
             ("全键盘" as NSString).size(withAttributes: [.font: layoutChoice.titleLabel!.font!]).width)
         layoutChoice.sendActions(for: .touchUpInside)
         XCTAssertFalse(prefs.nineKeyNumbers)
-        let retry = try XCTUnwrap(descendants(panel).first { $0.accessibilityIdentifier == "vime.settings.neural.retry" } as? UIButton)
-        var invoked = false
-        panel.onRetryNeural = { invoked = true }
-        retry.sendActions(for: .touchUpInside)
-        XCTAssertTrue(invoked)
         panel.frame.size.height = panel.contentSize.height
         panel.layoutIfNeeded()
         let attachment = XCTAttachment(image: UIGraphicsImageRenderer(bounds: panel.bounds).image {
@@ -148,8 +143,6 @@ final class KeyboardReviewRegressionTests: XCTestCase {
             panel.layer.render(in: $0.cgContext)
         })
         attachment.name = "quick-settings-accessibility"; attachment.lifetime = .keepAlways; add(attachment)
-        panel.update(hasFullAccess: true, neuralPaused: false)
-        XCTAssertTrue(try XCTUnwrap(retry.superview).isHidden)
     }
 
     func testQuickSettingsHapticValueStaysSingleLineWithStableSliderWidth() throws {
@@ -162,7 +155,7 @@ final class KeyboardReviewRegressionTests: XCTestCase {
         host.view.addSubview(panel)
         // Simulate first layout before/after resizing from zero to phone width.
         panel.frame = CGRect(x: 0, y: 0, width: 393, height: 260)
-        panel.update(hasFullAccess: true, neuralPaused: false)
+        panel.update(hasFullAccess: true)
         panel.layoutIfNeeded()
 
         let valueLabel = try XCTUnwrap(descendants(panel).first { $0.accessibilityIdentifier == "vime.setting.hapticValue" } as? UILabel)
@@ -175,7 +168,7 @@ final class KeyboardReviewRegressionTests: XCTestCase {
         // Changing intensity from 100% -> 0% -> 60% keeps slider width stable.
         for intensity in [0.0, 0.6, 1.0] {
             prefs.hapticIntensity = intensity
-            panel.update(hasFullAccess: true, neuralPaused: false)
+            panel.update(hasFullAccess: true)
             panel.layoutIfNeeded()
             XCTAssertEqual(slider.bounds.width, widthAt100, accuracy: 0.5)
             XCTAssertLessThan(valueLabel.bounds.height, valueLabel.font.lineHeight * 1.6)

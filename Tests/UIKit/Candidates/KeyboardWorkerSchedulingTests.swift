@@ -281,20 +281,36 @@ final class KeyboardWorkerSchedulingTests: XCTestCase {
         XCTAssertEqual(trimmed.modelLoadCount, loaded.modelLoadCount)
     }
 
-    func testPressurePauseLiftsOnAppearanceOnlyOnceMemoryRecovers() {
+    func testPressurePauseLiftsAfterABackoffOnlyOnceMemoryRecovers() {
         typealias Storage = JapaneseCandidateWorker.LanguageModelStorage
         let storage = Storage.shared
         let wasSuspended = storage.isSuspended
         defer { storage.setSuspended(wasSuspended) }
         storage.setSuspended(false)
         XCTAssertFalse(storage.resumeAfterPressure(), "nothing to lift")
-        storage.setSuspended(true)
-        let now = ProcessInfo.processInfo.systemUptime
+        XCTAssertNil(storage.resumeWait())
+        // Far from any earlier warning, so the streak starts over.
+        var now = ProcessInfo.processInfo.systemUptime + 10 * Storage.pressureWindow
+        storage.setSuspended(true, now: now)
+        XCTAssertEqual(storage.resumeDelay, Storage.resumeDelays[0])
+        XCTAssertEqual(storage.resumeWait(now: now + 1), Storage.resumeDelays[0] - 1)
         XCTAssertFalse(storage.resumeAfterPressure(now: now + 1, available: 0), "too soon after the warning")
-        XCTAssertFalse(storage.resumeAfterPressure(now: now + Storage.resumeDelay + 1, available: Storage.resumeMemory - 1),
+        XCTAssertFalse(storage.resumeAfterPressure(now: now + Storage.resumeDelays[0], available: Storage.resumeMemory - 1),
                        "memory has not recovered")
         XCTAssertTrue(storage.isSuspended)
-        XCTAssertTrue(storage.resumeAfterPressure(now: now + Storage.resumeDelay + 1, available: Storage.resumeMemory))
+        XCTAssertTrue(storage.resumeAfterPressure(now: now + Storage.resumeDelays[0], available: Storage.resumeMemory))
         XCTAssertFalse(storage.isSuspended)
+        // Warnings that keep coming double the wait, up to the last step.
+        for delay in Storage.resumeDelays.dropFirst() + [Storage.resumeDelays.last!] {
+            now += 60
+            storage.setSuspended(true, now: now)
+            XCTAssertEqual(storage.resumeDelay, delay)
+            XCTAssertFalse(storage.resumeAfterPressure(now: now + delay - 1, available: 0))
+            XCTAssertTrue(storage.resumeAfterPressure(now: now + delay, available: 0))
+        }
+        // Ten quiet minutes start over.
+        now += Storage.pressureWindow
+        storage.setSuspended(true, now: now)
+        XCTAssertEqual(storage.resumeDelay, Storage.resumeDelays[0])
     }
 }

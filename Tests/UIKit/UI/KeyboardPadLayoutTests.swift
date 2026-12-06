@@ -33,6 +33,7 @@ final class KeyboardPadLayoutTests: XCTestCase {
     }
 
     private func makeKeyboard(width: CGFloat, large: Bool = false, kana: Bool = false, nineKeyNumbers: Bool = true,
+                              keyLayout: KeyboardKeyLayout = KeyboardKeyLayout(),
                               session: KeyboardSession? = nil) -> KeyboardView {
         let suite = "VimePadLayoutTests." + UUID().uuidString
         suites.append(suite)
@@ -40,6 +41,7 @@ final class KeyboardPadLayoutTests: XCTestCase {
         preferences.phraseSuggestions = false
         preferences.kanaLayout = kana
         preferences.nineKeyNumbers = nineKeyNumbers
+        preferences.keyLayout = keyLayout
         let keyboard = KeyboardView(frame: .zero, session: session ?? KeyboardSession(), preferences: preferences)
         // iPad keyboards always need their own globe.
         keyboard.pad = true; keyboard.padLarge = large; keyboard.showsFooter = true; keyboard.needsGlobe = true
@@ -155,6 +157,18 @@ final class KeyboardPadLayoutTests: XCTestCase {
             XCTAssertNotNil(comma.hint); XCTAssertNotNil(period.hint)
             XCTAssertEqual(try key("vime.key.q", in: keyboard).hint, "1", "Letters show their pull-down symbol")
         }
+    }
+
+    /// The key layout set in the app is the phone's full keyboard; the iPad keeps its corners.
+    func testIPadIgnoresThePhoneKeyLayout() throws {
+        var layout = KeyboardKeyLayout()
+        layout.swipeSymbols = ["q": "!", "w": ""]
+        layout.bottomRow = [.language, .space, .symbol("。")]
+        let keyboard = makeKeyboard(width: 834, keyLayout: layout)
+        defer { keyboard.stopInteractions() }
+        XCTAssertEqual(try key("vime.key.q", in: keyboard).alternateTitle, "1")
+        XCTAssertEqual(try key("vime.key.w", in: keyboard).alternateTitle, "2")
+        XCTAssertNil(descendants(keyboard).first { $0.accessibilityIdentifier == "vime.key.symbol.。" })
     }
 
     func testFullLayoutAddsTheNumberRowTabAndBrackets() throws {

@@ -52,7 +52,7 @@ Vime 层按新增事件积累 delta，写入时使用独立 `.lock` 文件的跨
 
 ## 中文
 
-- **Rime 用户词典** `vime_pinyin`：拼音输入按用户的选择记词。词典只由键盘写入；主 App 读取副本，删除和导入写成待处理文件，键盘下次启动 Rime 时合并（[ChineseLearnedWords](../../Shared/Chinese/ChineseLearnedWords.swift)）。
+- **Rime 用户词典** `vime_pinyin`：拼音输入按用户的选择记词。词典只由键盘写入；主 App 读取副本，删除和导入写成待处理文件，键盘下次启动 Rime 时合并（[ChineseLearnedWords](../../Shared/Chinese/ChineseLearnedWords.swift)）。.scel 细胞词库的词以次数 1 写入待处理文件；合并时 Rime 的 `UserDbImporter` 对正次数取较大值、删除记为负数，所以导入不会降低已学词的次数，已删除的词若在词库中出现会重新加入。
 - **个人搭配偏好**（[ChinesePersonalRankingCache](../../Shared/Chinese/ChinesePersonalRankingCache.swift)）：前文只保存截断的 SHA-256 摘要。同一搭配至少选择两次才加分，按 30 天半衰期衰减，加分有上限。跳过首选另选，或上屏后立即删掉整词，记为负反馈；负反馈需要累积两次左右才生效，按 14 天半衰期衰减。
 
 ## 韩语

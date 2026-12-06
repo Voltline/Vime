@@ -46,12 +46,19 @@ nonisolated enum KeyboardTextTransform: String, CaseIterable, Sendable {
         }
     }
 
+    var isChineseScript: Bool { self == .traditional || self == .taiwan || self == .simplified }
+
     /// The transforms that change `text`, each with its result, in order.
     /// Two that give the same text are offered once.
     static func options(for text: String, convert: Converter) -> [(transform: KeyboardTextTransform, result: String)] {
         guard !text.isEmpty, text.count <= maximumLength else { return [] }
         var seen: Set<String> = [text]
+        // Text with kana is Japanese: a Chinese script rewrite would turn its
+        // kanji into Chinese forms (漢字 → 汉字) and push the kana rewrites
+        // past the five the panel shows.
+        let japanese = text.unicodeScalars.contains { (0x3041...0x30FA).contains($0.value) }
         return allCases.compactMap { transform in
+            if japanese, transform.isChineseScript { return nil }
             guard let result = transform.apply(text, convert: convert), !result.isEmpty, seen.insert(result).inserted
             else { return nil }
             return (transform, result)

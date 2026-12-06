@@ -651,6 +651,7 @@ struct KeyboardFeedbackSettingsView: View {
     @AppStorage private var chineseInput: Bool
     @AppStorage private var koreanInput: Bool
     @AppStorage private var prolongedKey: Bool
+    @AppStorage private var japaneseNumberForms: Bool
     @AppStorage private var previews: Bool
     @AppStorage private var previewHold: Double
     @AppStorage private var oneHanded: KeyboardOneHandedSide
@@ -666,13 +667,16 @@ struct KeyboardFeedbackSettingsView: View {
         _chineseInput = AppStorage(wrappedValue: prefs.chineseInputEnabled, "vime.chineseInputEnabled", store: store)
         _koreanInput = AppStorage(wrappedValue: prefs.koreanInputEnabled, "vime.koreanInputEnabled", store: store)
         _prolongedKey = AppStorage(wrappedValue: prefs.prolongedKey, "vime.prolongedKey", store: store)
+        _japaneseNumberForms = AppStorage(wrappedValue: prefs.japaneseNumberForms, "vime.japaneseNumberForms", store: store)
         _previews = AppStorage(wrappedValue: prefs.previews, "vime.previews", store: store)
         _previewHold = AppStorage(wrappedValue: prefs.previewHold, "vime.previewHold", store: store)
         _oneHanded = AppStorage(wrappedValue: prefs.oneHanded, "vime.oneHanded", store: store)
     }
     private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    /// Japanese is on (it is the fallback when nothing else can be).
+    private var japanese: Bool { japaneseInput || !(chineseInput && RimeEngine.bundledData != nil) }
     /// Japanese in the romaji layout, the only one with the long-vowel key.
-    private var romaji: Bool { (japaneseInput || !(chineseInput && RimeEngine.bundledData != nil)) && !kanaLayout }
+    private var romaji: Bool { japanese && !kanaLayout }
     var body: some View {
         Form {
             Section {
@@ -743,11 +747,15 @@ struct KeyboardFeedbackSettingsView: View {
             } header: { Text("布局") } footer: {
                 Text("声音、振动和数字布局也可在键盘左上角快速调整\n修改后重新打开键盘即可读取更新")
             }
-            // Only the romaji layout has the long-vowel key.
-            if romaji {
+            if japanese {
                 Section {
-                    Toggle("显示长音键 ー", isOn: $prolongedKey)
-                } header: { LanguageHeader(glyph: "あ", title: "日语") }
+                    // Only the romaji layout has the long-vowel key.
+                    if romaji { Toggle("显示长音键 ー", isOn: $prolongedKey) }
+                    Toggle("数字页转汉字写法", isOn: $japaneseNumberForms)
+                        .accessibilityIdentifier("vime.settings.japaneseNumberForms")
+                } header: { LanguageHeader(glyph: "あ", title: "日语") } footer: {
+                    Text("打开后，数字页输入的数字可以转成一二三、百二十三或壱百弐拾参")
+                }
             }
             if UIDevice.current.userInterfaceIdiom == .phone {
                 Section {

@@ -233,6 +233,9 @@ final class KeyboardSymbolPanel: UIView, UICollectionViewDataSource, UICollectio
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        // The tone picker was placed for the old size (rotation): it would
+        // cover only part of the panel and point at a moved key.
+        if let picker = tonePicker, picker.frame.size != bounds.size { dismissTonePicker() }
         let anchor = layout.anchor(at: collection.contentOffset.x)
         let oldSize = collection.bounds.size
         let top = KeyboardMetrics.toolbarTopInset
@@ -501,10 +504,14 @@ final class KeyboardSymbolPanel: UIView, UICollectionViewDataSource, UICollectio
         // where the catalog only has English Unicode names.
         cell.accessibilityLabel = text
         cell.accessibilityIdentifier = "vime.symbol.\(item.text)"
-        if mode == .emoji, (toneVariants[item.text]?.count ?? 0) > 1 {
+        if mode == .emoji, let variants = toneVariants(for: item.text) {
             cell.accessibilityHint = String(localized: "按住选择肤色")
+            // Each tone as an action, named by the emoji VoiceOver reads; only
+            // while it runs, since scrolling configures cells constantly.
+            cell.accessibilityCustomActions = UIAccessibility.isVoiceOverRunning ? toneActions(for: item.text, variants: variants) : nil
         } else {
             cell.accessibilityHint = nil
+            cell.accessibilityCustomActions = nil
         }
         return cell
     }
@@ -582,18 +589,34 @@ final class KeyboardSymbolPanel: UIView, UICollectionViewDataSource, UICollectio
         onFeedback?()
         let picker = EmojiTonePicker(variants: variants, selected: shownEmoji(key))
         picker.onChoose = { [weak self] variant in
-            guard let self else { return }
-            self.dismissTonePicker()
-            self.emojiTones[key] = variant
-            self.onEmojiToneChoice?(key, variant)
-            self.onSelect?(variant)
-            self.onEmojiUse?(variant)
+            self?.dismissTonePicker()
+            self?.chooseTone(variant, for: key)
         }
         picker.onDismiss = { [weak self] in self?.dismissTonePicker() }
         picker.frame = bounds
         addSubview(picker)
         picker.place(above: anchor)
         tonePicker = picker
+    }
+
+    /// Types `variant` and keeps it as `key`'s tone.
+    private func chooseTone(_ variant: String, for key: String) {
+        emojiTones[key] = variant
+        onEmojiToneChoice?(key, variant)
+        onSelect?(variant)
+        onEmojiUse?(variant)
+    }
+
+    /// The picker's choices as VoiceOver actions on the emoji's cell.
+    func toneActions(for key: String, variants: [String]) -> [UIAccessibilityCustomAction] {
+        variants.map { variant in
+            UIAccessibilityCustomAction(name: variant) { [weak self] _ in
+                guard let self else { return false }
+                self.onFeedback?()
+                self.chooseTone(variant, for: key)
+                return true
+            }
+        }
     }
 
     func dismissTonePicker() {

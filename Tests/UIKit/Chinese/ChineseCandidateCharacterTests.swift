@@ -76,6 +76,24 @@ final class ChineseCandidateCharacterTests: XCTestCase {
         XCTAssertTrue(keyboard.forgetPrompt?.isHidden ?? true)
     }
 
+    /// VoiceOver gets the bubble's choices as actions on the candidate.
+    func testVoiceOverOffersThemAsActions() throws {
+        let session = try session()
+        let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 390, height: 300), session: session, preferences: {
+            let preferences = KeyboardPreferences(defaults: UserDefaults(suiteName: "ChineseCandidateCharacterTests." + UUID().uuidString)!)
+            preferences.chineseLanguageModel = false
+            return preferences
+        }())
+        defer { keyboard.stopInteractions() }
+        keyboard.apply(session.type("shiyan"))
+        waitUntilCurrent(session)
+        let token = try XCTUnwrap(session.candidatePresentations.first { $0.text == "实验" }?.selectionToken)
+        let actions = keyboard.candidateAccessibilityActions(token)
+        XCTAssertEqual(actions.map(\.name), ["只输入「实」", "只输入「验」"], "nothing learned to forget")
+        _ = actions[1].actionHandler?(actions[1])
+        XCTAssertFalse(session.isComposing)
+    }
+
     /// Eight characters and the confirm button fit a phone-wide prompt: the
     /// characters narrow instead of squeezing the button out.
     func testALongLearnedWordKeepsTheConfirmButtonUsable() throws {
