@@ -63,9 +63,22 @@ nonisolated enum ChineseSentenceGeneration {
     /// Minimum LM score gap vs `max(currentScore, topModelScore)` to show a supplementary rank-2/3 alternative.
     static let secondaryMargin = -3.5
 
-    /// Whether `input` is eligible for pause-triggered generation: plain lowercase letters in range.
+    /// Whether `input` is eligible for pause-triggered generation: lowercase
+    /// letters in range, with apostrophes between syllables (typed, or put
+    /// there by a syllable picked from the panel) but none first.
     static func wants(_ input: String) -> Bool {
-        letters.contains(input.count) && input.allSatisfy { ("a"..."z").contains($0) }
+        guard input.first != "'", input.allSatisfy({ ("a"..."z").contains($0) || $0 == "'" }) else { return false }
+        return letters.contains(plainKeys(input).count)
+    }
+
+    /// The letters alone, as the task model reads them; apostrophes stay
+    /// syllable breaks only for the search (`ChinesePinyinKeys`).
+    static func plainKeys(_ keys: String) -> String { keys.filter { $0 != "'" } }
+
+    /// Whether every piece between apostrophes reads as full syllables.
+    static func isFullSyllables(_ keys: String) -> Bool {
+        let pieces = keys.split(separator: "'")
+        return !pieces.isEmpty && pieces.allSatisfy { PinyinSpellingCorrection.isFullSyllables(String($0)) }
     }
 
     struct Decision: Equatable, Sendable {
@@ -263,7 +276,7 @@ nonisolated enum ChineseSentenceGeneration {
         switch generator.mode {
         case .task:
             guard let parts = try? ChineseConstrainedGeneration.taskPromptParts(
-                      context: context, keys: keys, tokenizer: generator.tokenizer),
+                      context: context, keys: plainKeys(keys), tokenizer: generator.tokenizer),
                   let output = try? ChineseConstrainedGeneration.generateTask(
                       model: generator.model, vocabulary: generator.vocabulary, lexicon: generator.lexicon,
                       keys: typed, contextPrefix: parts.contextPrefix, keySuffix: parts.keySuffix,
@@ -367,10 +380,12 @@ nonisolated enum ChineseSentenceGeneration {
             let stop = { request.isCancelled || storage.isSuspended }
             if !stop(), let model = storage.chineseModel, model.decodingMode == .task,
                let generator = Storage.shared.generator(for: model),
-               let typed = ChinesePinyinKeys(keys) {
+               // Input that reads as full syllables is searched as such, like
+               // Rime: no lone initials (xianzai never as xian z ai).
+               let typed = ChinesePinyinKeys(keys, wholeSyllables: isFullSyllables(keys)) {
                 let context = VimeLanguageModel.sentenceContext(leftContext)
                 if let parts = try? ChineseConstrainedGeneration.taskPromptParts(
-                       context: context, keys: keys, tokenizer: generator.tokenizer),
+                       context: context, keys: plainKeys(keys), tokenizer: generator.tokenizer),
                    let output = try? ChineseConstrainedGeneration.generateTask(
                        model: generator.model, vocabulary: generator.vocabulary, lexicon: generator.lexicon,
                        keys: typed, contextPrefix: parts.contextPrefix, keySuffix: parts.keySuffix,
@@ -389,7 +404,7 @@ nonisolated enum ChineseSentenceGeneration {
                         allowed = output.results.filter { allows($0.text) }
                     }
                     if !allowed.isEmpty, !stop(), tuning.unified, let currentLead,
-                       tuning.unifiedFullSyllables || !PinyinSpellingCorrection.isFullSyllables(keys) {
+                       tuning.unifiedFullSyllables || !isFullSyllables(keys) {
                         // Rime's candidates and the lead join the generated sentences.
                         var seen = Set(allowed.map(\.text))
                         let extras = ([currentLead] + rimeCandidates.prefix(tuning.rimePool)).filter { text in
@@ -417,7 +432,7 @@ nonisolated enum ChineseSentenceGeneration {
                                        generated: allowed.contains { $0.text == member.text })
                             }.filter { $0.model.isFinite && $0.task.isFinite }
                             let tolerated = tuning.toleranceGuard && PinyinSpellingCorrection.letterSpans(
-                                of: currentLead, in: keys, lexicon: generator.lexicon) == nil
+                                of: currentLead, in: plainKeys(keys), lexicon: generator.lexicon) == nil
                             poolObserver?(pool, currentLead, leadProtected || tolerated)
                             if let raw = decide(pool: pool, currentLead: currentLead,
                                                 leadProtected: leadProtected || tolerated) {

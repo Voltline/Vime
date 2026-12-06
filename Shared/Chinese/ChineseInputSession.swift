@@ -65,6 +65,9 @@ final class ChineseInputSession: KeyboardInputSession {
     private var generationInput = ""
     private var generatedCandidates: [String] = []
     private var generatedLeads = false
+    /// The leading generated sentence's model score, and whether the
+    /// context it was scored under matches the correction's.
+    private var generatedLeadScore: Double?
     /// How long a pause-triggered generation may run before being dropped; tests may widen it.
     var generationWindow = ChineseCandidateRanking.lateWindow
     var hasPendingGeneration: Bool { generationRequest != nil }
@@ -2222,7 +2225,9 @@ final class ChineseInputSession: KeyboardInputSession {
                     // It was weighed against Rime's sentence: a generated
                     // sentence that took the lead meanwhile keeps it, rather
                     // than the lead changing twice in a row.
-                    self.sentenceLeads = decision.leads && !self.generatedLeads
+                    self.sentenceLeads = decision.leads && (!self.generatedLeads || (self.keyed == nil
+                        && ChineseSentenceCorrection.overtakesGenerated(decision, typed: key.components(separatedBy: "\u{0}").last ?? "",
+                                                                        generatedScore: self.generatedLeadScore)))
                     if self.sentenceLeads { self.leadBeforeLateCorrection = self.presentations.first?.text }
                     self.refreshCorrections()
                 }
@@ -2242,6 +2247,7 @@ final class ChineseInputSession: KeyboardInputSession {
         generationInput = ""
         generatedCandidates = []
         generatedLeads = false
+        generatedLeadScore = nil
     }
 
     /// Commits a generated whole sentence and records it in the contextual
@@ -2474,6 +2480,8 @@ final class ChineseInputSession: KeyboardInputSession {
         guard let decision else { return }
         generatedCandidates = decision.candidates.map(\.text)
         generatedLeads = decision.leads && !sentenceLeads
+        // Comparable with a correction's score only under the same context.
+        generatedLeadScore = generatedLeads && generationContext == modelContext ? decision.candidate.modelScore : nil
         if generatedLeads { leadBeforeLateCorrection = presentations.first?.text }
         show(shownCandidates, order: order)
         if received == sent { onCandidatesChange?() }

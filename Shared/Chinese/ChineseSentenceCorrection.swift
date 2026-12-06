@@ -180,6 +180,24 @@ nonisolated enum ChineseSentenceCorrection {
         let option: Option
         /// Shown first, ahead of the sentence as typed.
         let leads: Bool
+        /// The option's model score less its penalty.
+        var total = -Double.infinity
+    }
+
+    /// A generated sentence already leads when the correction lands (the
+    /// search runs in one go on the model queue; the correction goes back
+    /// to Rime first, so it comes second). A correction may still take
+    /// rank 1 when the keys typed are not full syllables, its spelling is
+    /// (a slip mended, not an abbreviation: no one edit turns nhsj into
+    /// syllables), and it beats the generated sentence by this much under
+    /// the same context. Offline (Gemini 12-06, typo sets): +126/−7.
+    static let overGeneratedMargin = 1.5
+
+    static func overtakesGenerated(_ decision: Decision, typed: String, generatedScore: Double?) -> Bool {
+        guard decision.leads, let generatedScore, generatedScore.isFinite,
+              !PinyinSpellingCorrection.isFullSyllables(typed),
+              PinyinSpellingCorrection.isFullSyllables(decision.option.spelling) else { return false }
+        return decision.total - generatedScore >= overGeneratedMargin
     }
 
     /// Whether `correction` keeps all of `sentence` but its last character.
@@ -200,9 +218,11 @@ nonisolated enum ChineseSentenceCorrection {
             .enumerated().max { $0.element.gain != $1.element.gain ? $0.element.gain < $1.element.gain : $0.offset > $1.offset }?
             .element
         guard let best else { return nil }
-        guard literal != nil else { return Decision(option: best.option, leads: true) }
+        let total = best.gain + (literal ?? 0)
+        guard literal != nil else { return Decision(option: best.option, leads: true, total: total) }
         guard best.gain > showMargin else { return nil }
         return Decision(option: best.option,
-                        leads: !protected && best.gain > leadMargin && !changesOnlyTheEnd(best.option.candidate.genuine, of: text))
+                        leads: !protected && best.gain > leadMargin && !changesOnlyTheEnd(best.option.candidate.genuine, of: text),
+                        total: total)
     }
 }

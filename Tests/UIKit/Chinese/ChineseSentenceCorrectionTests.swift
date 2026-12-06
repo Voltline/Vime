@@ -275,6 +275,21 @@ final class ChineseSentenceCorrectionTests: XCTestCase {
                        "a dictionary word keeps rank 1")
     }
 
+    func testACorrectionTakesRankOneFromAGeneratedSentenceOnlyByAClearMargin() throws {
+        let mended = Correction.Option(spelling: "woxiangqu", edit: .neighbour, rank: 0, candidate: candidate("我想去"))
+        let decision = try XCTUnwrap(Correction.decide(literal: -20, text: "我像去", options: [mended], scores: [-8]))
+        XCTAssertTrue(decision.leads)
+        XCTAssertEqual(decision.total, -8 - mended.penalty, accuracy: 1e-9)
+        let margin = Correction.overGeneratedMargin
+        XCTAssertTrue(Correction.overtakesGenerated(decision, typed: "woxisngqu", generatedScore: decision.total - margin - 1e-9))
+        XCTAssertFalse(Correction.overtakesGenerated(decision, typed: "woxisngqu", generatedScore: decision.total - margin + 0.01))
+        XCTAssertFalse(Correction.overtakesGenerated(decision, typed: "woxiangqu", generatedScore: -100), "full syllables as typed")
+        XCTAssertFalse(Correction.overtakesGenerated(decision, typed: "woxisngqu", generatedScore: nil), "other context")
+        let abbreviated = Correction.Option(spelling: "wxq", edit: .neighbour, rank: 0, candidate: candidate("我想去"))
+        let short = try XCTUnwrap(Correction.decide(literal: nil, text: "", options: [abbreviated], scores: [-8]))
+        XCTAssertFalse(Correction.overtakesGenerated(short, typed: "wxw", generatedScore: -100), "the spelling must be full syllables")
+    }
+
     func testOnlyPlainLettersOfASearchedLengthAreSearched() {
         XCTAssertTrue(Correction.wants("woxiangqu"))
         XCTAssertFalse(Correction.wants("wo"))
