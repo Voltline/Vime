@@ -3,7 +3,8 @@
 /// an initial follows the scheme: 小鹤 and 自然码 type its first letter, then
 /// its last letter (ai, ou) or its final's key (ang -> ah), and a single vowel
 /// doubled (a -> aa); the others type o, then the final's key or the lone
-/// vowel (ang -> oh, a -> oa). 微软 and 搜狗 type ing on the semicolon key.
+/// vowel (ang -> oh, a -> oa); 拼音加加 also doubles a and e (an -> af).
+/// 微软 and 搜狗 type ing on the semicolon key.
 /// One key reads as the initial alone. Scripts/generate_pinyin_algebra.py
 /// builds the Rime schemas (vime_shuangpin_<scheme>) from the same tables.
 nonisolated enum ShuangpinScheme: String, CaseIterable, Sendable {
@@ -149,6 +150,14 @@ nonisolated enum ShuangpinScheme: String, CaseIterable, Sendable {
         where syllable.contains(where: { "aeiouv".contains($0) }) {
             guard let code = scheme.code(for: syllable), table[code] == nil || syllable == "luo" else { continue }
             table[code] = syllable
+        }
+        // 拼音加加 also types a and e syllables with the vowel doubled (an -> af, e -> ee).
+        if scheme == .pyjj {
+            for syllable in PinyinSpellingCorrection.syllables.sorted() where syllable.first == "a" || syllable.first == "e" {
+                let code = syllable.count == 1 ? syllable + syllable : scheme.finals[syllable].map { String(syllable.first!) + String($0) }
+                guard let code, table[code] == nil else { continue }
+                table[code] = syllable
+            }
         }
         if !scheme.alternateFinals.isEmpty {
             let alternates = scheme.finals.merging(scheme.alternateFinals) { $1 }

@@ -118,16 +118,24 @@ nonisolated struct GlideTypingClassifier: Sendable {
                 let endDistance = layout.centers[end].map { Self.distance($0, last) } ?? 0
                 let endpoint = -(startDistance * startDistance + endDistance * endDistance) * endpointScale
                 for word in lexicon.words(first: start, last: end) {
+                    // Both distance terms only lower the score: frequency and
+                    // endpoints alone bound it.
+                    let prior = parameters.frequencyWeight * word.logFrequency + endpoint
+                    if best.count >= limit + 4, prior <= best[best.count - 1].score { continue }
                     var bestScore = -Float.infinity
                     for loops in [false, true] {
                         guard idealPath(for: word.letters, loops: loops, into: &ideal) else { break }
                         guard abs(Self.length(ideal) - userLength) < lengthLimit else { continue }
                         let path = Self.resample(ideal, count: n)
-                        let shape = Self.shapeDistance(Self.normalized(path), userNormalized)
                         let location = Self.locationDistance(path, user)
-                        let score = -shape * shape * shapeScale - location * location * locationScale
-                            + parameters.frequencyWeight * word.logFrequency + endpoint
-                        bestScore = max(bestScore, score)
+                        // The shape term only lowers the score, so a word whose
+                        // score without it cannot enter the full list (or beat
+                        // its other path) needs no shape at all.
+                        let bound = prior - location * location * locationScale
+                        let floor = best.count >= limit + 4 ? best[best.count - 1].score : -Float.infinity
+                        guard bound > max(floor, bestScore) else { continue }
+                        let shape = Self.shapeDistance(Self.normalized(path), userNormalized)
+                        bestScore = max(bestScore, bound - shape * shape * shapeScale)
                     }
                     guard bestScore > -.infinity else { continue }
                     Self.insert(Candidate(text: word.text, score: bestScore, logFrequency: word.logFrequency),

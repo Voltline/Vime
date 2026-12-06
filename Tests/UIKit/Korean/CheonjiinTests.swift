@@ -55,6 +55,10 @@ final class CheonjiinTests: XCTestCase {
         XCTAssertEqual(spell("ㄱㆍㆍ").text, "ㄱᆢ")
         XCTAssertEqual(spell("ㄱㆍㆍㅣ").text, "겨")
         XCTAssertEqual(spell("ㄱㆍㆍㆍ").text, "ㄱㆍ", "a third dot starts over")
+        XCTAssertEqual(spell("ㄱㆍㆍㆍㅣ").text, "거", "the vowel follows the dot shown")
+        XCTAssertEqual(spell("ㄱㆍㆍㆍㆍ").text, "ㄱᆢ")
+        XCTAssertEqual(spell("ㄱㆍㆍㆍㆍㅣ").text, "겨")
+        XCTAssertEqual(spell("ㄱㆍㆍㆍㆍㆍㅡ").text, "고")
         XCTAssertEqual(spell("ㄱㅣㆍㄱㆍ").text, "각ㆍ")
         XCTAssertEqual(spell("ㄱㅣㆍㄱㆍㅣ").text, "가거", "the final consonant moves on")
     }

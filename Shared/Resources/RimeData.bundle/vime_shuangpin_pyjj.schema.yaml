@@ -1,10 +1,10 @@
 __build_info:
   rime_version: vime
   timestamps:
-    default: 1796450495
+    default: 1796486758
     default.custom: 0
     vime_shuangpin_pyjj.custom: 0
-    vime_shuangpin_pyjj.schema: 1796450495
+    vime_shuangpin_pyjj.schema: 1796486758
 engine:
   filters:
     - simplifier
@@ -34,10 +34,15 @@ speller:
     - "erase/^m$/"
     - "erase/^n$/"
     - "erase/^ng$/"
+    - "derive/^a$/aa>/"
     - "xform/^a$/oa>/"
+    - "derive/^ai$/as>/"
     - "xform/^ai$/os>/"
+    - "derive/^an$/af>/"
     - "xform/^an$/of>/"
+    - "derive/^ang$/ag>/"
     - "xform/^ang$/og>/"
+    - "derive/^ao$/ad>/"
     - "xform/^ao$/od>/"
     - "xform/^ba$/ba>/"
     - "xform/^bai$/bs>/"
@@ -115,10 +120,15 @@ speller:
     - "xform/^dui$/dv>/"
     - "xform/^dun$/dz>/"
     - "xform/^duo$/do>/"
+    - "derive/^e$/ee>/"
     - "xform/^e$/oe>/"
+    - "derive/^ei$/ew>/"
     - "xform/^ei$/ow>/"
+    - "derive/^en$/er>/"
     - "xform/^en$/or>/"
+    - "derive/^eng$/et>/"
     - "xform/^eng$/ot>/"
+    - "derive/^er$/eq>/"
     - "xform/^er$/oq>/"
     - "xform/^fa$/fa>/"
     - "xform/^fan$/ff>/"

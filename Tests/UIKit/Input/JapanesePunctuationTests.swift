@@ -24,6 +24,11 @@ final class JapanesePunctuationTests: XCTestCase {
         XCTAssertEqual(session.insertLiteral("。"), [.insert("。")], "English leaves symbols as they are")
     }
 
+    func testTheFullWidthPeriodEndsASentence() {
+        XCTAssertEqual(VimeLanguageModel.sentenceContext("はい，そう．つぎは"), "つぎは")
+        XCTAssertEqual(KeyboardSentMessage.generationContext(after: "はい，そう．"), "はい，そう，")
+    }
+
     func testPreferenceDefaultsToToutenKuten() throws {
         let suite = "JapanesePunctuationTests." + UUID().uuidString
         defer { UserDefaults.standard.removePersistentDomain(forName: suite) }

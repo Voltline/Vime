@@ -70,4 +70,23 @@ final class ChineseUserDictionaryTests: XCTestCase {
         try app.save([.init(pinyin: "wei mai", text: "维麦")])
         XCTAssertEqual(keyboard.phrases(spelledBy: "wm").map(\.text), ["维麦"])
     }
+
+    /// Windows Notepad saves UTF-8 with a byte order mark; it must not end
+    /// up inside the first phrase, nor hide a JSON archive.
+    func testAByteOrderMarkIsNotPartOfTheFirstPhrase() throws {
+        let bom: [UInt8] = [0xEF, 0xBB, 0xBF]
+        let text = try store()
+        XCTAssertEqual(try text.importFile(Data(bom + Array("微卖\twei mai\r\n".utf8))).added, 1)
+        XCTAssertEqual(try text.entries().map(\.text), ["微卖"])
+        let json = try store()
+        XCTAssertEqual(try json.importFile(Data(bom) + (try text.exportData())).added, 1)
+        XCTAssertEqual(try json.entries().map(\.text), ["微卖"])
+
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let japanese = JapaneseUserDictionaryStore(directory: directory,
+            defaults: try XCTUnwrap(UserDefaults(suiteName: "ChineseUserDictionaryTests-\(UUID().uuidString)")))
+        let archive = try JSONEncoder().encode(JapaneseUserDictionaryStore.Archive(entries: [.init(reading: "とうきょう", surface: "東京")]))
+        XCTAssertEqual(try japanese.importFile(Data(bom) + archive).added, 1, "Japanese JSON with a mark too")
+    }
 }

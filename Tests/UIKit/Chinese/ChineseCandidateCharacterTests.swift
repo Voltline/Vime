@@ -75,4 +75,26 @@ final class ChineseCandidateCharacterTests: XCTestCase {
         XCTAssertFalse(session.isComposing)
         XCTAssertTrue(keyboard.forgetPrompt?.isHidden ?? true)
     }
+
+    /// Eight characters and the confirm button fit a phone-wide prompt: the
+    /// characters narrow instead of squeezing the button out.
+    func testALongLearnedWordKeepsTheConfirmButtonUsable() throws {
+        let prompt = KeyboardForgetPrompt(frame: CGRect(x: 0, y: 0, width: 390, height: 300))
+        prompt.present(forgetting: "中华人民共和国成立", characters: Array("中华人民共和国成").map(String.init),
+                       token: CandidateSelectionToken(sessionID: UUID(), generation: 0, index: 0, kind: .composition),
+                       anchor: CGRect(x: 20, y: 0, width: 200, height: 44))
+        prompt.layoutIfNeeded()
+        func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
+        let characters = (0..<8).compactMap { offset in
+            descendants(prompt).first { $0.accessibilityIdentifier == "vime.candidate.character.\(offset)" }
+        }
+        XCTAssertEqual(characters.count, 8)
+        let confirm = prompt.confirm
+        XCTAssertGreaterThanOrEqual(confirm.frame.width, confirm.intrinsicContentSize.width, "\(confirm.frame)")
+        let bubble = try XCTUnwrap(confirm.superview)
+        for view in characters + [confirm] {
+            XCTAssertTrue(bubble.bounds.insetBy(dx: -0.5, dy: -0.5).contains(view.frame), "\(view.frame) in \(bubble.bounds)")
+        }
+        XCTAssertGreaterThanOrEqual(characters[0].frame.width, 30)
+    }
 }

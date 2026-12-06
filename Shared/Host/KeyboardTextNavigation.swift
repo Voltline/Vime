@@ -50,7 +50,7 @@ enum KeyboardTextNavigation {
     }
 
     /// Number of characters to remove in one word-delete step during accelerated backspace.
-    /// Removes trailing spaces plus one word (ASCII/Latin/digits) or a short CJK chunk (up to 2 chars),
+    /// Removes trailing spaces plus one spaced word (Latin, Hangul, digits) or a short CJK chunk (up to 2 chars),
     /// stopping at newlines and punctuation boundaries.
     nonisolated static func trailingWordDeletionCount(in before: String) -> Int {
         guard !before.isEmpty else { return 1 }
@@ -72,8 +72,13 @@ enum KeyboardTextNavigation {
         }
         guard index > before.startIndex else { return max(1, count) }
         let anchor = before[before.index(before: index)]
+        let isCJK: (Character) -> Bool = { ch in
+            ch.unicodeScalars.contains { $0.properties.isIdeographic || (0x3040...0x30FF).contains($0.value) }
+        }
+        // Words written with spaces between them: Latin with or without
+        // accents (café), Cyrillic, Greek, Hangul (안녕하세요), digits.
         let isLatinWord: (Character) -> Bool = { ch in
-            ch.unicodeScalars.allSatisfy { CharacterSet.alphanumerics.contains($0) && $0.isASCII } || ch == "'" || ch == "_"
+            ((ch.isLetter || ch.isNumber) && !isCJK(ch)) || ch == "'" || ch == "_"
         }
         if isLatinWord(anchor) {
             while index > before.startIndex {
@@ -86,9 +91,6 @@ enum KeyboardTextNavigation {
                 }
             }
             return max(1, count)
-        }
-        let isCJK: (Character) -> Bool = { ch in
-            ch.unicodeScalars.contains { $0.properties.isIdeographic || (0x3040...0x30FF).contains($0.value) }
         }
         if isCJK(anchor) {
             var taken = 0
@@ -156,5 +158,43 @@ final class KeyboardProxyCursorLayout {
         KeyboardTextNavigation.move(in: layout, horizontal: horizontal, vertical: vertical, preferredX: &gestureX)
         gestureCaret = layout.selectedRange.location
         return layout.selectedRange.location - caret
+    }
+}
+
+/// A cursor swipe that starts on selected text leaves the selection until its
+/// first step, whose direction picks the edge the caret appears at: a left
+/// swipe at the selection's right end, a right swipe at its left end. That
+/// step only places the caret. A vertical first step starts from the right
+/// end and moves on from there.
+struct KeyboardSelectionSwipe {
+    struct Placement: Equatable {
+        let selected: String
+        /// UTF-16 units back from the selection's right end.
+        let backFromEnd: Int
+        let consumesStep: Bool
+        /// The text either side of the placed caret, for the gesture's layout.
+        let before: String
+        let after: String
+    }
+
+    private var pending: (before: String, selected: String, after: String)?
+    var isPending: Bool { pending != nil }
+
+    mutating func begin(before: String, selected: String, after: String) {
+        pending = selected.isEmpty ? nil : (before, selected, after)
+    }
+
+    mutating func cancel() { pending = nil }
+
+    /// Where the first step puts the caret, or nil once it has been placed.
+    mutating func place(horizontal: Int, vertical: Int) -> Placement? {
+        guard let selection = pending, horizontal != 0 || vertical != 0 else { return nil }
+        pending = nil
+        if horizontal > 0, vertical == 0 {
+            return Placement(selected: selection.selected, backFromEnd: selection.selected.utf16.count, consumesStep: true,
+                             before: selection.before, after: selection.selected + selection.after)
+        }
+        return Placement(selected: selection.selected, backFromEnd: 0, consumesStep: vertical == 0,
+                         before: selection.before + selection.selected, after: selection.after)
     }
 }

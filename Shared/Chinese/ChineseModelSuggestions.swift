@@ -55,8 +55,7 @@ nonisolated enum ChineseModelSuggestions {
         let total = logits.reduce(0.0) { $0 + exp(Double($1) - peak) }
         let normalizer = peak + log(total)
         let reserved = ChineseLanguageModel.reservedTokens
-        let ranked = logits.indices.filter { $0 > 3 && !reserved.contains(Int32($0)) }
-            .sorted { logits[$0] > logits[$1] }.prefix(topTokens)
+        let ranked = LogitRanking.top(logits, count: topTokens) { $0 > 3 && !reserved.contains(Int32($0)) }
         return ranked.compactMap { index in
             guard let text = decode(Int32(index)), (1...4).contains(text.count),
                   text.unicodeScalars.allSatisfy(isHan) else { return nil }

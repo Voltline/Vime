@@ -48,6 +48,9 @@ nonisolated final class KoreanPersonalLearningStore: @unchecked Sendable {
     private var lastLoadedExisted = false
     private var dirty = false
     private var pendingFlushWork: DispatchWorkItem?
+    /// Writes queued on `ioQueue` whose new mtime is not recorded yet: the
+    /// file changing under them is the store's own write, not another process's.
+    private var writesInFlight = 0
 
     var isLoaded: Bool {
         lock.lock()
@@ -198,7 +201,7 @@ nonisolated final class KoreanPersonalLearningStore: @unchecked Sendable {
     /// from disk when needed. Does nothing if the store has not been loaded yet.
     func reloadIfModified() {
         lock.lock()
-        guard loaded, let url = fileURL else {
+        guard loaded, writesInFlight == 0, let url = fileURL else {
             lock.unlock()
             return
         }
@@ -406,15 +409,16 @@ nonisolated final class KoreanPersonalLearningStore: @unchecked Sendable {
         }
         let archive = Archive(resetID: lastResetID, words: Array(words.values), bigrams: Array(bigrams.values))
         dirty = false
+        writesInFlight += 1
         lock.unlock()
-        ioQueue.async { [weak self] in
+        ioQueue.async { [self] in
             Self.write(archive, to: url)
-            guard let self else { return }
             let (newExists, newMtime) = Self.diskState(at: url)
-            self.lock.lock()
-            self.lastLoadedExisted = newExists
-            self.lastLoadedMtime = newMtime
-            self.lock.unlock()
+            lock.lock()
+            lastLoadedExisted = newExists
+            lastLoadedMtime = newMtime
+            writesInFlight -= 1
+            lock.unlock()
         }
     }
 

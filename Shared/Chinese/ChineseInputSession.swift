@@ -156,6 +156,9 @@ final class ChineseInputSession: KeyboardInputSession {
     /// The message just sent from this field (KeyboardSentMessage), which the
     /// first sentence of the next message is generated after.
     var sentMessageProvider: () -> String? = { KeyboardSentMessage.shared.text() }
+    /// The skin tone last chosen for each emoji (KeyboardPreferences.emojiTones),
+    /// which the word's emoji show in, as the emoji panel does.
+    var emojiTonesProvider: () -> [String: String] = { [:] }
     var learningContextProvider: (() -> KeyboardLearningContext?)?
 
     init(engine: RimeEngine, exclusions: LearningExclusionList = .shared,
@@ -208,7 +211,7 @@ final class ChineseInputSession: KeyboardInputSession {
         KeyboardInputTraits(language: english ? .english : .chinese, modeLabel: traditional ? "繁" : "简",
             alternateLanguage: english ? .chinese : .english,
             supportsPrimaryVariant: !english, traditionalChinese: traditional,
-            primaryVariantAccessibilityLabel: String(localized: "切换简体和繁体"),
+            primaryVariantAccessibilityLabel: KeyboardInputTraits.Titles.switchScript,
             // 微软 and 搜狗 双拼 type ing on the semicolon (the iPad's full layout has one).
             compositionInputSymbols: (keyed as? ShuangpinScheme)?.usesSemicolon == true ? ["'", ";"] : ["'"],
             comma: english ? "," : "，", period: english ? "." : "。")
@@ -1596,8 +1599,11 @@ final class ChineseInputSession: KeyboardInputSession {
            case let keys = typed.filter({ $0.isASCII && $0.isLetter }), !keys.isEmpty {
             lists.insert(ChineseEmoji.pinyin.emoji(for: keys), at: min(1, lists.count))
         }
+        let tones = emojiTonesProvider()
         var found: [String] = []
-        for item in lists.joined() where !found.contains(item) && KeyboardEmojiAvailability.supports(item) {
+        for plain in lists.joined() {
+            let item = tones[plain] ?? plain
+            guard !found.contains(item), KeyboardEmojiAvailability.supports(item) else { continue }
             found.append(item)
             if found.count == ChineseCandidateList.emojiLimit { break }
         }
