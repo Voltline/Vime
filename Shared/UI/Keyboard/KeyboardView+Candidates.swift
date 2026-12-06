@@ -224,8 +224,8 @@ extension KeyboardView {
             button.setTitle(syllable, for: .normal)
             // Corrections read as suggestions, set apart from the input's own readings.
             button.setTitleColor(selected ? KeyboardPalette.accent
-                : corrected.contains(syllable) ? .secondaryLabel : KeyboardPalette.text, for: .normal)
-            button.setTitleColor(.tertiaryLabel, for: .highlighted)
+                : corrected.contains(syllable) ? KeyboardPalette.secondaryText : KeyboardPalette.text, for: .normal)
+            button.setTitleColor(KeyboardPalette.tertiaryText, for: .highlighted)
             button.backgroundColor = selected ? KeyboardPalette.key : .clear
             button.isSelected = selected
             button.accessibilityIdentifier = "vime.syllable.\(syllable)"

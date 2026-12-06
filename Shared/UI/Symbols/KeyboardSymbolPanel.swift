@@ -252,7 +252,7 @@ final class KeyboardSymbolPanel: UIView, UICollectionViewDataSource, UICollectio
             close.layer.cornerRadius = metrics.toolbarButtonDiameter / 2
             search.layer.cornerRadius = close.layer.cornerRadius
             close.backgroundColor = KeyboardPalette.key; search.backgroundColor = KeyboardPalette.key
-            close.tintColor = .secondaryLabel; search.tintColor = .secondaryLabel
+            close.tintColor = KeyboardPalette.secondaryText; search.tintColor = KeyboardPalette.secondaryText
             search.isHidden = !emoji; delete.isHidden = true
             let trailing = emoji ? search.frame.minX : close.frame.minX
             modes.frame = CGRect(x: metrics.contentLeft, y: top,
@@ -475,7 +475,7 @@ final class KeyboardSymbolPanel: UIView, UICollectionViewDataSource, UICollectio
         KeyboardEmojiImages.protect([], scale: window?.screen.scale ?? traitCollection.displayScale)
     }
     func applyTheme() {
-        traitCollection.performAsCurrent { KeyboardEmojiImages.synchronizeAppearance() }
+        KeyboardEmojiImages.synchronizeAppearance(traitCollection)
         cancelPrefetches()
         headerSelection = nil; headerProgress = nil
         modes.selectedSegmentTintColor = compact ? KeyboardPalette.utility : KeyboardPalette.key

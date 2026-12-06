@@ -43,7 +43,7 @@ final class ClipboardSuggestionView: UIView {
         var configuration = UIButton.Configuration.plain()
         configuration.title = preview
         configuration.image = UIImage(systemName: "clipboard", withConfiguration: UIImage.SymbolConfiguration(pointSize: 14))
-        configuration.imageColorTransformer = UIConfigurationColorTransformer { _ in .secondaryLabel }
+        configuration.imageColorTransformer = UIConfigurationColorTransformer { _ in KeyboardPalette.secondaryText }
         configuration.imagePadding = 8
         configuration.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 6)
         configuration.titleLineBreakMode = .byTruncatingTail
@@ -67,7 +67,7 @@ final class ClipboardSuggestionView: UIView {
 
     func applyTheme() {
         paste.configuration?.baseForegroundColor = KeyboardPalette.text
-        dismiss.tintColor = .secondaryLabel
+        dismiss.tintColor = KeyboardPalette.secondaryText
     }
 
     private final class ValueButton: UIButton {

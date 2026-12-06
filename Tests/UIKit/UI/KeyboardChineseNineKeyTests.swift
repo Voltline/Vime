@@ -91,6 +91,25 @@ final class KeyboardChineseNineKeyTests: XCTestCase {
         XCTAssertFalse(keyboard.chineseNineKeyActive)
     }
 
+    func testComposingLeavesTheSpaceBarAsItWas() throws {
+        let (keyboard, surface, session, preferences) = try makeKeyboard()
+        let space = try key("vime.key.space", in: keyboard)
+        XCTAssertEqual(space.title(for: .normal), String(localized: "空格"))
+        for digit in "64" { press(try key("vime.nineKey.\(digit)", in: keyboard), on: surface) }
+        waitUntilCurrent(session, keyboard: keyboard)
+        XCTAssertTrue(session.isComposing)
+        XCTAssertEqual(space.title(for: .normal), String(localized: "空格"), "Like the system pinyin keyboard")
+        XCTAssertEqual(try key("vime.key.return", in: keyboard).title(for: .normal), String(localized: "确认"))
+        keyboard.resetComposition()
+        preferences.chineseLayout = .fullPinyin
+        keyboard.refresh()
+        try key("vime.key.n", in: keyboard).sendActions(for: .touchUpInside)
+        waitUntilCurrent(session, keyboard: keyboard)
+        XCTAssertTrue(session.isComposing)
+        XCTAssertEqual(try key("vime.key.space", in: keyboard).title(for: .normal) ?? "", "")
+        XCTAssertEqual(try key("vime.key.return", in: keyboard).title(for: .normal), String(localized: "确认"))
+    }
+
     func testHoldingAPinyinVowelOffersItsTones() throws {
         XCTAssertEqual(PinyinTones.options(for: "a", uppercase: false), ["ā", "á", "ǎ", "à"])
         XCTAssertEqual(PinyinTones.options(for: "v", uppercase: false), ["ü", "ǖ", "ǘ", "ǚ", "ǜ"])

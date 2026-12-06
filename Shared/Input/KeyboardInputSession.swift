@@ -29,7 +29,9 @@ nonisolated struct KeyboardInputTraits: Equatable, Sendable {
     var convertsNumbers = false
     var comma = ","
     var period = "."
-    var compositionSpaceTitle = Titles.confirm
+    /// nil keeps the space bar as it is while composing (Chinese, as the
+    /// system pinyin keyboard does); the return key still says 确认.
+    var compositionSpaceTitle: String? = Titles.confirm
     var compositionReturnTitle = Titles.confirm
     var isEnglish: Bool { language == .english }
     /// Sessions build traits many times a key, and each lookup costs a few

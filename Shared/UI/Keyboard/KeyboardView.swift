@@ -701,22 +701,17 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         brandButton.accessibilityLabel = String(localized: "键盘设置")
         brandButton.addTarget(self, action: #selector(toggleSettings), for: .touchUpInside)
         addSubview(globeButton)
-        globeButton.tintColor = .label
         globeButton.setImage(Self.footerGlobe, for: .normal)
         globeButton.accessibilityLabel = String(localized: "切换系统键盘")
         globeButton.addTarget(self, action: #selector(switchKeyboard), for: .touchUpInside)
         header.addSubview(modeButton)
         header.addSubview(neuralStatusLabel)
         neuralStatusLabel.font = .systemFont(ofSize: 12)
-        neuralStatusLabel.textColor = .secondaryLabel
         neuralStatusLabel.text = String(localized: "内存不足，暂用词典")
         neuralStatusLabel.accessibilityIdentifier = "vime.neural.status"
         neuralStatusLabel.isHidden = true
         modeButton.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
         modeButton.backgroundColor = KeyboardPalette.key
-        modeButton.tintColor = .secondaryLabel
-        modeButton.setTitleColor(.secondaryLabel, for: .normal)
-        modeButton.setTitleColor(.tertiaryLabel, for: .highlighted)
         modeButton.addTarget(self, action: #selector(toggleKana), for: .touchUpInside)
         modeButton.accessibilityLabel = String(localized: "切换平假名和片假名")
         header.addSubview(undoButton)
@@ -731,7 +726,6 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         panelScroll.accessibilityIdentifier = "vime.candidates.panel"
         configureScroll(syllableColumn)
         syllableColumn.accessibilityIdentifier = "vime.syllables"
-        syllableDivider.backgroundColor = .separator
         candidateScroll.showsHorizontalScrollIndicator = false
         candidateScroll.addSubview(candidateRow)
         header.addSubview(quickCandidates)
@@ -757,7 +751,6 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             self.refresh()
         }
         header.addSubview(expandButton)
-        expandButton.tintColor = .secondaryLabel
         expandButton.backgroundColor = KeyboardPalette.key
         expandButton.addTarget(self, action: #selector(headerArrow), for: .touchUpInside)
         expandButton.accessibilityLabel = String(localized: "展开候选词")
@@ -868,10 +861,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         refresh()
         registerForTraitChanges(UITraitCollection.systemTraitsAffectingColorAppearance) {
             (view: KeyboardView, _: UITraitCollection) in
-            view.traitCollection.performAsCurrent {
-                let traits = view.session.inputTraits
-                view.languageKey?.setImage(KeyboardGlyphs.language(active: traits.language, other: traits.alternateLanguage), for: .normal)
-            }
+            view.languageKey?.setImage(view.languageGlyph(view.session.inputTraits), for: .normal)
             view.setNeedsLayout()
         }
     }
@@ -1059,7 +1049,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             globeButton.backgroundColor = globeInToolbar ? KeyboardPalette.key : .clear
             let globe = globeInToolbar ? Self.toolbarGlobe : Self.footerGlobe
             if globeButton.image(for: .normal) !== globe { globeButton.setImage(globe, for: .normal) }
-            globeButton.tintColor = globeInToolbar ? .secondaryLabel : .label
+            globeButton.tintColor = globeInToolbar ? KeyboardPalette.secondaryText : KeyboardPalette.text
         }
         bringSubviewToFront(header)
         if globeInToolbar { bringSubviewToFront(globeButton) }

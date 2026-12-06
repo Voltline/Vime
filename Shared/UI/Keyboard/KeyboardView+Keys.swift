@@ -581,7 +581,7 @@ extension KeyboardView {
     func languageKeyItem(weight: CGFloat) -> (KeyboardKey, CGFloat) {
         let language = key("", weight: weight) { [weak self] in self?.languageKeyTapped() }
         language.0.feedback = { [weak self] in self?.playFeedback(.utility) }
-        language.0.setImage(KeyboardGlyphs.language(active: session.inputTraits.language, other: session.inputTraits.alternateLanguage), for: .normal)
+        language.0.setImage(languageGlyph(session.inputTraits), for: .normal)
         languageKey = language.0
         language.0.accessibilityLabel = session.inputTraits.languageSwitchAccessibilityLabel
         language.0.accessibilityIdentifier = "vime.key.language"

@@ -32,17 +32,23 @@ enum KeyboardEmojiImages {
     /// Only outline glyphs depend on text color. UIKit can notify several
     /// appearance traits when a panel attaches; invalidate pixels only when
     /// their actual render color changes. Scale is already part of the key.
+    /// The panel passes its own traits on every theme or appearance change;
+    /// lookups keep that color rather than resolve against whatever trait
+    /// collection is current (Midnight is dark in a light system).
     @discardableResult
-    static func synchronizeAppearance() -> CGColor {
-        let color = KeyboardPalette.text.cgColor
+    static func synchronizeAppearance(_ traits: UITraitCollection = .current) -> CGColor {
+        let color = KeyboardPalette.text.resolvedColor(with: traits).cgColor
         let previous = renderColor
         renderColor = color
         if let previous, previous != color { clear() }
         return color
     }
 
+    /// The color the panel last synchronized, or the current one before it has.
+    private static var color: CGColor { renderColor ?? synchronizeAppearance() }
+
     static func cachedImage(_ text: String, scale: CGFloat) -> UIImage? {
-        synchronizeAppearance()
+        _ = Self.color
         return cache.image(for: key(text, scale))
     }
 
@@ -50,7 +56,7 @@ enum KeyboardEmojiImages {
     /// reads worker results before their main-queue callbacks are delivered.
     /// A cold miss paints one small bitmap without waiting behind queued work.
     static func displayImage(_ text: String, scale: CGFloat) -> UIImage? {
-        let color = synchronizeAppearance()
+        let color = Self.color
         let key = key(text, scale)
         if let image = cache.image(for: key) { return image }
         let timing = KeyboardPerformance.start()
@@ -74,7 +80,7 @@ enum KeyboardEmojiImages {
 
     @discardableResult
     static func request(_ text: String, scale: CGFloat, priority: Priority? = nil, completion: ((UIImage?) -> Void)? = nil) -> UUID? {
-        let color = synchronizeAppearance()
+        let color = Self.color
         if let image = cache.image(for: key(text, scale)) { completion?(image); return nil }
         let priority = priority ?? (completion == nil ? .prefetch : .visible)
         let key = key(text, scale), token = UUID()

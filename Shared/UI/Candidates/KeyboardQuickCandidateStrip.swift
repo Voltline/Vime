@@ -115,7 +115,7 @@ final class KeyboardQuickCandidateStrip: UIScrollView {
     func applyTheme() {
         for button in buttons {
             button.setTitleColor(KeyboardPalette.text, for: .normal)
-            button.setTitleColor(.secondaryLabel, for: .disabled)
+            button.setTitleColor(KeyboardPalette.secondaryText, for: .disabled)
             button.highlight.backgroundColor = KeyboardPalette.key
         }
     }

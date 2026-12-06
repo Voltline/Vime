@@ -217,7 +217,8 @@ final class ChineseInputSession: KeyboardInputSession {
             primaryVariantAccessibilityLabel: KeyboardInputTraits.Titles.switchScript,
             // 微软 and 搜狗 双拼 type ing on the semicolon (the iPad's full layout has one).
             compositionInputSymbols: (keyed as? ShuangpinScheme)?.usesSemicolon == true ? ["'", ";"] : ["'"],
-            comma: english ? "," : "，", period: english ? "." : "。")
+            comma: english ? "," : "，", period: english ? "." : "。",
+            compositionSpaceTitle: english ? KeyboardInputTraits.Titles.confirm : nil)
     }
     var isComposing: Bool { literalBuffer != nil || !vBuffer.isEmpty || state.isComposing || !echo.isEmpty }
     private(set) var suppressesEnglishCompletions = false
