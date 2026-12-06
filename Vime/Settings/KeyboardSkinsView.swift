@@ -418,9 +418,12 @@ struct KeyboardSkinEditor: View {
     @State private var importingPhoto = false
     @State private var photoGeneration = 0
     @State private var advancedImages = false
+    /// Swiping the sheet away is off, so 取消 is the only way out without saving.
+    @State private var confirmingDiscard = false
+    private let original: KeyboardSkinDocument
     private let store: KeyboardSkinStore
     init(document: KeyboardSkinDocument, store: KeyboardSkinStore) {
-        _draft = State(initialValue: document); self.store = store
+        _draft = State(initialValue: document); original = document; self.store = store
     }
     var body: some View {
         NavigationStack {
@@ -492,7 +495,9 @@ struct KeyboardSkinEditor: View {
             }
             .navigationTitle("编辑皮肤").navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { if draft == original { dismiss() } else { confirmingDiscard = true } }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("保存") { do { try store.save(draft); dismiss() } catch { self.error = error.localizedDescription } }
                         .disabled(importingPhoto)
@@ -500,6 +505,9 @@ struct KeyboardSkinEditor: View {
             }
             .task(id: photo) { await loadPhoto() }
             .interactiveDismissDisabled()
+            .confirmationDialog("放弃对这个皮肤的更改？", isPresented: $confirmingDiscard, titleVisibility: .visible) {
+                Button("放弃更改", role: .destructive) { dismiss() }
+            }
             .alert("无法保存", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("好", role: .cancel) { error = nil }
             } message: { Text(error ?? "") }
