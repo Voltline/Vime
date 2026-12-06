@@ -92,6 +92,17 @@ final class RimeEngineTests: XCTestCase {
         XCTAssertFalse(requests.isPending)
     }
 
+    /// A byte order mark before the first line leaves that line readable.
+    func testLearnedWordsImportSkipsAByteOrderMark() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "RimeEngineTests-\(UUID().uuidString)"))
+        let pending = FileManager.default.temporaryDirectory.appendingPathComponent("RimePending-\(UUID().uuidString)")
+        let user = FileManager.default.temporaryDirectory.appendingPathComponent("RimeUser-\(UUID().uuidString)")
+        let learned = ChineseLearnedWords(userDirectory: user, pendingDirectory: pending, defaults: defaults)
+        let imported = try learned.importFile(Data([0xEF, 0xBB, 0xBF]) + Data("栅格弥漫\tzha ge mi man\t3\n".utf8))
+        XCTAssertEqual(imported.added, 1)
+        XCTAssertEqual(imported.skipped, 0)
+    }
+
     func testLearnedWordChangesMergeWhenRimeStartsAgain() throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "RimeEngineTests-\(UUID().uuidString)"))
         let pending = FileManager.default.temporaryDirectory.appendingPathComponent("RimePending-\(UUID().uuidString)")

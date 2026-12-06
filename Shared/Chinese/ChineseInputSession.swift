@@ -2127,7 +2127,7 @@ final class ChineseInputSession: KeyboardInputSession {
         let shuangpin = keyed as? ShuangpinScheme
         guard !nineKey, keyed == nil || shuangpin != nil, sentenceInput != key, isComposing, echo.isEmpty, round == nil,
               usesModel, !hasCapitals,
-              ChineseSentenceCorrection.isEnabled, ChineseSentenceCorrection.wants(input),
+              ChineseSentenceCorrection.isEnabled, ChineseSentenceCorrection.wants(input, semicolon: shuangpin?.usesSemicolon == true),
               storage.isReady(for: .chinese), !storage.isSuspended,
               let first = order.first, shownCandidates.indices.contains(first) else { return }
         let literal = shownCandidates[first]
@@ -2218,7 +2218,9 @@ final class ChineseInputSession: KeyboardInputSession {
                 MainActor.assumeIsolated {
                     guard let self, self.sentenceRequest === request, !request.isCancelled, self.openKey == key else { return }
                     self.sentenceRequest = nil
-                    let typed = key.components(separatedBy: "\u{0}").last ?? ""
+                    // Only pinyin keys say whether they are full syllables;
+                    // Shuangpin keys read as pinyin would almost never be.
+                    let typed = self.keyed == nil ? key.components(separatedBy: "\u{0}").last : nil
                     guard let scores,
                           let decision = ChineseSentenceCorrection.decide(literal: literal, text: text, options: options,
                                                                           scores: scores, protected: protected, typed: typed)
@@ -2228,7 +2230,7 @@ final class ChineseInputSession: KeyboardInputSession {
                     // sentence that took the lead meanwhile keeps it, rather
                     // than the lead changing twice in a row.
                     self.sentenceLeads = decision.leads && (!self.generatedLeads || (self.keyed == nil
-                        && ChineseSentenceCorrection.overtakesGenerated(decision, typed: typed,
+                        && ChineseSentenceCorrection.overtakesGenerated(decision, typed: typed ?? "",
                                                                         generatedScore: self.generatedLeadScore)))
                     if self.sentenceLeads { self.leadBeforeLateCorrection = self.presentations.first?.text }
                     self.refreshCorrections()

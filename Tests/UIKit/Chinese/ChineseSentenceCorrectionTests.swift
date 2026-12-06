@@ -258,6 +258,22 @@ final class ChineseSentenceCorrectionTests: XCTestCase {
         XCTAssertEqual(flypy.syllables(ofKeys: String(meant.dropLast())), ["wo", "men", "qu", "hang", "zh"])
     }
 
+    func testShuangpinSlipsKeepTheSemicolonKey() throws {
+        let mspy = ShuangpinScheme.mspy
+        let meant = try ["ming", "tian", "qu", "hang", "zhou"].map { try XCTUnwrap(mspy.code(for: $0)) }.joined()
+        XCTAssertTrue(meant.hasPrefix("m;"))
+        // One key of hang replaced by a neighbour, with ing's semicolon earlier on.
+        var typed = Array(meant)
+        let index = 7
+        typed[index] = try XCTUnwrap(PinyinSpellingCorrection.neighbours(of: typed[index]).first {
+            var slipped = Array(meant); slipped[index] = $0
+            return mspy.syllables(ofKeys: String(slipped)) != nil
+        })
+        XCTAssertTrue(Correction.wants(String(typed), semicolon: mspy.usesSemicolon))
+        let spellings = Correction.shuangpinSpellings(for: String(typed), scheme: mspy, windows: nil)
+        XCTAssertTrue(spellings.contains { $0.spelling == meant && $0.edit == .neighbour }, "\(spellings)")
+    }
+
     func testShuangpinWindowsCountTwoKeysACharacter() {
         let tokens: [(text: String, logProbability: Double)] = [("我们", -1), ("去", -9), ("杭州", -2)]
         XCTAssertEqual(Correction.shuangpinWindows(tokens: tokens, input: "womfqchhvz"),
@@ -312,6 +328,10 @@ final class ChineseSentenceCorrectionTests: XCTestCase {
         XCTAssertTrue(Correction.wants("woxiangqu"))
         XCTAssertFalse(Correction.wants("wo"))
         XCTAssertFalse(Correction.wants("wo'xiang"))
+        // 微软 and 搜狗 type ing on the semicolon key: 明天 is m;tm.
+        XCTAssertFalse(Correction.wants("m;tmwomf"))
+        XCTAssertTrue(Correction.wants("m;tmwomf", semicolon: true))
+        XCTAssertFalse(Correction.wants("m;tm'womf", semicolon: true))
         XCTAssertFalse(Correction.wants(String(repeating: "a", count: 49)))
     }
 }
