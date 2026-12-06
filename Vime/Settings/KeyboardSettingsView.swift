@@ -248,7 +248,7 @@ private struct KeyboardStatusCard: View {
         NavigationLink(destination: destination) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.caption).foregroundStyle(.white.opacity(0.85))
-                Text(value).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                Text(value).font(.subheadline.weight(.semibold)).vimeHeroNumber().foregroundStyle(.white)
                     .lineLimit(1).minimumScaleFactor(0.8)
             }
             .padding(.horizontal, 12).padding(.vertical, 10)

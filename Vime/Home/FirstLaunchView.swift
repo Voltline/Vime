@@ -92,7 +92,9 @@ struct FirstLaunchView: View {
             if page == .add || page == .access { controls.transition(.opacity) }
             handOffLayer.ignoresSafeArea()
         }
-        .background(Color(uiColor: .systemGroupedBackground).opacity(veil).ignoresSafeArea())
+        // The v2 sky; the halo sits where the logo settles.
+        .background(VimeSky(halo: UnitPoint(x: 0.5, y: 0.2), fadeStart: 0.62)
+            .opacity(veil).ignoresSafeArea())
         .onGeometryChange(for: CGSize.self, of: { $0.frame(in: .global).size }) { screen = $0 }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
             withAnimation(Self.pageSpring) { keyboardUp = true }

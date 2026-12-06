@@ -4114,6 +4114,34 @@
         }
       }
     },
+    "字/分" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chars/min"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字/分"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자/분"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字/分"
+          }
+        }
+      }
+    },
     "字母 %@：最多 4 个字符。" : {
       "localizations" : {
         "en" : {
@@ -5262,30 +5290,30 @@
         }
       }
     },
-    "用时 %@ 秒，每分钟 %lld 字" : {
+    "用时 %@ 秒" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ s · %lld characters per minute"
+            "value" : "%@ s"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 秒・1 分あたり %lld 文字"
+            "value" : "%@ 秒"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@초 · 분당 %lld자"
+            "value" : "%@초"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "用時 %@ 秒，每分鐘 %lld 字"
+            "value" : "用時 %@ 秒"
           }
         }
       }
