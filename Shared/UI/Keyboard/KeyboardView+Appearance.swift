@@ -59,11 +59,12 @@ extension KeyboardView {
         }
         invalidateKeyGrid()
     }
-    /// Midnight is always dark; the system theme also turns dark where the
-    /// field asks for a dark keyboard, as the system keyboard does.
+    /// Midnight is always dark; the other themes follow the system. Not the
+    /// field's keyboardAppearance: iOS snapshots a backgrounded host in dark
+    /// mode, the proxy keeps reporting .dark once the host is back, and the
+    /// keys stayed dark in a light app (Q139, reverted 12-06).
     func applyInterfaceStyle() {
-        let dark = preferences.theme == .midnight || (preferences.theme == .system && hostKeyboardAppearance == .dark)
-        let style: UIUserInterfaceStyle = dark ? .dark : .unspecified
+        let style: UIUserInterfaceStyle = preferences.theme == .midnight ? .dark : .unspecified
         if overrideUserInterfaceStyle != style { overrideUserInterfaceStyle = style }
     }
 

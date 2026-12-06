@@ -352,7 +352,6 @@ class KeyboardViewController: UIInputViewController {
                           textContentType: textDocumentProxy.textContentType ?? nil)
         keyboard.autocapitalizationType = textDocumentProxy.autocapitalizationType ?? .sentences
         keyboard.autocorrectionType = textDocumentProxy.autocorrectionType ?? .default
-        keyboard.hostKeyboardAppearance = textDocumentProxy.keyboardAppearance ?? .default
     }
 
     private func rememberContext() {
