@@ -407,10 +407,20 @@ struct TypingPractice: Equatable {
 }
 
 struct KeyboardSetupGuide: View {
+    @Environment(\.openURL) private var openURL
     var body: some View {
         AppSettingsPage {
+            // The home banner leads here, so the way to Settings is on this page too.
+            AppSettingsActionGroup {
+                Button {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                } label: {
+                    AppSettingsActionRow(title: "打开系统设置", symbol: "gear", accessory: "arrow.up.right")
+                }
+                .accessibilityIdentifier("vime.setup.openSettings")
+            }
             AppInformationSection("添加键盘") {
-                Text("1. 打开 iPhone 的“设置”。")
+                Text("1. 打开“设置”。")
                 Text("2. 进入“通用 → 键盘 → 键盘”。")
                 Text("3. 点击“添加新键盘”，选择 Vime。")
             }

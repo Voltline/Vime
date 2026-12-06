@@ -71,11 +71,16 @@ extension KeyboardView {
         setNeedsLayout()
     }
 
+    /// The language key's pill in the keys' ink, as this keyboard resolves
+    /// it (Midnight is dark whatever the system is; a skin has its own ink).
+    func languageGlyph(_ traits: KeyboardInputTraits) -> UIImage {
+        KeyboardGlyphs.language(active: traits.language, other: traits.alternateLanguage,
+                                ink: KeyboardPalette.text.resolvedColor(with: traitCollection))
+    }
+
     func refreshLanguageKey(_ traits: KeyboardInputTraits) {
         if displayedLanguage != traits.language || displayedAlternateLanguage != traits.alternateLanguage {
-            traitCollection.performAsCurrent {
-                languageKey?.setImage(KeyboardGlyphs.language(active: traits.language, other: traits.alternateLanguage), for: .normal)
-            }
+            languageKey?.setImage(languageGlyph(traits), for: .normal)
             displayedLanguage = traits.language
             displayedAlternateLanguage = traits.alternateLanguage
         }
@@ -119,7 +124,7 @@ extension KeyboardView {
         accessibilityValue = composing ? String(localized: "输入中：\(session.markedText?.text ?? "")") : traits.modeLabel
         expandButton.backgroundColor = composing ? KeyboardTouchBacking.color : KeyboardPalette.key
         divider.isHidden = state.hidesDivider
-        divider.backgroundColor = .separator
+        divider.backgroundColor = KeyboardPalette.separator
         panelTitle.isHidden = state.hidesPanelTitle
         panelTitle.text = panel == .settings ? String(localized: "快捷设置")
             : panel == .edit ? String(localized: "文本编辑") : rangeDescription ?? String(localized: "候选词")
@@ -211,8 +216,8 @@ extension KeyboardView {
     }
 
     func refreshActionKeys(_ traits: KeyboardInputTraits, composing: Bool) {
-        let spaceTitle = usesNumberPad ? String(localized: "空格") : composing ? traits.compositionSpaceTitle
-            : flickGridActive || chineseNineKeyActive ? String(localized: "空格") : ""
+        let idleSpaceTitle = usesNumberPad || flickGridActive || chineseNineKeyActive ? String(localized: "空格") : ""
+        let spaceTitle = composing && !usesNumberPad ? traits.compositionSpaceTitle ?? idleSpaceTitle : idleSpaceTitle
         // English and Korean spaces only type a space; VoiceOver says so.
         let converts = !traits.isEnglish && (traits.language == .chinese || traits.language == .japanese)
         let spaceLabel = converts ? String(localized: "空格，转换候选") : String(localized: "空格")

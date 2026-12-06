@@ -594,6 +594,21 @@ final class KeyboardFeatureTests: XCTestCase {
         XCTAssertNil(KeyboardEmojiImages.cachedImage("😀", scale: 3))
     }
 
+    func testEmojiInkStaysThePanelsWhateverTraitsAreCurrent() throws {
+        let old = KeyboardPalette.theme, oldSkin = KeyboardPalette.skin
+        defer { KeyboardPalette.theme = old; KeyboardPalette.skin = oldSkin; KeyboardEmojiImages.clear() }
+        KeyboardPalette.theme = .system; KeyboardPalette.skin = nil
+        KeyboardEmojiImages.synchronizeAppearance(UITraitCollection(userInterfaceStyle: .dark))
+        let generation = KeyboardEmojiImages.cacheGeneration
+        UITraitCollection(userInterfaceStyle: .light).performAsCurrent {
+            _ = KeyboardEmojiImages.cachedImage("😀", scale: 3)
+            _ = KeyboardEmojiImages.displayImage("😀", scale: 3)
+        }
+        XCTAssertEqual(KeyboardEmojiImages.cacheGeneration, generation, "a lookup under other traits neither clears nor recolors")
+        KeyboardEmojiImages.synchronizeAppearance(UITraitCollection(userInterfaceStyle: .light))
+        XCTAssertGreaterThan(KeyboardEmojiImages.cacheGeneration, generation, "the panel's own change does")
+    }
+
     func testEmbeddedEmojiBitmapsCoverSupportedCatalog() async throws {
         try skipSlowTestUnlessFullRun()
         defer { KeyboardEmojiImages.clear() }
@@ -1055,6 +1070,69 @@ final class KeyboardFeatureTests: XCTestCase {
         try button("vime.panel.close", in: keyboard).sendActions(for: .touchUpInside)
         XCTAssertFalse(surface.isHidden)
         attachAppearance(keyboard, name: "midnight-keyboard")
+    }
+
+    /// Mean brightness of the opaque pixels of `image`, 0 (black) to 1 (white).
+    private func inkBrightness(_ image: UIImage) throws -> Double {
+        let cg = try XCTUnwrap(image.cgImage)
+        var bytes = [UInt8](repeating: 0, count: cg.width * cg.height * 4)
+        try bytes.withUnsafeMutableBytes { buffer in
+            let context = try XCTUnwrap(CGContext(data: buffer.baseAddress, width: cg.width, height: cg.height,
+                bitsPerComponent: 8, bytesPerRow: cg.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue))
+            context.draw(cg, in: CGRect(x: 0, y: 0, width: cg.width, height: cg.height))
+        }
+        var sum = 0.0, count = 0.0
+        for i in stride(from: 0, to: bytes.count, by: 4) where bytes[i + 3] > 200 {
+            sum += (Double(bytes[i]) + Double(bytes[i + 1]) + Double(bytes[i + 2])) / 3 / Double(bytes[i + 3])
+            count += 1
+        }
+        return count > 0 ? sum / count : 0
+    }
+
+    func testTheLanguageKeyIsDrawnInTheKeyboardsInkWhateverRebuildsIt() throws {
+        let old = KeyboardPreferences().theme, oldSkin = KeyboardPreferences().customSkinID
+        defer {
+            KeyboardPreferences().theme = old; KeyboardPalette.theme = old
+            KeyboardPreferences().customSkinID = oldSkin; KeyboardPalette.skin = nil
+        }
+        let (keyboard, _, _, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        window.overrideUserInterfaceStyle = .light
+        KeyboardPreferences().theme = .midnight
+        keyboard.reloadPreferences()
+        // A rebuild outside UIKit's trait updates (a new field, a layout
+        // change) runs under whatever trait collection is current.
+        UITraitCollection(userInterfaceStyle: .light).performAsCurrent { keyboard.rebuildKeys() }
+        XCTAssertGreaterThan(try inkBrightness(XCTUnwrap(button("vime.key.language", in: keyboard).image(for: .normal))), 0.6,
+                             "white ink on Midnight's dark keys")
+
+        // A skin with dark keys and light ink in a light system: no trait
+        // changes, so the theme change itself redraws the key.
+        var document = KeyboardSkinDocument()
+        document.palette.key = "#202020"; document.palette.utility = "#202020"; document.palette.text = "#F0F0F0"
+        let store = KeyboardSkinStore()
+        try store.save(document)
+        defer { try? store.remove(document.id) }
+        KeyboardPreferences().customSkinID = document.id
+        KeyboardPreferences().theme = .custom
+        keyboard.reloadPreferences()
+        XCTAssertGreaterThan(try inkBrightness(XCTUnwrap(button("vime.key.language", in: keyboard).image(for: .normal))), 0.6,
+                             "the skin's light ink")
+        // Hints and toolbar glyphs fade the skin's ink rather than take the system's gray.
+        let mode = try XCTUnwrap(descendants(keyboard).compactMap { $0 as? UIButton }.first { $0.accessibilityLabel == "切换平假名和片假名" })
+        var white: CGFloat = 0, alpha: CGFloat = 0
+        try XCTUnwrap(mode.titleColor(for: .normal)).resolvedColor(with: keyboard.traitCollection).getWhite(&white, alpha: &alpha)
+        XCTAssertGreaterThan(white, 0.9)
+        XCTAssertEqual(alpha, 0.6, accuracy: 0.01)
+        XCTAssertEqual(keyboard.traitCollection.userInterfaceStyle, .dark,
+                       "system controls on the skin follow its light ink, not the light system")
+        KeyboardPreferences().theme = .system
+        keyboard.reloadPreferences()
+        XCTAssertEqual(keyboard.traitCollection.userInterfaceStyle, .light, "themes follow the system again")
+        XCTAssertLessThan(try inkBrightness(XCTUnwrap(button("vime.key.language", in: keyboard).image(for: .normal))), 0.4,
+                          "the system theme in light mode: dark ink")
+        XCTAssertEqual(mode.titleColor(for: .normal), .secondaryLabel, "themes keep the system's secondary ink")
     }
 
     func testEnglishHitCorrectionLeavesAddressesAndUncorrectedFieldsAlone() throws {

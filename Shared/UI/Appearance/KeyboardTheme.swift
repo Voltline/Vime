@@ -45,5 +45,12 @@ enum KeyboardPalette {
     static var utility: UIColor { if let skin { return KeyboardSkinAppearance.color(skin.document.palette.utility).withAlphaComponent(skin.document.style.keyOpacity) }; return theme.utility }
     static var accent: UIColor { if let skin { return KeyboardSkinAppearance.color(skin.document.palette.accent) }; return theme.accent }
     static var text: UIColor { if let skin { return KeyboardSkinAppearance.color(skin.document.palette.text) }; return theme.text }
+    /// Hints, annotations and toolbar glyphs. The themes' ink is the
+    /// system's (Midnight makes the keyboard dark), so theirs is the
+    /// system's too; a skin has its own ink, which the system's would not
+    /// match (gray on a skin's dark keys in a light system).
+    static var secondaryText: UIColor { skin == nil ? .secondaryLabel : text.withAlphaComponent(0.6) }
+    static var tertiaryText: UIColor { skin == nil ? .tertiaryLabel : text.withAlphaComponent(0.3) }
+    static var separator: UIColor { skin == nil ? .separator : text.withAlphaComponent(0.2) }
     static var pressed: UIColor { if let skin { return KeyboardSkinAppearance.color(skin.document.palette.pressed) }; return theme == .midnight ? UIColor(white: 0.40, alpha: 1) : UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.40, alpha: 1) : UIColor(white: 0.85, alpha: 1) } }
 }

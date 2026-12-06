@@ -72,8 +72,7 @@ extension KeyboardView {
         space.0.accessibilityIdentifier = "vime.key.space"
         spaceKey = space.0
         let language = key("", utility: true) { [weak self] in self?.languageKeyTapped() }
-        language.0.setImage(KeyboardGlyphs.language(active: session.inputTraits.language,
-                                                    other: session.inputTraits.alternateLanguage), for: .normal)
+        language.0.setImage(languageGlyph(session.inputTraits), for: .normal)
         languageKey = language.0
         language.0.accessibilityLabel = session.inputTraits.languageSwitchAccessibilityLabel
         language.0.accessibilityIdentifier = "vime.key.language"

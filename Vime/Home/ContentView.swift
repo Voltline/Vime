@@ -37,6 +37,7 @@ struct ContentView: View {
             instant.disablesAnimations = true
             withTransaction(instant) { showsOnboarding = true }
         }
+        .onChange(of: showsOnboarding) { _, shown in VimeAppDelegate.setPortraitOnly(shown) }
         .fullScreenCover(isPresented: $showsOnboarding) {
             let finish = {
                 onboardingCompleted = true

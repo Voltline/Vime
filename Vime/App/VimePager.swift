@@ -53,6 +53,9 @@ struct VimePageSlider<Page: Hashable>: View {
     @Binding var selection: Page
     let position: CGFloat
     var identifier = "vime.pager.slider"
+    /// White in light mode; in dark, the lighter gray of a segmented control,
+    /// since the background color is black there and vanishes on the track.
+    private static var thumb: Color { Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .systemGray2 : .white }) }
 
     var body: some View {
         GeometryReader { proxy in
@@ -61,7 +64,7 @@ struct VimePageSlider<Page: Hashable>: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(Color(.tertiarySystemFill))
                 Capsule()
-                    .fill(Color(.systemBackground))
+                    .fill(Self.thumb)
                     .shadow(color: .black.opacity(0.12), radius: 3, y: 1)
                     .padding(2)
                     .frame(width: width)
@@ -73,6 +76,8 @@ struct VimePageSlider<Page: Hashable>: View {
                             Text(item.title)
                                 .font(.subheadline.weight(near > 0.5 ? .semibold : .regular))
                                 .foregroundStyle(near > 0.5 ? Color.primary : Color.secondary)
+                                // "Japanese" in semibold outgrows its 84 points from xxxLarge.
+                                .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 4)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                                 .contentShape(Rectangle())
                         }
@@ -84,6 +89,8 @@ struct VimePageSlider<Page: Hashable>: View {
             }
         }
         .frame(width: CGFloat(pages.count) * 84, height: 32)
+        // Fixed width: capped like the app's other small controls.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(identifier)
     }

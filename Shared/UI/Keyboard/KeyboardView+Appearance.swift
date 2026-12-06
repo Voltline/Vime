@@ -59,13 +59,28 @@ extension KeyboardView {
         }
         invalidateKeyGrid()
     }
-    /// Midnight is always dark; the other themes follow the system. Not the
-    /// field's keyboardAppearance: iOS snapshots a backgrounded host in dark
-    /// mode, the proxy keeps reporting .dark once the host is back, and the
-    /// keys stayed dark in a light app (Q139, reverted 12-06).
+    /// Midnight is always dark; a skin is dark when its ink is light, so system
+    /// controls on it (switches, segments, sliders, fields) match it; the other
+    /// themes follow the system. Not the field's keyboardAppearance: iOS
+    /// snapshots a backgrounded host in dark mode, the proxy keeps reporting
+    /// .dark once the host is back, and the keys stayed dark in a light app
+    /// (Q139, reverted 12-06).
     func applyInterfaceStyle() {
-        let style: UIUserInterfaceStyle = preferences.theme == .midnight ? .dark : .unspecified
-        if overrideUserInterfaceStyle != style { overrideUserInterfaceStyle = style }
+        let style: UIUserInterfaceStyle = if preferences.theme == .midnight { .dark }
+            else if KeyboardPalette.skin != nil { Self.isLight(KeyboardPalette.text) ? .dark : .light }
+            else { .unspecified }
+        guard overrideUserInterfaceStyle != style else { return }
+        overrideUserInterfaceStyle = style
+        // Traits update at the next layout pass; what applyTheme resolves
+        // right after (the language pill, the forget bubble) needs the new style.
+        updateTraitsIfNeeded()
+    }
+
+    /// Perceived brightness above the middle; for fixed skin colors.
+    static func isLight(_ color: UIColor) -> Bool {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        color.getRed(&r, green: &g, blue: &b, alpha: &a)
+        return 0.299 * r + 0.587 * g + 0.114 * b > 0.5
     }
 
     func applyTheme() {
@@ -96,6 +111,14 @@ extension KeyboardView {
         }
         // The logo sits directly on the toolbar; only the trailing controls get a backing.
         for button in [undoButton, modeButton, expandButton] { button.backgroundColor = KeyboardPalette.key }
+        // Toolbar glyphs and hints in the secondary ink, which follows a skin.
+        modeButton.tintColor = KeyboardPalette.secondaryText
+        modeButton.setTitleColor(KeyboardPalette.secondaryText, for: .normal)
+        modeButton.setTitleColor(KeyboardPalette.tertiaryText, for: .highlighted)
+        expandButton.tintColor = KeyboardPalette.secondaryText
+        neuralStatusLabel.textColor = KeyboardPalette.secondaryText
+        syllableDivider.backgroundColor = KeyboardPalette.separator
+        divider.backgroundColor = KeyboardPalette.separator
         if showsNextWordClose { expandButton.backgroundColor = .clear }
         clipboardSuggestion.applyTheme()
         quickCandidates.applyTheme()
@@ -111,6 +134,9 @@ extension KeyboardView {
         settingsPanel?.applyTheme()
         editPanel?.applyTheme()
         symbolPanel?.applyTheme()
+        // The pill keeps the ink it was drawn in; a theme or skin changes it
+        // without any trait change.
+        languageKey?.setImage(languageGlyph(session.inputTraits), for: .normal)
         refresh()
     }
 }
