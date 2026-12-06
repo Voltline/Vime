@@ -201,6 +201,21 @@ nonisolated enum ShuangpinScheme: String, CaseIterable, Sendable {
         return result
     }
 
+    /// The syllables of typed keys, two keys each and a last lone key as
+    /// its initial; nil when a pair is no syllable. No apostrophes.
+    func syllables(ofKeys keys: String) -> [String]? {
+        var result: [String] = []
+        var rest = Substring(keys)
+        while !rest.isEmpty {
+            let pair = String(rest.prefix(2))
+            if pair.count == 1 { result.append(reading(of: pair)); break }
+            guard let syllable = syllable(for: pair) else { return nil }
+            result.append(syllable)
+            rest = rest.dropFirst(2)
+        }
+        return result
+    }
+
     /// The full pinyin letters of complete two-key syllables only; nil when any
     /// piece has a trailing half-syllable (odd key count) or an invalid pair.
     func completePinyin(ofKeys keys: String) -> String? {

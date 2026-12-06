@@ -218,6 +218,11 @@ final class ChineseSentenceGenerationTests: XCTestCase {
         XCTAssertTrue(NineKey.wants("94664936"))
         XCTAssertFalse(NineKey.wants("946"))
         XCTAssertFalse(NineKey.wants("9466a"))
+        XCTAssertTrue(NineKey.wants("xiong'486"), "digits after a picked syllable")
+        XCTAssertTrue(NineKey.wants("xiong'mao'486"))
+        XCTAssertFalse(NineKey.wants("xiong'4"), "one digit left is too few")
+        XCTAssertFalse(NineKey.wants("xiong'"))
+        XCTAssertFalse(NineKey.wants("94'66"), "a break typed between digits")
         // The reading prior adds `reading` times its value; unread sentences pay `unread`.
         let read = NineKey.pool(rime: ["甲", "乙"], generated: [], scores: ["甲": -10, "乙": -10]) { $0 == "甲" ? -2 : nil }
         XCTAssertEqual(read.map(\.total), [-10 + NineKey.reading * -2, -10.5 + NineKey.reading * NineKey.unread])

@@ -127,20 +127,35 @@ nonisolated final class ChinesePinyinLexicon: @unchecked Sendable {
 /// apostrophes as syllable breaks no character may span; or the digits of
 /// the nine-key pad, where each digit stands for any of its letters and
 /// only whole syllables spell (an initial alone is too ambiguous there).
+/// On nine-key, syllables picked from the bar stand before the digits as
+/// letters.
 nonisolated struct ChinesePinyinKeys: Equatable, Sendable {
-    /// The letters (or for nine-key, the digits), without apostrophes.
+    /// The letters (or for nine-key, the digits and picked letters), without apostrophes.
     let letters: [UInt8]
     /// `breaks[i]`: an apostrophe stood right before letter `i`.
     let breaks: [Bool]
-    /// The keys are nine-key digits 2–9.
+    /// The keys are from the nine-key pad: digits 2–9, after any picked syllables.
     let nineKey: Bool
 
-    /// Nine-key digits; nil for anything but 2–9, or none.
-    init?(nineKeyDigits digits: String) {
-        let bytes = Array(digits.utf8)
-        guard !bytes.isEmpty, bytes.allSatisfy({ (50...57).contains($0) }) else { return nil }
-        letters = bytes
-        breaks = Array(repeating: false, count: bytes.count)
+    /// Nine-key input: digits 2–9, after any syllables picked from the bar
+    /// (xiong'486). Picked letters and digits are kept apart by a break.
+    /// Nil for anything else, or nothing typed.
+    init?(nineKeyDigits input: String) {
+        var letters: [UInt8] = [], breaks: [Bool] = []
+        var pending = false
+        for byte in input.utf8 {
+            switch byte {
+            case 39, 32: pending = true
+            case 50...57, 97...122:
+                let digit = byte <= 57
+                let switched = letters.last.map { ($0 <= 57) != digit } ?? false
+                letters.append(byte); breaks.append(!letters.dropLast().isEmpty && (pending || switched)); pending = false
+            default: return nil
+            }
+        }
+        guard !letters.isEmpty else { return nil }
+        self.letters = letters
+        self.breaks = breaks
         nineKey = true
     }
 
@@ -165,13 +180,14 @@ nonisolated struct ChinesePinyinKeys: Equatable, Sendable {
     var count: Int { letters.count }
 
     /// Whether `spelling` can be typed from letter `start`. For nine-key,
-    /// whether its letters' digits are the keys there (the caller keeps to
-    /// whole syllables).
+    /// whether its letters' digits are the keys there, or its letters a
+    /// picked syllable's (the caller keeps to whole syllables).
     func matches(_ spelling: [UInt8], at start: Int) -> Bool {
         guard start + spelling.count <= letters.count else { return false }
         for offset in spelling.indices {
-            let wanted = nineKey ? Self.digit(of: spelling[offset]) : spelling[offset]
-            if letters[start + offset] != wanted { return false }
+            let key = letters[start + offset]
+            let wanted = nineKey && key <= 57 ? Self.digit(of: spelling[offset]) : spelling[offset]
+            if key != wanted { return false }
             if offset > 0, breaks[start + offset] { return false }
         }
         return true

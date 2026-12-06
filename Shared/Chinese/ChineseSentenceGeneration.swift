@@ -487,8 +487,15 @@ nonisolated enum ChineseSentenceGeneration {
         /// The prior of a sentence no reading types the digits as.
         static let unread = -10.0
 
+        /// Digits alone, or digits after syllables picked from the bar
+        /// (xiong'486): picking one tells the search more, so it keeps going
+        /// (offline +7 to +10 points top 1 after a pick). At least two digits
+        /// stay to search, and the keys in all fit `digits`.
         static func wants(_ input: String) -> Bool {
-            digits.contains(input.count) && input.allSatisfy { ("2"..."9").contains($0) }
+            let segments = NineKeyPinyin.segments(input)
+            guard case .digits(let tail)? = segments.last, tail.count >= 2,
+                  segments.dropLast().allSatisfy({ if case .letters = $0 { true } else { false } }) else { return false }
+            return digits.contains(input.filter { $0 != "'" && $0 != " " }.count)
         }
 
         struct Member: Equatable {

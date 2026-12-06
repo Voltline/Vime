@@ -67,9 +67,20 @@ nonisolated enum ChineseSentenceCorrection {
     /// the letters, so everything is searched.
     static func windows(tokens: [(text: String, logProbability: Double)], text: String, input: String,
                         lexicon: ChinesePinyinLexicon) -> [ClosedRange<Int>]? {
-        guard let spans = PinyinSpellingCorrection.letterSpans(of: text, in: input, lexicon: lexicon),
-              tokens.reduce(0, { $0 + $1.text.unicodeScalars.count }) == spans.count
-        else { return nil }
+        guard let spans = PinyinSpellingCorrection.letterSpans(of: text, in: input, lexicon: lexicon) else { return nil }
+        return windows(tokens: tokens, spans: spans)
+    }
+
+    /// Shuangpin: each character is two keys (a last lone key one), so the
+    /// windows follow from the token lengths alone.
+    static func shuangpinWindows(tokens: [(text: String, logProbability: Double)], input: String) -> [ClosedRange<Int>]? {
+        let count = input.count
+        let spans = stride(from: 0, to: count, by: 2).map { $0..<min($0 + 2, count) }
+        return windows(tokens: tokens, spans: spans)
+    }
+
+    private static func windows(tokens: [(text: String, logProbability: Double)], spans: [Range<Int>]) -> [ClosedRange<Int>]? {
+        guard tokens.reduce(0, { $0 + $1.text.unicodeScalars.count }) == spans.count else { return nil }
         var character = 0
         let placed = tokens.compactMap { token -> (range: ClosedRange<Int>, logProbability: Double)? in
             let count = token.text.unicodeScalars.count
@@ -96,6 +107,41 @@ nonisolated enum ChineseSentenceCorrection {
             while at < min(typed.count, letters.count), typed[at] == letters[at] { at += 1 }
             return windows.contains { $0.contains(at) }
         }.prefix(spellingLimit).map { $0 }
+    }
+
+    /// Shuangpin spellings weighed at most: a syllable is two keys, so few
+    /// slips leave every pair a syllable.
+    static let shuangpinSpellingLimit = 24
+
+    /// Shuangpin: `input` with two neighbouring keys swapped, then with one
+    /// key replaced by a neighbouring one, where every pair of keys still
+    /// spells a syllable (a last lone key stays an initial) and the slip
+    /// falls in `windows` (anywhere when nil). Rime's pinyin speller cannot
+    /// do this: it sees the syllables the keys stand for, not the keys.
+    static func shuangpinSpellings(for input: String, scheme: ShuangpinScheme,
+                                   windows: [ClosedRange<Int>]?) -> [(spelling: String, edit: Edit)] {
+        let typed = Array(input)
+        var seen: Set<String> = [input]
+        var found: [(spelling: String, edit: Edit)] = []
+        func add(_ letters: [Character], _ edit: Edit, at index: Int) {
+            guard found.count < shuangpinSpellingLimit, windows?.contains(where: { $0.contains(index) }) ?? true else { return }
+            let spelling = String(letters)
+            guard seen.insert(spelling).inserted, scheme.syllables(ofKeys: spelling) != nil else { return }
+            found.append((spelling, edit))
+        }
+        for index in typed.indices.dropLast() where typed[index] != typed[index + 1] {
+            var swapped = typed
+            swapped.swapAt(index, index + 1)
+            add(swapped, .swap, at: index)
+        }
+        for index in typed.indices {
+            for neighbour in PinyinSpellingCorrection.neighbours(of: typed[index]) {
+                var replaced = typed
+                replaced[index] = neighbour
+                add(replaced, .neighbour, at: index)
+            }
+        }
+        return found
     }
 
     struct Option: Sendable, Equatable {
@@ -143,14 +189,20 @@ nonisolated enum ChineseSentenceCorrection {
 
     /// The best option against the sentence as typed (`text`, scoring
     /// `literal`), when it beats it after its penalty; nil otherwise.
-    static func decide(literal: Double, text: String, options: [Option], scores: [Double]) -> Decision? {
-        guard literal.isFinite, options.count == scores.count else { return nil }
+    /// Without a sentence as typed (`literal` nil: Shuangpin keys that are
+    /// no syllable), the best option leads. A protected sentence (a
+    /// dictionary word) keeps rank 1.
+    static func decide(literal: Double?, text: String, options: [Option], scores: [Double],
+                       protected: Bool = false) -> Decision? {
+        guard literal?.isFinite ?? true, options.count == scores.count else { return nil }
         let best = zip(options, scores).filter { $0.1.isFinite }
-            .map { (option: $0.0, gain: $0.1 - $0.0.penalty - literal) }
+            .map { (option: $0.0, gain: $0.1 - $0.0.penalty - (literal ?? 0)) }
             .enumerated().max { $0.element.gain != $1.element.gain ? $0.element.gain < $1.element.gain : $0.offset > $1.offset }?
             .element
-        guard let best, best.gain > showMargin else { return nil }
+        guard let best else { return nil }
+        guard literal != nil else { return Decision(option: best.option, leads: true) }
+        guard best.gain > showMargin else { return nil }
         return Decision(option: best.option,
-                        leads: best.gain > leadMargin && !changesOnlyTheEnd(best.option.candidate.genuine, of: text))
+                        leads: !protected && best.gain > leadMargin && !changesOnlyTheEnd(best.option.candidate.genuine, of: text))
     }
 }
