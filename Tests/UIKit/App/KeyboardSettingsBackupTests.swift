@@ -39,6 +39,47 @@ final class KeyboardSettingsBackupTests: XCTestCase {
         XCTAssertEqual(Set(try chinese.entries().map(\.text)), ["词语", "维麦"], "merged, not replaced")
     }
 
+    func testSettingsAtTheirDefaultGoBackToIt() throws {
+        let (defaults, japanese, chinese) = try device()
+        let preferences = KeyboardPreferences(defaults: defaults, sharedDefaults: defaults)
+        preferences.kanaLayout = true
+        let data = try KeyboardSettingsBackup.make(defaults: defaults, japanese: japanese, chinese: chinese)
+        // Changed after the backup: one stored setting and one that was at its default.
+        preferences.kanaLayout = false
+        preferences.autoCapitalize = !preferences.autoCapitalize
+        defaults.set(true, forKey: "vime.clipboardSuggestions")
+
+        _ = try KeyboardSettingsBackup.restore(data, defaults: defaults, japanese: japanese, chinese: chinese)
+        XCTAssertTrue(preferences.kanaLayout)
+        XCTAssertNil(defaults.object(forKey: "vime.autoCapitalize"), "back to the default, as when the backup was made")
+        XCTAssertEqual(defaults.object(forKey: "vime.clipboardSuggestions") as? Bool, true, "settings a backup leaves out stay")
+
+        // A backup from before the list of defaults leaves such settings as they are.
+        var archive = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+        archive["defaultSettings"] = nil
+        preferences.autoCapitalize = !preferences.autoCapitalize
+        let older = try JSONSerialization.data(withJSONObject: archive)
+        _ = try KeyboardSettingsBackup.restore(older, defaults: defaults, japanese: japanese, chinese: chinese)
+        XCTAssertNotNil(defaults.object(forKey: "vime.autoCapitalize"))
+    }
+
+    func testACustomThemeKeepsThisDevicesTheme() throws {
+        let (old, oldJapanese, oldChinese) = try device()
+        let preferences = KeyboardPreferences(defaults: old, sharedDefaults: old)
+        preferences.theme = .custom
+        let custom = try KeyboardSettingsBackup.make(defaults: old, japanese: oldJapanese, chinese: oldChinese)
+        preferences.theme = .sakura
+        let sakura = try KeyboardSettingsBackup.make(defaults: old, japanese: oldJapanese, chinese: oldChinese)
+
+        let (new, japanese, chinese) = try device()
+        let restored = KeyboardPreferences(defaults: new, sharedDefaults: new)
+        restored.theme = .ocean
+        _ = try KeyboardSettingsBackup.restore(custom, defaults: new, japanese: japanese, chinese: chinese)
+        XCTAssertEqual(restored.theme, .ocean, "the skin a custom theme needs is not in the backup")
+        _ = try KeyboardSettingsBackup.restore(sakura, defaults: new, japanese: japanese, chinese: chinese)
+        XCTAssertEqual(restored.theme, .sakura)
+    }
+
     func testClipboardReadingStaysAsItIsOnThisDevice() throws {
         let (old, oldJapanese, oldChinese) = try device()
         KeyboardPreferences(defaults: old, sharedDefaults: old).clipboardSuggestions = true

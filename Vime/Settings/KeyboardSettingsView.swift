@@ -152,9 +152,13 @@ nonisolated struct KeyboardSettingsCounts: Equatable, Sendable {
         await Task.detached(priority: .userInitiated) {
             let dictionary = (try? JapaneseUserDictionaryStore().entries().count)
                 .map { $0 + ((try? ChineseUserDictionaryStore().entries().count) ?? 0) }
-            let learned = CandidatePreferenceMemory.sharedDirectory.map {
+            // Every language's learned words, the same sources as the per-language pages.
+            let japanese = CandidatePreferenceMemory.sharedDirectory.map {
                 CandidatePreferenceMemory(directory: $0).learnedConversionCount
             }
+            let chinese = try? ChineseLearnedWords.shared().words().count
+            let korean = KoreanPersonalLearningStore.shared.allWords().count
+            let learned = japanese == nil && chinese == nil ? nil : (japanese ?? 0) + (chinese ?? 0) + korean
             return Self(dictionary: dictionary, learned: learned)
         }.value
     }
