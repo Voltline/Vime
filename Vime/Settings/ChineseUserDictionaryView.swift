@@ -17,6 +17,7 @@ struct ChineseUserDictionaryList: View {
     private static let scel = UTType(filenameExtension: ScelDictionary.fileExtension, conformingTo: .data) ?? .data
     @State private var importSummary: String?
     @State private var errorMessage: String?
+    @State private var importingCellWords = false
 
     private var visibleEntries: [ChineseUserPhrase] {
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -33,7 +34,9 @@ struct ChineseUserDictionaryList: View {
                 Button("添加词条", systemImage: "plus") { editing = .init(pinyin: "", text: "") }
                 Button("导入词典", systemImage: "square.and.arrow.down") { importingCells = false; importing = true }
                 Button("导入细胞词库（.scel）", systemImage: "books.vertical") { importingCells = true; importing = true }
+                    .disabled(importingCellWords)
                     .accessibilityIdentifier("vime.dictionary.importScel")
+                if importingCellWords { ProgressView("正在导入") }
                 Menu("导出词典", systemImage: "square.and.arrow.up") {
                     Button("导出为 Vime JSON") { export(.json) { try store.exportData() } }
                     Button("导出为文本（词语 + Tab + 拼音）") { export(.plainText) { try store.exportText() } }
@@ -113,14 +116,22 @@ struct ChineseUserDictionaryList: View {
 
     /// A cell dictionary goes to what pinyin learned (Rime's user dictionary),
     /// which holds far more words than this list.
+    /// Checking 50,000 words takes about a second, so it runs off the main thread.
     private func importCellDictionary(_ result: Result<URL, Error>) {
-        perform {
-            let data = try readImport(result, limit: ChineseLearnedWords.maximumCellDictionaryBytes)
-            let imported = try ChineseLearnedWords.shared().importCellDictionary(data)
-            let name = imported.name.isEmpty ? String(localized: "细胞词库") : imported.name
-            importSummary = imported.skipped == 0
-                ? String(localized: "已从“\(name)”导入 \(imported.added) 个词，下次打开键盘时生效。")
-                : String(localized: "已从“\(name)”导入 \(imported.added) 个词，跳过 \(imported.skipped) 个无法使用的词。下次打开键盘时生效。")
+        let learned = ChineseLearnedWords.shared()
+        importingCellWords = true
+        Task {
+            let outcome = await Task.detached(priority: .userInitiated) {
+                Result { try learned.importCellDictionary(readImport(result, limit: ChineseLearnedWords.maximumCellDictionaryBytes)) }
+            }.value
+            importingCellWords = false
+            perform {
+                let imported = try outcome.get()
+                let name = imported.name.isEmpty ? String(localized: "细胞词库") : imported.name
+                importSummary = imported.skipped == 0
+                    ? String(localized: "已从“\(name)”导入 \(imported.added) 个词，下次打开键盘时生效。")
+                    : String(localized: "已从“\(name)”导入 \(imported.added) 个词，跳过 \(imported.skipped) 个无法使用的词。下次打开键盘时生效。")
+            }
         }
     }
     private func perform(_ operation: () throws -> Void) {
@@ -180,6 +191,7 @@ struct ChineseLearnedWordsList: View {
     @State private var exportDocument = UserDictionaryDocument()
     @State private var importSummary: String?
     @State private var errorMessage: String?
+    @State private var importingWords = false
     private var resetPending: Bool {
         let requests = KeyboardPreferences().learningResetRequests
         return requests.chinese.isPending || requests.isPending
@@ -209,6 +221,8 @@ struct ChineseLearnedWordsList: View {
             }
             Section {
                 Button("导入 Rime 用户词典", systemImage: "square.and.arrow.down") { importing = true }
+                    .disabled(importingWords)
+                if importingWords { ProgressView("正在导入") }
                 Button("导出 Rime 用户词典", systemImage: "square.and.arrow.up") {
                     exportDocument = UserDictionaryDocument(data: ChineseLearnedWords.exportText(words)); exporting = true
                 }.disabled(words.isEmpty)
@@ -233,12 +247,20 @@ struct ChineseLearnedWordsList: View {
         // The keyboard keeps learning in other apps; coming back shows it.
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await reload() } } }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.text, .tabSeparatedText]) { result in
-            perform {
-                let data = try readImport(result, limit: ChineseLearnedWords.maximumImportBytes)
-                let result = try learned.importFile(data)
-                importSummary = result.skipped == 0 ? String(localized: "已导入 \(result.added) 个词，下次打开键盘时生效。")
-                    : String(localized: "已导入 \(result.added) 个词，跳过 \(result.skipped) 行无法使用的内容。下次打开键盘时生效。")
-                Task { await reload() }
+            // A 4 MB export is tens of thousands of lines to check: off the main thread.
+            let learned = learned
+            importingWords = true
+            Task {
+                let outcome = await Task.detached(priority: .userInitiated) {
+                    Result { try learned.importFile(readImport(result, limit: ChineseLearnedWords.maximumImportBytes)) }
+                }.value
+                importingWords = false
+                perform {
+                    let result = try outcome.get()
+                    importSummary = result.skipped == 0 ? String(localized: "已导入 \(result.added) 个词，下次打开键盘时生效。")
+                        : String(localized: "已导入 \(result.added) 个词，跳过 \(result.skipped) 行无法使用的内容。下次打开键盘时生效。")
+                }
+                await reload()
             }
         }
         .fileExporter(isPresented: $exporting, document: exportDocument, contentType: .plainText, defaultFilename: "VimeLearnedWords") { result in
