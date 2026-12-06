@@ -2038,7 +2038,8 @@ final class ChineseInputSession: KeyboardInputSession {
     private func chooseCorrection(_ index: Int) -> [KeyboardEdit] {
         guard corrections.indices.contains(index) else { return [] }
         let (spelling, candidate) = corrections[index]
-        guard open.chosen.isEmpty else { return commitInstead(candidate.text) }
+        // A Shuangpin correction was looked up as pinyin, so it goes in as is.
+        guard open.chosen.isEmpty, keyed == nil else { return commitInstead(candidate.text) }
         enqueue(.selectSpelling(input: spelling, text: candidate.genuine))
         return []
     }
@@ -2105,66 +2106,93 @@ final class ChineseInputSession: KeyboardInputSession {
 
     /// After a short pause, scores the shown sentence token by token, looks
     /// up spellings one edit away around its weakest tokens, and weighs what
-    /// Rime makes of them against it (ChineseSentenceCorrection). A key typed
+    /// Rime makes of them against it (ChineseSentenceCorrection). Shuangpin
+    /// keys get key slips that keep every pair a syllable. A key typed
     /// meanwhile cancels it.
     private func scheduleSentenceCorrection() {
         let input = open.input, key = openKey
         let storage = JapaneseCandidateWorker.LanguageModelStorage.shared
-        guard !nineKey, keyed == nil, sentenceInput != key, isComposing, echo.isEmpty, round == nil, usesModel, !hasCapitals,
+        let shuangpin = keyed as? ShuangpinScheme
+        guard !nineKey, keyed == nil || shuangpin != nil, sentenceInput != key, isComposing, echo.isEmpty, round == nil,
+              usesModel, !hasCapitals,
               ChineseSentenceCorrection.isEnabled, ChineseSentenceCorrection.wants(input),
               storage.isReady(for: .chinese), !storage.isSuspended,
               let first = order.first, shownCandidates.indices.contains(first) else { return }
         let literal = shownCandidates[first]
-        guard literal.coversInput, literal.genuine.unicodeScalars.contains(where: { $0.properties.isIdeographic })
-        else { return }
+        let covers = literal.coversInput && literal.genuine.unicodeScalars.contains(where: { $0.properties.isIdeographic })
+        // Shuangpin keys that are no syllable leave Rime no sentence; the
+        // corrections are weighed among themselves.
+        guard covers || shuangpin.map({ $0.syllables(ofKeys: input) == nil }) == true else { return }
+        // In Shuangpin a dictionary word keeps rank 1, as generation's lead does.
+        let protected = shuangpin != nil && (literal.userPhrase || !literal.sentence)
         let request = ChineseCandidateRanking.Request(deadline: .infinity)
         sentenceRequest?.cancel()
         sentenceRequest = request
         sentenceInput = key
         let context = modelContext
-        let text = literal.genuine
+        let text = covers ? literal.genuine : ""
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.correctionDelay) { [weak self] in
             guard let self, self.sentenceRequest === request, !request.isCancelled else { return }
             JapaneseCandidateWorker.modelQueue.async {
-                var found: (score: Double, spellings: [(spelling: String, edit: ChineseSentenceCorrection.Edit)])?
-                if !request.isCancelled, !storage.isSuspended, let model = storage.chineseModel,
-                   let lexicon = ChinesePinyinLexicon.bundled,
-                   let tokens = try? model.tokenScores(context: context, text: text) {
-                    let windows = ChineseSentenceCorrection.windows(tokens: tokens, text: text, input: input, lexicon: lexicon)
-                    found = (tokens.reduce(0) { $0 + $1.logProbability },
-                             ChineseSentenceCorrection.spellings(for: input, windows: windows))
+                var found: (score: Double?, spellings: [(spelling: String, edit: ChineseSentenceCorrection.Edit)])?
+                if !request.isCancelled, !storage.isSuspended, let model = storage.chineseModel {
+                    if !covers, let shuangpin {
+                        found = (nil, ChineseSentenceCorrection.shuangpinSpellings(for: input, scheme: shuangpin, windows: nil))
+                    } else if let lexicon = ChinesePinyinLexicon.bundled,
+                              let tokens = try? model.tokenScores(context: context, text: text) {
+                        let score = tokens.reduce(0) { $0 + $1.logProbability }
+                        if let shuangpin {
+                            let windows = ChineseSentenceCorrection.shuangpinWindows(tokens: tokens, input: input)
+                            found = (score, ChineseSentenceCorrection.shuangpinSpellings(for: input, scheme: shuangpin, windows: windows))
+                        } else {
+                            let windows = ChineseSentenceCorrection.windows(tokens: tokens, text: text, input: input, lexicon: lexicon)
+                            found = (score, ChineseSentenceCorrection.spellings(for: input, windows: windows))
+                        }
+                    }
                 }
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated {
-                        self.lookUpSentenceSpellings(found, literal: text, key: key, context: context, request: request)
+                        self.lookUpSentenceSpellings(found, literal: text, protected: protected, shuangpin: shuangpin,
+                                                     key: key, context: context, request: request)
                     }
                 }
             }
         }
     }
 
-    private func lookUpSentenceSpellings(_ found: (score: Double, spellings: [(spelling: String, edit: ChineseSentenceCorrection.Edit)])?,
-                                         literal: String, key: String, context: String,
-                                         request: ChineseCandidateRanking.Request) {
+    private func lookUpSentenceSpellings(_ found: (score: Double?, spellings: [(spelling: String, edit: ChineseSentenceCorrection.Edit)])?,
+                                         literal: String, protected: Bool, shuangpin: ShuangpinScheme?,
+                                         key: String, context: String, request: ChineseCandidateRanking.Request) {
         guard sentenceRequest === request, !request.isCancelled, openKey == key else { return }
         guard let found, !found.spellings.isEmpty else { sentenceRequest = nil; return }
         let edits = Dictionary(found.spellings.map { ($0.spelling, $0.edit) }, uniquingKeysWith: { first, _ in first })
-        engine.lookUp(found.spellings.map(\.spelling), limit: ChineseSentenceCorrection.lookupLimit,
-                      isCancelled: { request.isCancelled }) { [weak self] converted in
+        // Lookups run on the pinyin schema: Shuangpin keys go as their
+        // syllables, apart, and come back under their keys.
+        var keysOf: [String: String] = [:]
+        let lookups = found.spellings.map { item -> String in
+            guard let syllables = shuangpin?.syllables(ofKeys: item.spelling) else { return item.spelling }
+            let pinyin = syllables.joined(separator: "'")
+            keysOf[pinyin] = item.spelling
+            return pinyin
+        }
+        engine.lookUp(lookups, limit: ChineseSentenceCorrection.lookupLimit,
+                      isCancelled: { request.isCancelled }) { [weak self] looked in
             MainActor.assumeIsolated {
                 guard let self, self.sentenceRequest === request, !request.isCancelled, self.openKey == key else { return }
+                let converted = looked.map { (spelling: keysOf[$0.spelling] ?? $0.spelling, candidates: $0.candidates) }
                 let active = self.exclusionsActive, list = self.exclusions, blocklist = self.blocklist
                 let options = ChineseSentenceCorrection.options(converted, edits: edits, literal: literal) {
                     LearningExclusionPolicy.allowsLearning($0, active: active, list: list) && !blocklist.matches($0)
                 }
                 guard !options.isEmpty else { self.sentenceRequest = nil; return }
-                self.scoreSentenceOptions(options, literal: found.score, text: literal, context: context, key: key, request: request)
+                self.scoreSentenceOptions(options, literal: found.score, text: literal, protected: protected,
+                                          context: context, key: key, request: request)
             }
         }
     }
 
-    private func scoreSentenceOptions(_ options: [ChineseSentenceCorrection.Option], literal: Double, text: String, context: String,
-                                      key: String, request: ChineseCandidateRanking.Request) {
+    private func scoreSentenceOptions(_ options: [ChineseSentenceCorrection.Option], literal: Double?, text: String, protected: Bool,
+                                      context: String, key: String, request: ChineseCandidateRanking.Request) {
         let storage = JapaneseCandidateWorker.LanguageModelStorage.shared
         JapaneseCandidateWorker.modelQueue.async { [weak self] in
             let stop = { request.isCancelled || storage.isSuspended }
@@ -2179,7 +2207,8 @@ final class ChineseInputSession: KeyboardInputSession {
                     guard let self, self.sentenceRequest === request, !request.isCancelled, self.openKey == key else { return }
                     self.sentenceRequest = nil
                     guard let scores,
-                          let decision = ChineseSentenceCorrection.decide(literal: literal, text: text, options: options, scores: scores)
+                          let decision = ChineseSentenceCorrection.decide(literal: literal, text: text, options: options,
+                                                                          scores: scores, protected: protected)
                     else { return }
                     self.sentenceCorrection = (decision.option.spelling, decision.option.candidate)
                     // It was weighed against Rime's sentence: a generated

@@ -237,6 +237,44 @@ final class ChineseSentenceCorrectionTests: XCTestCase {
         XCTAssertEqual(Correction.decide(literal: -20, text: "我想区", options: [middle], scores: [-5])?.leads, true)
     }
 
+    func testShuangpinSlipsKeepEveryPairASyllable() throws {
+        let flypy = ShuangpinScheme.flypy
+        let meant = try ["wo", "men", "qu", "hang", "zhou"].map { try XCTUnwrap(flypy.code(for: $0)) }.joined()
+        // One key of hang replaced by a neighbour.
+        var typed = Array(meant)
+        let index = 7
+        typed[index] = try XCTUnwrap(PinyinSpellingCorrection.neighbours(of: typed[index]).first {
+            var slipped = Array(meant); slipped[index] = $0
+            return flypy.syllables(ofKeys: String(slipped)) != nil
+        })
+        let spellings = Correction.shuangpinSpellings(for: String(typed), scheme: flypy, windows: nil)
+        XCTAssertTrue(spellings.contains { $0.spelling == meant && $0.edit == .neighbour }, "\(spellings)")
+        XCTAssertLessThanOrEqual(spellings.count, Correction.shuangpinSpellingLimit)
+        XCTAssertTrue(spellings.allSatisfy { flypy.syllables(ofKeys: $0.spelling) != nil && $0.spelling != String(typed) })
+        // A window elsewhere keeps the slip out.
+        XCTAssertFalse(Correction.shuangpinSpellings(for: String(typed), scheme: flypy, windows: [0...1])
+            .contains { $0.spelling == meant })
+        XCTAssertEqual(flypy.syllables(ofKeys: meant), ["wo", "men", "qu", "hang", "zhou"])
+        XCTAssertEqual(flypy.syllables(ofKeys: String(meant.dropLast())), ["wo", "men", "qu", "hang", "zh"])
+    }
+
+    func testShuangpinWindowsCountTwoKeysACharacter() {
+        let tokens: [(text: String, logProbability: Double)] = [("我们", -1), ("去", -9), ("杭州", -2)]
+        XCTAssertEqual(Correction.shuangpinWindows(tokens: tokens, input: "womfqchhvz"),
+                       [(4 - Correction.slack)...(6 + Correction.slack), (6 - Correction.slack)...(10 + Correction.slack)])
+        XCTAssertNil(Correction.shuangpinWindows(tokens: tokens, input: "womfqc"), "the characters do not line up")
+    }
+
+    func testWithoutASentenceAsTypedTheBestCorrectionLeads() {
+        let near = Correction.Option(spelling: "a", edit: .neighbour, rank: 0, candidate: candidate("甲"))
+        let swap = Correction.Option(spelling: "b", edit: .swap, rank: 0, candidate: candidate("乙"))
+        let decision = Correction.decide(literal: nil, text: "", options: [near, swap], scores: [-30, -12])
+        XCTAssertEqual(decision?.option, swap)
+        XCTAssertEqual(decision?.leads, true)
+        XCTAssertEqual(Correction.decide(literal: -20, text: "丙丁", options: [swap], scores: [-5], protected: true)?.leads, false,
+                       "a dictionary word keeps rank 1")
+    }
+
     func testOnlyPlainLettersOfASearchedLengthAreSearched() {
         XCTAssertTrue(Correction.wants("woxiangqu"))
         XCTAssertFalse(Correction.wants("wo"))

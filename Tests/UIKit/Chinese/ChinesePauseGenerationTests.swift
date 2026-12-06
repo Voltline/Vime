@@ -195,6 +195,33 @@ final class ChinesePauseGenerationTests: XCTestCase {
         XCTAssertEqual(session.raw, "womenxiageyuedid")
     }
 
+    func testAShuangpinKeySlipThatBreaksASyllableIsCorrected() throws {
+        try injectV2Model()
+        let flypy = ShuangpinScheme.flypy
+        let syllables = ["wo", "men", "xia", "ge", "yue", "qu", "hang", "zhou", "wan"]
+        let meant = try syllables.map { try XCTUnwrap(flypy.code(for: $0)) }.joined()
+        // A neighbour on a key of hang that leaves no syllable there.
+        var typed = Array(meant)
+        let index = 2 * syllables.firstIndex(of: "hang")! + 1
+        typed[index] = try XCTUnwrap(PinyinSpellingCorrection.neighbours(of: typed[index]).first {
+            var slipped = Array(meant); slipped[index] = $0
+            return flypy.syllables(ofKeys: String(slipped)) == nil
+        })
+        let session = try makeSession()
+        defer { session.reset(preservingContext: false) }
+        session.setChineseLayout(.shuangpin, shuangpin: .flypy)
+        _ = session.type(String(typed))
+        waitUntil { session.candidatesAreCurrent && session.candidatePresentations.first?.source == .correction }
+        let first = try XCTUnwrap(session.candidatePresentations.first)
+        XCTAssertEqual(first.source, .correction, "\(session.candidatePresentations.map(\.text))")
+        // Which reading of the slipped key wins is the model's call; the sentence is whole.
+        XCTAssertTrue(first.text.hasPrefix("我们下个月") && first.text.hasSuffix("州玩"), first.text)
+        let token = try XCTUnwrap(first.selectionToken)
+        let edits = session.chooseCandidate(token)
+        XCTAssertTrue(edits.contains(.insert(first.text)), "\(edits)")
+        XCTAssertFalse(session.isComposing)
+    }
+
     func testNineKeyKeepsGeneratingAfterASyllableIsPicked() throws {
         try injectV2Model()
         let session = try makeSession()
