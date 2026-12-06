@@ -463,10 +463,6 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var autocapitalizationType: UITextAutocapitalizationType = .sentences {
         didSet { if oldValue != autocapitalizationType { updateAutoCapitalization() } }
     }
-    /// The keyboard appearance the field asks for.
-    var hostKeyboardAppearance: UIKeyboardAppearance = .default {
-        didSet { if oldValue != hostKeyboardAppearance { applyInterfaceStyle() } }
-    }
     /// The field's own autocorrection setting; `.no` (a terminal, a code
     /// editor) keeps Space from rewriting what was typed.
     var autocorrectionType: UITextAutocorrectionType = .default

@@ -1057,22 +1057,6 @@ final class KeyboardFeatureTests: XCTestCase {
         attachAppearance(keyboard, name: "midnight-keyboard")
     }
 
-    func testTheSystemThemeFollowsAFieldThatAsksForADarkKeyboard() throws {
-        let old = KeyboardPreferences().theme
-        defer { KeyboardPreferences().theme = old; KeyboardPalette.theme = old }
-        let (keyboard, _, _, window) = try fixture()
-        defer { keyboard.stopInteractions(); window.isHidden = true }
-        KeyboardPreferences().theme = .system
-        keyboard.reloadPreferences()
-        XCTAssertEqual(keyboard.overrideUserInterfaceStyle, .unspecified)
-        keyboard.hostKeyboardAppearance = .dark
-        XCTAssertEqual(keyboard.overrideUserInterfaceStyle, .dark)
-        KeyboardPreferences().theme = .sakura
-        keyboard.reloadPreferences()
-        XCTAssertEqual(keyboard.overrideUserInterfaceStyle, .unspecified, "A chosen theme keeps its own colors")
-        keyboard.hostKeyboardAppearance = .default
-    }
-
     func testEnglishHitCorrectionLeavesAddressesAndUncorrectedFieldsAlone() throws {
         let (keyboard, _, _, window) = try fixture()
         defer { keyboard.stopInteractions(); window.isHidden = true }
