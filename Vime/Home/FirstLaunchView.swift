@@ -713,8 +713,22 @@ private struct LanguageDrum: View, Animatable {
 struct WelcomeSpring {
     let response: Double
     let damping: Double
+    /// When the value stays within 0.002 of 1. Found once: `value` reads it
+    /// on every frame of the intro.
+    let settle: Double
 
-    private func raw(_ t: Double) -> Double {
+    init(response: Double, damping: Double) {
+        self.response = response
+        self.damping = damping
+        var last = 0.0, t = 0.0
+        while t < 6 {
+            if abs(Self.raw(t, response: response, damping: damping) - 1) > 0.002 { last = t + 0.005 }
+            t += 0.005
+        }
+        settle = last
+    }
+
+    private static func raw(_ t: Double, response: Double, damping: Double) -> Double {
         let w = 2 * .pi / response
         if damping < 1 {
             let wd = w * (1 - damping * damping).squareRoot()
@@ -723,19 +737,11 @@ struct WelcomeSpring {
         return 1 - exp(-w * t) * (1 + w * t)
     }
 
+    private func raw(_ t: Double) -> Double { Self.raw(t, response: response, damping: damping) }
+
     func value(_ t: Double) -> Double {
         guard t > 0 else { return 0 }
         return t < settle ? raw(t) : 1
-    }
-
-    /// When the value stays within 0.002 of 1.
-    var settle: Double {
-        var last = 0.0, t = 0.0
-        while t < 6 {
-            if abs(raw(t) - 1) > 0.002 { last = t + 0.005 }
-            t += 0.005
-        }
-        return last
     }
 
     /// The time the value first reaches `fraction`.
