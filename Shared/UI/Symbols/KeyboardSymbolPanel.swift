@@ -462,12 +462,13 @@ final class KeyboardSymbolPanel: UIView, UICollectionViewDataSource, UICollectio
         let scale = window?.screen.scale ?? traitCollection.displayScale
         KeyboardEmojiImages.protect(targets.compactMap { path in
             let values = items(in: path.section)
-            return path.item < values.count ? values[path.item].text : nil
+            return path.item < values.count ? shownEmoji(values[path.item].text) : nil
         }, scale: scale)
         for path in targets where lookahead[path] == nil {
             let values = items(in: path.section)
             guard path.item < values.count else { continue }
-            lookahead[path] = KeyboardEmojiImages.request(values[path.item].text, scale: scale, priority: .anticipated)
+            // The toned form a cell shows, as prefetching asks for it.
+            lookahead[path] = KeyboardEmojiImages.request(shownEmoji(values[path.item].text), scale: scale, priority: .anticipated)
         }
         collection.visibleCells.compactMap { $0 as? SymbolCell }.forEach { $0.loadImage(priority: .visible) }
     }
