@@ -199,11 +199,10 @@ extension KeyboardView {
     func typePadSymbol(_ text: String) {
         if text == "‘’" || text == "“”" {
             let opening = String(text.prefix(1)), closing = String(text.suffix(1))
+            // The key types the closing quote over the one it put in.
+            if stepOverAutoClosing(closing) { return }
             guard preferences.autoPairBrackets else { apply(session.insertLiteral(opening)); return }
-            let edits = session.confirmAll()
-            session.invalidateLearningFeedback()
-            session.reset()
-            apply(edits + [.insertPair(opening: opening, closing: closing)])
+            insertAutoPair(opening: opening, closing: closing)
             return
         }
         if composesNumberPageInput(text) { apply(session.type(text)) } else { insertSymbol(text) }
@@ -258,15 +257,16 @@ extension KeyboardView {
                 "-": ("-", "——"), "[": ("【", "「"), "]": ("】", "」"), "\\": ("、", "|"), ";": ("；", "："),
                 "'": ("‘’", "“”"), ",": ("，", "《"), ".": ("。", "》"), "/": ("/", "？")]) { $1 }
         case .japanese:
+            let marks = japaneseMarks(["、", "。"])
             let japanese: [Character: (String, String)] = [
                 "-": ("ー", "_"), "[": ("「", "{"), "]": ("」", "}"), "\\": ("¥", "|"),
-                ",": ("、", "<"), ".": ("。", ">"), "/": ("・", "?")]
+                ",": (marks[0], "<"), ".": (marks[1], ">"), "/": ("・", "?")]
             guard preferences.japaneseFullWidthSymbols else { return ascii.merging(japanese) { $1 } }
             return ascii.merging([
                 "`": ("｀", "〜"), "1": ("1", "！"), "2": ("2", "＠"), "3": ("3", "＃"), "4": ("4", "＄"), "5": ("5", "％"),
                 "6": ("6", "＾"), "7": ("7", "＆"), "8": ("8", "＊"), "9": ("9", "（"), "0": ("0", "）"),
                 "-": ("ー", "＿"), "=": ("＝", "＋"), "[": ("「", "『"), "]": ("」", "』"), "\\": ("￥", "｜"),
-                ";": ("；", "："), ",": ("、", "＜"), ".": ("。", "＞"), "/": ("・", "？")]) { $1 }
+                ";": ("；", "："), ",": (marks[0], "＜"), ".": (marks[1], "＞"), "/": ("・", "？")]) { $1 }
         }
     }
 
@@ -287,7 +287,7 @@ extension KeyboardView {
     private func padSymbolList() -> [String] {
         let punctuation: [String] = switch session.inputTraits.language {
         case .chinese: ["。", "，", "、", "？", "！", ".", "'"]
-        case .japanese: ["。", "、", "？", "！", "'", "ー", "・"]
+        case .japanese: japaneseMarks(["。", "、", "？", "！", "'", "ー", "・"])
         case .korean, .english: [".", ",", "?", "!", "'", "-", "~"]
         }
         let all = ["-", "/", ":", "~", "(", ")", "…", "@", "“", "”"] + punctuation
@@ -303,7 +303,7 @@ extension KeyboardView {
         let chinese = session.inputTraits.language == .chinese && (latinField == nil && preferences.chinesePunctuation)
         let japanese = session.inputTraits.language == .japanese && latinField == nil
         let punctuation: [String] = chinese ? ["。", "，", "、", "？", "！", "：", "；", "“", "”", "‘", "’", "……", "——"]
-            : japanese ? ["。", "、", "？", "！", "：", "；", "「", "」", "『", "』", "・", "ー", "〜"]
+            : japanese ? japaneseMarks(["。", "、", "？", "！", "：", "；", "「", "」", "『", "』", "・", "ー", "〜"])
             : [".", ",", "?", "!", ":", ";", "'", "\"", "…", "-", "–", "—", "~"]
         let brackets = ["(", ")", "[", "]", "{", "}", "<", ">", "《", "》", "@"]
         let operators = ["#", "%", "&", "*", "+", "=", "/", "\\", "|", "_"]

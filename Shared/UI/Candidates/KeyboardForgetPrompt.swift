@@ -17,6 +17,7 @@ final class KeyboardForgetPrompt: UIControl {
     /// A character of the candidate was chosen, by its offset.
     var onCharacter: ((Int) -> Void)?
     private static let characterWidth: CGFloat = 44
+    private static let minimumCharacterWidth: CGFloat = 30
 
     private static let arrow = CGSize(width: 16, height: 8)
     private static let cardHeight: CGFloat = 44
@@ -33,6 +34,8 @@ final class KeyboardForgetPrompt: UIControl {
         bubble.layer.shadowOffset = CGSize(width: 0, height: 2)
         confirm.setTitle(String(localized: "删除学习记录"), for: .normal)
         confirm.titleLabel?.font = .systemFont(ofSize: 16)
+        confirm.titleLabel?.adjustsFontSizeToFitWidth = true
+        confirm.titleLabel?.minimumScaleFactor = 0.7
         confirm.accessibilityIdentifier = "vime.forget.confirm"
         bubble.addSubview(confirm)
         addSubview(highlight)
@@ -82,9 +85,13 @@ final class KeyboardForgetPrompt: UIControl {
         highlight.layer.cornerRadius = pillHeight / 2
 
         let arrow = Self.arrow, cardHeight = Self.cardHeight, radius: CGFloat = 12
-        let charactersWidth = CGFloat(characterButtons.count) * Self.characterWidth
         let confirmWidth = confirm.isHidden ? 0 : ceil(confirm.intrinsicContentSize.width) + 40
-        let width = min(bounds.width - 16, characterButtons.isEmpty ? max(120, confirmWidth) : charactersWidth + confirmWidth + 8)
+        // A long word's characters narrow so the confirm button keeps its width.
+        let available = bounds.width - 16
+        let characterWidth = characterButtons.isEmpty ? 0 : max(Self.minimumCharacterWidth,
+            min(Self.characterWidth, (available - confirmWidth - 8) / CGFloat(characterButtons.count)))
+        let charactersWidth = CGFloat(characterButtons.count) * characterWidth
+        let width = min(available, characterButtons.isEmpty ? max(120, confirmWidth) : charactersWidth + confirmWidth + 8)
         let x = min(max(8, anchor.midX - width / 2), bounds.width - 8 - width)
         // Below the candidate by default; above it when the keyboard ends first.
         let below = highlight.frame.maxY + 2 + arrow.height + cardHeight <= bounds.height - 4
@@ -93,7 +100,7 @@ final class KeyboardForgetPrompt: UIControl {
         let card = CGRect(x: 0, y: below ? arrow.height : 0, width: width, height: cardHeight)
         let start = card.minX + (characterButtons.isEmpty ? 0 : 4)
         for (offset, button) in characterButtons.enumerated() {
-            button.frame = CGRect(x: start + CGFloat(offset) * Self.characterWidth, y: card.minY, width: Self.characterWidth, height: card.height)
+            button.frame = CGRect(x: start + CGFloat(offset) * characterWidth, y: card.minY, width: characterWidth, height: card.height)
         }
         confirm.frame = CGRect(x: start + charactersWidth, y: card.minY, width: card.maxX - start - charactersWidth, height: card.height)
         let tip = min(max(anchor.midX - x, radius + arrow.width / 2), width - radius - arrow.width / 2)

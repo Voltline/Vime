@@ -303,6 +303,64 @@ final class KeyboardQuickInputTests: XCTestCase {
         XCTAssertEqual(fixture.text.selectedRange.location, 13)
     }
 
+    func testBackToTheLettersFollowsWhatTheNumbersTyped() async throws {
+        let fixture = try await Fixture(english: true)
+        defer { fixture.close() }
+        fixture.preferences.autoCapitalize = true
+        fixture.keyboard.reloadPreferences()
+        fixture.keyboard.autocapitalizationType = .sentences
+        fixture.text.text = "Hi"; fixture.keyboard.hostContextDidChange()
+        XCTAssertFalse(fixture.keyboard.shifted)
+        try fixture.tapKey(title: "123")
+        fixture.text.insertText(". ")
+        try fixture.tapKey(title: "ABC")
+        XCTAssertTrue(fixture.keyboard.shifted, "A sentence ended on the numbers starts with a capital")
+    }
+
+    func testAClosedPairIsTypedOverAndDeletedWhole() async throws {
+        let fixture = try await Fixture(english: true)
+        defer { fixture.close() }
+        try fixture.tapKey(title: "123")
+        for _ in 0..<2 { try fixture.button("vime.quickSymbol.(").sendActions(for: .touchUpInside) }
+        try fixture.tapKey(id: "vime.number.1")
+        XCTAssertEqual(fixture.text.text, "((1))")
+        fixture.keyboard.insertSymbol(")")
+        XCTAssertEqual(fixture.text.text, "((1))", "The closing mark the keyboard put in is typed over")
+        XCTAssertEqual(fixture.text.selectedRange.location, 4)
+        fixture.keyboard.insertSymbol(")")
+        XCTAssertEqual(fixture.text.text, "((1))")
+        XCTAssertEqual(fixture.text.selectedRange.location, 5)
+        fixture.keyboard.insertSymbol(")")
+        XCTAssertEqual(fixture.text.text, "((1)))", "With no pair left, the mark is typed")
+
+        fixture.text.text = ""; fixture.text.selectedRange = NSRange(location: 0, length: 0)
+        fixture.keyboard.hostContextDidChange()
+        try fixture.button("vime.quickSymbol.(").sendActions(for: .touchUpInside)
+        XCTAssertEqual(fixture.text.text, "()")
+        let delete = try fixture.button("vime.key.delete")
+        delete.sendActions(for: .touchDown); delete.sendActions(for: .touchUpInside)
+        XCTAssertEqual(fixture.text.text, "", "Delete in an empty pair removes both marks")
+
+        try fixture.button("vime.quickSymbol.(").sendActions(for: .touchUpInside)
+        fixture.keyboard.prepareForInput()
+        delete.sendActions(for: .touchDown); delete.sendActions(for: .touchUpInside)
+        XCTAssertEqual(fixture.text.text, ")", "The keyboard shown again (maybe in another field) forgets its pairs")
+    }
+
+    func testAClosingMarkTypedDuringAConversionCommitsItAndStepsOver() async throws {
+        let fixture = try await Fixture()
+        defer { fixture.close() }
+        fixture.keyboard.insertSymbol("（")
+        try fixture.tapKey(id: "vime.key.a")
+        XCTAssertNotNil(fixture.host.markedText)
+        fixture.keyboard.insertSymbol("）")
+        let text = try XCTUnwrap(fixture.text.text)
+        XCTAssertEqual(text.filter { $0 == "）" }.count, 1, text)
+        XCTAssertTrue(text.hasPrefix("（") && text.hasSuffix("）"), text)
+        XCTAssertNil(fixture.host.markedText)
+        XCTAssertEqual(fixture.text.selectedRange.location, (text as NSString).length, "The caret is past the closing mark")
+    }
+
     func testPairConfirmsNumericCompositionAndContinuesInsideJapaneseBrackets() async throws {
         let fixture = try await Fixture()
         defer { fixture.close() }
@@ -805,6 +863,11 @@ final class KeyboardQuickInputTests: XCTestCase {
             let text = text
             host = KeyboardHostConnection(setMarkedText: { text.setMarkedText($0, selectedRange: $1) },
                 unmarkText: { text.unmarkText() }, insertText: { text.insertText($0) }, deleteBackward: { text.deleteBackward() },
+                moveCursor: { horizontal, _ in
+                    if let position = text.position(from: text.selectedTextRange!.start, offset: horizontal) {
+                        text.selectedTextRange = text.textRange(from: position, to: position)
+                    }
+                },
                 adjustInsertionPosition: { offset in
                     if let position = text.position(from: text.selectedTextRange!.start, offset: offset) {
                         text.selectedTextRange = text.textRange(from: position, to: position)

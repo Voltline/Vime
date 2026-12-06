@@ -77,6 +77,7 @@ extension KeyboardView {
         panel = .keyboard
         if needsLetters { rebuildKeys() }
         refresh()
+        if needsLetters { updateAutoCapitalization() }
     }
 
     func showSymbolPanel() {

@@ -86,8 +86,29 @@ final class KeyHitCorrectionTests: XCTestCase {
         XCTAssertEqual(session.raw, "kyo")
     }
 
+    func testOnlyFullPinyinUsesThePinyinPrior() {
+        let suite = "KeyHitCorrectionTests.layouts"
+        UserDefaults().removePersistentDomain(forName: suite)
+        defer { UserDefaults().removePersistentDomain(forName: suite) }
+        let preferences = KeyboardPreferences(defaults: UserDefaults(suiteName: suite)!)
+        let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 440, height: 350), session: KeyboardSession(),
+                                    preferences: preferences)
+        defer { keyboard.stopInteractions() }
+        preferences.chineseLayout = .fullPinyin
+        XCTAssertNotNil(keyboard.chinesePrior(after: "go"))
+        // 双拼 bk, 粤拼 goi and 五笔 codes are not slips of pinyin.
+        for layout in [ChineseKeyboardLayout.shuangpin, .jyutping, .wubi, .cangjie, .bopomofo] {
+            preferences.chineseLayout = layout
+            XCTAssertNil(keyboard.chinesePrior(after: "go"), "\(layout)")
+        }
+    }
+
     func testEnglishWordsStayPlausibleInChinese() {
-        let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 440, height: 350), session: KeyboardSession())
+        let suite = "KeyHitCorrectionTests.english"
+        UserDefaults().removePersistentDomain(forName: suite)
+        defer { UserDefaults().removePersistentDomain(forName: suite) }
+        let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 440, height: 350), session: KeyboardSession(),
+                                    preferences: KeyboardPreferences(defaults: UserDefaults(suiteName: suite)!))
         defer { keyboard.stopInteractions() }
         XCTAssertLessThan(KeyHitCorrection.pinyinPrior(after: "h")?("i") ?? 1, KeyHitCorrection.implausible)
         XCTAssertEqual(keyboard.chinesePrior(after: "zh")?("a"), 1)

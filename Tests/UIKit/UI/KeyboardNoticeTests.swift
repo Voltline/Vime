@@ -19,8 +19,21 @@ final class KeyboardNoticeTests: XCTestCase {
         XCTAssertEqual(notice.accessibilityLabel, "second")
         keyboard.layoutIfNeeded()
         XCTAssertTrue(keyboard.bounds.contains(notice.frame))
+        XCTAssertEqual(notice.alpha, 1, "Fully shown until it fades")
+        XCTAssertTrue(keyboard.hitTest(CGPoint(x: notice.frame.midX, y: notice.frame.midY), with: nil) === notice,
+            "A tap lands on the notice, not on the key under it")
         notice.sendActions(for: .touchUpInside)
         XCTAssertTrue(notices(keyboard).isEmpty)
+    }
+
+    func testAClipboardNoteGivesTheRetentionLineBack() {
+        let panel = ClipboardHistoryPanel()
+        panel.present([])
+        let line = panel.noticeText
+        panel.showNotice("full", duration: 0.05)
+        XCTAssertEqual(panel.noticeText, "full")
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertEqual(panel.noticeText, line)
     }
 
     func testTheExtensionNeverBuildsAnAlertController() throws {

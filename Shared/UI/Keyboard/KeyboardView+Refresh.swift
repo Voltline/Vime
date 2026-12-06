@@ -48,6 +48,7 @@ extension KeyboardView {
     }
 
     func refresh() {
+        candidatesAwaitRefresh = false
         let uiStartedAt = KeyboardPerformance.start()
         defer { KeyboardPerformance.record(.candidateUIUpdate, since: uiStartedAt) }
         // Any switch between Japanese and English (language key, mode button,
@@ -212,6 +213,10 @@ extension KeyboardView {
     func refreshActionKeys(_ traits: KeyboardInputTraits, composing: Bool) {
         let spaceTitle = usesNumberPad ? String(localized: "空格") : composing ? traits.compositionSpaceTitle
             : flickGridActive || chineseNineKeyActive ? String(localized: "空格") : ""
+        // English and Korean spaces only type a space; VoiceOver says so.
+        let converts = !traits.isEnglish && (traits.language == .chinese || traits.language == .japanese)
+        let spaceLabel = converts ? String(localized: "空格，转换候选") : String(localized: "空格")
+        if spaceKey?.accessibilityLabel != spaceLabel { spaceKey?.accessibilityLabel = spaceLabel }
         if spaceKey?.title(for: .normal) != spaceTitle {
             spaceKey?.setTitle(spaceTitle, for: .normal)
             // Typing right after a switch: the bar's own title takes over.
@@ -221,6 +226,8 @@ extension KeyboardView {
         if returnKey?.title(for: .normal) != nextReturnTitle {
             returnKey?.setTitle(nextReturnTitle, for: .normal)
         }
+        // VoiceOver says what the key does now (发送, 搜索, 确认), not 换行.
+        if returnKey?.accessibilityLabel != nextReturnTitle { returnKey?.accessibilityLabel = nextReturnTitle }
         let hasHostText = documentHasTextProvider?() ?? true
         let actionReturn = !composing && hasHostText && returnKeyType != .default && returnKeyType != .emergencyCall
         let returnFill: UIColor = returnKey?.hasSkinArtwork == true ? KeyboardPalette.key

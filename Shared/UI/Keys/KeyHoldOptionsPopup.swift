@@ -33,6 +33,9 @@ final class KeyHoldOptionsPopup: UIView {
         x = min(max(container.minX + 2, x), max(container.minX + 2, container.maxX - width - 2))
         let y = max(container.minY + 2, key.minY - height - 6)
         frame = CGRect(x: x, y: y, width: width, height: height)
+        // An opaque rounded card: a path spares the offscreen shadow pass on
+        // every frame the row is up.
+        layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: layer.cornerRadius).cgPath
         for (index, option) in options.enumerated() {
             let cell = UILabel()
             cell.text = option

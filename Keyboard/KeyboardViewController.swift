@@ -32,6 +32,10 @@ class KeyboardViewController: UIInputViewController {
     private var lineDeletionStart: (snapshot: KeyboardUndoAnchor, mark: String?)?
     private static let documentIdentifierSelector = NSSelectorFromString("documentIdentifier")
     private let cursorLayout = KeyboardProxyCursorLayout()
+    /// Set by a swipe on the keys just before its zero move, which then
+    /// leaves a selection for the first step to place the caret in.
+    private var cursorSwipeStarting = false
+    private var selectionSwipe = KeyboardSelectionSwipe()
     private lazy var host = KeyboardHostConnection(
         setMarkedText: { [weak self] in self?.textDocumentProxy.setMarkedText($0, selectedRange: $1) },
         unmarkText: { [weak self] in self?.textDocumentProxy.unmarkText() },
@@ -99,6 +103,7 @@ class KeyboardViewController: UIInputViewController {
             self.lineDeletionStart = (self.deletionUndoAnchor(), self.host.markedText)
         }
         keyboard.onCursorGestureEnd = { [weak self] in self?.rememberContext() }
+        keyboard.onCursorGestureBegin = { [weak self] in self?.cursorSwipeStarting = true }
         keyboard.onEditsAndPreeditChange = { [weak self] in self?.apply($0, preedit: $1) }
         keyboard.onPreeditChange = { [weak self] in self?.updatePreedit($0) }
         keyboard.onReplaceText = { [weak self] in self?.replaceText($0) ?? false }
@@ -343,9 +348,11 @@ class KeyboardViewController: UIInputViewController {
     private func updateTraits() {
         keyboard.hasFullAccess = hasFullAccess
         keyboard.returnKeyType = textDocumentProxy.returnKeyType ?? .default
-        keyboard.textContentType = textDocumentProxy.textContentType ?? nil
-        keyboard.keyboardType = textDocumentProxy.keyboardType ?? .default
+        keyboard.setField(keyboardType: textDocumentProxy.keyboardType ?? .default,
+                          textContentType: textDocumentProxy.textContentType ?? nil)
         keyboard.autocapitalizationType = textDocumentProxy.autocapitalizationType ?? .sentences
+        keyboard.autocorrectionType = textDocumentProxy.autocorrectionType ?? .default
+        keyboard.hostKeyboardAppearance = textDocumentProxy.keyboardAppearance ?? .default
     }
 
     private func rememberContext() {
@@ -439,25 +446,43 @@ class KeyboardViewController: UIInputViewController {
 
     private func moveCursor(horizontal: Int, vertical: Int) {
         let proxy = textDocumentProxy
+        let width = keyboard.bounds.width - 48
         if horizontal == 0 && vertical == 0 {
             let before = proxy.documentContextBeforeInput ?? ""
             let selected = proxy.selectedText ?? ""
             let after = proxy.documentContextAfterInput ?? ""
-            if !selected.isEmpty {
-                // Collapse the active selection to its right edge without editing text
-                // (preserving rich-text attributes and undo history): stepping -1 then +1
-                // always has at least the selected text to the left of range.end.
-                let lastStep = selected.last.map { $0.utf16.count } ?? 1
-                proxy.adjustTextPosition(byCharacterOffset: -lastStep)
-                proxy.adjustTextPosition(byCharacterOffset: lastStep)
-                knownSelected = nil
+            let swipe = cursorSwipeStarting
+            cursorSwipeStarting = false
+            selectionSwipe.cancel()
+            if !selected.isEmpty, swipe {
+                // The first step's direction decides which end the caret appears at.
+                selectionSwipe.begin(before: before, selected: selected, after: after)
+            } else if !selected.isEmpty {
+                // The edit panel's arrows count from the selection's right edge.
+                collapseSelectionToEnd(selected)
             }
-            cursorLayout.beginGesture(before: before + selected,
-                after: after, width: keyboard.bounds.width - 48)
+            cursorLayout.beginGesture(before: before + selected, after: after, width: width)
             return
+        }
+        if let placement = selectionSwipe.place(horizontal: horizontal, vertical: vertical) {
+            collapseSelectionToEnd(placement.selected)
+            if placement.backFromEnd > 0 { proxy.adjustTextPosition(byCharacterOffset: -placement.backFromEnd) }
+            cursorLayout.beginGesture(before: placement.before, after: placement.after, width: width)
+            if placement.consumesStep { return }
         }
         let offset = cursorLayout.moveInGesture(horizontal: horizontal, vertical: vertical)
         if offset != 0 { proxy.adjustTextPosition(byCharacterOffset: offset) }
+    }
+
+    /// Collapses the selection to its right edge without editing text
+    /// (preserving rich-text attributes and undo history): stepping -1 then +1
+    /// always has at least the selected text to the left of range.end.
+    private func collapseSelectionToEnd(_ selected: String) {
+        guard !selected.isEmpty else { return }
+        let lastStep = selected.last.map { $0.utf16.count } ?? 1
+        textDocumentProxy.adjustTextPosition(byCharacterOffset: -lastStep)
+        textDocumentProxy.adjustTextPosition(byCharacterOffset: lastStep)
+        knownSelected = nil
     }
 
     private func deletionUndoAnchor() -> KeyboardUndoAnchor {

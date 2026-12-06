@@ -91,7 +91,8 @@ final class KeyboardKey: UIButton {
     /// The return arrow drawn instead of the return key's name, when the skin asks for it.
     private let skinIcon = UIImageView()
     /// Keeps a decorated language key recognizable whatever its artwork shows.
-    private let skinBadge = UIImageView(image: UIImage(systemName: "globe"))
+    private let skinBadge = UIImageView()
+    private static let skinBadgeImage = UIImage(systemName: "globe")
     private var skin: KeyboardSkinAppearance?
     private var skinKeyID = ""
     private var isSkinLetter: Bool { skinKeyID.hasPrefix("letter.") || skinKeyID == "letter" }
@@ -100,13 +101,16 @@ final class KeyboardKey: UIButton {
         self.skin = skin
         skinKeyID = key
         artwork.image = skin?.image(for: key) ?? (key.hasPrefix("letter.") ? skin?.image(for: "letter") : nil)
-        artwork.contentMode = .scaleAspectFit; artwork.isUserInteractionEnabled = false
-        if artwork.superview == nil { insertSubview(artwork, at: 0) }
-        if skinCaption.superview == nil {
+        // The artwork views join the key only once it has artwork: every
+        // rebuild makes about 40 keys, and most skins and themes have none.
+        if artwork.image != nil, artwork.superview == nil {
+            artwork.contentMode = .scaleAspectFit; artwork.isUserInteractionEnabled = false
+            insertSubview(artwork, at: 0)
             skinCaption.isUserInteractionEnabled = false
             skinCaption.isAccessibilityElement = false
             skinCaption.accessibilityIdentifier = "vime.skin.caption"
             addSubview(skinCaption)
+            skinBadge.image = Self.skinBadgeImage
             for view in [skinIcon, skinBadge] {
                 view.contentMode = .scaleAspectFit
                 view.isUserInteractionEnabled = false

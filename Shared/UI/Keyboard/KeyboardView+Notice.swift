@@ -46,9 +46,15 @@ extension KeyboardView {
         ])
         container.addAction(UIAction { [weak container] _ in container?.removeFromSuperview() }, for: .touchUpInside)
         UIAccessibility.post(notification: .announcement, argument: text)
-        UIView.animate(withDuration: 0.25, delay: 4, options: [.allowUserInteraction, .curveEaseIn]) {
-            container.alpha = 0
-        } completion: { _ in container.removeFromSuperview() }
+        // Fade only after the wait: an animation with a delay sets alpha to 0
+        // at once, and hit testing reads that value, so taps would fall
+        // through to the keys under a notice still on screen.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak container] in
+            guard let container, container.superview != nil else { return }
+            UIView.animate(withDuration: 0.25, delay: 0, options: [.curveEaseIn]) {
+                container.alpha = 0
+            } completion: { _ in container.removeFromSuperview() }
+        }
     }
 
     func dismissNotice() {

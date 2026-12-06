@@ -5,6 +5,36 @@ import UIKit
 final class KeyboardEditPanelTests: XCTestCase {
     // MARK: Planning
 
+    func testASwipeOnASelectionPlacesTheCaretAtTheEndItLeaves() {
+        var swipe = KeyboardSelectionSwipe()
+        swipe.begin(before: "前", selected: "选中😀", after: "后")
+        XCTAssertEqual(swipe.place(horizontal: -1, vertical: 0),
+                       .init(selected: "选中😀", backFromEnd: 0, consumesStep: true, before: "前选中😀", after: "后"),
+                       "a left swipe shows the caret at the right end first")
+        XCTAssertNil(swipe.place(horizontal: -1, vertical: 0), "later steps move as usual")
+
+        swipe.begin(before: "前", selected: "选中😀", after: "后")
+        XCTAssertEqual(swipe.place(horizontal: 2, vertical: 0),
+                       .init(selected: "选中😀", backFromEnd: 4, consumesStep: true, before: "前", after: "选中😀后"),
+                       "a right swipe shows it at the left end, counted in UTF-16 units")
+
+        swipe.begin(before: "前", selected: "选中", after: "后")
+        XCTAssertEqual(swipe.place(horizontal: 0, vertical: 1)?.consumesStep, false, "a vertical step moves on from the right end")
+        XCTAssertNil(swipe.place(horizontal: 0, vertical: 0))
+
+        swipe.begin(before: "前", selected: "", after: "后")
+        XCTAssertNil(swipe.place(horizontal: 1, vertical: 0), "no selection, nothing to place")
+        swipe.begin(before: "前", selected: "选中", after: "后")
+        swipe.cancel()
+        XCTAssertNil(swipe.place(horizontal: 1, vertical: 0))
+
+        // The layout then counts from the placed caret.
+        let layout = KeyboardProxyCursorLayout()
+        layout.beginGesture(before: "前", after: "选中😀后", width: 300)
+        XCTAssertEqual(layout.moveInGesture(horizontal: 1, vertical: 0), 1)
+        XCTAssertEqual(layout.moveInGesture(horizontal: -3, vertical: 0), -2, "stops at the document start")
+    }
+
     func testLineStepsStopAtLineBreaksAndCountCharacters() {
         XCTAssertEqual(KeyboardEditCommands.lineStartSteps(before: "first\nsec"), 3)
         XCTAssertEqual(KeyboardEditCommands.lineStartSteps(before: "no break"), 8)
@@ -94,6 +124,15 @@ final class KeyboardEditPanelTests: XCTestCase {
                        "Without OpenCC data there are no Chinese options")
     }
 
+    /// The bundled OpenCC data converts whether or not Chinese input ever
+    /// started Rime: an English or Japanese user's selection gets 繁体 and 简体 too.
+    func testBundledConversionNeedsNoRunningEngine() {
+        XCTAssertEqual(RimeEngine.convertOpenCC("软件", config: "s2t.json"), "軟件")
+        XCTAssertEqual(RimeEngine.convertOpenCC("软件", config: "s2twp.json"), "軟體")
+        XCTAssertEqual(RimeEngine.convertOpenCC("軟體", config: "t2s.json"), "软体")
+        XCTAssertNil(RimeEngine.convertOpenCC("软件", config: "../s2t.json"))
+    }
+
     // MARK: Panel
 
     func testSettingsOpensThePanelAndTheToolbarArrowReturns() async throws {
@@ -146,6 +185,22 @@ final class KeyboardEditPanelTests: XCTestCase {
         XCTAssertEqual(fixture.text.text, committed)
         XCTAssertEqual(fixture.text.selectedRange, NSRange(location: committed.utf16.count - 1, length: 0))
         XCTAssertNil(fixture.text.markedTextRange)
+    }
+
+    /// The keyboard going away stops a held key at once: the hold must not
+    /// keep moving the caret or deleting while the keyboard slides down.
+    func testStoppingInteractionsEndsAHeldKey() async throws {
+        let fixture = try await Fixture()
+        defer { fixture.close() }
+        fixture.text.text = "hello world"
+        fixture.place(11)
+        fixture.keyboard.openEditPanel()
+        let button = try XCTUnwrap(fixture.keyboard.editPanel?.buttons[.left])
+        button.sendActions(for: .touchDown)
+        XCTAssertEqual(fixture.caret, 10)
+        fixture.keyboard.stopInteractions()
+        try await Task.sleep(nanoseconds: 900_000_000)
+        XCTAssertEqual(fixture.caret, 10, "No repeat after the keyboard stopped")
     }
 
     func testCaretKeysMoveByCharacterWordAndLine() async throws {

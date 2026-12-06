@@ -59,6 +59,14 @@ extension KeyboardView {
         }
         invalidateKeyGrid()
     }
+    /// Midnight is always dark; the system theme also turns dark where the
+    /// field asks for a dark keyboard, as the system keyboard does.
+    func applyInterfaceStyle() {
+        let dark = preferences.theme == .midnight || (preferences.theme == .system && hostKeyboardAppearance == .dark)
+        let style: UIUserInterfaceStyle = dark ? .dark : .unspecified
+        if overrideUserInterfaceStyle != style { overrideUserInterfaceStyle = style }
+    }
+
     func applyTheme() {
         // Font choices bump the skin revision, which brings the keyboard here.
         KeyboardCustomFonts.shared.sync()
@@ -69,7 +77,7 @@ extension KeyboardView {
         brandArtwork.image = KeyboardPalette.skin?.image(for: "brand")
         brandButton.setImage(brandArtwork.image == nil ? KeyboardGlyphs.logo() : nil, for: .normal)
         applyKeySkins()
-        overrideUserInterfaceStyle = preferences.theme == .midnight ? .dark : .unspecified
+        applyInterfaceStyle()
         backgroundColor = document.map { KeyboardSkinAppearance.color($0.palette.background) } ?? preferences.theme.background
         header.backgroundColor = document.map { KeyboardSkinAppearance.color($0.palette.key).withAlphaComponent(0.88) } ?? .clear
         setNeedsLayout()
