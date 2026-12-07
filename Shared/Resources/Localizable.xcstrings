@@ -24791,6 +24791,644 @@
           }
         }
       }
+    },
+    "游戏、动画作品名与角色名的中文名称来源" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source of Chinese names for game and anime titles and characters"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ゲーム・アニメの作品名とキャラクター名の中国語表記の出典"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "게임·애니메이션 작품명과 캐릭터명의 중국어 이름 출처"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "遊戲、動畫作品名與角色名的中文名稱來源"
+          }
+        }
+      }
+    },
+    "脚本列出候选名称，经人工审阅、部分改为大陆通行译名后并入 Scripts/rime_words.txt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A script lists candidate names; after manual review, with some changed to the names common in mainland China, they are merged into Scripts/rime_words.txt"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スクリプトで候補名を抽出し、人手で確認して一部を中国大陸で一般的な訳名に改めたうえで Scripts/rime_words.txt に統合"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스크립트로 후보 이름을 뽑아 직접 검토하고 일부를 중국 대륙에서 통용되는 번역명으로 바꾼 뒤 Scripts/rime_words.txt에 병합"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "腳本列出候選名稱，經人工審閱、部分改為中國大陸通行譯名後併入 Scripts/rime_words.txt"
+          }
+        }
+      }
+    },
+    "常用双字搭配" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Common two-word pairs"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "よく使われる二語の組み合わせ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자주 쓰는 두 단어 조합"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "常用雙字搭配"
+          }
+        }
+      }
+    },
+    "统计网页文本中常见的两词搭配，编入拼音词库；不含原句" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Common two-word pairs counted in web text and added to the pinyin dictionary; no original sentences are included"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウェブ文書でよく現れる二語の組み合わせを集計してピンイン辞書に収録。元の文は含まない"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "웹 텍스트에서 자주 나오는 두 단어 조합을 집계해 병음 사전에 수록. 원문 문장은 포함하지 않음"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "統計網頁文字中常見的兩詞搭配，編入拼音詞庫；不含原句"
+          }
+        }
+      }
+    },
+    "动画、游戏、书籍作品名与角色名的中文名称来源" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source of Chinese names for anime, game and book titles and characters"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アニメ・ゲーム・書籍の作品名とキャラクター名の中国語表記の出典"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "애니메이션·게임·도서 작품명과 캐릭터명의 중국어 이름 출처"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "動畫、遊戲、書籍作品名與角色名的中文名稱來源"
+          }
+        }
+      }
+    },
+    "提取作品与角色中文名，排除 NSFW 与成人向作品，生成读音后并入拼音词库" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chinese names of works and characters, excluding NSFW and adult works, merged into the pinyin dictionary with generated readings"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作品とキャラクターの中国語名を抽出し、NSFW・成人向け作品を除外して読みを生成し、ピンイン辞書に統合"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "작품과 캐릭터의 중국어 이름을 추출하고 NSFW·성인 작품을 제외한 뒤 읽기를 생성해 병음 사전에 병합"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "擷取作品與角色中文名，排除 NSFW 與成人向作品，產生讀音後併入拼音詞庫"
+          }
+        }
+      }
+    },
+    "中文科技、游戏、网络用语与日常新词来源" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source of Chinese technology, gaming, internet and everyday new words"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中国語の技術・ゲーム・ネット用語と日常の新語の出典"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "중국어 기술·게임·인터넷 용어와 일상 신조어 출처"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中文科技、遊戲、網路用語與日常新詞來源"
+          }
+        }
+      }
+    },
+    "经筛选与人工审阅后整理简体中文词条与无调拼音并入 Scripts/rime_words.txt" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simplified Chinese entries with toneless pinyin, filtered and manually reviewed, merged into Scripts/rime_words.txt"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選別と人手による確認を経て、簡体字の見出し語と声調なしピンインを整理し Scripts/rime_words.txt に統合"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선별과 직접 검토를 거쳐 간체자 표제어와 성조 없는 병음을 정리해 Scripts/rime_words.txt에 병합"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "經篩選與人工審閱後整理簡體中文詞條與無調拼音併入 Scripts/rime_words.txt"
+          }
+        }
+      }
+    },
+    "中文扩展单字与行政区划、名人、艺人领域词库" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extended Chinese characters and word lists of place names, notable people and entertainers"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中国語の拡張漢字と、行政区画・著名人・芸能人分野の語彙"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "중국어 확장 한자와 행정 구역·유명인·연예인 분야 어휘"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中文擴充單字與行政區劃、名人、藝人領域詞庫"
+          }
+        }
+      }
+    },
+    "取 zi、diming、mingren、yiren，转为无调拼音、经 OpenCC 过滤繁体变体后补入拼音词库" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The zi, diming, mingren and yiren lists, converted to toneless pinyin with traditional variants filtered out by OpenCC, added to the pinyin dictionary"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zi・diming・mingren・yiren を取り、声調なしピンインに変換し、OpenCC で繁体字の異体を除いてピンイン辞書に追加"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "zi, diming, mingren, yiren을 가져와 성조 없는 병음으로 바꾸고 OpenCC로 번체 이체자를 걸러 병음 사전에 추가"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取 zi、diming、mingren、yiren，轉為無調拼音、經 OpenCC 過濾繁體變體後補入拼音詞庫"
+          }
+        }
+      }
+    },
+    "粤拼字词与词频" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jyutping characters, words and frequencies"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粵拼（広東語）の字・語と頻度"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "광둥어 병음(Jyutping) 글자·단어와 빈도"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粵拼字詞與詞頻"
+          }
+        }
+      }
+    },
+    "取单字、词语、含字母词及有词频的短语，不含 OpenStreetMap 地名（ODbL）；经 Scripts/build_rime_cantonese.py 编译，以 OpenCC 转为港式字形" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Characters, words, words with letters and phrases with frequencies, without OpenStreetMap place names (ODbL); compiled by Scripts/build_rime_cantonese.py and converted to Hong Kong glyph forms with OpenCC"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "単字・語・アルファベットを含む語と頻度付きの句を取り、OpenStreetMap の地名（ODbL）は含まない。Scripts/build_rime_cantonese.py でコンパイルし、OpenCC で香港の字形に変換"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "낱자, 단어, 알파벳이 들어간 단어와 빈도가 있는 구를 가져오며 OpenStreetMap 지명(ODbL)은 제외. Scripts/build_rime_cantonese.py로 컴파일하고 OpenCC로 홍콩 자형으로 변환"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取單字、詞語、含字母詞及有詞頻的短語，不含 OpenStreetMap 地名（ODbL）；經 Scripts/build_rime_cantonese.py 編譯，以 OpenCC 轉為港式字形"
+          }
+        }
+      }
+    },
+    "倉頡五代單字與構詞碼表" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cangjie 5 character and word code tables"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "倉頡第五代の単字・語の符号表"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "창힐 5세대 낱자·단어 코드표"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "倉頡五代單字與構詞碼表"
+          }
+        }
+      }
+    },
+    "取 cangjie5.base 與 cangjie5.stem 碼表，不含 cangjie5.extended 增廣字集，由 Scripts/build_rime_cangjie.py 注入繁體單字頻次後編譯" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The cangjie5.base and cangjie5.stem tables, without the cangjie5.extended set; Scripts/build_rime_cangjie.py adds traditional character frequencies and compiles them"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cangjie5.base と cangjie5.stem の符号表を取り、cangjie5.extended の拡張字集合は含まない。Scripts/build_rime_cangjie.py で繁体字の単字頻度を加えてコンパイル"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cangjie5.base와 cangjie5.stem 코드표를 가져오며 cangjie5.extended 확장 글자 집합은 제외. Scripts/build_rime_cangjie.py로 번체 낱자 빈도를 넣은 뒤 컴파일"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取 cangjie5.base 與 cangjie5.stem 碼表，不含 cangjie5.extended 增廣字集，由 Scripts/build_rime_cangjie.py 注入繁體單字頻次後編譯"
+          }
+        }
+      }
+    },
+    "速成輸入方案與增補字表" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quick input scheme and supplementary character table"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "速成入力方式と追加字表"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "속성 입력 방식과 보충 글자표"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "速成輸入方案與增補字表"
+          }
+        }
+      }
+    },
+    "取 quick5.supplement.dict.yaml 及速成取碼規則，由 Scripts/build_rime_cangjie.py 合併基礎碼表與繁體單字頻次後編譯" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "quick5.supplement.dict.yaml and the Quick coding rules; Scripts/build_rime_cangjie.py merges them with the base table and traditional character frequencies and compiles them"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "quick5.supplement.dict.yaml と速成の取碼規則を取り、Scripts/build_rime_cangjie.py で基本符号表と繁体字の単字頻度を合わせてコンパイル"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "quick5.supplement.dict.yaml과 속성 코드 규칙을 가져와 Scripts/build_rime_cangjie.py로 기본 코드표·번체 낱자 빈도와 합친 뒤 컴파일"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取 quick5.supplement.dict.yaml 及速成取碼規則，由 Scripts/build_rime_cangjie.py 合併基礎碼表與繁體單字頻次後編譯"
+          }
+        }
+      }
+    },
+    "拆字（u 加部件拼音）字表" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Character lookup by components (u plus the components' pinyin)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部品による漢字検索（u＋部品のピンイン）の字表"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "부품으로 글자 찾기(u + 부품 병음) 글자표"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拆字（u 加部件拼音）字表"
+          }
+        }
+      }
+    },
+    "取 radical_pinyin.dict.yaml，由 Scripts/build_rime_radical.py 改名为 vime_radical 后编译" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "radical_pinyin.dict.yaml, renamed vime_radical and compiled by Scripts/build_rime_radical.py"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "radical_pinyin.dict.yaml を取り、Scripts/build_rime_radical.py で vime_radical に改名してコンパイル"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "radical_pinyin.dict.yaml을 가져와 Scripts/build_rime_radical.py로 vime_radical로 이름을 바꾼 뒤 컴파일"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取 radical_pinyin.dict.yaml，由 Scripts/build_rime_radical.py 改名為 vime_radical 後編譯"
+          }
+        }
+      }
+    },
+    "倉頡與速成繁體單字頻次" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traditional character frequencies for Cangjie and Quick"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "倉頡と速成のための繁体字の単字頻度"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "창힐·속성용 번체 낱자 빈도"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "倉頡與速成繁體單字頻次"
+          }
+        }
+      }
+    },
+    "僅於構建期提取繁體單字詞頻寫入倉頡五代與速成碼表，不打包多字詞表" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only traditional character frequencies are taken at build time into the Cangjie 5 and Quick tables; the word list is not bundled"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ビルド時に繁体字の単字頻度だけを取り出して倉頡第五代と速成の符号表に書き込み、複数字の語表は同梱しない"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "빌드할 때 번체 낱자 빈도만 뽑아 창힐 5세대와 속성 코드표에 넣으며 여러 글자 단어표는 포함하지 않음"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅於構建期提取繁體單字詞頻寫入倉頡五代與速成碼表，不打包多字詞表"
+          }
+        }
+      }
+    },
+    "五笔字型 86 码表" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wubi 86 code table"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "五筆字型 86 版の符号表"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오필 86 코드표"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "五筆字型 86 碼表"
+          }
+        }
+      }
+    },
+    "取 wubi86.dict.yaml，由 Scripts/build_rime_wubi.py 改名为 vime_wubi86 并去掉 z 开头的编码后编译" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wubi86.dict.yaml, renamed vime_wubi86 with the codes starting with z removed, compiled by Scripts/build_rime_wubi.py"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wubi86.dict.yaml を取り、Scripts/build_rime_wubi.py で vime_wubi86 に改名し、z で始まるコードを除いてコンパイル"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wubi86.dict.yaml을 가져와 Scripts/build_rime_wubi.py로 vime_wubi86으로 이름을 바꾸고 z로 시작하는 코드를 뺀 뒤 컴파일"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取 wubi86.dict.yaml，由 Scripts/build_rime_wubi.py 改名為 vime_wubi86 並去掉 z 開頭的編碼後編譯"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
