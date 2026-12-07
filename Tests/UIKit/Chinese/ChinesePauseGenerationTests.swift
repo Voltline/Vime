@@ -237,6 +237,32 @@ final class ChinesePauseGenerationTests: XCTestCase {
         XCTAssertFalse(session.isComposing)
     }
 
+    func testABopomofoKeySlipThatBreaksASyllableIsCorrected() throws {
+        try injectV2Model()
+        let layout = Bopomofo.shared
+        let syllables = ["wo", "men", "xia", "ge", "yue", "qu", "hang", "zhou", "wan"]
+        let meant = try syllables.map { try XCTUnwrap(Bopomofo.code(of: $0)) }.joined()
+        // A neighbour on a key of hang that leaves no syllable there.
+        let spans = try XCTUnwrap(layout.syllableSpans(ofKeys: meant))
+        var typed = Array(meant)
+        let index = try XCTUnwrap(spans[6].first { at in
+            Bopomofo.neighbours(of: typed[at]).contains { var s = Array(meant); s[at] = $0; return layout.syllables(ofKeys: String(s)) == nil }
+        })
+        typed[index] = try XCTUnwrap(Bopomofo.neighbours(of: typed[index]).first {
+            var slipped = Array(meant); slipped[index] = $0
+            return layout.syllables(ofKeys: String(slipped)) == nil
+        })
+        let session = try makeSession()
+        defer { session.reset(preservingContext: false) }
+        session.setChineseLayout(.bopomofo)
+        _ = session.type(Bopomofo.display(String(typed)))
+        waitUntil { session.candidatesAreCurrent && session.candidatePresentations.first?.source == .correction }
+        let first = try XCTUnwrap(session.candidatePresentations.first)
+        XCTAssertEqual(first.source, .correction, "\(session.candidatePresentations.map(\.text))")
+        // The slipped ㄏ (杭) is mended; the last 玩/万 is Rime's and the model's call.
+        XCTAssertTrue(first.text.hasPrefix("我们下个月") && first.text.contains("杭州"), first.text)
+    }
+
     func testNineKeyKeepsGeneratingAfterASyllableIsPicked() throws {
         try injectV2Model()
         let session = try makeSession()

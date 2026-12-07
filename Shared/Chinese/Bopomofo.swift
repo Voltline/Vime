@@ -70,27 +70,74 @@ nonisolated struct Bopomofo: ChineseKeyedLayout, Equatable {
     /// initial alone (ㄅ … ㄒ) reads as that initial after a break, as a
     /// pause in full pinyin ends on one (nihao'b). For sentence generation.
     func pinyin(ofKeys keys: String, endingInitial: Bool) -> String? {
-        var result = ""
-        let pieces = keys.split(whereSeparator: { $0 == "'" || Self.toneCodes.contains($0) })
-        let endsOpen = endingInitial && keys.last.map { $0 != "'" && !Self.toneCodes.contains($0) } == true
-        for (index, piece) in pieces.enumerated() {
-            var rest = Substring(piece)
-            while !rest.isEmpty {
-                // The longest code first; no syllable takes more than three symbols.
-                guard let length = (1...min(3, rest.count)).reversed().first(where: { Self.syllableOfCode[String(rest.prefix($0))] != nil })
-                else {
-                    if endsOpen, index == pieces.count - 1, rest.count == 1, !result.isEmpty,
-                       let initial = Self.initialOfCode[rest.first!] {
-                        return result + "'" + initial
-                    }
-                    return nil
-                }
-                result += Self.syllableOfCode[String(rest.prefix(length))]!
-                rest = rest.dropFirst(length)
+        if let syllables = syllables(ofKeys: keys) { return syllables.joined() }
+        guard endingInitial, let last = keys.last, let initial = Self.initialOfCode[last],
+              let before = syllables(ofKeys: String(keys.dropLast())) else { return nil }
+        return before.joined() + "'" + initial
+    }
+
+    /// The toneless syllables `keys` spell, in order; nil when some keys
+    /// spell none.
+    func syllables(ofKeys keys: String) -> [String]? { spelled(keys)?.map(\.syllable) }
+
+    /// The keys each syllable of `keys` takes, a tone after it included.
+    func syllableSpans(ofKeys keys: String) -> [Range<Int>]? { spelled(keys)?.map(\.keys) }
+
+    /// Where reading `keys` as syllables first fails; nil when it does not.
+    func firstUnspelledKey(ofKeys keys: String) -> Int? {
+        var failed: Int?
+        _ = spelled(keys, failedAt: &failed)
+        return failed
+    }
+
+    private func spelled(_ keys: String) -> [(syllable: String, keys: Range<Int>)]? {
+        var failed: Int?
+        return spelled(keys, failedAt: &failed)
+    }
+
+    private func spelled(_ keys: String, failedAt failed: inout Int?) -> [(syllable: String, keys: Range<Int>)]? {
+        var result: [(syllable: String, keys: Range<Int>)] = []
+        let typed = Array(keys)
+        var at = 0
+        while at < typed.count {
+            if typed[at] == "'" { at += 1; continue }
+            if Self.toneCodes.contains(typed[at]) {
+                // A tone ends the syllable before it; one with none before it is skipped.
+                if let last = result.popLast() { result.append((last.syllable, last.keys.lowerBound..<at + 1)) }
+                at += 1
+                continue
             }
+            var end = at
+            while end < typed.count, end - at < 3, typed[end] != "'", !Self.toneCodes.contains(typed[end]) { end += 1 }
+            // The longest code first; no syllable takes more than three symbols.
+            guard let length = (1...(end - at)).reversed().first(where: { Self.syllableOfCode[String(typed[at..<at + $0])] != nil })
+            else { failed = at; return nil }
+            result.append((Self.syllableOfCode[String(typed[at..<at + length])]!, at..<at + length))
+            at += length
         }
         return result.isEmpty ? nil : result
     }
+
+    /// The keys beside `code` on the 注音 keyboard's grid: one apart in its
+    /// row, and the same place in the rows above and below.
+    static func neighbours(of code: Character) -> [Character] { neighbourTable[code] ?? [] }
+
+    private static let neighbourTable: [Character: [Character]] = {
+        let grid = rows.map { $0.map { codeOfCharacter[$0]! } }
+        var table: [Character: [Character]] = [:]
+        for (row, keys) in grid.enumerated() {
+            for (column, key) in keys.enumerated() {
+                var near: [Character] = []
+                if column > 0 { near.append(keys[column - 1]) }
+                if column + 1 < keys.count { near.append(keys[column + 1]) }
+                for other in [row - 1, row + 1] where grid.indices.contains(other) && grid[other].indices.contains(column) {
+                    near.append(grid[other][column])
+                }
+                table[key] = near
+            }
+        }
+        return table
+    }()
 
     /// The 大千 keys of the initials that are no syllable alone.
     private static let initialOfCode: [Character: String] = [

@@ -86,6 +86,18 @@ nonisolated enum ChineseSentenceCorrection {
         return windows(tokens: tokens, spans: spans)
     }
 
+    /// 注音 keys that spell no syllable: around where reading them fails,
+    /// the syllable before included (a greedy reading may end there).
+    static func bopomofoUnspelledWindows(input: String) -> [ClosedRange<Int>]? {
+        Bopomofo.shared.firstUnspelledKey(ofKeys: input).map { [($0 - 3)...($0 + 1)] }
+    }
+
+    /// 注音: each character is the keys of its syllable, a tone included.
+    static func bopomofoWindows(tokens: [(text: String, logProbability: Double)], input: String) -> [ClosedRange<Int>]? {
+        guard let spans = Bopomofo.shared.syllableSpans(ofKeys: input) else { return nil }
+        return windows(tokens: tokens, spans: spans)
+    }
+
     private static func windows(tokens: [(text: String, logProbability: Double)], spans: [Range<Int>]) -> [ClosedRange<Int>]? {
         guard tokens.reduce(0, { $0 + $1.text.unicodeScalars.count }) == spans.count else { return nil }
         var character = 0
@@ -127,13 +139,35 @@ nonisolated enum ChineseSentenceCorrection {
     /// do this: it sees the syllables the keys stand for, not the keys.
     static func shuangpinSpellings(for input: String, scheme: ShuangpinScheme,
                                    windows: [ClosedRange<Int>]?) -> [(spelling: String, edit: Edit)] {
+        keyedSpellings(for: input, windows: windows, neighbours: PinyinSpellingCorrection.neighbours(of:)) {
+            scheme.syllables(ofKeys: $0) != nil
+        }
+    }
+
+    /// 注音: the same over the 大千 keys, where every run of keys between
+    /// tones still spells syllables.
+    static func bopomofoSpellings(for input: String, windows: [ClosedRange<Int>]?) -> [(spelling: String, edit: Edit)] {
+        keyedSpellings(for: input, windows: windows, neighbours: Bopomofo.neighbours(of:)) {
+            Bopomofo.shared.syllables(ofKeys: $0) != nil
+        }
+    }
+
+    /// Whether 注音 `input` is worth correcting: 大千 keys and tones only,
+    /// as many as pinyin letters would be.
+    static func wantsBopomofo(_ input: String) -> Bool {
+        letters.contains(input.count) && input.allSatisfy { Bopomofo.codes.contains($0) || Bopomofo.toneCodes.contains($0) }
+    }
+
+    private static func keyedSpellings(for input: String, windows: [ClosedRange<Int>]?,
+                                       neighbours: (Character) -> [Character],
+                                       spells: (String) -> Bool) -> [(spelling: String, edit: Edit)] {
         let typed = Array(input)
         var seen: Set<String> = [input]
         var found: [(spelling: String, edit: Edit)] = []
         func add(_ letters: [Character], _ edit: Edit, at index: Int) {
             guard found.count < shuangpinSpellingLimit, windows?.contains(where: { $0.contains(index) }) ?? true else { return }
             let spelling = String(letters)
-            guard seen.insert(spelling).inserted, scheme.syllables(ofKeys: spelling) != nil else { return }
+            guard seen.insert(spelling).inserted, spells(spelling) else { return }
             found.append((spelling, edit))
         }
         for index in typed.indices.dropLast() where typed[index] != typed[index + 1] {
@@ -142,7 +176,7 @@ nonisolated enum ChineseSentenceCorrection {
             add(swapped, .swap, at: index)
         }
         for index in typed.indices {
-            for neighbour in PinyinSpellingCorrection.neighbours(of: typed[index]) {
+            for neighbour in neighbours(typed[index]) {
                 var replaced = typed
                 replaced[index] = neighbour
                 add(replaced, .neighbour, at: index)
