@@ -673,8 +673,9 @@ struct KeyboardFeedbackSettingsView: View {
         _oneHanded = AppStorage(wrappedValue: prefs.oneHanded, "vime.oneHanded", store: store)
     }
     private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
-    /// Japanese is on (it is the fallback when nothing else can be).
-    private var japanese: Bool { japaneseInput || !(chineseInput && RimeEngine.bundledData != nil) }
+    /// Japanese is on (it is the fallback when nothing else can be). Korean
+    /// alone counts as something else, as on the input methods page.
+    private var japanese: Bool { japaneseInput || (!(chineseInput && RimeEngine.bundledData != nil) && !koreanInput) }
     /// Japanese in the romaji layout, the only one with the long-vowel key.
     private var romaji: Bool { japanese && !kanaLayout }
     var body: some View {
