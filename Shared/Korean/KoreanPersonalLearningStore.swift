@@ -246,7 +246,7 @@ nonisolated final class KoreanPersonalLearningStore: @unchecked Sendable {
             words[trimmed] = existing
         } else {
             words[trimmed] = WordRecord(surface: trimmed, jamo: jamo, count: 1, updatedAt: ts)
-            if words.count > Self.maxWords { trimWordsLocked() }
+            if words.count > Self.maxWords { trimWordsLocked(now: ts, keeping: trimmed) }
         }
 
         if let prev = previousWord?.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -261,7 +261,7 @@ nonisolated final class KoreanPersonalLearningStore: @unchecked Sendable {
                 bigrams[key] = existing
             } else {
                 bigrams[key] = BigramRecord(prevHash: prevHash, next: trimmed, count: 1, updatedAt: ts)
-                if bigrams.count > Self.maxBigrams { trimBigramsLocked() }
+                if bigrams.count > Self.maxBigrams { trimBigramsLocked(now: ts, keeping: key) }
             }
         }
         dirty = true
@@ -462,20 +462,35 @@ nonisolated final class KoreanPersonalLearningStore: @unchecked Sendable {
         return (true, attrs[.modificationDate] as? Date)
     }
 
-    private func trimWordsLocked() {
-        let keep = words.values.sorted {
-            if $0.count != $1.count { return $0.count > $1.count }
-            return $0.updatedAt > $1.updatedAt
-        }.prefix(Self.maxWords - 64)
-        words = Dictionary(uniqueKeysWithValues: keep.map { ($0.surface, $0) })
+    /// How long a use keeps half its weight when the store is full: a word
+    /// typed often long ago gives way to one learned today.
+    static let trimHalfLife: TimeInterval = 30 * 86_400
+
+    /// The weight a record keeps when the store is trimmed: its count, halved
+    /// for every `trimHalfLife` since it was last used. A plain count let a
+    /// full store of words used twice drop every new word as it was learned.
+    static func retention(count: Int, updatedAt: TimeInterval, now: TimeInterval) -> Double {
+        Double(count) * pow(0.5, max(0, now - updatedAt) / trimHalfLife)
     }
 
-    private func trimBigramsLocked() {
-        let keep = bigrams.values.sorted {
-            if $0.count != $1.count { return $0.count > $1.count }
-            return $0.updatedAt > $1.updatedAt
-        }.prefix(Self.maxBigrams - 32)
-        bigrams = Dictionary(uniqueKeysWithValues: keep.map { ("\($0.prevHash)|\($0.next)", $0) })
+    /// Keeps the best `maxWords - 64` by retention, and always `newest`, the
+    /// word just learned: it gets the room the trim frees to be used again.
+    private func trimWordsLocked(now: TimeInterval, keeping newest: String) {
+        let newcomer = words.removeValue(forKey: newest)
+        let keep = words.values.map { ($0, Self.retention(count: $0.count, updatedAt: $0.updatedAt, now: now)) }
+            .sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.0.surface < $1.0.surface }
+            .prefix(Self.maxWords - 64 - (newcomer == nil ? 0 : 1))
+        words = Dictionary(uniqueKeysWithValues: keep.map { ($0.0.surface, $0.0) })
+        if let newcomer { words[newest] = newcomer }
+    }
+
+    private func trimBigramsLocked(now: TimeInterval, keeping newest: String) {
+        let newcomer = bigrams.removeValue(forKey: newest)
+        let keep = bigrams.map { ($0.key, $0.value, Self.retention(count: $0.value.count, updatedAt: $0.value.updatedAt, now: now)) }
+            .sorted { $0.2 != $1.2 ? $0.2 > $1.2 : $0.0 < $1.0 }
+            .prefix(Self.maxBigrams - 32 - (newcomer == nil ? 0 : 1))
+        bigrams = Dictionary(uniqueKeysWithValues: keep.map { ($0.0, $0.1) })
+        if let newcomer { bigrams[newest] = newcomer }
     }
 
     private static func write(_ archive: Archive, to url: URL) {

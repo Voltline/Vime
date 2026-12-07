@@ -190,9 +190,10 @@ final class KeyboardSkinStore {
         let preferences = KeyboardPreferences()
         if preferences.customSkinID == document.id { preferences.skinRevision += 1 }
     }
-    func select(_ document: KeyboardSkinDocument) {
+    func select(_ document: KeyboardSkinDocument) { select(id: document.id) }
+    func select(id: String) {
         let preferences = KeyboardPreferences()
-        preferences.customSkinID = document.id
+        preferences.customSkinID = id
         preferences.skinRevision += 1
         preferences.theme = .custom
     }

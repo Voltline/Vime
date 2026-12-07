@@ -26,6 +26,7 @@ struct KeyboardSkinsView: View {
     @State private var selectedID = KeyboardPreferences().customSkinID
     @State private var previewDocument: KeyboardSkinDocument?
     @State private var previewRequest = 0
+    @State private var previewLoadingID: String?
     @State private var importing = false
     @State private var exporting = false
     @State private var exportFile: KeyboardSkinFile?
@@ -250,14 +251,15 @@ struct KeyboardSkinsView: View {
     private func customSkinTile(_ skin: KeyboardSkinStore.Summary) -> some View {
         let selected = selectedID == skin.id && theme == .custom
         return VStack(alignment: .leading, spacing: 10) {
-            Button { perform {
-                let document = try store.load(skin.id)
-                store.select(document)
+            Button {
+                // Choosing needs only the ID; the skin itself, which can be
+                // megabytes of artwork, is read off the main thread for the preview.
+                store.select(id: skin.id)
                 // The preference observer may arrive on a later run loop
-                // Update the visible selection and preview in this action
-                previewDocument = document
-                withAnimation(choose) { theme = .custom; selectedID = document.id }
-            } } label: {
+                // Update the visible selection in this action
+                withAnimation(choose) { theme = .custom; selectedID = skin.id }
+                loadPreview(skin.id)
+            } label: {
                 Group {
                     if let palette = palettes[skin.id] { SkinColorPreview(palette: palette) }
                     else { RoundedRectangle(cornerRadius: 10).fill(Color(uiColor: .tertiarySystemFill)) }
@@ -358,12 +360,16 @@ struct KeyboardSkinsView: View {
     /// A custom skin can be megabytes of artwork: it is read off the main
     /// thread, and the old preview stays until it arrives. A newer choice wins.
     private func loadPreview(_ id: String) {
-        guard let file = store.file(id) else { return }
+        // A tap and the theme change it causes both ask; one read serves them.
+        guard previewLoadingID != id, let file = store.file(id) else { return }
         previewRequest += 1
+        previewLoadingID = id
         let request = previewRequest
         Task {
             let document = await Task.detached(priority: .userInitiated) { try? KeyboardSkinDocument.read(from: file) }.value
-            guard let document, request == previewRequest, theme == .custom, selectedID == id else { return }
+            guard request == previewRequest else { return }
+            previewLoadingID = nil
+            guard let document, theme == .custom, selectedID == id else { return }
             previewDocument = document
         }
     }
@@ -533,7 +539,8 @@ struct KeyboardSkinEditor: View {
         photoGeneration += 1
         let generation = photoGeneration
         importingPhoto = true
-        defer { if generation == photoGeneration { importingPhoto = false } }
+        // Clearing the pick lets the same photo be chosen again for another place.
+        defer { if generation == photoGeneration { importingPhoto = false; self.photo = nil } }
         do {
             guard let data = try await photo.loadTransferable(type: Data.self) else { throw KeyboardSkinDocument.SkinError.image }
             let resized = try await Task.detached(priority: .userInitiated) {

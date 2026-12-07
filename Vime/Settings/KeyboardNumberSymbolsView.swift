@@ -40,6 +40,7 @@ struct KeyboardNumberSymbolsView: View {
             }
             Section {
                 Button("恢复默认", role: .destructive) { confirmingReset = true }
+                    .disabled(symbols == KeyboardNumberSymbols.defaults)
                     .accessibilityIdentifier("vime.numberSymbols.reset")
             }
         }
