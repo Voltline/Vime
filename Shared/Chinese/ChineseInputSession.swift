@@ -2284,7 +2284,7 @@ final class ChineseInputSession: KeyboardInputSession {
 
     /// Full pinyin keys eligible for whole-sentence generation: plain pinyin as
     /// typed, Shuangpin complete syllables only (no trailing half-syllable), or
-    /// Bopomofo complete syllables (tones ignored). Shape layouts (Cangjie/Quick)
+    /// Bopomofo complete syllables (tones ignored), either ending on an initial. Shape layouts (Cangjie/Quick)
     /// return nil and never trigger generation.
     private var generationPinyinKeys: String? {
         guard !hasCapitals else { return nil }
@@ -2296,7 +2296,7 @@ final class ChineseInputSession: KeyboardInputSession {
             return shuangpin.pinyin(ofKeys: input)
         }
         if let bopomofo = keyed as? Bopomofo {
-            return bopomofo.pinyin(ofKeys: input)
+            return bopomofo.pinyin(ofKeys: input, endingInitial: true)
         }
         return nil
     }

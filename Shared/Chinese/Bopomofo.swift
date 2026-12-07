@@ -64,20 +64,39 @@ nonisolated struct Bopomofo: ChineseKeyedLayout, Equatable {
         return pieces
     }
 
-    func pinyin(ofKeys keys: String) -> String? {
+    func pinyin(ofKeys keys: String) -> String? { pinyin(ofKeys: keys, endingInitial: false) }
+
+    /// The pinyin of `keys`; with `endingInitial`, a last key that is an
+    /// initial alone (ㄅ … ㄒ) reads as that initial after a break, as a
+    /// pause in full pinyin ends on one (nihao'b). For sentence generation.
+    func pinyin(ofKeys keys: String, endingInitial: Bool) -> String? {
         var result = ""
-        for piece in keys.split(whereSeparator: { $0 == "'" || Self.toneCodes.contains($0) }) {
+        let pieces = keys.split(whereSeparator: { $0 == "'" || Self.toneCodes.contains($0) })
+        let endsOpen = endingInitial && keys.last.map { $0 != "'" && !Self.toneCodes.contains($0) } == true
+        for (index, piece) in pieces.enumerated() {
             var rest = Substring(piece)
             while !rest.isEmpty {
                 // The longest code first; no syllable takes more than three symbols.
                 guard let length = (1...min(3, rest.count)).reversed().first(where: { Self.syllableOfCode[String(rest.prefix($0))] != nil })
-                else { return nil }
+                else {
+                    if endsOpen, index == pieces.count - 1, rest.count == 1, !result.isEmpty,
+                       let initial = Self.initialOfCode[rest.first!] {
+                        return result + "'" + initial
+                    }
+                    return nil
+                }
                 result += Self.syllableOfCode[String(rest.prefix(length))]!
                 rest = rest.dropFirst(length)
             }
         }
         return result.isEmpty ? nil : result
     }
+
+    /// The 大千 keys of the initials that are no syllable alone.
+    private static let initialOfCode: [Character: String] = [
+        "1": "b", "q": "p", "a": "m", "z": "f", "2": "d", "w": "t", "s": "n",
+        "x": "l", "e": "g", "d": "k", "c": "h", "r": "j", "f": "q", "v": "x",
+    ]
 
     // MARK: Pinyin to 注音
 
