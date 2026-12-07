@@ -12,7 +12,7 @@ struct KeyboardHeightEditor: View {
                     .padding(.horizontal)
                 KeyboardHeightPreview(factor: $factor)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                Button("恢复默认高度") { factor = 1 }.padding(.horizontal)
+                Button("恢复默认高度") { factor = 1 }.disabled(factor == 1).padding(.horizontal)
                 Text("保存后同步到系统键盘；同步需要允许完全访问")
                     .font(.caption).foregroundStyle(.secondary).padding(.horizontal)
             }
