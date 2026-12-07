@@ -1047,6 +1047,17 @@ final class KeyboardFeatureTests: XCTestCase {
         controller.viewWillDisappear(false)
         adjustment.beginAdjustment(); adjustment.adjust(translationY: 10000)
         XCTAssertEqual(Double(adjustment.factor), KeyboardPreferences.heightRange.lowerBound)
+        // VoiceOver steps the grip by 5 points, within the range.
+        adjustment.factor = 1
+        adjustment.step(up: true)
+        XCTAssertEqual(Double(adjustment.factor), 1.05, accuracy: 0.0001)
+        let grip = try XCTUnwrap(descendants(adjustment).first { $0.accessibilityIdentifier == "vime.height.grip" })
+        XCTAssertTrue(grip.accessibilityTraits.contains(.adjustable))
+        XCTAssertEqual(grip.accessibilityValue, "105%")
+        grip.accessibilityDecrement()
+        XCTAssertEqual(Double(adjustment.factor), 1, accuracy: 0.0001)
+        for _ in 0..<40 { adjustment.step(up: true) }
+        XCTAssertEqual(Double(adjustment.factor), KeyboardPreferences.heightRange.upperBound, accuracy: 0.0001)
     }
 
     func testThemeChoicePersistsAndAppliesToExistingKeys() throws {
