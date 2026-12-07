@@ -17,6 +17,8 @@
 #   4. old temporary output          $VIME_TMP (/private/tmp/vime),
 #                                    /private/tmp/VimeReview.* and agent session
 #                                    temp folders (/private/tmp/claude-<uid>/…)
+#   5. Core ML caches of Vime in     com.apple.e5rt.e5bundlecache under the
+#      simulator app containers      app's Library/Caches; old after one hour
 # Anything touched in the last N days is counted as kept and never deleted,
 # so a build or run in progress is safe. Fixed folders (Vime-tests, Vime-device-*,
 # Vime-eval-*, Vime-shots, CompilationCache.noindex) are only reported.
@@ -65,7 +67,7 @@ section() {  # title, then the candidates added since the mark
     kept_n=0; kept_kb=0; kept_lines=""
 }
 
-echo "Old means untouched for $days days (Vime-<hash>: one hour)."
+echo "Old means untouched for $days days (Vime-<hash> and Core ML caches: one hour)."
 mark=${#candidates[@]}
 for path in "$dd"/Vime-*; do
     [ -d "$path" ] || continue
@@ -88,6 +90,14 @@ for path in /private/tmp/claude-"$(id -u)"/*Vime*/* /private/tmp/claude-"$(id -u
     [ -d "$path" ] && consider "$path"
 done
 section "Agent session temp folders" "$mark"
+
+# Core ML compiles each model load into the app's caches on a simulator and
+# never prunes them: one test simulator reached 29 GB. Rebuilt on next load.
+mark=${#candidates[@]}
+for path in "$HOME"/Library/Developer/CoreSimulator/Devices/*/data/Containers/Data/Application/*/Library/Caches/com.Voltline.Vime*/com.apple.e5rt.e5bundlecache; do
+    [ -d "$path" ] && consider "$path" 60
+done
+section "Simulator Core ML caches (Vime)" "$mark"
 
 # Simulators: simlease knows which clones are held.
 clones=""
