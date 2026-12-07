@@ -24,6 +24,8 @@ final class KoreanInputSession: KeyboardInputSession {
     private var cheonjiin = CheonjiinComposer()
     /// The time a 천지인 tap is taken at, for consonant cycling.
     var clock: () -> TimeInterval = { Date.timeIntervalSinceReferenceDate }
+    /// The 천지인 punctuation key's last tap, while another tap still cycles it.
+    private var punctuationCycle: (index: Int, at: TimeInterval)?
     private var generation = 0
     private var suggestionsEnabled = true
     private var exclusionsActive: Bool
@@ -105,6 +107,7 @@ final class KoreanInputSession: KeyboardInputSession {
     var publishesCandidatesSynchronously: Bool { true }
 
     func type(_ text: String) -> [KeyboardEdit] {
+        punctuationCycle = nil
         clearSuggestions()
         lastRecordedCommit = nil
         if english {
@@ -127,6 +130,7 @@ final class KoreanInputSession: KeyboardInputSession {
     /// A tap on the 천지인 pad: a vowel stroke (ㅣ ㆍ ㅡ) or a consonant key
     /// named by its first consonant.
     func typeCheonjiin(_ key: Character) -> [KeyboardEdit] {
+        punctuationCycle = nil
         guard !english else { return type(String(key)) }
         clearSuggestions()
         lastRecordedCommit = nil
@@ -149,9 +153,29 @@ final class KoreanInputSession: KeyboardInputSession {
 
     /// The 천지인 next-character key: ends a consonant's cycle so the same
     /// key starts a new consonant. False when there was none to end.
-    func endCheonjiinCycle() -> Bool { cheonjiin.endCycle() }
+    func endCheonjiinCycle() -> Bool {
+        let punctuation = punctuationCycle != nil
+        punctuationCycle = nil
+        return cheonjiin.endCycle() || punctuation
+    }
+
+    /// A tap on the 천지인 punctuation key: `.` first, and taps within the
+    /// consonant cycle window replace it with the next of `. , ? !`.
+    func typeCheonjiinPunctuation() -> [KeyboardEdit] {
+        let marks = CheonjiinComposer.punctuationCycle
+        let now = clock()
+        if let last = punctuationCycle, now - last.at < CheonjiinComposer.cycleInterval {
+            let index = (last.index + 1) % marks.count
+            punctuationCycle = (index, now)
+            return [.deleteBackward, .insert(marks[index])]
+        }
+        let edits = insertLiteral(marks[0])
+        punctuationCycle = (0, now)
+        return edits
+    }
 
     func backspace() -> [KeyboardEdit] {
+        punctuationCycle = nil
         clearSuggestions()
         if cheonjiin.backspace() {
             composer = cheonjiin.composer
@@ -180,6 +204,7 @@ final class KoreanInputSession: KeyboardInputSession {
     }
 
     func space() -> [KeyboardEdit] {
+        punctuationCycle = nil
         clearSuggestions()
         if composer.isEmpty { clearComposer() }  // only ㆍ strokes: nothing to commit
         if isComposing {
@@ -195,6 +220,7 @@ final class KoreanInputSession: KeyboardInputSession {
     }
 
     func enter() -> [KeyboardEdit] {
+        punctuationCycle = nil
         clearSuggestions()
         if composer.isEmpty { clearComposer() }
         if isComposing {
@@ -225,6 +251,7 @@ final class KoreanInputSession: KeyboardInputSession {
     }
 
     func insertLiteral(_ text: String) -> [KeyboardEdit] {
+        punctuationCycle = nil
         let edits = commitComposition(recordLearning: true)
         clearSuggestions()
         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -237,6 +264,7 @@ final class KoreanInputSession: KeyboardInputSession {
     }
 
     func chooseCandidate(_ token: CandidateSelectionToken) -> [KeyboardEdit] {
+        punctuationCycle = nil
         guard token.sessionID == sessionID, token.generation == generation else { return [] }
         switch token.kind {
         case .composition:

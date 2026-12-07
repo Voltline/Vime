@@ -59,14 +59,18 @@ extension KeyboardView {
         enter.0.accessibilityIdentifier = "vime.key.return"
         configureReturnHold(enter.0)
         returnKey = enter.0
-        let punctuation = key(".,?!", weight: 1) {}
+        // A tap cycles . , ? ! like a consonant key; swipes (hinted on the
+        // key) enter one mark at once.
+        let punctuation = key(".", weight: 1) { [weak self] in
+            guard let self, let session = self.session as? KoreanInputSession else { return }
+            self.apply(session.typeCheonjiinPunctuation())
+        }
         punctuation.0.flickOutputs = Self.cheonjiinPunctuation
-        punctuation.0.showsFlickHints = false
-        punctuation.0.flickAction = { [weak self] flick in
+        punctuation.0.flickAction = { [weak self, weak button = punctuation.0] flick in
             guard let self else { return }
+            if flick == .center { button?.action?(); return }
             self.apply(self.session.insertLiteral(Self.cheonjiinPunctuation[flick.rawValue]))
         }
-        punctuation.0.action = { [weak button = punctuation.0] in button?.flickAction?(.center) }
         punctuation.0.accessibilityLabel = String(localized: "标点")
         punctuation.0.accessibilityIdentifier = "vime.cheonjiin.punctuation"
         let symbols = key(String(localized: "符号"), utility: true, weight: 1) { [weak self] in self?.openSymbolPanel(mode: .symbols) }
