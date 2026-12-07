@@ -125,6 +125,32 @@ final class CheonjiinTests: XCTestCase {
         XCTAssertFalse(session.isComposing)
     }
 
+    func testPunctuationKeyCyclesWithinTheWindow() {
+        var now: TimeInterval = 100
+        let session = makeSession()
+        session.clock = { now }
+        _ = session.typeCheonjiin("ㅇ")
+        _ = session.typeCheonjiin("ㅣ")
+        now += 0.5
+        XCTAssertEqual(session.typeCheonjiinPunctuation(), [.insert("이"), .insert(".")], "the word commits first")
+        now += 0.5
+        XCTAssertEqual(session.typeCheonjiinPunctuation(), [.deleteBackward, .insert(",")])
+        now += 0.5
+        XCTAssertEqual(session.typeCheonjiinPunctuation(), [.deleteBackward, .insert("?")])
+        now += 0.5
+        XCTAssertEqual(session.typeCheonjiinPunctuation(), [.deleteBackward, .insert("!")])
+        now += 0.5
+        XCTAssertEqual(session.typeCheonjiinPunctuation(), [.deleteBackward, .insert(".")], "wraps around")
+        now += 1.5
+        XCTAssertEqual(session.typeCheonjiinPunctuation(), [.insert(".")], "a pause starts a new mark")
+        XCTAssertTrue(session.endCheonjiinCycle(), "the next key ends the cycle")
+        XCTAssertEqual(session.typeCheonjiinPunctuation(), [.insert(".")])
+        XCTAssertEqual(session.space(), [.insert(" ")])
+        XCTAssertEqual(session.typeCheonjiinPunctuation(), [.insert(".")], "never replaces the space")
+        XCTAssertEqual(session.insertLiteral("~"), [.insert("~")])
+        XCTAssertEqual(session.typeCheonjiinPunctuation(), [.insert(".")], "a swiped mark ends the cycle")
+    }
+
     func testTheKeyboardShowsTheTenKeyPad() throws {
         let suite = "CheonjiinTests." + UUID().uuidString
         suites.append(suite)
@@ -147,6 +173,10 @@ final class CheonjiinTests: XCTestCase {
             try key(id).action?()
         }
         XCTAssertEqual(keyboard.session.markedText?.text, "한")
+        let punctuation = try key("vime.cheonjiin.punctuation")
+        XCTAssertEqual(punctuation.title(for: .normal), ".")
+        XCTAssertEqual(punctuation.flickOutputs, KeyboardView.cheonjiinPunctuation, "swipes still enter one mark each")
+        XCTAssertTrue(punctuation.showsFlickHints)
 
         preferences.koreanTenKey = false
         keyboard.refresh()

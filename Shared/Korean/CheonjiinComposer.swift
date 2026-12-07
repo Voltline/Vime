@@ -28,6 +28,9 @@ nonisolated struct CheonjiinComposer: Equatable, Sendable {
     /// consonant, as the next-character key does at once.
     static let cycleInterval: TimeInterval = 1.0
 
+    /// What repeated taps on the punctuation key cycle through.
+    static let punctuationCycle = [".", ",", "?", "!"]
+
     /// Vowels by their strokes.
     static let vowels: [String: Character] = [
         "ㅣ": "ㅣ", "ㅣㆍ": "ㅏ", "ㅣㆍㆍ": "ㅑ", "ㅣㆍㅣ": "ㅐ", "ㅣㆍㆍㅣ": "ㅒ",
