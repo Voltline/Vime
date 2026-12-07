@@ -446,6 +446,21 @@ final class AppPresentationTests: XCTestCase {
         XCTAssertEqual(Vime.FullLicenseNoticesView.sections(of: "a\n\n\n\nb", size: 1).joined(separator: "\n\n"), "a\n\n\n\nb")
         XCTAssertEqual(Vime.FullLicenseNoticesView.sections(of: "a\n\nb\nc", size: 10), ["a\n\nb\nc"])
     }
+    func testEveryLicenseComponentIsLocalized() throws {
+        // The manifest's Chinese text is looked up at run time, so a new
+        // component without catalog entries shows Chinese in every language.
+        let catalog = try Vime.LicenseCatalog()
+        for language in ["en", "ja", "ko", "zh-Hant"] {
+            let path = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"))
+            let bundle = try XCTUnwrap(Bundle(path: path))
+            for component in catalog.components {
+                for text in [component.use, component.modified, component.category] where !text.isEmpty {
+                    let localized = bundle.localizedString(forKey: text, value: "\u{1}", table: nil)
+                    XCTAssertNotEqual(localized, "\u{1}", "\(component.id) lacks \(language): \(text)")
+                }
+            }
+        }
+    }
     func testBundledComponentNoticesCoverOriginalBytesAndPolicyLoadsOffline() async throws {
         try skipSlowTestUnlessFullRun()
         let catalog = try Vime.LicenseCatalog()

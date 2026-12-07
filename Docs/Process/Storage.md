@@ -10,6 +10,7 @@
 | 测评编译目录 `Vime-zheval*` | 同上 | `eval.sh` 之前每次测评各建一个目录，每个约 1.8 GB |
 | simlease 克隆模拟器 | `~/Library/Developer/CoreSimulator/Devices/` | 每个 2–12 GB，用完没有删除 |
 | 临时输出 | `/private/tmp/` 下各处 | 各脚本和 agent 会话随手写的日志、截图、证据 |
+| 模拟器里的 Core ML 缓存 | 模拟器中 Vime 容器的 `Library/Caches/…/com.apple.e5rt.e5bundlecache` | 每次加载模型都编译一份，系统不清理；测试模拟器上曾涨到 29 GB |
 
 ## 规定
 
@@ -32,7 +33,8 @@ bash Scripts/clean.sh --apply       # 真正删除
 2. `Vime-zheval*`：`--days` 天（默认 3 天）没动过的列入。
 3. 临时输出：`/private/tmp/vime/` 和旧的 `/private/tmp/VimeReview.*` 下 `--days` 天没动过的。
 4. agent 会话临时目录（`/private/tmp/claude-<uid>/` 下各会话的目录）：`--days` 天没动过的。
-5. 没人租用、也没在运行的 simlease 克隆：通过 `simlease gc --prune-clones` 删除。另有系统标记为 unavailable 的模拟器。
+5. 模拟器中 Vime 容器里的 Core ML 缓存（`com.apple.e5rt.e5bundlecache`）：一小时内没动过的都列入，下次加载模型时重建。
+6. 没人租用、也没在运行的 simlease 克隆：通过 `simlease gc --prune-clones` 删除。另有系统标记为 unavailable 的模拟器。
 
 每类只显示要删的数量和大小；最近动过的条目只计入括号里的"in use kept"，加 `--apply` 也不会删除，所以正在编译或运行的任务不受影响。固定编译目录和 `CompilationCache.noindex` 只报告大小，从不删除；不在固定列表里的其他 `Vime-*` 目录单独列出，需要手动处理。
 
