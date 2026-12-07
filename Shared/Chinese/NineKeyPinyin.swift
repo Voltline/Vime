@@ -105,6 +105,19 @@ nonisolated enum NineKeyPinyin {
         reading(of: input, hint: hint).joined()
     }
 
+    /// Words typed by their initials: two to four digits alone, each the
+    /// first letter of one syllable (96 for 我们). Rime reads 94 as yi and
+    /// lists its characters first, so the keyboard asks again with a break
+    /// after every digit ("9'4") and shows the words it finds.
+    static let abbreviationDigits = 2...4
+
+    /// `input` with a break after every digit, or nil when it is not
+    /// `abbreviationDigits` digits and nothing else.
+    static func abbreviationSpelling(of input: String) -> String? {
+        guard abbreviationDigits.contains(input.count), input.allSatisfy(isDigit) else { return nil }
+        return input.map(String.init).joined(separator: "'")
+    }
+
     /// The first run of digits in `input`, after the syllables already picked.
     static func openDigits(_ input: String) -> String? {
         for segment in segments(input) { if case .digits(let digits) = segment { return digits } }

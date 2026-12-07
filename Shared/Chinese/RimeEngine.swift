@@ -15,6 +15,8 @@ nonisolated struct RimeCandidate: Sendable, Equatable {
     var sentence = false
     /// Rime's ranking score; higher is likelier.
     var quality = 0.0
+    /// A nine-key word typed by its initials, shown at a fixed place.
+    var initials = false
 
     init(text: String, comment: String?, genuine: String? = nil, coversInput: Bool = true, userPhrase: Bool = false,
          sentence: Bool = false, quality: Double = 0) {
@@ -154,8 +156,15 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         return String(cString: raw)
     }
     private static let openCCData: Void = bundledData.map { vime_rime_opencc_set_shared_data($0.path) } ?? ()
-    /// Rime's index for each candidate the last state shows.
+    /// Rime's index for each candidate the last state shows; a negative
+    /// entry, -1 - k, is the k-th of `abbreviations` instead.
     private var shown: [Int] = []
+    /// Nine-key words typed by their initials (`NineKeyPinyin.abbreviationSpelling`):
+    /// the spelling that finds them and their texts, shown among Rime's own.
+    private var abbreviations: (spelling: String, texts: [String])?
+    /// Initial-typed words shown at most, and the place the first takes.
+    static let abbreviationLimit = 5
+    static let abbreviationPlace = 1
     /// The split spelling of a lone vowel-led syllable (PinyinVowelSplit)
     /// and the candidates it added after Rime's own, by their text.
     private var split: (spelling: String, texts: [String])?
@@ -401,12 +410,12 @@ nonisolated final class RimeEngine: @unchecked Sendable {
             }
         case .backspace: _ = vime_rime_process_key(session, 0xFF08, 0)
         case .select(let index):
-            if shown.indices.contains(index) { _ = vime_rime_select_candidate(session, shown[index]) }
+            if shown.indices.contains(index) { select(shown: shown[index]) }
             else if index >= shown.count { selectSplit(index - shown.count) }
         case .space:
             // A hidden first candidate is not what Space should take.
             if let first = shown.first, first != 0, vime_rime_is_composing(session) {
-                _ = vime_rime_select_candidate(session, first)
+                select(shown: first)
             } else {
                 _ = vime_rime_process_key(session, 0x20, 0)
             }
@@ -584,6 +593,8 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         var (state, shown) = Self.snapshot(session, limit: limit)
         self.shown = shown
         split = nil
+        abbreviations = nil
+        addAbbreviations(to: &state)
         // Rime drops a split that leaves letters no syllable starts (e + i)
         // or reads more weakly (e + n), so ei or en alone list only their
         // few own characters; what the shorter syllable starts follows them.
@@ -597,6 +608,58 @@ nonisolated final class RimeEngine: @unchecked Sendable {
             }
         }
         return state
+    }
+
+    /// Chooses a `shown` entry: Rime's own candidate, or an initial-typed
+    /// word, chosen under the spelling that found it.
+    private func select(shown entry: Int) {
+        guard entry < 0 else { _ = vime_rime_select_candidate(session, entry); return }
+        guard let abbreviations, abbreviations.texts.indices.contains(-1 - entry) else { return }
+        let text = abbreviations.texts[-1 - entry]
+        let original = currentInput()
+        _ = vime_rime_set_input(session, abbreviations.spelling)
+        let (state, found) = Self.snapshot(session, limit: limit)
+        if let index = state.candidates.firstIndex(where: { $0.genuine == text && $0.coversInput }) {
+            _ = vime_rime_select_candidate(session, found[index])
+        } else if let original {
+            _ = vime_rime_set_input(session, original)
+        }
+    }
+
+    /// Nine-key words typed by their initials, put after Rime's first
+    /// candidate. They keep that place: the model reorders the rest around
+    /// them, so the whole-syllable readings rank as they would without them.
+    private func addAbbreviations(to state: inout RimeState) {
+        guard layoutSchema == Self.nineKeySchema,
+              let spelling = NineKeyPinyin.abbreviationSpelling(of: state.input),
+              let original = currentInput() else { return }
+        _ = vime_rime_set_input(session, spelling)
+        let (found, _) = Self.snapshot(session, limit: 12)
+        _ = vime_rime_set_input(session, original)
+        let place = min(Self.abbreviationPlace, state.candidates.count)
+        var seen = Set(state.candidates.prefix(place).map(\.genuine))
+        let words = found.candidates.filter {
+            $0.coversInput && $0.genuine.unicodeScalars.filter(\.properties.isIdeographic).count == state.input.count
+                && seen.insert($0.genuine).inserted
+        }.prefix(Self.abbreviationLimit)
+        guard !words.isEmpty else { return }
+        var texts: [String] = []
+        var moved: [(RimeCandidate, Int)] = []
+        for word in words {
+            // One Rime already lists further down moves up with its own index.
+            var word = word
+            word.initials = true
+            if let index = state.candidates.indices.dropFirst(place).first(where: { state.candidates[$0].genuine == word.genuine }) {
+                state.candidates.remove(at: index)
+                moved.append((word, shown.remove(at: index)))
+            } else {
+                moved.append((word, -1 - texts.count))
+                texts.append(word.genuine)
+            }
+        }
+        if !texts.isEmpty { abbreviations = (spelling, texts) }
+        state.candidates.insert(contentsOf: moved.map(\.0), at: place)
+        shown.insert(contentsOf: moved.map(\.1), at: place)
     }
 
     /// Spells the input as `split` and chooses its candidate `text` there.
