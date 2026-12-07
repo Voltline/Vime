@@ -2397,34 +2397,6 @@
         }
       }
     },
-    "九宫格用数字键输入拼音，双拼每字两键" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "9-key types pinyin on the number keys; Shuangpin types each character with two keys"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "9キーは数字キーでピンインを、双拼は1字を2キーで入力します"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "9키는 숫자 키로 병음을, 쌍병은 한 글자를 두 키로 입력합니다"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "九宮格用數字鍵輸入拼音，雙拼每字兩鍵"
-          }
-        }
-      }
-    },
     "了解剪贴板和输入数据的处理方式" : {
       "localizations" : {
         "en" : {
@@ -7758,34 +7730,6 @@
         }
       }
     },
-    "切换到简体中文" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Switch to Simplified Chinese"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "簡体字中国語に切り替え"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "중국어 간체로 전환"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "切換到簡體中文"
-          }
-        }
-      }
-    },
     "切换大小写" : {
       "localizations" : {
         "en" : {
@@ -12365,34 +12309,6 @@
         }
       }
     },
-    "已发送重试请求，下次打开键盘时生效。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retry requested. It takes effect the next time the keyboard opens."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "再試行を要求しました。次にキーボードを開いたときに反映されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "다시 시도를 요청했습니다. 다음에 키보드를 열 때 적용됩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已送出重試請求，下次打開鍵盤時生效。"
-          }
-        }
-      }
-    },
     "已学习" : {
       "localizations" : {
         "en" : {
@@ -13996,34 +13912,6 @@
         }
       }
     },
-    "打开键盘时使用的语言；在键盘上，向上滑动语言键即可在日语和中文之间切换" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The language the keyboard opens in. On the keyboard, swipe up on the language key to switch between Japanese and Chinese."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "キーボードを開いたときに使う言語です。キーボードでは、言語キーを上にスワイプすると日本語と中国語を切り替えられます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "키보드를 열 때 사용할 언어입니다. 키보드에서 언어 키를 위로 쓸어 올리면 일본어와 중국어를 전환할 수 있습니다"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開啟鍵盤時使用的語言；在鍵盤上，向上滑動語言鍵即可在日語和中文之間切換"
-          }
-        }
-      }
-    },
     "拒绝后，不会反复申请读取同一份内容。首次授权或调整权限后，如未出现预览，请重新复制文字再打开键盘。" : {
       "localizations" : {
         "en" : {
@@ -15554,34 +15442,6 @@
         }
       }
     },
-    "日语的罗马字与假名九宫格二选一，至少保留一种输入法\n假名九宫格：点按输入あ段，上下左右滑动输入其他段；连续点按同一键依次切换\n切换后，下次打开键盘时生效" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Japanese uses either Romaji or Kana Flick. At least one input method stays on.\nKana Flick: tap for the あ column, flick left, up, right or down for the others; tap a key again to cycle through it\nChanges take effect the next time the keyboard opens."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日本語はローマ字とかなフリックのどちらか一方を使います。入力方式は少なくとも 1 つ残ります\nかなフリック：タップであ段、上下左右のフリックで他の段を入力。同じキーを続けてタップすると順に切り替わります\n切り替えは次にキーボードを開いたときに反映されます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "일본어는 로마자와 가나 플릭 중 하나를 사용합니다. 입력 방식은 하나 이상 남겨 두어야 합니다\n가나 플릭: 탭하면 あ단, 왼쪽·위·오른쪽·아래로 플릭하면 다른 단을 입력합니다. 같은 키를 다시 탭하면 차례로 바뀝니다\n변경 사항은 다음에 키보드를 열 때 적용됩니다"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日語的羅馬字與假名九宮格二選一，至少保留一種輸入法\n假名九宮格：點按輸入あ段，上下左右滑動輸入其他段；連續點按同一鍵依次切換\n切換後，下次開啟鍵盤時生效"
-          }
-        }
-      }
-    },
     "多语言输入法" : {
       "localizations" : {
         "en" : {
@@ -15858,34 +15718,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚無剪貼簿歷史記錄\n開啟功能後，近期拷貝的文字會保留在這裡"
-          }
-        }
-      }
-    },
-    "暂时使用 V1，稍后会自动重试" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Using V1 for now; V2 will be retried automatically"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一時的に V1 を使用中。後で自動的に再試行します"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "일시적으로 V1을 사용 중이며, 잠시 후 자동으로 다시 시도합니다"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "暫時使用 V1，稍後會自動重試"
           }
         }
       }
@@ -20890,34 +20722,6 @@
         }
       }
     },
-    "词典语言" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dictionary Language"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辞書の言語"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "사전 언어"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "詞典語言"
-          }
-        }
-      }
-    },
     "词条" : {
       "localizations" : {
         "en" : {
@@ -23584,34 +23388,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "飲食"
-          }
-        }
-      }
-    },
-    "Shift" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shift"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shift"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shift"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shift"
           }
         }
       }
