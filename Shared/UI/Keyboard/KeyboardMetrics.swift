@@ -38,17 +38,24 @@ struct KeyboardMetrics {
     static let toolbarGap: CGFloat = 8
     /// iPad has no system globe below the keyboard; it sits at the toolbar's leading edge.
     var showsToolbarGlobe: Bool { regular && showsFooter }
+    /// The portrait phone toolbar's inset from the keyboard's top and side
+    /// edges: the same on both, so the corner buttons sit concentric with the
+    /// keyboard's rounded corners.
+    var toolbarEdgeInset: CGFloat { 12 * width / 440 }
+    /// Where toolbar buttons start: the edge inset on a portrait phone, a
+    /// fixed gap above the aligned compact and iPad toolbars.
+    var toolbarTop: CGFloat { alignsToolbarToKeys ? Self.toolbarTopInset : toolbarEdgeInset }
     func trailingToolbarFrame(index: Int) -> CGRect {
         let spacing = max(44, alignsToolbarToKeys ? toolbarButtonDiameter + Self.toolbarGap : 46 * width / 440)
         let x = alignsToolbarToKeys
             ? contentRight - toolbarButtonDiameter - CGFloat(index) * spacing
-            : width - 46 * width / 440 - CGFloat(index) * spacing
-        return CGRect(x: x, y: Self.toolbarTopInset, width: toolbarButtonDiameter, height: toolbarButtonDiameter)
+            : width - toolbarEdgeInset - toolbarButtonDiameter - CGFloat(index) * spacing
+        return CGRect(x: x, y: toolbarTop, width: toolbarButtonDiameter, height: toolbarButtonDiameter)
     }
     /// The globe (when the keyboard draws one in its toolbar), then the brand button.
     func leadingToolbarFrame(index: Int) -> CGRect {
         let spacing = max(44, toolbarButtonDiameter + Self.toolbarGap)
-        return CGRect(x: contentLeft + CGFloat(index) * spacing, y: Self.toolbarTopInset,
+        return CGRect(x: contentLeft + CGFloat(index) * spacing, y: toolbarTop,
                       width: toolbarButtonDiameter, height: toolbarButtonDiameter)
     }
     // Include space below the toolbar, as well as its top inset and controls.

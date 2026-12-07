@@ -948,11 +948,11 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         let scale = metrics.scale
         let xScale = width / 440
         let aligned = metrics.alignsToolbarToKeys
-        let toolbarLeft = aligned ? metrics.contentLeft : 12 * xScale
+        let toolbarLeft = aligned ? metrics.contentLeft : metrics.toolbarEdgeInset
         let headerHeight = metrics.headerHeight
         header.frame = CGRect(x: 0, y: 0, width: width, height: headerHeight)
         let diameter = metrics.toolbarButtonDiameter
-        let centerY = max(22, KeyboardMetrics.toolbarTopInset + diameter / 2)
+        let centerY = max(22, metrics.toolbarTop + diameter / 2)
         brandButton.frame = CGRect(x: globeInToolbar ? metrics.leadingToolbarFrame(index: 1).minX : toolbarLeft,
             y: centerY - diameter / 2, width: diameter, height: diameter)
         brandArtwork.frame = brandButton.bounds.insetBy(dx: 2, dy: 2)
