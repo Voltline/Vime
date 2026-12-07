@@ -5094,6 +5094,34 @@
         }
       }
     },
+    "每分钟 %lld 字" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld characters per minute"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 分あたり %lld 文字"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "분당 %lld자"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每分鐘 %lld 字"
+          }
+        }
+      }
+    },
     "没有可用的转换" : {
       "localizations" : {
         "en" : {
@@ -6605,62 +6633,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其他相依項目"
-          }
-        }
-      }
-    },
-    "内存不足，暂用词典" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Low memory, using dictionary"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "メモリ不足のため辞書を使用中"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "메모리 부족, 사전 사용 중"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "記憶體不足，暫用辭典"
-          }
-        }
-      }
-    },
-    "内存紧张后已暂停智能排序，词典输入仍可用。点击下方按钮可重试。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smart ranking paused due to low memory; dictionary input still works. Tap below to retry."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "メモリ不足のためスマート並べ替えを一時停止しました。辞書による入力は引き続き使えます。下のボタンで再試行できます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "메모리가 부족하여 스마트 순위가 일시 정지되었습니다. 사전 입력은 계속 사용할 수 있습니다. 아래를 탭하여 다시 시도하세요."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "記憶體不足時已暫停智慧排序，辭典輸入仍可使用。點選下方按鈕可重試。"
           }
         }
       }
@@ -15718,6 +15690,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示下一個候選"
+          }
+        }
+      }
+    },
+    "打开后，数字页输入的数字可以转成一二三、百二十三或壱百弐拾参" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When on, numbers typed on the number page can become 一二三, 百二十三 or 壱百弐拾参"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オンにすると、数字ページで入力した数字を一二三、百二十三、壱百弐拾参に変換できます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켜면 숫자 페이지에서 입력한 숫자를 一二三, 百二十三, 壱百弐拾参으로 바꿀 수 있습니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟後，數字頁輸入的數字可以轉成一二三、百二十三或壱百弐拾参"
+          }
+        }
+      }
+    },
+    "数字页转汉字写法" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Convert Numbers to Kanji"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数字を漢数字に変換"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "숫자를 한자로 변환"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "數字頁轉漢字寫法"
           }
         }
       }

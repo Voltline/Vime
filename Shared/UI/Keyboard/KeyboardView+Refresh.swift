@@ -10,7 +10,6 @@ extension KeyboardView {
         /// Any candidate content occupies the toolbar.
         let strip: Bool
         let hidesQuick: Bool
-        let hidesNeuralStatus: Bool
         let hidesHeader: Bool
         let hidesUndo: Bool
         let hidesBrand: Bool
@@ -24,19 +23,20 @@ extension KeyboardView {
         let showsNextWords: Bool
 
         init(panel: Panel, page: Page, composing: Bool, sessionStrip: Bool, quickAvailable: Bool,
-             clipboardOffered: Bool, neuralPaused: Bool, canUndo: Bool, supportsPrimaryVariant: Bool,
-             hasConversionRange: Bool, emojiSearch: Bool = false) {
+             clipboardOffered: Bool, canUndo: Bool, supportsPrimaryVariant: Bool,
+             hasConversionRange: Bool, emojiSearch: Bool = false, wordCandidates: Bool = false) {
             let keyboard = panel == .keyboard
             // Composition candidates and LM suggestions share the strip.
             showsQuick = quickAvailable
             showsClipboard = clipboardOffered && !composing && !quickAvailable && keyboard
             strip = sessionStrip || showsQuick || showsClipboard
             hidesQuick = !showsQuick || !keyboard
-            hidesNeuralStatus = !neuralPaused || strip || !keyboard
             hidesHeader = panel == .symbols || panel == .clipboardHistory
             hidesUndo = !canUndo || strip || !keyboard
             showsNextWords = keyboard && sessionStrip && !composing && !showsQuick && !showsClipboard
-            let idleToolbar = (showsQuick || showsClipboard) && !composing
+            // Clipboard, calculation and reconversion offers leave the brand
+            // key; English word candidates take its place as words do in CJK.
+            let idleToolbar = (showsQuick || showsClipboard) && !composing && !wordCandidates
             hidesBrand = (keyboard && (page != .letters || (strip && !idleToolbar) || emojiSearch))
                 || (panel == .candidates || panel == .symbols || panel == .clipboardHistory)
             hidesMode = strip || page != .letters || !keyboard || !supportsPrimaryVariant
@@ -90,19 +90,17 @@ extension KeyboardView {
 
     func refreshToolbar(_ traits: KeyboardInputTraits, composing: Bool) {
         let quick = quickCandidateItems()
-        let neuralPaused = session.neuralModeSuspendedForMemoryPressure
         let rangeDescription = session.conversionRangeDescription
         let state = ChromeState(panel: panel, page: page, composing: composing, sessionStrip: session.showsStrip,
             quickAvailable: !quick.isEmpty,
             clipboardOffered: clipboard.text != nil && (appliedPreferences?.clipboardSuggestions ?? preferences.clipboardSuggestions) && hasFullAccess && clipboardActive,
-            neuralPaused: neuralPaused, canUndo: canUndoLineDeletion,
+            canUndo: canUndoLineDeletion,
             supportsPrimaryVariant: traits.supportsPrimaryVariant, hasConversionRange: rangeDescription != nil,
-            emojiSearch: emojiSearchActive)
+            emojiSearch: emojiSearchActive, wordCandidates: quick.contains(where: \.isWord))
         quickCandidates.present(quick)
         quickCandidates.isHidden = state.hidesQuick
         clipboardSuggestion.present(state.showsClipboard ? clipboard.text : nil)
         clipboardSuggestion.isHidden = !state.showsClipboard
-        neuralStatusLabel.isHidden = state.hidesNeuralStatus
         if panel == .settings {
             settingsPanel?.showsOneHanded = !pad && !compact
             settingsPanel?.showsNumberLayout = padPlan == nil
@@ -110,7 +108,7 @@ extension KeyboardView {
             settingsPanel?.layoutLanguage = layoutLanguage
             settingsPanel?.enabledLanguages = enabledPrimaryLanguages
             settingsPanel?.showsInputLanguage = enabledPrimaryLanguages.count > 1 && followsInputLanguage
-            settingsPanel?.update(hasFullAccess: hasFullAccess, neuralPaused: neuralPaused)
+            settingsPanel?.update(hasFullAccess: hasFullAccess)
         }
         header.isHidden = state.hidesHeader
         undoButton.isHidden = state.hidesUndo

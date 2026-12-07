@@ -171,8 +171,8 @@ class KeyboardViewController: UIInputViewController {
         orphanedMark.beginShowing()
         clearOrphanedMarkIfNeeded()
         // A pause for memory pressure ends here once memory has recovered,
-        // so it does not last until a manual retry.
-        JapaneseCandidateWorker.LanguageModelStorage.shared.resumeAfterPressure()
+        // or is checked again when its wait is over.
+        if !JapaneseCandidateWorker.LanguageModelStorage.shared.resumeAfterPressure() { scheduleModelResume() }
         keyboard.prepareForInput()
         keyboard.hasFullAccess = hasFullAccess
         updateKeyboardGeometry()
@@ -272,6 +272,24 @@ class KeyboardViewController: UIInputViewController {
         logLifecycle("memory-warning")
         VimeExtensionAudit.recordLifecycle(event: .memoryWarning)
         keyboard.handleMemoryPressure()
+        scheduleModelResume()
+    }
+
+    private var modelResume: DispatchWorkItem?
+    /// Brings the model back by itself once a pressure pause has waited
+    /// long enough and memory allows, so typing never needs a retry. While
+    /// memory stays short it looks again every `resumeDelays[0]`; a hidden
+    /// keyboard leaves it to the next appearance.
+    private func scheduleModelResume(atLeast minimum: TimeInterval = 0) {
+        modelResume?.cancel()
+        let storage = JapaneseCandidateWorker.LanguageModelStorage.shared
+        guard let wait = storage.resumeWait() else { return }
+        let item = DispatchWorkItem { [weak self] in
+            guard let self, self.viewIfLoaded?.window != nil, !storage.resumeAfterPressure() else { return }
+            self.scheduleModelResume(atLeast: JapaneseCandidateWorker.LanguageModelStorage.resumeDelays[0])
+        }
+        modelResume = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(wait, minimum) + 0.5, execute: item)
     }
 
     private func logLifecycle(_ event: String) {

@@ -98,7 +98,7 @@ final class KeyboardEditPanelTests: XCTestCase {
             switch config {
             case "s2t.json": text.replacingOccurrences(of: "软件", with: "軟件")
             case "s2twp.json": text.replacingOccurrences(of: "软件", with: "軟體")
-            case "t2s.json": text.replacingOccurrences(of: "軟體", with: "软体")
+            case "t2s.json": text.replacingOccurrences(of: "軟體", with: "软体").replacingOccurrences(of: "漢", with: "汉")
             default: nil
             }
         }
@@ -113,6 +113,8 @@ final class KeyboardEditPanelTests: XCTestCase {
         let katakana = KeyboardTextTransform.options(for: "カーテン", convert: convert)
         XCTAssertEqual(katakana.first { $0.transform == .hiragana }?.result, "かーてん", "The long-vowel mark stays")
         XCTAssertEqual(katakana.first { $0.transform == .halfWidth }?.result, "ｶｰﾃﾝ")
+        XCTAssertEqual(offered("漢字とカナ"), [.halfWidth, .katakana, .hiragana],
+                       "Japanese text keeps its kanji and offers the kana rewrites")
         XCTAssertEqual(offered("123"), [.fullWidth])
         XCTAssertEqual(offered("。"), [], "Chinese punctuation has no half-width form of its own")
         func result(_ transform: KeyboardTextTransform, _ text: String) -> String? { transform.apply(text, convert: convert) }
@@ -392,9 +394,12 @@ final class KeyboardEditPanelTests: XCTestCase {
         let left = try XCTUnwrap(panel.buttons[.left])
         left.sendActions(for: .touchDown)
         XCTAssertEqual(actions, [.left])
+        XCTAssertFalse(panel.isRepeating, "The press itself is no repeat")
         try await Task.sleep(for: .seconds(KeyboardEditPanel.repeatDelay + KeyboardEditPanel.repeatInterval * 4))
         XCTAssertGreaterThan(actions.count, 2, "Holding repeats")
+        XCTAssertTrue(panel.isRepeating)
         left.sendActions(for: .touchUpInside)
+        XCTAssertFalse(panel.isRepeating)
         let held = actions.count
         try await Task.sleep(for: .seconds(KeyboardEditPanel.repeatInterval * 3))
         XCTAssertEqual(actions.count, held, "Releasing stops the repeat and does not add a tap")
@@ -404,6 +409,13 @@ final class KeyboardEditPanelTests: XCTestCase {
         XCTAssertEqual(actions, [.right])
         try XCTUnwrap(panel.buttons[.copy]).sendActions(for: .touchUpInside)
         XCTAssertEqual(actions, [.right, .copy])
+        // A press that slides off and back acts on its touch-down only.
+        actions = []
+        let delete = try XCTUnwrap(panel.buttons[.deleteBackward])
+        delete.sendActions(for: .touchDown)
+        delete.sendActions(for: .touchDragExit)
+        delete.sendActions(for: .touchUpInside)
+        XCTAssertEqual(actions, [.deleteBackward])
     }
 
     // MARK: Fixture

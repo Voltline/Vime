@@ -351,7 +351,7 @@ final class KeyboardSession: KeyboardInputSession {
         // space conversion or Return finishes; what is shown is a safe fallback.
         if selectedIndex != nil || pendingSpaces > 0 || pendingConfirm || raw.count + text.count > 96 { edits += confirm() }
         conversionLength = nil
-        RomajiConverter.insert(punctuationStyle.apply(text.lowercased().replacingOccurrences(of: "-", with: "ー")), into: &composing)
+        RomajiConverter.insert(text.lowercased().replacingOccurrences(of: "-", with: "ー"), into: &composing)
         refresh(startedAt: inputStartedAt)
         undoableCommit = nil
         return edits
@@ -651,8 +651,9 @@ final class KeyboardSession: KeyboardInputSession {
         return [.insert(text)]
     }
 
+    /// `text` as given: the keys already type the punctuation style's
+    /// marks, and a 、 or 。 picked from the symbol panel stays as picked.
     func insertLiteral(_ text: String) -> [KeyboardEdit] {
-        let text = mode == .english ? text : punctuationStyle.apply(text)
         finishLearningFeedback()
         let edits = confirmAll()
         committedLeftContext = String((committedLeftContext + text).suffix(96))

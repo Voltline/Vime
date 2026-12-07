@@ -69,6 +69,23 @@ final class KeyboardEmojiToneTests: XCTestCase {
         (descendants(panel).first { $0.accessibilityIdentifier == "vime.symbols.tones" } as? UIControl)?.sendActions(for: .touchUpInside)
         XCTAssertNil(descendants(panel).first { $0.accessibilityIdentifier == "vime.symbols.tones" }, "a tap outside dismisses it")
         XCTAssertEqual(entered.count, 1)
+
+        panel.showTonePicker(for: "👍", variants: ["👍", "👍🏻"], from: CGRect(x: 100, y: 150, width: 40, height: 40))
+        panel.frame = CGRect(x: 0, y: 0, width: 844, height: 170)
+        panel.layoutIfNeeded()
+        XCTAssertNil(descendants(panel).first { $0.accessibilityIdentifier == "vime.symbols.tones" }, "rotation closes it")
+    }
+
+    /// VoiceOver picks a tone through the cell's actions, as the picker does.
+    func testVoiceOverActionsChooseATone() {
+        let panel = KeyboardSymbolPanel(frame: CGRect(x: 0, y: 0, width: 390, height: 260))
+        var entered: [String] = []
+        panel.onSelect = { entered.append($0) }
+        let actions = panel.toneActions(for: "👍", variants: ["👍", "👍🏻", "👍🏿"])
+        XCTAssertEqual(actions.map(\.name), ["👍", "👍🏻", "👍🏿"])
+        _ = actions[1].actionHandler?(actions[1])
+        XCTAssertEqual(entered, ["👍🏻"])
+        XCTAssertEqual(panel.emojiTones, ["👍": "👍🏻"])
     }
 
     func testTwoPeoplesTonesFitALandscapeKeyboard() {

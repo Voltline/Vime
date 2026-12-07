@@ -3,11 +3,8 @@ import XCTest
 @MainActor
 final class JapanesePunctuationTests: XCTestCase {
     func testStylesMapCommaAndFullStop() {
-        XCTAssertEqual(JapanesePunctuationStyle.comma.apply("はい、そう。"), "はい，そう．")
-        XCTAssertEqual(JapanesePunctuationStyle.toutenPeriod.apply("、。"), "、．")
-        XCTAssertEqual(JapanesePunctuationStyle.commaKuten.apply("、。"), "，。")
-        XCTAssertEqual(JapanesePunctuationStyle.touten.apply("、。"), "、。")
-        XCTAssertEqual(JapanesePunctuationStyle.comma.apply("abc"), "abc")
+        let marks = JapanesePunctuationStyle.allCases.map { $0.commaMark + $0.periodMark }
+        XCTAssertEqual(marks, ["、。", "，．", "、．", "，。"])
     }
 
     func testTheSessionTypesTheChosenStyle() {
@@ -16,12 +13,15 @@ final class JapanesePunctuationTests: XCTestCase {
         XCTAssertEqual(session.inputTraits.comma, "，")
         XCTAssertEqual(session.inputTraits.period, "．")
         _ = session.type("hai")
-        _ = session.type("、")
+        _ = session.type(session.inputTraits.comma)
         XCTAssertEqual(session.preedit, "はい，")
         XCTAssertEqual(session.enter(), [.insert("はい，")])
-        XCTAssertEqual(session.insertLiteral("。"), [.insert("．")], "the kana pad's punctuation key too")
-        _ = session.toggleEnglish()
-        XCTAssertEqual(session.insertLiteral("。"), [.insert("。")], "English leaves symbols as they are")
+        // The keys type the style's marks (traits, japaneseMarks); a mark
+        // picked from the symbol panel is kept as picked.
+        XCTAssertEqual(session.insertLiteral("。"), [.insert("。")])
+        _ = session.type("sou")
+        _ = session.type("、")
+        XCTAssertEqual(session.preedit, "そう、")
     }
 
     func testTheFullWidthPeriodEndsASentence() {

@@ -14,6 +14,10 @@ final class KeyboardEditPanel: UIView {
     private let notice = UILabel()
     private var repeatTimer: Timer?
     private var repeatingAction: KeyboardEditAction?
+    /// The repeating key under a finger, from touch-down to release.
+    private var pressedAction: KeyboardEditAction?
+    /// The held key is repeating: actions now are repeats, not the press.
+    private(set) var isRepeating = false
     var onAction: ((KeyboardEditAction) -> Void)?
     var contentMargins = UIEdgeInsets(top: 4, left: 8, bottom: 8, right: 8) { didSet { setNeedsLayout() } }
     static let repeatDelay: TimeInterval = 0.4
@@ -53,17 +57,26 @@ final class KeyboardEditPanel: UIView {
                 }
             }
             if action.repeats {
-                button.addAction(UIAction { [weak self] _ in self?.beginRepeat(action) }, for: .touchDown)
+                button.addAction(UIAction { [weak self] _ in
+                    self?.pressedAction = action
+                    self?.beginRepeat(action)
+                }, for: .touchDown)
                 // An activation without a touch-down (VoiceOver, Switch
-                // Control) still acts once.
+                // Control) still acts once. A press that slid off and came
+                // back acted on its touch-down already.
                 button.addAction(UIAction { [weak self] _ in
                     guard let self else { return }
-                    if self.repeatingAction == nil { self.onAction?(action) }
+                    if self.pressedAction != action { self.onAction?(action) }
+                    self.pressedAction = nil
                     self.endRepeat()
                 }, for: .touchUpInside)
-                for event in [UIControl.Event.touchUpOutside, .touchCancel, .touchDragExit] {
-                    button.addAction(UIAction { [weak self] _ in self?.endRepeat() }, for: event)
+                for event in [UIControl.Event.touchUpOutside, .touchCancel] {
+                    button.addAction(UIAction { [weak self] _ in
+                        self?.pressedAction = nil
+                        self?.endRepeat()
+                    }, for: event)
                 }
+                button.addAction(UIAction { [weak self] _ in self?.endRepeat() }, for: .touchDragExit)
             } else {
                 button.addAction(UIAction { [weak self] _ in self?.onAction?(action) }, for: .touchUpInside)
             }
@@ -246,6 +259,7 @@ final class KeyboardEditPanel: UIView {
 
     private func startRepeating() {
         guard repeatingAction != nil else { return }
+        isRepeating = true
         let timer = Timer(timeInterval: Self.repeatInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, let action = self.repeatingAction else { return }
@@ -259,6 +273,7 @@ final class KeyboardEditPanel: UIView {
     func endRepeat() {
         repeatTimer?.invalidate(); repeatTimer = nil
         repeatingAction = nil
+        isRepeating = false
     }
 
     // MARK: Labels

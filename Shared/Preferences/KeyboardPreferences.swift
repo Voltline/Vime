@@ -56,7 +56,7 @@ struct KeyboardPreferences {
         return cachedSharedStore
     }
     private static let sharedKeys = ["vime.sound", "vime.hapticLevel", "vime.hapticIntensity", "vime.hapticPreset", "vime.keySound", "vime.nineKeyNumbers", "vime.kanaLayout", "vime.koreanTenKey",
-        "vime.prolongedKey", "vime.previews", "vime.previewHold", "vime.theme", "vime.candidateRanking", "vime.phraseSuggestions", "vime.clipboardSuggestions", "vime.autoPairBrackets", "vime.autoCapitalize", "vime.doubleSpacePeriod", "vime.englishContractions", "vime.undoConversionOnBackspace", "vime.fullWidthSpace", "vime.liveConversion", "vime.textReplacements", "vime.englishCompletion", "vime.glideTyping", "vime.oneHanded", "vime.customSkinID", "vime.skinRevision", "vime.numberSymbols", "vime.keyLayout", "vime.inputLanguage",
+        "vime.prolongedKey", "vime.japaneseNumberForms", "vime.previews", "vime.previewHold", "vime.theme", "vime.candidateRanking", "vime.phraseSuggestions", "vime.clipboardSuggestions", "vime.autoPairBrackets", "vime.autoCapitalize", "vime.doubleSpacePeriod", "vime.englishContractions", "vime.undoConversionOnBackspace", "vime.fullWidthSpace", "vime.liveConversion", "vime.textReplacements", "vime.englishCompletion", "vime.glideTyping", "vime.oneHanded", "vime.customSkinID", "vime.skinRevision", "vime.numberSymbols", "vime.keyLayout", "vime.inputLanguage",
         "vime.chineseInputEnabled", "vime.japaneseInputEnabled", "vime.koreanInputEnabled", "vime.pinyinLookupInJapanese", "vime.traditionalChinese", "vime.traditionalChineseTraditionalLayouts", "vime.chineseLanguageModel", "vime.chineseModelVersion", "vime.japaneseModelVersion",
         "vime.fuzzyRetroflex", "vime.fuzzyNasal", "vime.fuzzyInitials", "vime.chinesePunctuation", "vime.japaneseFullWidthSymbols", "vime.japanesePunctuation", "vime.correctionSpellingHints", "vime.chineseRadicalLookup",
         "vime.chineseDateFormat", "vime.chineseTimeFormat", "vime.chineseLayout", "vime.shuangpinScheme"]
@@ -323,6 +323,12 @@ struct KeyboardPreferences {
         get { defaults.object(forKey: "vime.prolongedKey") as? Bool ?? true }
         nonmutating set { defaults.set(newValue, forKey: "vime.prolongedKey") }
     }
+    /// Japanese number page: digits wait as marked text so they can become
+    /// 一二三, 百二十三 or 壱百弐拾参. Off by default: digits go straight in.
+    var japaneseNumberForms: Bool {
+        get { defaults.bool(forKey: "vime.japaneseNumberForms") }
+        nonmutating set { defaults.set(newValue, forKey: "vime.japaneseNumberForms") }
+    }
     var previews: Bool {
         get { defaults.object(forKey: "vime.previews") as? Bool ?? true }
         nonmutating set { defaults.set(newValue, forKey: "vime.previews") }
@@ -398,7 +404,6 @@ struct KeyboardPreferences {
         get { defaults.object(forKey: "vime.undoConversionOnBackspace") as? Bool ?? false }
         nonmutating set { defaults.set(newValue, forKey: "vime.undoConversionOnBackspace") }
     }
-    /// Japanese mode only; what space inserts when nothing is being composed.
     /// Swipe-up symbols on the Chinese letter keys use Chinese punctuation.
     var chinesePunctuation: Bool {
         get { defaults.object(forKey: "vime.chinesePunctuation") as? Bool ?? true }
@@ -414,15 +419,17 @@ struct KeyboardPreferences {
         get { defaults.object(forKey: "vime.chineseRadicalLookup") as? Bool ?? true }
         nonmutating set { defaults.set(newValue, forKey: "vime.chineseRadicalLookup") }
     }
-    /// Swipe-up symbols on the Japanese letter keys are full width.
+    /// The comma and period Japanese input types: 、。 (default), ，．, 、． or ，。.
     var japanesePunctuation: JapanesePunctuationStyle {
         get { defaults.string(forKey: "vime.japanesePunctuation").flatMap(JapanesePunctuationStyle.init) ?? .touten }
         nonmutating set { defaults.set(newValue.rawValue, forKey: "vime.japanesePunctuation") }
     }
+    /// Swipe-up symbols on the Japanese letter keys are full width.
     var japaneseFullWidthSymbols: Bool {
         get { defaults.object(forKey: "vime.japaneseFullWidthSymbols") as? Bool ?? true }
         nonmutating set { defaults.set(newValue, forKey: "vime.japaneseFullWidthSymbols") }
     }
+    /// Japanese mode only; what space inserts when nothing is being composed.
     var fullWidthSpace: Bool {
         get { defaults.object(forKey: "vime.fullWidthSpace") as? Bool ?? false }
         nonmutating set { defaults.set(newValue, forKey: "vime.fullWidthSpace") }

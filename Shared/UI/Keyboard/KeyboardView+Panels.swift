@@ -141,11 +141,6 @@ extension KeyboardView {
         view.onInputLanguageChange = { [weak self] in self?.switchInputLanguage(to: $0) }
         view.layoutLanguage = layoutLanguage
         view.onLayoutChange = { [weak self] in self?.reloadPreferences() }
-        view.onRetryNeural = { [weak self] in
-            guard let self else { return }
-            self.preferences.requestNeuralRetry()
-            self.reloadPreferences()
-        }
         addSubview(view)
         settingsPanel = view
     }

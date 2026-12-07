@@ -42,6 +42,8 @@
 
 `style` 中的 `captionPosition`、`spaceCaption`、`returnIcon` 可省略，旧文件按示例中的默认值读取。
 
+`palette.text` 也派生出工具栏图标、提示等次要文字（60% 不透明）、按下时的文字（30%）和分隔线（20%）；它的亮度还决定键盘里的开关、分段控件等系统控件用深色还是浅色外观（文字偏亮即深色），所以浅色文字配深色背景时控件也跟着变深。
+
 `backgroundImage` 可选，指向 `images` 中的图片 ID。`keyImages` 将语义按键映射到图片 ID，支持 `letter.a`…`letter.z`、通用 `letter`、`shift`、`backspace`、`space`、`return`、`emoji`、`numbers`、`language`、`comma`、`symbols`、`prolonged` 和左上角设置标志 `brand`。单字母图片优先于通用字母图片，未指定按键保留正常文字 / 图标；回车语义随宿主变化。
 
 ## 校验与存储

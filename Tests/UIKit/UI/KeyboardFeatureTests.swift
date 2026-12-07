@@ -1342,8 +1342,13 @@ final class KeyboardFeatureTests: XCTestCase {
         XCTAssertEqual(text.text, "I don't know I'm ")
         try delete()
         XCTAssertEqual(text.text, "I don't know im", "A delete right after puts the typed word back")
+        keyboard.space(at: 52)
+        XCTAssertEqual(text.text, "I don't know im ", "Space keeps the word the delete put back")
         try delete()
-        XCTAssertEqual(text.text, "I don't know i", "The next delete is an ordinary one")
+        XCTAssertEqual(text.text, "I don't know im", "The next delete is an ordinary one")
+        try type("x"); keyboard.space(at: 54)
+        try type("dont"); keyboard.space(at: 56)
+        XCTAssertEqual(text.text, "I don't know imx don't ", "Only that one Space keeps the word")
 
         text.text = "mail me@dont"
         keyboard.space(at: 60)

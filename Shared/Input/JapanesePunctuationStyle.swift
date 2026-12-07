@@ -11,10 +11,4 @@ nonisolated enum JapanesePunctuationStyle: String, CaseIterable, Codable, Sendab
 
     var commaMark: String { String(rawValue.first!) }
     var periodMark: String { String(rawValue.last!) }
-
-    /// `text` with 、 and 。 in this style.
-    func apply(_ text: String) -> String {
-        guard self != .touten, text.contains(where: { $0 == "、" || $0 == "。" }) else { return text }
-        return String(text.map { $0 == "、" ? Character(commaMark) : $0 == "。" ? Character(periodMark) : $0 })
-    }
 }

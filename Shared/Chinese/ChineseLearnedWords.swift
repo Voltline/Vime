@@ -98,6 +98,9 @@ nonisolated struct ChineseLearnedWords: @unchecked Sendable {
     /// Vime cannot use, and text it never learns, are skipped.
     func importFile(_ data: Data) throws -> (added: Int, skipped: Int) {
         guard data.count <= Self.maximumImportBytes else { throw Failure.tooLarge }
+        // Windows tools often start UTF-8 with a byte order mark, which would
+        // make the first line unreadable (a header no longer reads as one).
+        let data = data.starts(with: [0xEF, 0xBB, 0xBF]) ? Data(data.dropFirst(3)) : data
         guard let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .utf16) else { throw Failure.invalidFile }
         return try importText(text)
     }

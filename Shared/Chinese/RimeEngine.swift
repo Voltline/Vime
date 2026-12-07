@@ -350,9 +350,10 @@ nonisolated final class RimeEngine: @unchecked Sendable {
     }
 
     /// Phrases continuing `word` in the pinyin dictionary, found from its
-    /// characters' readings: for words typed by 仓颉 or 速成, whose codes are
-    /// no pinyin and whose tables are traditional (the word is simplified
-    /// first). Text turns traditional while `traditional` is on.
+    /// characters' readings: for words typed by 仓颉, 速成 or 五笔, whose codes
+    /// are no pinyin. The word is simplified first (仓颉 and 速成 tables are
+    /// traditional, and 五笔 shows traditional while it is on); text turns
+    /// traditional while `traditional` is on.
     func textContinuations(of word: String, limit: Int,
                            deliver: @escaping @Sendable ([RimeContinuation]) -> Void) {
         queue.async { [self] in

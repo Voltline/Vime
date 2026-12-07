@@ -316,6 +316,9 @@ struct KeyboardHomeView: View {
                     .foregroundStyle(VimeDesign.Palette.brandText)
                 Text("字/分").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
             }
+            // VoiceOver reads the slash aloud; say the unit in words.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("每分钟 \(result.speed) 字"))
             Text("用时 \(seconds) 秒")
                 .font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
             Group {

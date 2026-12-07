@@ -1,6 +1,6 @@
 # 表情显示与滚动
 
-`KeyboardSymbolPanel` 使用一个 UICollectionView 横向排列 Emoji、颜文字和符号。Emoji 按列连续排列，分类内不分页；颜文字和符号按页排列。分类与模式标签随内容偏移更新。Emoji 点击后插入目录中的完整 Unicode 序列，显示缓存不改变肤色、ZWJ 或旗帜文字。
+`KeyboardSymbolPanel` 使用一个 UICollectionView 横向排列 Emoji、颜文字和符号。Emoji 按列连续排列，分类内不分页；颜文字和符号按页排列。分类与模式标签随内容偏移更新。带肤色的形式折叠进它的基础表情（[KeyboardEmojiTones](../../Shared/UI/Symbols/Emoji/KeyboardEmojiTones.swift)），网格每个表情一格，长按选肤色，格子显示上次选的肤色。点击后插入格子显示的完整 Unicode 序列，显示缓存不改变肤色、ZWJ 或旗帜文字。
 
 ## 入屏准备
 

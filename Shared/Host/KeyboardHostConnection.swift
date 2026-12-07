@@ -92,15 +92,17 @@ final class KeyboardHostConnection {
     private func apply(_ edits: [KeyboardEdit], keepsMarkedSession: Bool) {
         guard !edits.isEmpty else { return }
         var edits = edits[...]
-        if !keepsMarkedSession, markedText != nil, case .insert(let text) = edits.first, !text.isEmpty {
+        if !keepsMarkedSession, markedText != nil, let text = Self.committedText(edits) {
             // Commit by turning the mark into the text, caret at its end. Some
             // hosts (Bilibili's comment box) leave the caret at the start of
-            // text inserted right after an emptied mark.
+            // text inserted right after an emptied mark. Text typed in the same
+            // step joins the mark: a remote proxy can run an insertText before
+            // the setMarkedText queued ahead of it, which put - before 1.
             setMarkedText(text, NSRange(location: text.utf16.count, length: 0))
             unmarkText()
             markedPreedit = nil
             discardDeletionUndo()
-            edits = edits.dropFirst()
+            edits = []
         } else {
             clearMarkedText(endsSession: !keepsMarkedSession)
         }
@@ -141,6 +143,19 @@ final class KeyboardHostConnection {
     private func discardDeletionUndo() {
         guard deletedLine != nil else { return }
         deletedLine = nil; onUndoAvailabilityChange?(false)
+    }
+
+    /// The text of a batch made only of inserts, starting with a non-empty
+    /// one; nil for anything else, which clears the mark first instead, so a
+    /// reordered proxy still lands every edit after the commit.
+    private static func committedText(_ edits: ArraySlice<KeyboardEdit>) -> String? {
+        guard case .insert(let first) = edits.first, !first.isEmpty else { return nil }
+        var text = ""
+        for edit in edits {
+            guard case .insert(let part) = edit else { return nil }
+            text += part
+        }
+        return text
     }
 
     private func clearMarkedText(endsSession: Bool = true) {

@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-05",
-  "effective": "2026-12-05",
+  "updated": "2026-12-07",
+  "effective": "2026-12-07",
   "scope": "This policy applies to the Vime app (the “app”) and its iOS keyboard extension (the “keyboard”), together “Vime”.",
   "introduction": "Vime is a multilingual keyboard for Japanese, Chinese, Korean and English provided by the developer Voltline (“we”). We take your personal information seriously and handle it lawfully, fairly, only as necessary and in good faith. This policy explains what information Vime handles when you use it, why, where it is kept, for how long, and how you can manage it. **Please read this policy before using Vime, especially the parts in bold**. Declining or withdrawing optional permissions does not affect basic typing.",
   "highlights": [
@@ -67,7 +67,7 @@
             ],
             [
               "User dictionary",
-              "Readings or pinyin, words and phrases you add",
+              "Readings or pinyin, words and phrases you add, including entries added through Shortcuts",
               "Offer them as conversion candidates",
               "On this device; up to 1,024 entries each for Japanese and Chinese, kept until you delete them"
             ],
@@ -102,10 +102,16 @@
               "On this device; overwritten each time the keyboard is used, keeping only the latest"
             ],
             [
-              "Diagnostics",
-              "Text you type and events on the Diagnostics page",
-              "Let you copy a test log to report a problem yourself",
-              "Held in memory only while the page is open; never saved or uploaded automatically"
+              "App Store region",
+              "The country or region code of the App Store storefront you got Vime from, provided by iOS when the app launches",
+              "Decide whether the learning exclusion list for that region applies: words on it can be typed as usual but are never learned, remembered or suggested",
+              "On this device; updated each time the app launches, never uploaded"
+            ],
+            [
+              "Typing practice",
+              "Your best typing practice speed in each language (characters per minute)",
+              "Show whether you set a new best when a practice ends",
+              "On this device; kept until you delete the app"
             ]
           ]
         },
@@ -146,7 +152,7 @@
             ],
             [
               "Files",
-              "Import or export skins, user dictionaries and Chinese learning data, and import fonts",
+              "Import or export skins, user dictionaries, Chinese learning data and settings backups, and import fonts and Sogou cell dictionaries (.scel)",
               "No",
               "Through the system file picker, Vime handles only the files you select"
             ]

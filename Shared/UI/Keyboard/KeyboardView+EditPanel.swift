@@ -88,7 +88,9 @@ extension KeyboardView {
             editPanel?.showTransforms(options)
             return
         case .deleteBackward:
-            playFeedback(.letter)
+            // Held, it repeats with the lighter, throttled feedback the
+            // keyboard's own delete key uses.
+            playFeedback(editPanel?.isRepeating == true ? .repeatDelete : .letter)
             session.invalidateLearningFeedback()
             apply([.deleteBackward])
         case .newline:

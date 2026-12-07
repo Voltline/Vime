@@ -62,9 +62,10 @@ nonisolated enum ChineseSentenceCorrection {
     static let lookupLimit = 8
     static var spellingLimit: Int { tuning.spellingLimit }
 
-    /// Whether `input` is searched at all: plain letters of a searched length.
-    static func wants(_ input: String) -> Bool {
-        letters.contains(input.count) && input.allSatisfy { ("a"..."z").contains($0) }
+    /// Whether `input` is searched at all: plain letters of a searched length,
+    /// and the semicolon where a Shuangpin scheme types ing on it (微软, 搜狗).
+    static func wants(_ input: String, semicolon: Bool = false) -> Bool {
+        letters.contains(input.count) && input.allSatisfy { ("a"..."z").contains($0) || (semicolon && $0 == ";") }
     }
 
     /// The letters of `input` worth searching: around the `weakestTokens`

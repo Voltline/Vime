@@ -18,6 +18,7 @@ extension KeyboardView {
             return
         }
         let fix = pendingContractionFix()
+        contractionKept = nil
         if let fix { apply(Array(repeating: .deleteBackward, count: fix.typed.count) + [.insert(fix.fixed)]) }
         // Shift then space inserts the other width in Japanese mode, like a letter consumes it.
         let alternate = shifted && !session.inputTraits.isEnglish && !session.isComposing
@@ -33,7 +34,7 @@ extension KeyboardView {
         guard appliedPreferences?.englishContractions == true, session.inputTraits.isEnglish, !session.isComposing,
               latinField == nil, autocorrectionType != .no, let context = leftContextProvider?() else { return nil }
         let word = String(context.reversed().prefix(while: \.isLetter).reversed())
-        guard !word.isEmpty, word.allSatisfy(\.isASCII) else { return nil }
+        guard !word.isEmpty, word.allSatisfy(\.isASCII), word != contractionKept else { return nil }
         // Part of a longer token (an address, a path, a name with digits) stays as typed.
         let before = context.dropLast(word.count).last
         guard before.map({ $0.isWhitespace || "([\"“‘".contains($0) }) ?? true,
@@ -48,6 +49,7 @@ extension KeyboardView {
             contractionFix = nil; return false
         }
         apply(Array(repeating: .deleteBackward, count: fix.fixed.count + 1) + [.insert(fix.typed)])
+        contractionKept = fix.typed
         return true
     }
 
