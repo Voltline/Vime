@@ -316,4 +316,21 @@ final class KeyboardHostPaddingTests: XCTestCase {
         XCTAssertFalse(KeyboardHostPadding.compensates(on: version(27, 4)))
         XCTAssertFalse(KeyboardHostPadding.compensates(on: version(28, 0)))
     }
+
+    func testASettledSwitchIsReadFromItsTime() {
+        // Seen in QQ: the list had already settled to (us, us, previous)
+        // when Vime appeared, 0.1 s after the switch.
+        let own = "com.Voltline.Vime.Keyboard"
+        let system = "intl@hw=Automatic"
+        typealias Switch = KeyboardHostPadding.Switch
+        XCTAssertEqual(Switch(currentAndNext: [own, own, system], own: own, switchedAgo: 0.1), .fromSystem(padding: 17))
+        XCTAssertEqual(Switch(currentAndNext: [own, own, "com.tencent.wetype.keyboard"], own: own, switchedAgo: 0.4), .fromOther)
+        XCTAssertEqual(Switch(currentAndNext: [own, own, system], own: own, switchedAgo: 3.8), KeyboardHostPadding.Switch.none,
+                       "A later showing in a new field")
+        XCTAssertEqual(Switch(currentAndNext: [own, own, system], own: own), KeyboardHostPadding.Switch.none)
+        XCTAssertEqual(Switch(currentAndNext: [own, own, system], own: own, switchedAgo: -5), KeyboardHostPadding.Switch.none,
+                       "A clock change says nothing")
+        XCTAssertEqual(Switch(currentAndNext: [system, system, own], own: own, switchedAgo: 30), .fromSystem(padding: 17),
+                       "Mid-switch needs no time")
+    }
 }

@@ -65,14 +65,28 @@ struct KeyboardHostPadding: Equatable {
         /// Switched to from another custom keyboard, which leaves the host as it was.
         case fromOther
 
+        /// A switch made this long before we appear is still this showing's.
+        static let recent: TimeInterval = 1
+
         /// `KeyboardsCurrentAndNext` in `com.apple.keyboard.preferences`
         /// reads (previous, previous, us) while a switch to us is being made
-        /// and (us, us, previous) once it settles. Nil when it says neither.
-        init?(currentAndNext list: [String]?, own: String) {
+        /// and (us, us, previous) once it settles. A host slow to show us
+        /// (QQ) lets it settle first; `KeyboardInputModeUpdateDate`, set at
+        /// the switch, then tells a fresh switch (`switchedAgo` under a
+        /// second; 0.1–0.4 s seen) from a later showing (seconds or more).
+        /// Nil when it says neither.
+        init?(currentAndNext list: [String]?, own: String, switchedAgo: TimeInterval? = nil) {
             guard let list, list.count >= 3 else { return nil }
-            let previous = list[0]
-            if previous == own { self = .none; return }
-            guard list[2] == own else { return nil }
+            let previous: String
+            if list[0] != own {
+                guard list[2] == own else { return nil }
+                previous = list[0]
+            } else if let ago = switchedAgo, ago >= 0, ago < Self.recent, list[2] != own {
+                previous = list[2]
+            } else {
+                self = .none
+                return
+            }
             if previous.contains("@sw=") || previous.contains("@hw=") {
                 self = .fromSystem(padding: previous.hasPrefix("emoji") ? KeyboardHostPadding.emojiPadding : KeyboardHostPadding.systemPadding)
             } else {

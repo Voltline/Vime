@@ -154,8 +154,10 @@ class KeyboardViewController: UIInputViewController {
     /// preferences record it; nil when they say nothing we can read.
     private var keyboardSwitch: KeyboardHostPadding.Switch? {
         guard let own = Bundle.main.bundleIdentifier else { return nil }
-        let list = UserDefaults(suiteName: "com.apple.keyboard.preferences")?.array(forKey: "KeyboardsCurrentAndNext") as? [String]
-        return KeyboardHostPadding.Switch(currentAndNext: list, own: own)
+        let preferences = UserDefaults(suiteName: "com.apple.keyboard.preferences")
+        let list = preferences?.array(forKey: "KeyboardsCurrentAndNext") as? [String]
+        let switchedAgo = (preferences?.object(forKey: "KeyboardInputModeUpdateDate") as? Date).map { Date().timeIntervalSince($0) }
+        return KeyboardHostPadding.Switch(currentAndNext: list, own: own, switchedAgo: switchedAgo)
     }
 
     override func viewWillAppear(_ animated: Bool) {
