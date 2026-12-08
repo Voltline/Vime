@@ -193,8 +193,9 @@ final class ChineseV2GenerationTests: XCTestCase {
         }
 
         XCTAssertEqual(promptExact, fixtures.cases.count)
-        // c40 INT8 parity is 121/125 vs FP32 fixture (confirmed with VimeML: 4 near-tie swaps
-        // across 3 initials-only cases and 1 mixed case, max_gen_score_diff ~0.21).
+        // rs-p05 INT8: VimeML's search check has top 1 equal to the FP32 fixture in 125/125;
+        // here the rescored top 1 matches in 123/125 (two near-tie swaps on mixed cases).
+        // The floor stays at 121, the earlier model's parity.
         XCTAssertGreaterThanOrEqual(rescoredTop1Equal, 121, "rescored Top-1 below 121/125: \(json)")
         XCTAssertLessThan(maxGenDiff, 0.5, "gen_score diff too large: \(maxGenDiff)")
         XCTAssertLessThan(maxLMDiff, 0.5, "lm_score diff too large: \(maxLMDiff)")
