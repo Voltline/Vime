@@ -42,6 +42,16 @@ struct KeyboardHostPadding: Equatable {
     static let smallest: CGFloat = 10
     /// Asked heights remembered, newest last.
     static let askedLimit = 32
+    /// iOS releases seen leaving the padding, first and last (major, minor).
+    /// Raise `lastAffected` with each Vime release while iOS still does it;
+    /// on a later iOS the keyboard gives nothing back.
+    static let firstAffected = (major: 27, minor: 0)
+    static let lastAffected = (major: 27, minor: 3)
+
+    static func compensates(on version: OperatingSystemVersion) -> Bool {
+        let release = (version.majorVersion, version.minorVersion)
+        return release >= firstAffected && release <= lastAffected
+    }
     /// Left by the system's emoji keyboard, and by its other keyboards.
     static let emojiPadding: CGFloat = 21
     static let systemPadding: CGFloat = 17

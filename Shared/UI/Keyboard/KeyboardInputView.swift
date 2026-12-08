@@ -96,7 +96,14 @@ final class KeyboardInputView: UIView, UIInputViewAudioFeedback {
     /// Only a root its controller showed reads the host's frames.
     private var hostShown = false
 
+    /// Only iOS releases known to leave the padding are compensated.
+    private static let compensates = KeyboardHostPadding.compensates(on: ProcessInfo.processInfo.operatingSystemVersion)
+
     func hostWillAppear(document: UUID?, switched: KeyboardHostPadding.Switch?) {
+        guard Self.compensates else {
+            keyboard?.hostTopPadding = 0
+            return
+        }
         hostShown = true
         let before = Self.hostPadding
         Self.hostPadding.appear(document: document, switched: switched)

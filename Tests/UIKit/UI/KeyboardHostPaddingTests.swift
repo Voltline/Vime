@@ -305,4 +305,15 @@ final class KeyboardHostPaddingTests: XCTestCase {
         padding.appear(document: field, switched: KeyboardHostPadding.Switch.none)
         XCTAssertEqual(padding.padding, 17, "No floor of 9 and no change: nothing switched")
     }
+
+    func testOnlyAffectedReleasesAreCompensated() {
+        func version(_ major: Int, _ minor: Int, _ patch: Int = 0) -> OperatingSystemVersion {
+            OperatingSystemVersion(majorVersion: major, minorVersion: minor, patchVersion: patch)
+        }
+        XCTAssertFalse(KeyboardHostPadding.compensates(on: version(26, 4)))
+        XCTAssertTrue(KeyboardHostPadding.compensates(on: version(27, 0)))
+        XCTAssertTrue(KeyboardHostPadding.compensates(on: version(27, 3, 1)))
+        XCTAssertFalse(KeyboardHostPadding.compensates(on: version(27, 4)))
+        XCTAssertFalse(KeyboardHostPadding.compensates(on: version(28, 0)))
+    }
 }
