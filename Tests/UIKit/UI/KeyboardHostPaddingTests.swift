@@ -93,6 +93,16 @@ final class KeyboardHostPaddingTests: XCTestCase {
         XCTAssertEqual(padding.padding, 17)
     }
 
+    func testStoredHeightsGivingBackMoreThanAPaddingAreDropped() {
+        // Seen on a device after a test build: 241 was stored with 40 given
+        // back, and 241 is also 224 + 17.
+        var padding = KeyboardHostPadding(defaultHeights: [440: 224], asked: [.init(height: 241, padding: 40), .init(height: 281, padding: 0)])
+        XCTAssertEqual(padding.asked, [.init(height: 281, padding: 0)])
+        padding.appear(document: UUID())
+        resize(&padding, to: 241)
+        XCTAssertEqual(padding.padding, 17)
+    }
+
     func testAskedHeightsKeepTheNewestOnly() {
         var padding = KeyboardHostPadding()
         padding.ask(267, givenBack: 17)
@@ -171,5 +181,139 @@ final class KeyboardHostPaddingTests: XCTestCase {
 
         let landscape = KeyboardMetrics(width: 956, compact: true, showsFooter: false, hostTopPadding: 17)
         XCTAssertEqual(landscape.hostPaddingReturned, 0, "Aligned toolbars keep their inset")
+    }
+
+    func testShortestSettingAtFullWidth() {
+        // Height 0.85 at 440 wide is 239.8 tall, a point and a bit under a
+        // padded default (224 + 17); given back, it asks for less than 224.
+        let short: CGFloat = 239.825
+        var padding = KeyboardHostPadding(defaultHeights: [440: 224])
+        padding.appear(document: UUID())
+        padding.resized(from: 956, to: short, width: 440, fullHeight: short, givesBack: true)
+        XCTAssertEqual(padding.padding, 0)
+        padding.appear(document: UUID())
+        padding.resized(from: 956, to: 241, width: 440, fullHeight: short, givesBack: true)
+        XCTAssertEqual(padding.padding, 17, "A padded default, not our full height")
+        padding.appear(document: UUID())
+        padding.resized(from: 956, to: short - 17, width: 440, fullHeight: short, givesBack: true)
+        XCTAssertEqual(padding.padding, 17, "Our current height, though no table holds it")
+        XCTAssertEqual(padding.defaultHeights[440], 224, "Not learned as a smaller default")
+    }
+
+    func testNarrowShortKeyboardBelowTheDefault() {
+        // 375 wide at 0.85 is 204.4 tall, under a 216 default.
+        let short: CGFloat = 204.396
+        var padding = KeyboardHostPadding()
+        padding.appear(document: UUID())
+        padding.resized(from: 812, to: 216, width: 375, fullHeight: short, givesBack: true)
+        XCTAssertEqual(padding.padding, 0)
+        XCTAssertEqual(padding.defaultHeights[375], 216)
+        padding.appear(document: UUID())
+        padding.resized(from: 812, to: 233, width: 375, fullHeight: short, givesBack: true)
+        XCTAssertEqual(padding.padding, 17)
+        padding.ask(short - 17, givenBack: 17, width: 375)
+        padding.appear(document: UUID())
+        padding.resized(from: 812, to: short, width: 375, fullHeight: short, givesBack: true)
+        XCTAssertEqual(padding.padding, 0)
+        padding.appear(document: UUID())
+        padding.resized(from: 812, to: short - 17, width: 375, fullHeight: short, givesBack: true)
+        XCTAssertEqual(padding.padding, 17, "Cached from the padded showing")
+        XCTAssertEqual(padding.defaultHeights[375], 216)
+    }
+
+    func testAskedHeightsAreKeptPerWidth() {
+        // Display zoom changes the width; a height asked at the other width
+        // says nothing here.
+        var padding = KeyboardHostPadding(defaultHeights: [440: 224, 402: 216])
+        padding.ask(241, givenBack: 0, width: 402)
+        padding.appear(document: UUID())
+        resize(&padding, to: 241)
+        XCTAssertEqual(padding.padding, 17, "At 440, 241 is 224 + 17")
+        padding.ask(260, givenBack: 17, width: 440)
+        padding.ask(260, givenBack: 0, width: 402)
+        XCTAssertEqual(padding.asked.count, 3, "Same height, different widths")
+        let legacy = KeyboardHostPadding(asked: [.init(height: 267, padding: 17)])
+        XCTAssertTrue(legacy.asked[0].matches(267, width: 402), "Stored before widths were kept: any width")
+    }
+
+    func testEmojiPaddingWithDisplayZoomMarginIsMeasured() {
+        var padding = KeyboardHostPadding(defaultHeights: [440: 224])
+        padding.appear(document: UUID())
+        resize(&padding, to: 250)
+        XCTAssertEqual(padding.padding, 26)
+        resize(&padding, to: 254)
+        XCTAssertEqual(padding.padding, 26, "Over 28 is an old cached height")
+    }
+
+    func testKeyboardPreferencesNameTheKeyboardWeCameFrom() {
+        // Seen on a device in viewWillAppear: (previous, previous, us) while
+        // switching, (us, us, previous) once settled.
+        let own = "com.Voltline.Vime.Keyboard"
+        let english = "en_US@sw=QWERTY;hw=Automatic"
+        typealias Switch = KeyboardHostPadding.Switch
+        XCTAssertEqual(Switch(currentAndNext: [english, english, own], own: own), .fromSystem(padding: 17))
+        XCTAssertEqual(Switch(currentAndNext: ["emoji@sw=Emoji;hw=Automatic", "emoji@sw=Emoji;hw=Automatic", own], own: own),
+                       .fromSystem(padding: 21))
+        XCTAssertEqual(Switch(currentAndNext: ["com.tencent.wetype.keyboard", "com.tencent.wetype.keyboard", own], own: own), .fromOther)
+        XCTAssertEqual(Switch(currentAndNext: [own, own, english], own: own), KeyboardHostPadding.Switch.none, "A refocus, not a switch")
+        XCTAssertNil(Switch(currentAndNext: [english, english, "com.tencent.wetype.keyboard"], own: own), "Says nothing about us")
+        XCTAssertNil(Switch(currentAndNext: nil, own: own))
+        XCTAssertNil(Switch(currentAndNext: [english], own: own))
+    }
+
+    func testFromASystemKeyboardInANewFieldGivesItsPadding() {
+        // Seen live: English in one field, then Vime in another; the new
+        // document and the host's cached full height read as no padding.
+        var padding = KeyboardHostPadding(defaultHeights: [440: 224])
+        padding.ask(full, givenBack: 0, width: 440)
+        padding.appear(document: UUID(), switched: .fromSystem(padding: 17))
+        XCTAssertEqual(padding.padding, 17)
+        resize(&padding, to: full)
+        XCTAssertEqual(padding.padding, 17, "The cache predates the system keyboard")
+        padding.appear(document: UUID(), switched: .fromSystem(padding: 21))
+        XCTAssertEqual(padding.padding, 21)
+    }
+
+    func testFromAnotherCustomKeyboardTheHostIsAsItWas() {
+        // Seen live: back from WeChat in the same field with no padding,
+        // the split-the-difference 9 left the keyboard 9 pt short.
+        let field = UUID()
+        var padding = KeyboardHostPadding(defaultHeights: [440: 224])
+        padding.appear(document: field, switched: KeyboardHostPadding.Switch.none)
+        resize(&padding, to: 224)
+        XCTAssertEqual(padding.padding, 0)
+        padding.ask(full, givenBack: 0, width: 440)
+        padding.appear(document: field, switched: .fromOther)
+        XCTAssertEqual(padding.padding, 0)
+        resize(&padding, to: full)
+        XCTAssertEqual(padding.padding, 0)
+
+        var padded = KeyboardHostPadding(defaultHeights: [440: 224])
+        padded.appear(document: field, switched: .fromSystem(padding: 17))
+        padded.ask(full - 17, givenBack: 17, width: 440)
+        padded.appear(document: field, switched: .fromOther)
+        resize(&padded, to: full - 17)
+        XCTAssertEqual(padded.padding, 17, "Another custom keyboard leaves the padding in place")
+    }
+
+    func testRefocusWithPreferencesKeepsTheUsualReadings() {
+        let field = UUID()
+        var padding = KeyboardHostPadding(defaultHeights: [440: 224])
+        padding.appear(document: field, switched: KeyboardHostPadding.Switch.none)
+        resize(&padding, to: 241)
+        XCTAssertEqual(padding.padding, 17)
+        padding.appear(document: field, switched: KeyboardHostPadding.Switch.none)
+        XCTAssertEqual(padding.padding, 17, "No floor of 9 and no change: nothing switched")
+    }
+
+    func testOnlyAffectedReleasesAreCompensated() {
+        func version(_ major: Int, _ minor: Int, _ patch: Int = 0) -> OperatingSystemVersion {
+            OperatingSystemVersion(majorVersion: major, minorVersion: minor, patchVersion: patch)
+        }
+        XCTAssertFalse(KeyboardHostPadding.compensates(on: version(26, 4)))
+        XCTAssertTrue(KeyboardHostPadding.compensates(on: version(27, 0)))
+        XCTAssertTrue(KeyboardHostPadding.compensates(on: version(27, 3, 1)))
+        XCTAssertFalse(KeyboardHostPadding.compensates(on: version(27, 4)))
+        XCTAssertFalse(KeyboardHostPadding.compensates(on: version(28, 0)))
     }
 }

@@ -31,8 +31,12 @@ extension KeyboardView {
 
     @objc func toolbarFeedback() { playFeedback(.utility) }
 
-    func configureScroll(_ scroll: UIScrollView) {
-        scroll.backgroundColor = KeyboardTouchBacking.color
+    /// `backed`: give the scroll the touch backing. The candidate strip lies
+    /// over the key surface, which already backs every point; a second
+    /// backing there darkens the strip enough to show an edge against the
+    /// host's padding above the keyboard.
+    func configureScroll(_ scroll: UIScrollView, backed: Bool = true) {
+        scroll.backgroundColor = backed ? KeyboardTouchBacking.color : .clear
         scroll.contentInsetAdjustmentBehavior = .never
         if #available(iOS 26.0, *) {
             // Candidate text is foreground content, not content behind a toolbar.

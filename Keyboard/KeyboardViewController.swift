@@ -150,9 +150,17 @@ class KeyboardViewController: UIInputViewController {
         return proxy.value(forKey: "documentIdentifier") as? UUID
     }
 
+    /// Which keyboard this showing switched from, as the system's keyboard
+    /// preferences record it; nil when they say nothing we can read.
+    private var keyboardSwitch: KeyboardHostPadding.Switch? {
+        guard let own = Bundle.main.bundleIdentifier else { return nil }
+        let list = UserDefaults(suiteName: "com.apple.keyboard.preferences")?.array(forKey: "KeyboardsCurrentAndNext") as? [String]
+        return KeyboardHostPadding.Switch(currentAndNext: list, own: own)
+    }
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        (view as? KeyboardInputView)?.hostWillAppear(document: documentIdentifier)
+        (view as? KeyboardInputView)?.hostWillAppear(document: documentIdentifier, switched: keyboardSwitch)
         hostAttached = true
         // Before the clear below, which is the first command of this showing.
         RimeEngine.reopenUserDictionaries()

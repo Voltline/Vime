@@ -734,7 +734,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         undoButton.addAction(UIAction { [weak self] _ in self?.apply([.undoLineDeletion]) }, for: .touchUpInside)
         header.addSubview(candidateScroll)
         candidateScroll.accessibilityIdentifier = "vime.candidates"
-        configureScroll(candidateScroll)
+        configureScroll(candidateScroll, backed: false)
         configureScroll(panelScroll)
         panelScroll.accessibilityIdentifier = "vime.candidates.panel"
         configureScroll(syllableColumn)

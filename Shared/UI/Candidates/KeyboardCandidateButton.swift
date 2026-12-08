@@ -115,7 +115,9 @@ final class KeyboardCandidateButton: UIButton {
         ruby.lineBreakMode = .byTruncatingTail
         ruby.isHidden = true
         addSubview(ruby)
-        backgroundColor = KeyboardTouchBacking.color
+        // The key surface beneath backs every point for touches; another
+        // backing here would darken the candidate strip.
+        backgroundColor = .clear
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }

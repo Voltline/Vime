@@ -34,7 +34,7 @@ final class KeyboardQuickCandidateStrip: UIScrollView {
         showsHorizontalScrollIndicator = false
         contentInsetAdjustmentBehavior = .never
         accessibilityIdentifier = "vime.quickCandidates"
-        backgroundColor = KeyboardTouchBacking.color
+        backgroundColor = .clear // The key surface beneath backs it for touches.
         if #available(iOS 26.0, *) {
             for edge in [topEdgeEffect, bottomEdgeEffect, leftEdgeEffect, rightEdgeEffect] { edge.isHidden = true }
         }

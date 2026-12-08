@@ -120,7 +120,7 @@ extension KeyboardView {
         showsNextWordClose = state.showsNextWords || (emojiSearchActive && panel == .keyboard)
         modeButton.setTitle(traits.modeLabel, for: .normal)
         accessibilityValue = composing ? String(localized: "输入中：\(session.markedText?.text ?? "")") : traits.modeLabel
-        expandButton.backgroundColor = composing ? KeyboardTouchBacking.color : KeyboardPalette.key
+        expandButton.backgroundColor = composing ? .clear : KeyboardPalette.key
         divider.isHidden = state.hidesDivider
         divider.backgroundColor = KeyboardPalette.separator
         panelTitle.isHidden = state.hidesPanelTitle

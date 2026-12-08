@@ -7,24 +7,34 @@ import Foundation
 /// - When the host recomputes the keyboard's height it first sizes the root
 ///   to its default height plus the padding. The smallest such frame seen
 ///   at a width is the default, so the difference is the padding.
-/// - Back in the same document, focus never moved: the user went to another
-///   keyboard and came back. After a system keyboard the host now pads us,
-///   after another custom keyboard (WeChat's) it does not, and both look the
-///   same from here. A padding from before stands; with none, give back
-///   half of 17, so either way the keyboard is off by 8 or 9 pt, not 17.
+/// - Switched to from another keyboard: the system's keyboard preferences
+///   name the keyboard we came from (see `Switch`). After a system keyboard
+///   the host pads us by that keyboard's padding; after another custom one
+///   (WeChat's) the host's padding is what it was, so the usual readings
+///   stand.
+/// - Without those preferences, back in the same document means the user
+///   went to another keyboard and came back, system or not. A padding from
+///   before stands; with none, give back half of 17, so either way the
+///   keyboard is off by 8 or 9 pt, not 17.
 /// - A host that reuses its cache sizes the root to a height we asked for
 ///   in that app before, under whatever settings and padding stood then:
 ///   that padding still stands there. Heights we asked for are remembered
 ///   with the padding they gave back, so an old height (a keyboard height
 ///   or layout changed since) is never mistaken for a padded default.
+///   Heights are kept per width: a display-zoom change or another device
+///   width never reads one asked under the other.
+/// - The height we are asking for right now is ours, whatever the table
+///   holds. A keyboard set short can ask for less than the host's default,
+///   and taken for a smaller default that would skew every later reading.
 /// - Otherwise the last value stands.
 struct KeyboardHostPadding: Equatable {
     /// Frames this much over our height are not ours.
     static let largest: CGFloat = 50
-    /// System keyboards pad 17 pt (21 after emoji). A larger difference
-    /// from the default is a height an app cached for us under an older
-    /// layout, not padding.
-    static let largestPadding: CGFloat = 25
+    /// System keyboards pad 17 pt (21 after emoji; a few points of margin
+    /// for display zoom). A larger difference from the default is a height
+    /// an app cached for us under an older layout, not padding: those seen
+    /// were 40 and 43.
+    static let largestPadding: CGFloat = 28
     /// Back from a keyboard that may or may not have padded the host.
     static let unsure: CGFloat = 9
     /// System keyboards pad 17 pt or more; a smaller difference from the
@@ -32,37 +42,94 @@ struct KeyboardHostPadding: Equatable {
     static let smallest: CGFloat = 10
     /// Asked heights remembered, newest last.
     static let askedLimit = 32
+    /// iOS releases seen leaving the padding, first and last (major, minor).
+    /// Raise `lastAffected` with each Vime release while iOS still does it;
+    /// on a later iOS the keyboard gives nothing back.
+    static let firstAffected = (major: 27, minor: 0)
+    static let lastAffected = (major: 27, minor: 3)
+
+    static func compensates(on version: OperatingSystemVersion) -> Bool {
+        let release = (version.majorVersion, version.minorVersion)
+        return release >= firstAffected && release <= lastAffected
+    }
+    /// Left by the system's emoji keyboard, and by its other keyboards.
+    static let emojiPadding: CGFloat = 21
+    static let systemPadding: CGFloat = 17
+
+    /// What the system's keyboard preferences say about this showing.
+    enum Switch: Equatable {
+        /// Not a switch: the same keyboard shown again (a new field, a refocus).
+        case none
+        /// Switched to from a system keyboard, which left `padding`.
+        case fromSystem(padding: CGFloat)
+        /// Switched to from another custom keyboard, which leaves the host as it was.
+        case fromOther
+
+        /// `KeyboardsCurrentAndNext` in `com.apple.keyboard.preferences`
+        /// reads (previous, previous, us) while a switch to us is being made
+        /// and (us, us, previous) once it settles. Nil when it says neither.
+        init?(currentAndNext list: [String]?, own: String) {
+            guard let list, list.count >= 3 else { return nil }
+            let previous = list[0]
+            if previous == own { self = .none; return }
+            guard list[2] == own else { return nil }
+            if previous.contains("@sw=") || previous.contains("@hw=") {
+                self = .fromSystem(padding: previous.hasPrefix("emoji") ? KeyboardHostPadding.emojiPadding : KeyboardHostPadding.systemPadding)
+            } else {
+                self = .fromOther
+            }
+        }
+    }
 
     private(set) var padding: CGFloat = 0
     private(set) var lastDocument: UUID?
     /// The host's default height by rounded width.
     private(set) var defaultHeights: [Int: CGFloat] = [:]
-    /// Heights we asked for (rounded) with the padding each gave back.
+    /// Heights we asked for (rounded) with the padding each gave back and
+    /// the width they were asked at (nil: stored before widths were kept).
     private(set) var asked: [Asked] = []
     private var returning = false
 
     struct Asked: Equatable {
         let height: CGFloat
         let padding: CGFloat
+        var width: Int? = nil
+
+        func matches(_ height: CGFloat, width: Int) -> Bool {
+            abs(self.height - height.rounded()) < 0.5 && (self.width == nil || self.width == width)
+        }
     }
 
     init(lastDocument: UUID? = nil, defaultHeights: [Int: CGFloat] = [:], asked: [Asked] = []) {
         self.lastDocument = lastDocument
         self.defaultHeights = defaultHeights
-        self.asked = Array(asked.suffix(Self.askedLimit))
+        // Nothing over the largest padding is ever given back; an entry
+        // saying so was stored by an older build and would leave the
+        // keyboard that much short.
+        self.asked = Array(asked.filter { $0.padding <= Self.largestPadding }.suffix(Self.askedLimit))
     }
 
-    mutating func appear(document: UUID?) {
-        returning = document != nil && document == lastDocument
+    mutating func appear(document: UUID?, switched: Switch? = nil) {
+        let sameDocument = document != nil && document == lastDocument
         if let document { lastDocument = document }
-        if returning, padding < Self.unsure { padding = Self.unsure }
+        switch switched {
+        case .fromSystem(let systemPadding)?:
+            // The host's cached heights predate that keyboard.
+            returning = true
+            padding = systemPadding
+        case .fromOther?, .none?:
+            returning = false
+        case nil:
+            returning = sameDocument
+            if returning, padding < Self.unsure { padding = Self.unsure }
+        }
     }
 
-    /// We asked the host for `height`, giving back `givenBack`.
-    mutating func ask(_ height: CGFloat, givenBack: CGFloat) {
-        let entry = Asked(height: height.rounded(), padding: givenBack.rounded())
+    /// We asked the host for `height` at `width`, giving back `givenBack`.
+    mutating func ask(_ height: CGFloat, givenBack: CGFloat, width: CGFloat? = nil) {
+        let entry = Asked(height: height.rounded(), padding: givenBack.rounded(), width: width.map { Int($0.rounded()) })
         guard asked.last != entry else { return }
-        asked.removeAll { $0.height == entry.height }
+        asked.removeAll { $0.height == entry.height && ($0.width == nil || $0.width == entry.width) }
         asked.append(entry)
         if asked.count > Self.askedLimit { asked.removeFirst(asked.count - Self.askedLimit) }
     }
@@ -72,17 +139,20 @@ struct KeyboardHostPadding: Equatable {
     /// gives padding back (our height is then `fullHeight - padding`).
     mutating func resized(from old: CGFloat, to new: CGFloat, width: CGFloat, fullHeight full: CGFloat, givesBack: Bool) {
         guard new > 0, old > full * 1.5, new < full + Self.largest else { return }
-        if abs(new - full) < 1 {
+        // Half a point: at the shortest setting our full height (239.8 at
+        // 440 wide) is just over a point below a padded default (241).
+        if abs(new - full) < 0.5 {
             if givesBack, !returning { padding = 0 }
             return
         }
-        if let cached = asked.last(where: { abs($0.height - new) < 1 }) {
+        let key = Int(width.rounded())
+        if givesBack, padding > 0, abs(new - (full - padding)) < 0.5 { return }
+        if let cached = asked.last(where: { $0.matches(new, width: key) }) {
             // The host's cached height for this app. Back from another
             // keyboard, the padding came after it was cached.
             if givesBack, !returning { padding = cached.padding }
             return
         }
-        let key = Int(width.rounded())
         if let base = defaultHeights[key], new > base - 0.5 {
             let extra = (new - base).rounded()
             if extra < Self.smallest { padding = 0 } else if extra <= Self.largestPadding { padding = extra }
