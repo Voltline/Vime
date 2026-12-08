@@ -38,6 +38,16 @@ final class BopomofoTests: XCTestCase {
         XCTAssertEqual(layout.pinyin(ofKeys: "5j/eji"), "zhongguo")
         XCTAssertEqual(layout.pinyin(ofKeys: "vu4u.4"), "xiyou")
         XCTAssertNil(layout.pinyin(ofKeys: "=="))
+        // Generation reads a last lone initial (ㄅ) as b after a break; the
+        // plain reading, for phrases and contacts, has no such syllable.
+        XCTAssertNil(layout.pinyin(ofKeys: "5j/eji1"))
+        XCTAssertEqual(layout.pinyin(ofKeys: "5j/eji1", endingInitial: true), "zhongguo'b")
+        XCTAssertNil(layout.pinyin(ofKeys: "5j/eji14", endingInitial: true), "a tone ends no syllable here")
+        XCTAssertNil(layout.pinyin(ofKeys: "1", endingInitial: true), "an initial alone is no sentence")
+        XCTAssertNil(layout.pinyin(ofKeys: "5j/1eji", endingInitial: true), "only at the end")
+        XCTAssertEqual(layout.syllables(ofKeys: "5j/6eji"), ["zhong", "guo"])
+        XCTAssertEqual(Bopomofo.neighbours(of: "1"), ["2", "q"])
+        XCTAssertEqual(Set(Bopomofo.neighbours(of: "w")), ["q", "e", "2", "s"])
     }
 }
 

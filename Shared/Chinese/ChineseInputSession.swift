@@ -2125,30 +2125,42 @@ final class ChineseInputSession: KeyboardInputSession {
         let input = open.input, key = openKey
         let storage = JapaneseCandidateWorker.LanguageModelStorage.shared
         let shuangpin = keyed as? ShuangpinScheme
-        guard !nineKey, keyed == nil || shuangpin != nil, sentenceInput != key, isComposing, echo.isEmpty, round == nil,
-              usesModel, !hasCapitals,
-              ChineseSentenceCorrection.isEnabled, ChineseSentenceCorrection.wants(input, semicolon: shuangpin?.usesSemicolon == true),
-              storage.isReady(for: .chinese), !storage.isSuspended,
-              let first = order.first, shownCandidates.indices.contains(first) else { return }
-        let literal = shownCandidates[first]
-        let covers = literal.coversInput && literal.genuine.unicodeScalars.contains(where: { $0.properties.isIdeographic })
-        // Shuangpin keys that are no syllable leave Rime no sentence; the
-        // corrections are weighed among themselves.
-        guard covers || shuangpin.map({ $0.syllables(ofKeys: input) == nil }) == true else { return }
-        // In Shuangpin a dictionary word keeps rank 1, as generation's lead does.
-        let protected = shuangpin != nil && (literal.userPhrase || !literal.sentence)
+        let bopomofo = keyed is Bopomofo
+        guard !nineKey, keyed == nil || shuangpin != nil || bopomofo, sentenceInput != key, isComposing, echo.isEmpty, round == nil,
+              usesModel, !hasCapitals, ChineseSentenceCorrection.isEnabled,
+              bopomofo ? ChineseSentenceCorrection.wantsBopomofo(input)
+                  : ChineseSentenceCorrection.wants(input, semicolon: shuangpin?.usesSemicolon == true),
+              storage.isReady(for: .chinese), !storage.isSuspended else { return }
+        let literal = order.first.flatMap { shownCandidates.indices.contains($0) ? shownCandidates[$0] : nil }
+        let covers = literal.map { $0.coversInput && $0.genuine.unicodeScalars.contains(where: { $0.properties.isIdeographic }) } ?? false
+        // Shuangpin or 注音 keys that are no syllable leave Rime no sentence
+        // (注音: no candidate at all); the corrections are weighed among themselves.
+        let unspelled = shuangpin.map { $0.syllables(ofKeys: input) == nil }
+            ?? (bopomofo ? Bopomofo.shared.syllables(ofKeys: input) == nil : false)
+        guard covers || unspelled, literal != nil || bopomofo else { return }
+        // On keys a dictionary word keeps rank 1, as generation's lead does.
+        let protected = keyed != nil && literal.map { $0.userPhrase || !$0.sentence } == true
         let request = ChineseCandidateRanking.Request(deadline: .infinity)
         sentenceRequest?.cancel()
         sentenceRequest = request
         sentenceInput = key
         let context = modelContext
-        let text = covers ? literal.genuine : ""
+        let text = covers ? literal?.genuine ?? "" : ""
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.correctionDelay) { [weak self] in
             guard let self, self.sentenceRequest === request, !request.isCancelled else { return }
             JapaneseCandidateWorker.modelQueue.async {
                 var found: (score: Double?, spellings: [(spelling: String, edit: ChineseSentenceCorrection.Edit)])?
                 if !request.isCancelled, !storage.isSuspended, let model = storage.chineseModel {
-                    if !covers, let shuangpin {
+                    if bopomofo, !covers {
+                        found = (nil, ChineseSentenceCorrection.bopomofoSpellings(
+                            for: input, windows: ChineseSentenceCorrection.bopomofoUnspelledWindows(input: input)))
+                    } else if bopomofo {
+                        if let tokens = try? model.tokenScores(context: context, text: text) {
+                            let windows = ChineseSentenceCorrection.bopomofoWindows(tokens: tokens, input: input)
+                            found = (tokens.reduce(0) { $0 + $1.logProbability },
+                                     ChineseSentenceCorrection.bopomofoSpellings(for: input, windows: windows))
+                        }
+                    } else if !covers, let shuangpin {
                         found = (nil, ChineseSentenceCorrection.shuangpinSpellings(for: input, scheme: shuangpin, windows: nil))
                     } else if let lexicon = ChinesePinyinLexicon.bundled,
                               let tokens = try? model.tokenScores(context: context, text: text) {
@@ -2164,7 +2176,9 @@ final class ChineseInputSession: KeyboardInputSession {
                 }
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated {
-                        self.lookUpSentenceSpellings(found, literal: text, protected: protected, shuangpin: shuangpin,
+                        self.lookUpSentenceSpellings(found, literal: text, protected: protected,
+                                                     syllables: shuangpin.map { scheme in { scheme.syllables(ofKeys: $0) } }
+                                                         ?? (bopomofo ? { Bopomofo.shared.syllables(ofKeys: $0) } : nil),
                                                      key: key, context: context, request: request)
                     }
                 }
@@ -2173,17 +2187,17 @@ final class ChineseInputSession: KeyboardInputSession {
     }
 
     private func lookUpSentenceSpellings(_ found: (score: Double?, spellings: [(spelling: String, edit: ChineseSentenceCorrection.Edit)])?,
-                                         literal: String, protected: Bool, shuangpin: ShuangpinScheme?,
+                                         literal: String, protected: Bool, syllables: ((String) -> [String]?)?,
                                          key: String, context: String, request: ChineseCandidateRanking.Request) {
         guard sentenceRequest === request, !request.isCancelled, openKey == key else { return }
         guard let found, !found.spellings.isEmpty else { sentenceRequest = nil; return }
         let edits = Dictionary(found.spellings.map { ($0.spelling, $0.edit) }, uniquingKeysWith: { first, _ in first })
-        // Lookups run on the pinyin schema: Shuangpin keys go as their
-        // syllables, apart, and come back under their keys.
+        // Lookups run on the pinyin schema: Shuangpin and 注音 keys go as
+        // their syllables, apart, and come back under their keys.
         var keysOf: [String: String] = [:]
         let lookups = found.spellings.map { item -> String in
-            guard let syllables = shuangpin?.syllables(ofKeys: item.spelling) else { return item.spelling }
-            let pinyin = syllables.joined(separator: "'")
+            guard let spelled = syllables?(item.spelling) else { return item.spelling }
+            let pinyin = spelled.joined(separator: "'")
             keysOf[pinyin] = item.spelling
             return pinyin
         }
@@ -2284,7 +2298,7 @@ final class ChineseInputSession: KeyboardInputSession {
 
     /// Full pinyin keys eligible for whole-sentence generation: plain pinyin as
     /// typed, Shuangpin complete syllables only (no trailing half-syllable), or
-    /// Bopomofo complete syllables (tones ignored). Shape layouts (Cangjie/Quick)
+    /// Bopomofo complete syllables (tones ignored), either ending on an initial. Shape layouts (Cangjie/Quick)
     /// return nil and never trigger generation.
     private var generationPinyinKeys: String? {
         guard !hasCapitals else { return nil }
@@ -2296,7 +2310,7 @@ final class ChineseInputSession: KeyboardInputSession {
             return shuangpin.pinyin(ofKeys: input)
         }
         if let bopomofo = keyed as? Bopomofo {
-            return bopomofo.pinyin(ofKeys: input)
+            return bopomofo.pinyin(ofKeys: input, endingInitial: true)
         }
         return nil
     }

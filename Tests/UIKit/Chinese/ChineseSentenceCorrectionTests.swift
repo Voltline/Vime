@@ -258,6 +258,42 @@ final class ChineseSentenceCorrectionTests: XCTestCase {
         XCTAssertEqual(flypy.syllables(ofKeys: String(meant.dropLast())), ["wo", "men", "qu", "hang", "zh"])
     }
 
+    func testBopomofoSlipsKeepEveryKeyRunASyllable() throws {
+        let layout = Bopomofo.shared
+        let syllables = ["wo", "men", "qu", "hang", "zhou"]
+        let meant = try syllables.map { try XCTUnwrap(Bopomofo.code(of: $0)) }.joined()
+        let spans = try XCTUnwrap(layout.syllableSpans(ofKeys: meant))
+        XCTAssertEqual(spans.count, syllables.count)
+        // One key of hang replaced by a neighbour that still spells syllables.
+        let hang = spans[3]
+        var typed = Array(meant)
+        let index = hang.lowerBound + 1
+        typed[index] = try XCTUnwrap(Bopomofo.neighbours(of: typed[index]).first {
+            var slipped = Array(meant); slipped[index] = $0
+            return layout.syllables(ofKeys: String(slipped)) != nil
+        })
+        let window = [(hang.lowerBound - 1)...(hang.upperBound)]
+        let spellings = Correction.bopomofoSpellings(for: String(typed), windows: window)
+        XCTAssertTrue(spellings.contains { $0.spelling == meant && $0.edit == .neighbour }, "\(spellings)")
+        XCTAssertTrue(spellings.allSatisfy { layout.syllables(ofKeys: $0.spelling) != nil && $0.spelling != String(typed) })
+        XCTAssertFalse(Correction.bopomofoSpellings(for: String(typed), windows: [0...1]).contains { $0.spelling == meant })
+        XCTAssertTrue(Correction.wantsBopomofo(meant))
+        XCTAssertFalse(Correction.wantsBopomofo("abc"), "too short")
+        XCTAssertFalse(Correction.wantsBopomofo(meant + "'"), "only keys and tones")
+    }
+
+    func testBopomofoWindowsFollowTheSyllables() {
+        // 中 ㄓㄨㄥˊ (5j/6), 国 ㄍㄨㄛ (eji): the weak 国 and its neighbours.
+        let tokens: [(text: String, logProbability: Double)] = [("中", -0.5), ("国", -6)]
+        XCTAssertEqual(Bopomofo.shared.syllableSpans(ofKeys: "5j/6eji"), [0..<4, 4..<7])
+        XCTAssertEqual(Correction.bopomofoWindows(tokens: tokens, input: "5j/6eji"), [2...9, -2...6])
+        XCTAssertNil(Correction.bopomofoWindows(tokens: [("中国人", -1)], input: "5j/6eji"), "three characters, two syllables")
+        // ㄓㄨㄥ then ㄒㄤ, no syllable: around the ㄒ.
+        XCTAssertEqual(Bopomofo.shared.firstUnspelledKey(ofKeys: "5j/v;"), 3)
+        XCTAssertEqual(Correction.bopomofoUnspelledWindows(input: "5j/v;"), [0...4])
+        XCTAssertNil(Correction.bopomofoUnspelledWindows(input: "5j/c;"), "ㄓㄨㄥ ㄏㄤ spell")
+    }
+
     func testShuangpinSlipsKeepTheSemicolonKey() throws {
         let mspy = ShuangpinScheme.mspy
         let meant = try ["ming", "tian", "qu", "hang", "zhou"].map { try XCTUnwrap(mspy.code(for: $0)) }.joined()
