@@ -372,6 +372,7 @@ nonisolated enum ChineseSentenceGeneration {
         currentLeadDisplay: String? = nil,
         leadProtected: Bool,
         rimeCandidates: [String] = [],
+        wholePieces: Bool = false,
         request: ChineseCandidateRanking.Request,
         allows: @escaping @Sendable (String) -> Bool,
         transform: (@Sendable (String) -> String?)? = nil,
@@ -385,7 +386,8 @@ nonisolated enum ChineseSentenceGeneration {
                let generator = Storage.shared.generator(for: model),
                // Input that reads as full syllables is searched as such, like
                // Rime: no lone initials (xianzai never as xian z ai).
-               let typed = ChinesePinyinKeys(keys, wholeSyllables: isFullSyllables(keys)) {
+               // Shuangpin keys: each piece one syllable whole (`wholePieces`).
+               let typed = ChinesePinyinKeys(keys, wholeSyllables: isFullSyllables(keys), wholePieces: wholePieces) {
                 let context = VimeLanguageModel.sentenceContext(leftContext)
                 if let parts = try? ChineseConstrainedGeneration.taskPromptParts(
                        context: context, keys: plainKeys(keys), tokenizer: generator.tokenizer),

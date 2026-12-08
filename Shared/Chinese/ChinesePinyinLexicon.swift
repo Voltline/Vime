@@ -119,7 +119,13 @@ nonisolated final class ChinesePinyinLexicon: @unchecked Sendable {
     /// Whether `spelling` types from key `start` of `keys`: on nine-key only
     /// whole syllables do.
     func types(_ spelling: [UInt8], in keys: ChinesePinyinKeys, at start: Int) -> Bool {
-        (!keys.wholeSyllables || syllables.contains(spelling)) && keys.matches(spelling, at: start)
+        guard keys.matches(spelling, at: start) else { return false }
+        if keys.wholeSyllables { return syllables.contains(spelling) }
+        // Keyed pieces: one character each, spelled whole; only a last piece
+        // that is no syllable (a lone initial) may be begun.
+        guard keys.wholePieces else { return true }
+        guard let end = keys.pieceEnd(after: start), start + spelling.count == end else { return false }
+        return syllables.contains(spelling) || end == keys.count && !syllables.contains(Array(keys.letters[start..<end]))
     }
 }
 
@@ -139,6 +145,11 @@ nonisolated struct ChinesePinyinKeys: Equatable, Sendable {
     /// Only whole syllables spell: always on nine-key; on letters when the
     /// caller knows they read as full syllables.
     let wholeSyllables: Bool
+    /// Every piece between breaks is one syllable (Shuangpin keys read as
+    /// pinyin, a break after each): it spells one character whole, and only
+    /// a last piece that is no syllable (a lone initial) may be begun.
+    /// Without it, nothing typed would stop wo'men'g reading as wo meng.
+    let wholePieces: Bool
 
     /// Nine-key input: digits 2–9, after any syllables picked from the bar
     /// (xiong'486). Picked letters and digits are kept apart by a break.
@@ -161,11 +172,13 @@ nonisolated struct ChinesePinyinKeys: Equatable, Sendable {
         self.breaks = breaks
         nineKey = true
         wholeSyllables = true
+        wholePieces = false
     }
 
     /// Nil for anything but ASCII letters and apostrophes, or no letters.
     /// `wholeSyllables`: no character may be spelled by its initial alone.
-    init?(_ keys: String, wholeSyllables: Bool = false) {
+    /// `wholePieces`: see `wholePieces`.
+    init?(_ keys: String, wholeSyllables: Bool = false, wholePieces: Bool = false) {
         var letters: [UInt8] = [], breaks: [Bool] = []
         var pending = false
         for byte in keys.utf8 {
@@ -181,9 +194,19 @@ nonisolated struct ChinesePinyinKeys: Equatable, Sendable {
         self.breaks = breaks
         nineKey = false
         self.wholeSyllables = wholeSyllables
+        self.wholePieces = wholePieces
     }
 
     var count: Int { letters.count }
+
+    /// The end of the piece `start` begins, when it begins one: the next
+    /// break, or the end. Nil inside a piece.
+    func pieceEnd(after start: Int) -> Int? {
+        guard start < letters.count, start == 0 || breaks[start] else { return nil }
+        var end = start + 1
+        while end < letters.count, !breaks[end] { end += 1 }
+        return end
+    }
 
     /// Whether `spelling` can be typed from letter `start`. For nine-key,
     /// whether its letters' digits are the keys there, or its letters a

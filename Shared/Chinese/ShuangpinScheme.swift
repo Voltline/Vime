@@ -201,6 +201,17 @@ nonisolated enum ShuangpinScheme: String, CaseIterable, Sendable {
         return result
     }
 
+    /// `pinyin(ofKeys:)` with a break after every syllable (ni'hao'sh), so
+    /// a search reads each two keys as one syllable, never across them.
+    func separatedPinyin(ofKeys keys: String) -> String? {
+        var pieces: [String] = []
+        for piece in keys.split(separator: "'") {
+            guard let syllables = syllables(ofKeys: String(piece)) else { return nil }
+            pieces += syllables
+        }
+        return pieces.isEmpty ? nil : pieces.joined(separator: "'")
+    }
+
     /// The syllables of typed keys, two keys each and a last lone key as
     /// its initial; nil when a pair is no syllable. No apostrophes.
     func syllables(ofKeys keys: String) -> [String]? {

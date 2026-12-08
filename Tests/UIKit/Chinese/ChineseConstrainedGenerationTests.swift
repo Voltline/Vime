@@ -141,6 +141,28 @@ final class ChineseConstrainedGenerationTests: XCTestCase {
         XCTAssertNil(ChinesePinyinKeys("'"))
     }
 
+    func testShuangpinPiecesSpellOneCharacterEach() throws {
+        func spelling(_ keys: String) throws -> Generation.Spelling {
+            Generation.Spelling(keys: try XCTUnwrap(ChinesePinyinKeys(keys, wholePieces: true)), lexicon: Self.lexicon,
+                                vocabulary: Self.vocabulary)
+        }
+        // Two keys read as xian: one character, never xi + an.
+        let xian = try spelling("xian")
+        XCTAssertEqual(xian.ends(of: ["先"], from: 0), [4])
+        XCTAssertEqual(xian.ends(of: ["西"], from: 0), [])
+        // Each piece whole; a last lone key begins its character.
+        let nihao = try spelling("ni'hao")
+        XCTAssertEqual(nihao.ends(of: ["你"], from: 0), [2])
+        XCTAssertEqual(nihao.ends(of: ["好"], from: 2), [5])
+        let nih = try spelling("ni'h")
+        XCTAssertEqual(nih.ends(of: ["好"], from: 2), [3])
+        XCTAssertEqual(try spelling("ni'zh").ends(of: ["中"], from: 2), [4])
+        let keys = try XCTUnwrap(ChinesePinyinKeys("ni'hao", wholePieces: true))
+        XCTAssertEqual(keys.pieceEnd(after: 0), 2)
+        XCTAssertEqual(keys.pieceEnd(after: 2), 5)
+        XCTAssertNil(keys.pieceEnd(after: 1), "inside a piece")
+    }
+
     private func nineKeyTexts(_ digits: String) throws -> Set<String> {
         let model = FakeModel(vocabularySize: Self.texts.count)
         return Set(try Generation.generate(model: model, vocabulary: Self.vocabulary, lexicon: Self.lexicon,

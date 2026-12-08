@@ -1608,7 +1608,9 @@ final class ChineseInputSession: KeyboardInputSession {
         var lists = words.map { slot in emojiWord(slot, candidates: candidates).map(emoji(for:)) ?? [] }
         // A syllable boundary the user set (a picked first syllable, a typed ')
         // reads the letters otherwise: the pinyin table would undo the pick.
-        if let typed = generationPinyinKeys?.lowercased(), !typed.contains("'"),
+        // Shuangpin's breaks are the scheme's, not the user's.
+        let pinyin = generationPinyinKeys.flatMap { (keyed as? ShuangpinScheme)?.pinyin(ofKeys: open.input) ?? $0 }
+        if let typed = pinyin?.lowercased(), !typed.contains("'"),
            case let keys = typed.filter({ $0.isASCII && $0.isLetter }), !keys.isEmpty {
             lists.insert(ChineseEmoji.pinyin.emoji(for: keys), at: min(1, lists.count))
         }
@@ -2318,8 +2320,9 @@ final class ChineseInputSession: KeyboardInputSession {
         guard let keyed else { return input }
         if let shuangpin = keyed as? ShuangpinScheme {
             // A last lone key reads as its initial, as a pause in full pinyin
-            // ends on one (nihaosh).
-            return shuangpin.pinyin(ofKeys: input)
+            // ends on one (ni'hao'sh); a break after each syllable keeps two
+            // keys one character.
+            return shuangpin.separatedPinyin(ofKeys: input)
         }
         if let bopomofo = keyed as? Bopomofo {
             return bopomofo.pinyin(ofKeys: input, endingInitial: true)
@@ -2424,6 +2427,7 @@ final class ChineseInputSession: KeyboardInputSession {
                 currentLeadDisplay: lead.display,
                 leadProtected: lead.protected,
                 rimeCandidates: rimePool,
+                wholePieces: self.keyed is ShuangpinScheme,
                 request: timedRequest,
                 allows: allows,
                 transform: transform
