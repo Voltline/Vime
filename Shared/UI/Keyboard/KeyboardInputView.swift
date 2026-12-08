@@ -17,7 +17,7 @@ final class KeyboardInputView: UIView, UIInputViewAudioFeedback {
     init(keyboard: KeyboardView) {
         sizing = KeyboardMetrics(width: keyboard.bounds.width > 0 ? keyboard.bounds.width : 440,
             compact: keyboard.compact, showsFooter: keyboard.showsFooter, heightFactor: keyboard.heightFactor,
-            pad: keyboard.pad, padLarge: keyboard.padLarge)
+            hostTopPadding: keyboard.hostTopPadding, pad: keyboard.pad, padLarge: keyboard.padLarge)
         super.init(frame: CGRect(origin: .zero, size: CGSize(width: sizing.width, height: sizing.height)))
         let height = heightAnchor.constraint(equalToConstant: sizing.height)
         height.identifier = "vime.keyboard.height"
@@ -66,12 +66,53 @@ final class KeyboardInputView: UIView, UIInputViewAudioFeedback {
         setNeedsLayout()
     }
 
-    private func metrics(for proposedWidth: CGFloat) -> KeyboardMetrics {
+    private func metrics(for proposedWidth: CGFloat, hostTopPadding: CGFloat? = nil) -> KeyboardMetrics {
         let width = proposedWidth.isFinite && proposedWidth > 0 ? proposedWidth : sizing.width
         return KeyboardMetrics(width: width, compact: keyboard?.compact ?? sizing.compact,
             showsFooter: keyboard?.showsFooter ?? sizing.showsFooter,
-            heightFactor: keyboard?.heightFactor ?? sizing.heightFactor, pad: keyboard?.pad ?? sizing.pad,
-            padLarge: keyboard?.padLarge ?? sizing.padLarge)
+            heightFactor: keyboard?.heightFactor ?? sizing.heightFactor,
+            hostTopPadding: hostTopPadding ?? keyboard?.hostTopPadding ?? sizing.hostTopPadding,
+            pad: keyboard?.pad ?? sizing.pad, padLarge: keyboard?.padLarge ?? sizing.padLarge)
+    }
+
+    // MARK: Host top padding
+
+    /// One extension process serves every host, so the judgement is shared;
+    /// the last document and the host's default heights outlive the process.
+    private static var hostPadding = KeyboardHostPadding(
+        lastDocument: UserDefaults.standard.string(forKey: documentKey).flatMap(UUID.init(uuidString:)),
+        defaultHeights: (UserDefaults.standard.dictionary(forKey: defaultHeightsKey) as? [String: Double] ?? [:])
+            .reduce(into: [:]) { result, entry in if let width = Int(entry.key) { result[width] = CGFloat(entry.value) } })
+    private static let documentKey = "vime.hostPadding.lastDocument"
+    private static let defaultHeightsKey = "vime.hostPadding.defaultHeights"
+
+    /// Our heights without and with the current padding given back.
+    private var ownHeights: [CGFloat] {
+        [0, keyboard?.hostTopPadding ?? 0].map { metrics(for: bounds.width, hostTopPadding: $0).height }
+    }
+
+    /// Only a root its controller showed reads the host's frames.
+    private var hostShown = false
+
+    func hostWillAppear(document: UUID?) {
+        hostShown = true
+        Self.hostPadding.appear(document: document)
+        UserDefaults.standard.set(Self.hostPadding.lastDocument?.uuidString, forKey: Self.documentKey)
+        keyboard?.hostTopPadding = Self.hostPadding.padding
+    }
+
+    override var frame: CGRect {
+        didSet {
+            guard hostShown, frame.size != oldValue.size, frame.origin == .zero else { return }
+            let before = Self.hostPadding
+            Self.hostPadding.resized(from: oldValue.height, to: frame.height, width: frame.width, ownHeights: ownHeights)
+            guard Self.hostPadding != before else { return }
+            if Self.hostPadding.defaultHeights != before.defaultHeights {
+                let stored = Self.hostPadding.defaultHeights.reduce(into: [String: Double]()) { $0[String($1.key)] = Double($1.value) }
+                UserDefaults.standard.set(stored, forKey: Self.defaultHeightsKey)
+            }
+            keyboard?.hostTopPadding = Self.hostPadding.padding
+        }
     }
 
     override var intrinsicContentSize: CGSize {
