@@ -92,6 +92,19 @@ nonisolated enum ChineseSentenceCorrection {
         Bopomofo.shared.firstUnspelledKey(ofKeys: input).map { [($0 - 3)...($0 + 1)] }
     }
 
+    /// Nine-key: each character covers its syllable's digits, as the lead's
+    /// reading (`NineKeyPinyin.reading`) splits them.
+    static func nineKeyWindows(tokens: [(text: String, logProbability: Double)], input: String,
+                               reading: [String]) -> [ClosedRange<Int>]? {
+        guard reading.reduce(0, { $0 + $1.count }) == input.count else { return nil }
+        var start = 0
+        let spans = reading.map { syllable -> Range<Int> in
+            defer { start += syllable.count }
+            return start..<start + syllable.count
+        }
+        return windows(tokens: tokens, spans: spans)
+    }
+
     /// 注音: each character is the keys of its syllable, a tone included.
     static func bopomofoWindows(tokens: [(text: String, logProbability: Double)], input: String) -> [ClosedRange<Int>]? {
         guard let spans = Bopomofo.shared.syllableSpans(ofKeys: input) else { return nil }
@@ -139,7 +152,10 @@ nonisolated enum ChineseSentenceCorrection {
     /// do this: it sees the syllables the keys stand for, not the keys.
     static func shuangpinSpellings(for input: String, scheme: ShuangpinScheme,
                                    windows: [ClosedRange<Int>]?) -> [(spelling: String, edit: Edit)] {
-        keyedSpellings(for: input, windows: windows, neighbours: PinyinSpellingCorrection.neighbours(of:)) {
+        // 微软 and 搜狗 type ing on the semicolon, beside l and p.
+        let semicolon = scheme.usesSemicolon
+        return keyedSpellings(for: input, windows: windows,
+                              neighbours: { PinyinSpellingCorrection.neighbours(of: $0, semicolon: semicolon) }) {
             scheme.syllables(ofKeys: $0) != nil
         }
     }
@@ -151,6 +167,31 @@ nonisolated enum ChineseSentenceCorrection {
             Bopomofo.shared.syllables(ofKeys: $0) != nil
         }
     }
+
+    /// Whether nine-key `input` is worth correcting: digits only, as many as
+    /// pinyin letters would be (syllables picked from the bar end the search).
+    static func wantsNineKey(_ input: String) -> Bool {
+        letters.contains(input.count) && input.allSatisfy(NineKeyPinyin.isDigit)
+    }
+
+    /// Nine-key spellings: two different neighbouring digits swapped (64 for
+    /// 46), where the swap falls in `windows` (all when nil). A neighbouring
+    /// key on the pad is not tried: offline it cost clean typing, while
+    /// swaps cost none (offline 12-08, 724 clean sentences).
+    static func nineKeySpellings(for input: String, windows: [ClosedRange<Int>]?) -> [(spelling: String, edit: Edit)] {
+        let typed = Array(input)
+        var found: [(spelling: String, edit: Edit)] = []
+        for index in typed.indices.dropLast() where typed[index] != typed[index + 1] && found.count < nineKeySpellingLimit {
+            guard windows?.contains(where: { $0.contains(index) }) ?? true else { continue }
+            var swapped = typed
+            swapped.swapAt(index, index + 1)
+            found.append((String(swapped), .swap))
+        }
+        return found
+    }
+
+    /// Nine-key spellings looked up at most, each a Rime query.
+    static let nineKeySpellingLimit = 24
 
     /// Whether 注音 `input` is worth correcting: 大千 keys and tones only,
     /// as many as pinyin letters would be.

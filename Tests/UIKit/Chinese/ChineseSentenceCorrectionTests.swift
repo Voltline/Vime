@@ -370,4 +370,33 @@ final class ChineseSentenceCorrectionTests: XCTestCase {
         XCTAssertFalse(Correction.wants("m;tm'womf", semicolon: true))
         XCTAssertFalse(Correction.wants(String(repeating: "a", count: 49)))
     }
+
+    func testNineKeySwapsTwoDifferentNeighbouringDigits() {
+        let found = Correction.nineKeySpellings(for: "64426", windows: nil)
+        XCTAssertEqual(found.map(\.spelling), ["46426", "64246", "64462"])
+        XCTAssertTrue(found.allSatisfy { $0.edit == .swap })
+        XCTAssertEqual(Correction.nineKeySpellings(for: "64426", windows: [3...4]).map(\.spelling), ["64462"])
+        XCTAssertLessThanOrEqual(Correction.nineKeySpellings(for: String(repeating: "23", count: 20), windows: nil).count,
+                                 Correction.nineKeySpellingLimit)
+    }
+
+    func testNineKeyWindowsFollowTheReadingsDigits() {
+        // 你好吗 typed as 64 426 62; the weakest token is the last.
+        let tokens: [(text: String, logProbability: Double)] = [("你好", -1), ("吗", -9)]
+        let windows = Correction.nineKeyWindows(tokens: tokens, input: "6442662", reading: ["ni", "hao", "ma"])
+        XCTAssertEqual(windows?.first, (5 - Correction.slack)...(7 + Correction.slack))
+        XCTAssertNil(Correction.nineKeyWindows(tokens: tokens, input: "6442662", reading: ["ni", "hao"]))
+    }
+
+    func testOnlyDigitsOfASearchedLengthAreSearchedOnNineKey() {
+        XCTAssertTrue(Correction.wantsNineKey("6442662"))
+        XCTAssertFalse(Correction.wantsNineKey("644"))
+        XCTAssertFalse(Correction.wantsNineKey("ni'42662"))
+    }
+
+    func testSemicolonSchemesSlipOntoAndOffTheSemicolon() {
+        XCTAssertTrue(PinyinSpellingCorrection.neighbours(of: "l", semicolon: true).contains(";"))
+        XCTAssertEqual(Set(PinyinSpellingCorrection.neighbours(of: ";", semicolon: true)), ["l", "p"])
+        XCTAssertFalse(PinyinSpellingCorrection.neighbours(of: "l").contains(";"))
+    }
 }
