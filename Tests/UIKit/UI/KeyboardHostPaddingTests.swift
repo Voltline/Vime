@@ -333,4 +333,76 @@ final class KeyboardHostPaddingTests: XCTestCase {
         XCTAssertEqual(Switch(currentAndNext: [system, system, own], own: own, switchedAgo: 30), .fromSystem(padding: 17),
                        "Mid-switch needs no time")
     }
+
+    func testAHostBackFromTheBackgroundHasNoPadding() {
+        // Seen in QQ: back from the background it activates, then shows us
+        // in a new field with the height it cached while padded, but the
+        // padding itself is gone.
+        var padding = KeyboardHostPadding(defaultHeights: [440: 224])
+        padding.appear(document: UUID(), switched: .fromSystem(padding: 21))
+        padding.ask(full - 21, givenBack: 21, width: 440)
+        padding.appear(document: UUID(), switched: KeyboardHostPadding.Switch.none, reactivated: true)
+        XCTAssertEqual(padding.padding, 0)
+        resize(&padding, to: full - 21)
+        XCTAssertEqual(padding.padding, 0, "The cached padded height is stale")
+
+        // The same with the list still naming WeChat's keyboard.
+        padding.ask(full - 21, givenBack: 21, width: 440)
+        padding.appear(document: UUID(), switched: .fromOther, reactivated: true)
+        resize(&padding, to: full - 21)
+        XCTAssertEqual(padding.padding, 0)
+
+        // A fresh switch from a system keyboard still gives its padding.
+        padding.appear(document: UUID(), switched: .fromSystem(padding: 17), reactivated: true)
+        XCTAssertEqual(padding.padding, 17)
+
+        // Seen in QQ: another field then hands back a height it cached
+        // padded long before; still nothing to give back.
+        var later = KeyboardHostPadding(defaultHeights: [440: 224], asked: [.init(height: full - 17, padding: 17, width: 440)])
+        later.appear(document: UUID(), switched: KeyboardHostPadding.Switch.none, reactivated: true)
+        resize(&later, to: full)
+        later.appear(document: UUID(), switched: KeyboardHostPadding.Switch.none)
+        resize(&later, to: full - 17)
+        XCTAssertEqual(later.padding, 0, "Stale until a system keyboard is used")
+        XCTAssertTrue(later.cacheStale)
+
+        // A transient frame that measures padding ends it.
+        later.appear(document: UUID(), switched: KeyboardHostPadding.Switch.none)
+        resize(&later, to: 241)
+        XCTAssertEqual(later.padding, 17)
+        XCTAssertFalse(later.cacheStale)
+
+        // So does a switch from a system keyboard.
+        later.appear(document: UUID(), switched: KeyboardHostPadding.Switch.none, reactivated: true)
+        XCTAssertTrue(later.cacheStale)
+        later.appear(document: UUID(), switched: .fromSystem(padding: 17))
+        XCTAssertFalse(later.cacheStale)
+        later.appear(document: UUID(), switched: KeyboardHostPadding.Switch.none)
+        resize(&later, to: full - 17)
+        XCTAssertEqual(later.padding, 17, "The cache is trusted again")
+    }
+
+    func testOnlySureReadingsAreGivenBackInFull() {
+        XCTAssertFalse(KeyboardHostPadding.exactGuesses)
+        var padding = KeyboardHostPadding(defaultHeights: [440: 224])
+        padding.appear(document: UUID(), switched: .fromSystem(padding: 17))
+        XCTAssertEqual(padding.givenBack, 17, "A switch from a system keyboard is sure")
+        padding.ask(full - 17, givenBack: 17, width: 440)
+
+        // Seen in WeChat after the extension restarted: the host handed back
+        // a height cached while padded, but had no padding.
+        var restarted = KeyboardHostPadding(defaultHeights: [440: 224], asked: padding.asked)
+        restarted.appear(document: UUID(), switched: KeyboardHostPadding.Switch.none)
+        resize(&restarted, to: full - 17)
+        XCTAssertEqual(restarted.padding, 17)
+        XCTAssertEqual(restarted.givenBack, 9, "A cached height is a guess")
+
+        padding.appear(document: UUID(), switched: KeyboardHostPadding.Switch.none)
+        XCTAssertEqual(padding.givenBack, 9, "So is a padding carried to a later showing")
+        resize(&padding, to: 241)
+        XCTAssertEqual(padding.givenBack, 17, "A transient frame is measured")
+        padding.appear(document: UUID(), switched: .fromOther)
+        resize(&padding, to: full)
+        XCTAssertEqual(padding.givenBack, 0)
+    }
 }

@@ -99,18 +99,19 @@ final class KeyboardInputView: UIView, UIInputViewAudioFeedback {
     /// Only iOS releases known to leave the padding are compensated.
     private static let compensates = KeyboardHostPadding.compensates(on: ProcessInfo.processInfo.operatingSystemVersion)
 
-    func hostWillAppear(document: UUID?, switched: KeyboardHostPadding.Switch?) {
+    func hostWillAppear(document: UUID?, switched: KeyboardHostPadding.Switch?, reactivated: Bool = false) {
         guard Self.compensates else {
             keyboard?.hostTopPadding = 0
             return
         }
         hostShown = true
         let before = Self.hostPadding
-        Self.hostPadding.appear(document: document, switched: switched)
+        Self.hostPadding.appear(document: document, switched: switched,
+                                reactivated: reactivated && KeyboardHostPadding.exactGuesses)
         if Self.hostPadding.lastDocument != before.lastDocument {
             UserDefaults.standard.set(Self.hostPadding.lastDocument?.uuidString, forKey: Self.documentKey)
         }
-        keyboard?.hostTopPadding = Self.hostPadding.padding
+        keyboard?.hostTopPadding = Self.hostPadding.givenBack
     }
 
     /// Remembers the height a shown root asks the host for, which the host
@@ -136,7 +137,7 @@ final class KeyboardInputView: UIView, UIInputViewAudioFeedback {
                 let stored = Self.hostPadding.defaultHeights.reduce(into: [String: Double]()) { $0[String($1.key)] = Double($1.value) }
                 UserDefaults.standard.set(stored, forKey: Self.defaultHeightsKey)
             }
-            keyboard?.hostTopPadding = Self.hostPadding.padding
+            keyboard?.hostTopPadding = Self.hostPadding.givenBack
         }
     }
 

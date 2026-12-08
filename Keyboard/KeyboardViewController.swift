@@ -24,6 +24,9 @@ class KeyboardViewController: UIInputViewController {
     /// torn down the proxy's connection, and reading it crashed in
     /// _UITextDocumentInterface; late candidate deliveries read it then.
     private var hostAttached = false
+    /// The host became active while we were not shown: it is about to show
+    /// us again after coming back from the background.
+    private var activatedBeforeAppear = false
     /// The proxy while the host is attached.
     private var attachedProxy: UITextDocumentProxy? { hostAttached ? textDocumentProxy : nil }
     private var partialCommitReceipt: KeyboardPartialCommitReceipt?
@@ -162,7 +165,8 @@ class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        (view as? KeyboardInputView)?.hostWillAppear(document: documentIdentifier, switched: keyboardSwitch)
+        (view as? KeyboardInputView)?.hostWillAppear(document: documentIdentifier, switched: keyboardSwitch, reactivated: activatedBeforeAppear)
+        activatedBeforeAppear = false
         hostAttached = true
         // Before the clear below, which is the first command of this showing.
         RimeEngine.reopenUserDictionaries()
@@ -325,6 +329,7 @@ class KeyboardViewController: UIInputViewController {
         Self.closeSharedFiles()
     }
     @objc private func hostDidBecomeActive() {
+        if !hostAttached { activatedBeforeAppear = true }
         guard hostAttached, isViewLoaded, view.window != nil else { return }
         RimeEngine.reopenUserDictionaries()
         guard clipboardVisible else { return }
