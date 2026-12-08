@@ -182,4 +182,66 @@ final class KeyboardHostPaddingTests: XCTestCase {
         let landscape = KeyboardMetrics(width: 956, compact: true, showsFooter: false, hostTopPadding: 17)
         XCTAssertEqual(landscape.hostPaddingReturned, 0, "Aligned toolbars keep their inset")
     }
+
+    func testShortestSettingAtFullWidth() {
+        // Height 0.85 at 440 wide is 239.8 tall, a point and a bit under a
+        // padded default (224 + 17); given back, it asks for less than 224.
+        let short: CGFloat = 239.825
+        var padding = KeyboardHostPadding(defaultHeights: [440: 224])
+        padding.appear(document: UUID())
+        padding.resized(from: 956, to: short, width: 440, fullHeight: short, givesBack: true)
+        XCTAssertEqual(padding.padding, 0)
+        padding.appear(document: UUID())
+        padding.resized(from: 956, to: 241, width: 440, fullHeight: short, givesBack: true)
+        XCTAssertEqual(padding.padding, 17, "A padded default, not our full height")
+        padding.appear(document: UUID())
+        padding.resized(from: 956, to: short - 17, width: 440, fullHeight: short, givesBack: true)
+        XCTAssertEqual(padding.padding, 17, "Our current height, though no table holds it")
+        XCTAssertEqual(padding.defaultHeights[440], 224, "Not learned as a smaller default")
+    }
+
+    func testNarrowShortKeyboardBelowTheDefault() {
+        // 375 wide at 0.85 is 204.4 tall, under a 216 default.
+        let short: CGFloat = 204.396
+        var padding = KeyboardHostPadding()
+        padding.appear(document: UUID())
+        padding.resized(from: 812, to: 216, width: 375, fullHeight: short, givesBack: true)
+        XCTAssertEqual(padding.padding, 0)
+        XCTAssertEqual(padding.defaultHeights[375], 216)
+        padding.appear(document: UUID())
+        padding.resized(from: 812, to: 233, width: 375, fullHeight: short, givesBack: true)
+        XCTAssertEqual(padding.padding, 17)
+        padding.ask(short - 17, givenBack: 17, width: 375)
+        padding.appear(document: UUID())
+        padding.resized(from: 812, to: short, width: 375, fullHeight: short, givesBack: true)
+        XCTAssertEqual(padding.padding, 0)
+        padding.appear(document: UUID())
+        padding.resized(from: 812, to: short - 17, width: 375, fullHeight: short, givesBack: true)
+        XCTAssertEqual(padding.padding, 17, "Cached from the padded showing")
+        XCTAssertEqual(padding.defaultHeights[375], 216)
+    }
+
+    func testAskedHeightsAreKeptPerWidth() {
+        // Display zoom changes the width; a height asked at the other width
+        // says nothing here.
+        var padding = KeyboardHostPadding(defaultHeights: [440: 224, 402: 216])
+        padding.ask(241, givenBack: 0, width: 402)
+        padding.appear(document: UUID())
+        resize(&padding, to: 241)
+        XCTAssertEqual(padding.padding, 17, "At 440, 241 is 224 + 17")
+        padding.ask(260, givenBack: 17, width: 440)
+        padding.ask(260, givenBack: 0, width: 402)
+        XCTAssertEqual(padding.asked.count, 3, "Same height, different widths")
+        let legacy = KeyboardHostPadding(asked: [.init(height: 267, padding: 17)])
+        XCTAssertTrue(legacy.asked[0].matches(267, width: 402), "Stored before widths were kept: any width")
+    }
+
+    func testEmojiPaddingWithDisplayZoomMarginIsMeasured() {
+        var padding = KeyboardHostPadding(defaultHeights: [440: 224])
+        padding.appear(document: UUID())
+        resize(&padding, to: 250)
+        XCTAssertEqual(padding.padding, 26)
+        resize(&padding, to: 254)
+        XCTAssertEqual(padding.padding, 26, "Over 28 is an old cached height")
+    }
 }

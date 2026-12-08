@@ -84,8 +84,10 @@ final class KeyboardInputView: UIView, UIInputViewAudioFeedback {
         lastDocument: UserDefaults.standard.string(forKey: documentKey).flatMap(UUID.init(uuidString:)),
         defaultHeights: (UserDefaults.standard.dictionary(forKey: defaultHeightsKey) as? [String: Double] ?? [:])
             .reduce(into: [:]) { result, entry in if let width = Int(entry.key) { result[width] = CGFloat(entry.value) } },
-        asked: (UserDefaults.standard.array(forKey: askedKey) as? [[Double]] ?? []).compactMap { pair in
-            pair.count == 2 ? KeyboardHostPadding.Asked(height: CGFloat(pair[0]), padding: CGFloat(pair[1])) : nil
+        asked: (UserDefaults.standard.array(forKey: askedKey) as? [[Double]] ?? []).compactMap { entry in
+            guard entry.count >= 2 else { return nil }
+            return KeyboardHostPadding.Asked(height: CGFloat(entry[0]), padding: CGFloat(entry[1]),
+                                             width: entry.count > 2 ? Int(entry[2]) : nil)
         })
     private static let documentKey = "vime.hostPadding.lastDocument"
     private static let defaultHeightsKey = "vime.hostPadding.defaultHeights"
@@ -108,9 +110,11 @@ final class KeyboardInputView: UIView, UIInputViewAudioFeedback {
     /// may hand back from its cache on a later showing.
     private static func recordAsked(_ metrics: KeyboardMetrics) {
         let before = hostPadding.asked
-        hostPadding.ask(metrics.height, givenBack: metrics.hostPaddingReturned)
+        hostPadding.ask(metrics.height, givenBack: metrics.hostPaddingReturned, width: metrics.width)
         guard hostPadding.asked != before else { return }
-        UserDefaults.standard.set(hostPadding.asked.map { [Double($0.height), Double($0.padding)] }, forKey: askedKey)
+        UserDefaults.standard.set(hostPadding.asked.map { entry in
+            [Double(entry.height), Double(entry.padding)] + (entry.width.map { [Double($0)] } ?? [])
+        }, forKey: askedKey)
     }
 
     override var frame: CGRect {
