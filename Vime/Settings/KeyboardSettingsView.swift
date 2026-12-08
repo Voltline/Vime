@@ -171,7 +171,9 @@ private struct KeyboardStatusCard: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .title3) private var iconSize: CGFloat = 44
     @ScaledMetric(relativeTo: .caption) private var stepSize: CGFloat = 20
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let blue = Color.vimeBlue
+    private var running: Bool { summary.status?.fullAccess == true }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -222,6 +224,10 @@ private struct KeyboardStatusCard: View {
         .padding(20)
         .foregroundStyle(.white)
         .background(blue, in: RoundedRectangle(cornerRadius: 24))
+        // Waiting turns into running in place, and counts roll to their values.
+        .animation(reduceMotion ? nil : VimeDesign.Motion.settle, value: running)
+        .animation(reduceMotion ? nil : VimeDesign.Motion.settle, value: counts)
+        .sensoryFeedback(.success, trigger: running) { old, new in !old && new }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("vime.settings.status")
     }
@@ -237,6 +243,8 @@ private struct KeyboardStatusCard: View {
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .frame(width: min(iconSize, 60), height: min(iconSize, 60))
             .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 12))
+            // Running: the tile breathes, a slow glow that says the keyboard is alive.
+            .background { if symbol == nil { StatusBreath(cornerRadius: 12) } }
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.title3.weight(.bold))
@@ -254,6 +262,7 @@ private struct KeyboardStatusCard: View {
                 Text(title).font(.caption).foregroundStyle(.white.opacity(0.85))
                 Text(value).font(.subheadline.weight(.semibold)).vimeHeroNumber().foregroundStyle(.white)
                     .lineLimit(1).minimumScaleFactor(0.8)
+                    .contentTransition(.numericText())
             }
             .padding(.horizontal, 12).padding(.vertical, 10)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -280,6 +289,26 @@ private struct KeyboardStatusCard: View {
         formatter.locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "zh-Hans")
         formatter.unitsStyle = .full
         return String(localized: "\(formatter.localizedString(for: date, relativeTo: now))使用过")
+    }
+}
+
+/// A soft white glow around the status tile that swells and fades every few
+/// seconds; still with Reduce Motion.
+private struct StatusBreath: View {
+    let cornerRadius: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var inhale = false
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: cornerRadius)
+            .fill(.white.opacity(reduceMotion ? 0 : (inhale ? 0.22 : 0)))
+            .padding(inhale ? -5 : 0)
+            .blur(radius: 6)
+            .allowsHitTesting(false)
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) { inhale = true }
+            }
     }
 }
 
@@ -593,6 +622,9 @@ struct KeyboardInputSettingsView: View {
             } header: { LanguageHeader(glyph: "A", title: "英文") }
         }
         .appReadableList()
+        // Rows that depend on a switch open and close with it.
+        .animation(VimeDesign.Motion.settle, value: ranking)
+        .animation(VimeDesign.Motion.settle, value: chineseModel)
         .navigationTitle("转换与联想").navigationBarTitleDisplayMode(.inline)
     }
 

@@ -168,6 +168,11 @@ struct KeyboardInputMethodsView: View {
             }
         }
         .appReadableList()
+        // A language's layout section opens and closes with it, and the 双拼 scheme row with 双拼.
+        .animation(VimeDesign.Motion.settle, value: japaneseOn)
+        .animation(VimeDesign.Motion.settle, value: chineseOn)
+        .animation(VimeDesign.Motion.settle, value: korean)
+        .animation(VimeDesign.Motion.settle, value: chineseLayout)
         .navigationTitle("输入法").navigationBarTitleDisplayMode(.inline)
     }
 
