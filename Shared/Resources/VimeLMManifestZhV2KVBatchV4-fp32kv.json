@@ -1,6 +1,6 @@
 {
   "format": "vime_ios_lm_zh_kv_batch_v4",
-  "bundle_manifest_sha256": "bce7eeffe684a38f4c6ad247efc9186eaf858965a6b1b5e28d305a6459677d64",
+  "bundle_manifest_sha256": "c228eaf7efea04f9b55c33c6b425914b0c465b677f04053d17b396c2e1759c4f",
   "tokenizer_sha256": "68bd37c45bcb018b32b2eef5b241561ab5b6dc1b77c1c3aadcc1b41c4bf47e5a",
   "kv_batch_v4": {
     "resource": "TinyChineseV2KVBatchV4FP32KVINT8.mlmodelc",
@@ -11,13 +11,13 @@
       "tolerance": 0.0003,
       "sum_tolerance": 0.001
     },
-    "source_manifest_sha256": "805652fac4e92b752ff9eb6fa3a5d150245db400b046149a520ed6929deac56d",
+    "source_manifest_sha256": "26a1bd14fea6356559e666f2262caf2cc906ad1f1f11accb7dc9ea2402445822",
     "compiled_files_sha256": {
-      "analytics/coremldata.bin": "9bcdb9451f8b3a00838895a8a72262aef091f8511cb79fd0d36517e0a8d261f6",
+      "analytics/coremldata.bin": "51d56c9c68feec72c8324443c84d992ceff5b7d3ea03d50aa8429f3d4e3855e2",
       "coremldata.bin": "072d929a17e85e150836e3b1a2a7ad3d7a8f82e50dd36db4e1094056695fb043",
       "metadata.json": "442ce9abadc0552465720759999e4d697f5a6a02fb2b877f4e9c23af6644030d",
       "model.mil": "6b4dd59e659b687c4e7ba669e47eea7704d90ce99b5511cda126f0df31b45e7f",
-      "weights/weight.bin": "0a6e68a9023896eb0ca79e4eadc449a734c638f7f4d8b300f1296fed82587670"
+      "weights/weight.bin": "6827ea983fa4069b5252e9ec26507b54e04a20fd6b521b84ae257c5431ac4350"
     },
     "functions": {
       "logits": {
@@ -84,20 +84,20 @@
       "rtol": 0.0003,
       "per_sum": 0.001
     },
-    "alignment_sha256": "3c4953fc61266f6380ebdc4a60084d30849ce96bb1edd222b61ab6d681cdab3e",
+    "alignment_sha256": "3b31ff03386a93b8ddbb92a79e375bfbcf997f3bc47ec412e505e9d95e2115f2",
     "search_check": {
       "cases": 125,
       "vs_fp32_fixture": {
-        "exact": 37,
-        "top1_equal": 121,
-        "max_common_score_diff": 0.20964330383300744
+        "exact": 33,
+        "top1_equal": 125,
+        "max_common_score_diff": 0.18362380859374916
       },
       "vs_reference": {
-        "exact": 37,
-        "top1_equal": 121,
-        "max_common_score_diff": 0.20964622497558594
+        "exact": 33,
+        "top1_equal": 125,
+        "max_common_score_diff": 0.18361663818359375
       },
-      "p50_ms": 65.85425000230316
+      "p50_ms": 66.47366698598489
     },
     "policy": "Caller owns all buffers. `prefix` returns only the new tokens' KV: append it to the prefix's valid slots. Masked slots must hold finite values. KV tensors are float32."
   }

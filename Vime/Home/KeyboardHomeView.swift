@@ -4,6 +4,7 @@ struct KeyboardHomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColor
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = 36
     @State private var text = ""
     @State private var composition = ""
@@ -17,6 +18,8 @@ struct KeyboardHomeView: View {
     /// for text that arrived all at once (the first launch's hand-off).
     @State private var practiceStart: Date?
     @State private var practiceResult: TypingPractice.Result?
+    /// Counts new records, so each one plays the confetti once.
+    @State private var records = 0
     /// Best speed per language, in characters per minute, kept on this device.
     @AppStorage("vime.practice.bestSpeeds") private var bestSpeedsData = Data()
     /// The keyboard's primary language: hints and practice follow it.
@@ -42,7 +45,9 @@ struct KeyboardHomeView: View {
 
     var body: some View {
         AppDashboardPage(sky: true) {
-            if !progress.fullAccess { setupBanner }
+            if !progress.fullAccess {
+                setupBanner.transition(.move(edge: .top).combined(with: .opacity))
+            }
             editorCard
             practiceCard
             VStack(alignment: .leading, spacing: 10) {
@@ -85,6 +90,8 @@ struct KeyboardHomeView: View {
                 .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 4)
             }
         }
+        // The banner folds away when the keyboard reports full access.
+        .animation(reduceMotion ? nil : VimeDesign.Motion.settle, value: progress)
         .navigationTitle("试打")
         .scrollDismissesKeyboard(.interactively)
         .onAppear(perform: reload)
@@ -264,9 +271,11 @@ struct KeyboardHomeView: View {
                 Text("跟打练习").font(.subheadline.weight(.semibold))
                 Text(verbatim: "\(practiceIndex % practices.count + 1)/\(practices.count)")
                     .font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
+                    .contentTransition(.numericText(value: Double(practiceIndex % practices.count)))
                 Spacer(minLength: 8)
                 Button {
-                    practiceIndex += 1
+                    // The old sentence is pushed up and the next one comes in from below.
+                    withAnimation(reduceMotion ? nil : VimeDesign.Motion.settle) { practiceIndex += 1 }
                     text = ""; composition = ""; clearRequest += 1; focusRequest += 1
                     practiceStart = nil; practiceResult = nil
                 } label: {
@@ -277,19 +286,31 @@ struct KeyboardHomeView: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("vime.home.practice.next")
             }
-            Text(shown).font(.title3.weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("vime.home.practice.target")
-            Text(verbatim: practice.romaji).font(.footnote.monospaced()).foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            ProgressView(value: Double(matched), total: Double(max(1, target.count)))
-                .tint(done ? .green : .vimeBlue)
+            VStack(alignment: .leading, spacing: 12) {
+                Text(shown).font(.title3.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    // Each character typed right turns blue softly instead of at once.
+                    .contentTransition(.interpolate)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: matched)
+                    .accessibilityIdentifier("vime.home.practice.target")
+                Text(verbatim: practice.romaji).font(.footnote.monospaced()).foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .id(practiceIndex)
+            .transition(reduceMotion ? .opacity : .push(from: .bottom))
+            VimeSweepBar(progress: Double(matched) / Double(max(1, target.count)), done: done)
+                .accessibilityElement()
                 .accessibilityLabel("练习进度")
+                .accessibilityValue(Text(Double(matched) / Double(max(1, target.count)), format: .percent.precision(.fractionLength(0))))
             if done {
                 Label("完成！换一句继续", systemImage: "checkmark.circle.fill")
                     .font(.footnote.weight(.semibold)).foregroundStyle(.green)
+                    .symbolEffect(.bounce, options: .nonRepeating, value: done)
+                    .transition(.scale(scale: 0.85, anchor: .leading).combined(with: .opacity))
                 if let practiceResult {
                     practiceResultView(practiceResult)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             } else {
                 Text("在上方输入框照着打一遍，打对的部分会变成蓝色。")
@@ -298,7 +319,12 @@ struct KeyboardHomeView: View {
             }
         }
         .padding(18)
+        .animation(reduceMotion ? nil : VimeDesign.Motion.pop, value: done)
+        .animation(reduceMotion ? nil : VimeDesign.Motion.settle, value: practiceResult)
+        .clipped()
+        .overlay { VimeConfetti(trigger: records) }
         .appCard(cornerRadius: 24)
+        .sensoryFeedback(.success, trigger: done) { _, done in done }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("vime.home.practice")
         .onChange(of: text) { trackPractice() }
@@ -313,6 +339,7 @@ struct KeyboardHomeView: View {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(result.speed, format: .number)
                     .font(.largeTitle.weight(.bold)).vimeHeroNumber()
+                    .contentTransition(.numericText(value: Double(result.speed)))
                     .foregroundStyle(VimeDesign.Palette.brandText)
                 Text("字/分").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
             }
@@ -322,7 +349,10 @@ struct KeyboardHomeView: View {
             Text("用时 \(seconds) 秒")
                 .font(.footnote.monospacedDigit()).foregroundStyle(.secondary)
             Group {
-                if result.isRecord { Text("新纪录！") }
+                if result.isRecord {
+                    Label("新纪录！", systemImage: "sparkles").foregroundStyle(VimeDesign.Palette.brandText)
+                        .symbolEffect(.bounce, options: .nonRepeating, value: result.speed)
+                }
                 else if let best = result.best { Text("最好成绩：每分钟 \(best) 字") }
             }
             .font(.footnote).foregroundStyle(.secondary)
@@ -350,6 +380,7 @@ struct KeyboardHomeView: View {
         guard let result else { return }
         practiceResult = result
         if result.isRecord {
+            records += 1
             bests[activeLanguage.rawValue] = result.speed
             bestSpeedsData = (try? JSONEncoder().encode(bests)) ?? bestSpeedsData
         }

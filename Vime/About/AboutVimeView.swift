@@ -5,9 +5,7 @@ struct AboutVimeView: View {
     var body: some View {
         AppSettingsPage {
             HStack(spacing: 16) {
-                Image(uiImage: KeyboardGlyphs.logo(size: 48, appIcon: true)).resizable()
-                    .frame(width: 48, height: 48).clipShape(RoundedRectangle(cornerRadius: 12))
-                    .accessibilityHidden(true)
+                AboutLogo()
                 VStack(alignment: .leading, spacing: 5) {
                     Text("Vime \(version)").font(.headline)
                     Text("多语言输入法").font(.subheadline).foregroundStyle(.secondary)
@@ -33,6 +31,42 @@ struct AboutVimeView: View {
             }
         }
         .navigationTitle("关于 Vime").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// The app icon; a tap redraws the V with the correction mark's colour sweep.
+private struct AboutLogo: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var replay: Date?
+
+    var body: some View {
+        ZStack {
+            Image(uiImage: KeyboardGlyphs.logo(size: 48, appIcon: true)).resizable()
+                .opacity(replay == nil ? 1 : 0)
+            if let replay {
+                TimelineView(.animation) { timeline in
+                    // The welcome page's drawing, skipping its fade-in.
+                    VimeWelcomeLogo(t: timeline.date.timeIntervalSince(replay) + 0.2)
+                        .padding(9)
+                }
+                .background(.white)
+                .transition(.opacity)
+            }
+        }
+        .frame(width: 48, height: 48)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .contentShape(RoundedRectangle(cornerRadius: 12))
+        .onTapGesture {
+            guard !reduceMotion, replay == nil else { return }
+            let start = Date()
+            replay = start
+            Task {
+                try? await Task.sleep(for: .seconds(2.2))
+                if replay == start { withAnimation(.easeOut(duration: 0.35)) { replay = nil } }
+            }
+        }
+        .sensoryFeedback(.impact(weight: .light), trigger: replay) { old, new in old == nil && new != nil }
+        .accessibilityHidden(true)
     }
 }
 

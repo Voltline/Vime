@@ -4,6 +4,9 @@ import SwiftUI
 struct TipJarView: View {
     @StateObject private var store: TipJarStore
     @Environment(\.purchase) private var purchase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Counts thank-yous, so each one plays the confetti once.
+    @State private var thanks = 0
     init(store: TipJarStore? = nil) { _store = StateObject(wrappedValue: store ?? TipJarStore()) }
 
     var body: some View {
@@ -12,11 +15,19 @@ struct TipJarView: View {
                 Text("Vime 的全部功能都已包含在应用中。赞助完全自愿，不会解锁任何功能、皮肤或其他内容。")
             }
             tiers
-            if let message { Text(message).font(.subheadline).foregroundStyle(.secondary).accessibilityIdentifier("vime.tips.status") }
+            if store.phase == .thanked {
+                ThankYouCard(trigger: thanks).transition(.scale(scale: 0.9).combined(with: .opacity))
+            } else if let message {
+                Text(message).font(.subheadline).foregroundStyle(.secondary).accessibilityIdentifier("vime.tips.status")
+            }
             AppInformationSection("说明") {
                 Text("付款由 Apple 处理，Vime 不会收到你的付款信息，也不保存购买记录。每次赞助都是一次性购买，无需恢复购买。")
             }
         }
+        .animation(reduceMotion ? nil : VimeDesign.Motion.pop, value: store.phase == .thanked)
+        .overlay { VimeConfetti(trigger: thanks, count: 30) }
+        .sensoryFeedback(.success, trigger: thanks)
+        .onChange(of: store.phase == .thanked) { _, thanked in if thanked { thanks += 1 } }
         .navigationTitle("赞助开发").navigationBarTitleDisplayMode(.inline)
         .task {
             _ = TipJarStore.transactionUpdates
@@ -49,6 +60,24 @@ struct TipJarView: View {
         case .failed(let reason): String(localized: "购买未完成：\(reason)")
         case .loading, .ready, .purchasing: nil
         }
+    }
+}
+
+/// Shown after a tip goes through: a cup that hops, and the thanks.
+private struct ThankYouCard: View {
+    let trigger: Int
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "heart.fill").font(.title2).foregroundStyle(.pink)
+                .symbolEffect(.bounce, options: .repeat(2), value: trigger)
+            Text("感谢你的支持！").font(.headline)
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .appCard(cornerRadius: VimeDesign.Radius.card)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("vime.tips.status")
     }
 }
 
