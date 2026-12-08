@@ -23,12 +23,16 @@ final class KeyboardEditPanel: UIView {
     static let repeatDelay: TimeInterval = 0.4
     static let repeatInterval: TimeInterval = 0.08
 
-    /// Grid placement: column, row and width in columns.
+    /// 转换 is off until it is ready to ship; its code stays for later.
+    static let offersTransforms = false
+
+    /// Grid placement: column, row and width in columns. Without 转换,
+    /// 粘贴 takes its cell as well.
     private static let placement: [(KeyboardEditAction, CGFloat, Int, CGFloat)] = [
         (.lineStart, 0, 0, 1), (.up, 1, 0, 1), (.lineEnd, 2, 0, 1), (.copy, 3, 0, 1), (.deleteBackward, 4, 0, 1),
         (.left, 0, 1, 1), (.down, 1, 1, 1), (.right, 2, 1, 1), (.cut, 3, 1, 1), (.newline, 4, 1, 1),
-        (.wordLeft, 0, 2, 1), (.wordRight, 1, 2, 1), (.transform, 2, 2, 1), (.paste, 3, 2, 2),
-    ]
+        (.wordLeft, 0, 2, 1), (.wordRight, 1, 2, 1),
+    ] + (offersTransforms ? [(.transform, 2, 2, 1), (.paste, 3, 2, 2)] : [(.paste, 2, 2, 3)])
 
     override init(frame: CGRect) {
         super.init(frame: frame)

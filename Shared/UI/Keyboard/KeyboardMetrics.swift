@@ -15,6 +15,10 @@ struct KeyboardMetrics {
     let showsFooter: Bool
     var heightFactor: CGFloat = 1
     var availableHeight: CGFloat? = nil
+    /// Padding the host already draws above the keyboard (see
+    /// `KeyboardHostPadding`). A portrait phone keyboard gives it back from
+    /// its own height: first the toolbar's top inset, then the key rows.
+    var hostTopPadding: CGFloat = 0
     /// The keyboard runs on an iPad. Only a docked, full-width keyboard uses the iPad layout.
     var pad = false
     /// A 13" iPad (screen's short side at least 1000 pt): the full-size layout
@@ -44,7 +48,10 @@ struct KeyboardMetrics {
     var toolbarEdgeInset: CGFloat { 12 * width / 440 }
     /// Where toolbar buttons start: the edge inset on a portrait phone, a
     /// fixed gap above the aligned compact and iPad toolbars.
-    var toolbarTop: CGFloat { alignsToolbarToKeys ? Self.toolbarTopInset : toolbarEdgeInset }
+    var toolbarTop: CGFloat { alignsToolbarToKeys ? Self.toolbarTopInset : toolbarEdgeInset - hostPaddingFromHeader }
+    /// The host padding this layout gives back, and how much of it the header takes.
+    var hostPaddingReturned: CGFloat { alignsToolbarToKeys ? 0 : max(0, hostTopPadding) }
+    var hostPaddingFromHeader: CGFloat { min(hostPaddingReturned, toolbarEdgeInset) }
     func trailingToolbarFrame(index: Int) -> CGRect {
         let spacing = max(44, alignsToolbarToKeys ? toolbarButtonDiameter + Self.toolbarGap : 46 * width / 440)
         let x = alignsToolbarToKeys
@@ -61,7 +68,7 @@ struct KeyboardMetrics {
     // Include space below the toolbar, as well as its top inset and controls.
     // Otherwise a 30 pt control at y=8 touches the first key at y=38.
     var headerHeight: CGFloat {
-        compact || regular ? Self.toolbarTopInset + toolbarButtonDiameter + (regular ? 10 : 8) : max(44, 56 * scale)
+        compact || regular ? Self.toolbarTopInset + toolbarButtonDiameter + (regular ? 10 : 8) : max(44, 56 * scale) - hostPaddingFromHeader
     }
     /// iPad keys grow with the screen: about 64 pt on an 11" iPad in portrait and
     /// 76 pt on a 13" iPad in landscape, with a fixed 10 pt gap between rows.
@@ -112,7 +119,10 @@ struct KeyboardMetrics {
     // outside this view; reserving them here again leaves a blank bottom band.
     // The iPad globe lives in the toolbar instead.
     var footerHeight: CGFloat { showsFooter && !regular ? (compact ? 36 : 78 * scale) : 0 }
-    var height: CGFloat { contentHeight + footerHeight }
+    // Laid out in a given height, the key rows already fill what is left.
+    var height: CGFloat {
+        contentHeight + footerHeight - (availableHeight == nil ? hostPaddingReturned - hostPaddingFromHeader : 0)
+    }
 
     // MARK: iPad key plane
 

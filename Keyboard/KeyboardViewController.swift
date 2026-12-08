@@ -142,8 +142,17 @@ class KeyboardViewController: UIInputViewController {
         }
     }
 
+    /// The field's document; a proxy without a host (tests) has none, and
+    /// the non-optional Swift property would trap on its nil.
+    private var documentIdentifier: UUID? {
+        guard let proxy = textDocumentProxy as? NSObject,
+              proxy.responds(to: NSSelectorFromString("documentIdentifier")) else { return nil }
+        return proxy.value(forKey: "documentIdentifier") as? UUID
+    }
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        (view as? KeyboardInputView)?.hostWillAppear(document: documentIdentifier)
         hostAttached = true
         // Before the clear below, which is the first command of this showing.
         RimeEngine.reopenUserDictionaries()

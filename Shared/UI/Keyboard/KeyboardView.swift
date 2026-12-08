@@ -47,6 +47,13 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             stopInteractions(); setNeedsLayout(); invalidateIntrinsicContentSize(); onHeightChange?()
         }
     }
+    /// See `KeyboardMetrics.hostTopPadding`.
+    var hostTopPadding: CGFloat = 0 {
+        didSet {
+            guard oldValue != hostTopPadding else { return }
+            setNeedsLayout(); invalidateIntrinsicContentSize(); onHeightChange?()
+        }
+    }
     var canUndoLineDeletion = false { didSet { if oldValue != canUndoLineDeletion { refresh() } } }
     func reloadPreferences() {
         let next = preferences.snapshot
@@ -325,7 +332,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var padLarge = false { didSet { if oldValue != padLarge { setNeedsLayout(); invalidateIntrinsicContentSize(); onHeightChange?() } } }
     func preferredHeight(for width: CGFloat) -> CGFloat {
         KeyboardMetrics(width: width > 0 ? width : 440, compact: compact, showsFooter: showsFooter, heightFactor: heightFactor,
-            pad: pad, padLarge: padLarge).height
+            hostTopPadding: hostTopPadding, pad: pad, padLarge: padLarge).height
     }
     /// The iPad plan for the current width, or nil for the phone plan.
     var wantedPadStyle: KeyboardMetrics.PadStyle? {
@@ -930,7 +937,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         let width = bounds.width
         guard width > 0 else { return }
         let metrics = KeyboardMetrics(width: width, compact: compact, showsFooter: showsFooter,
-            heightFactor: heightFactor, availableHeight: bounds.height, pad: pad, padLarge: padLarge)
+            heightFactor: heightFactor, availableHeight: bounds.height, hostTopPadding: hostTopPadding, pad: pad, padLarge: padLarge)
         // Rotation, docking or undocking can change the iPad plan.
         if !rebuildingKeys, padRowsStyle(for: metrics.padStyle) != padPlan?.style { rebuildKeys() }
         let fontScale: CGFloat = metrics.padStyle == nil ? 1 : 1.2
@@ -952,7 +959,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         let headerHeight = metrics.headerHeight
         header.frame = CGRect(x: 0, y: 0, width: width, height: headerHeight)
         let diameter = metrics.toolbarButtonDiameter
-        let centerY = max(22, metrics.toolbarTop + diameter / 2)
+        // The host's padding already sits above a toolbar that gave its inset back.
+        let centerY = metrics.hostPaddingFromHeader > 0 ? metrics.toolbarTop + diameter / 2 : max(22, metrics.toolbarTop + diameter / 2)
         brandButton.frame = CGRect(x: globeInToolbar ? metrics.leadingToolbarFrame(index: 1).minX : toolbarLeft,
             y: centerY - diameter / 2, width: diameter, height: diameter)
         brandArtwork.frame = brandButton.bounds.insetBy(dx: 2, dy: 2)
@@ -966,7 +974,9 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         // A toolbar globe keeps its place beside every toolbar state.
         let stripLeft = globeInToolbar ? metrics.leadingToolbarFrame(index: 0).midX + 22 + 2
             : aligned ? metrics.contentLeft : 4 * xScale
-        candidateScroll.frame = CGRect(x: stripLeft, y: 3, width: expandButton.frame.midX - 22 - stripLeft,
+        // With the host's padding given back, the strip stays centred on the toolbar.
+        let stripTop = metrics.hostPaddingFromHeader > 0 ? max(0, centerY - (headerHeight - 6) / 2) : 3
+        candidateScroll.frame = CGRect(x: stripLeft, y: stripTop, width: expandButton.frame.midX - 22 - stripLeft,
             height: headerHeight - 6)
         if !candidateScroll.isHidden || !quickCandidates.isHidden {
             var left = candidateScroll.frame.minX
