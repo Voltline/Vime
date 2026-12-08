@@ -37,6 +37,14 @@ final class NineKeyPinyinTests: XCTestCase {
         XCTAssertEqual(NineKeyPinyin.options(for: ""), [])
     }
 
+    func testAbbreviationSpelling() {
+        XCTAssertEqual(NineKeyPinyin.abbreviationSpelling(of: "96"), "9'6")
+        XCTAssertEqual(NineKeyPinyin.abbreviationSpelling(of: "5747"), "5'7'4'7")
+        XCTAssertNil(NineKeyPinyin.abbreviationSpelling(of: "9"), "one digit is a syllable or its initial already")
+        XCTAssertNil(NineKeyPinyin.abbreviationSpelling(of: "96426"), "longer runs are read as whole syllables")
+        XCTAssertNil(NineKeyPinyin.abbreviationSpelling(of: "xiong'4"), "not after a picked syllable")
+    }
+
     func testPickingAndUnpicking() {
         XCTAssertEqual(NineKeyPinyin.input("94664486", picking: "xiong"), "xiong'486")
         XCTAssertEqual(NineKeyPinyin.input("xiong'486", picking: "gu"), "xiong'gu'6")
@@ -113,6 +121,27 @@ final class ChineseNineKeySessionTests: XCTestCase {
         _ = session.backspace()
         waitUntilCurrent(session)
         XCTAssertEqual(session.raw, "94664", "the pick goes back to its digits")
+    }
+
+    /// Two to four digits read as the initials of a word: 94 is yi to Rime,
+    /// whose characters would bury two-character words such as 中国 or 这个
+    /// (which ones lead depends on what was learned). Such a word shows near
+    /// the front and commits like any other candidate.
+    func testInitialsFindAWord() throws {
+        let session = try session()
+        var committed: [KeyboardEdit] = []
+        session.onCommittedEdits = { committed += $0.edits }
+        _ = session.type("94")
+        waitUntilCurrent(session)
+        let shown = session.candidatePresentations.prefix(4).map(\.text)
+        XCTAssertEqual(shown.first, "一", "the whole syllable keeps first place")
+        let word = try XCTUnwrap(session.candidatePresentations.prefix(4).first {
+            $0.text.count == 2 && $0.text.unicodeScalars.allSatisfy(\.properties.isIdeographic)
+        }, "\(shown)")
+        committed += session.chooseCandidate(try XCTUnwrap(word.selectionToken))
+        waitUntilCurrent(session)
+        XCTAssertEqual(committed.compactMap { if case .insert(let text) = $0 { text } else { nil } }.joined(), word.text)
+        XCTAssertFalse(session.isComposing)
     }
 
     func testFullPinyinAgain() throws {
