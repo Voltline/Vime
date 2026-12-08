@@ -484,17 +484,18 @@ nonisolated enum ChineseSentenceGeneration {
     /// model cannot read them. At a pause the search spells the digits
     /// with whole syllables under the plain language model (lm mode), and
     /// its sentences join Rime's whole-input ones in one pool weighed by
-    /// the language model after the context. Offline (12-04, full pinyin
-    /// typed as digits, no context): the sentence meant is among the
-    /// candidates 59 → 77 % and first 47 → 54–55 %; with the message just
-    /// sent as context, 57 %.
+    /// the language model after the context. Offline (12-05, 1,184 chat
+    /// sentences, full pinyin typed as digits, with the message just sent as
+    /// context): the sentence meant is among Rime's 60 % of the time, among
+    /// the pool 80 %, and first 58–59 %.
     enum NineKey {
         /// Digit counts eligible.
         static let digits = 4...48
         /// Each place down Rime's whole-input candidates costs this much.
         static let rimePlace = 0.5
-        /// A sentence both Rime and the search found gains this much.
-        static let agreement = 1.0
+        /// A sentence both Rime and the search found gains this much
+        /// (offline 0.5 beat 1.0 by about half a point top 1).
+        static let agreement = 0.5
         /// Rime's whole-input candidates that join the pool.
         static let rimePool = 16
         /// Weight of the reading prior (`ChinesePinyinLexicon.readingPrior`):
@@ -523,9 +524,10 @@ nonisolated enum ChineseSentenceGeneration {
         }
 
         /// Each distinct sentence once, with its total: the model's score
-        /// (`scores[text]`), less `rimePlace` per place among Rime's, plus
-        /// `agreement` when both found it, plus `reading` times its reading
-        /// prior when `prior` is given. Rime's order first, then the search's.
+        /// (`scores[text]`), less `rimePlace` per place among Rime's unless
+        /// the search found it too, plus `agreement` when both found it, plus
+        /// `reading` times its reading prior when `prior` is given. Rime's
+        /// order first, then the search's.
         static func pool(rime: [String], generated: [String], scores: [String: Double],
                          prior: ((String) -> Double?)? = nil) -> [Member] {
             let found = Set(generated), known = Set(rime)
@@ -533,8 +535,11 @@ nonisolated enum ChineseSentenceGeneration {
             var seen = Set<String>(), members: [Member] = []
             for (place, text) in rime.enumerated() where seen.insert(text).inserted {
                 guard let model = scores[text], model.isFinite else { continue }
-                members.append(Member(text: text, model: model, total: model - rimePlace * Double(place)
-                    + (found.contains(text) ? agreement : 0) + read(text)))
+                // A sentence the search found as well is weighed as the search's:
+                // Rime's place says nothing more once the model agrees.
+                let agreed = found.contains(text)
+                members.append(Member(text: text, model: model, total: model
+                    - (agreed ? 0 : rimePlace * Double(place)) + (agreed ? agreement : 0) + read(text)))
             }
             for text in generated where seen.insert(text).inserted {
                 guard let model = scores[text], model.isFinite else { continue }

@@ -222,7 +222,8 @@ final class ChineseSentenceGenerationTests: XCTestCase {
         let pool = NineKey.pool(rime: ["甲", "乙", "丙"], generated: ["丙", "丁"],
                                 scores: ["甲": -10, "乙": -9.8, "丙": -11, "丁": -9.5])
         XCTAssertEqual(pool.map(\.text), ["甲", "乙", "丙", "丁"], "Rime's first, then the search's, each once")
-        for (total, expected) in zip(pool.map(\.total), [-10.0, -10.3, -11.0 - 1 + 1, -9.5] as [Double]) {
+        // 丙 is found by both: it pays no place among Rime's and gains the agreement.
+        for (total, expected) in zip(pool.map(\.total), [-10.0, -10.3, -11.0 + NineKey.agreement, -9.5] as [Double]) {
             XCTAssertEqual(total, expected, accuracy: 1e-9)
         }
         let decision = NineKey.decide(pool: pool, currentLead: "甲", leadProtected: false)
