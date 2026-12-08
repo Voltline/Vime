@@ -96,10 +96,10 @@ final class KeyboardInputView: UIView, UIInputViewAudioFeedback {
     /// Only a root its controller showed reads the host's frames.
     private var hostShown = false
 
-    func hostWillAppear(document: UUID?) {
+    func hostWillAppear(document: UUID?, switched: KeyboardHostPadding.Switch?) {
         hostShown = true
         let before = Self.hostPadding
-        Self.hostPadding.appear(document: document)
+        Self.hostPadding.appear(document: document, switched: switched)
         if Self.hostPadding.lastDocument != before.lastDocument {
             UserDefaults.standard.set(Self.hostPadding.lastDocument?.uuidString, forKey: Self.documentKey)
         }

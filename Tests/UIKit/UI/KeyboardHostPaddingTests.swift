@@ -244,4 +244,65 @@ final class KeyboardHostPaddingTests: XCTestCase {
         resize(&padding, to: 254)
         XCTAssertEqual(padding.padding, 26, "Over 28 is an old cached height")
     }
+
+    func testKeyboardPreferencesNameTheKeyboardWeCameFrom() {
+        // Seen on a device in viewWillAppear: (previous, previous, us) while
+        // switching, (us, us, previous) once settled.
+        let own = "com.Voltline.Vime.Keyboard"
+        let english = "en_US@sw=QWERTY;hw=Automatic"
+        typealias Switch = KeyboardHostPadding.Switch
+        XCTAssertEqual(Switch(currentAndNext: [english, english, own], own: own), .fromSystem(padding: 17))
+        XCTAssertEqual(Switch(currentAndNext: ["emoji@sw=Emoji;hw=Automatic", "emoji@sw=Emoji;hw=Automatic", own], own: own),
+                       .fromSystem(padding: 21))
+        XCTAssertEqual(Switch(currentAndNext: ["com.tencent.wetype.keyboard", "com.tencent.wetype.keyboard", own], own: own), .fromOther)
+        XCTAssertEqual(Switch(currentAndNext: [own, own, english], own: own), KeyboardHostPadding.Switch.none, "A refocus, not a switch")
+        XCTAssertNil(Switch(currentAndNext: [english, english, "com.tencent.wetype.keyboard"], own: own), "Says nothing about us")
+        XCTAssertNil(Switch(currentAndNext: nil, own: own))
+        XCTAssertNil(Switch(currentAndNext: [english], own: own))
+    }
+
+    func testFromASystemKeyboardInANewFieldGivesItsPadding() {
+        // Seen live: English in one field, then Vime in another; the new
+        // document and the host's cached full height read as no padding.
+        var padding = KeyboardHostPadding(defaultHeights: [440: 224])
+        padding.ask(full, givenBack: 0, width: 440)
+        padding.appear(document: UUID(), switched: .fromSystem(padding: 17))
+        XCTAssertEqual(padding.padding, 17)
+        resize(&padding, to: full)
+        XCTAssertEqual(padding.padding, 17, "The cache predates the system keyboard")
+        padding.appear(document: UUID(), switched: .fromSystem(padding: 21))
+        XCTAssertEqual(padding.padding, 21)
+    }
+
+    func testFromAnotherCustomKeyboardTheHostIsAsItWas() {
+        // Seen live: back from WeChat in the same field with no padding,
+        // the split-the-difference 9 left the keyboard 9 pt short.
+        let field = UUID()
+        var padding = KeyboardHostPadding(defaultHeights: [440: 224])
+        padding.appear(document: field, switched: KeyboardHostPadding.Switch.none)
+        resize(&padding, to: 224)
+        XCTAssertEqual(padding.padding, 0)
+        padding.ask(full, givenBack: 0, width: 440)
+        padding.appear(document: field, switched: .fromOther)
+        XCTAssertEqual(padding.padding, 0)
+        resize(&padding, to: full)
+        XCTAssertEqual(padding.padding, 0)
+
+        var padded = KeyboardHostPadding(defaultHeights: [440: 224])
+        padded.appear(document: field, switched: .fromSystem(padding: 17))
+        padded.ask(full - 17, givenBack: 17, width: 440)
+        padded.appear(document: field, switched: .fromOther)
+        resize(&padded, to: full - 17)
+        XCTAssertEqual(padded.padding, 17, "Another custom keyboard leaves the padding in place")
+    }
+
+    func testRefocusWithPreferencesKeepsTheUsualReadings() {
+        let field = UUID()
+        var padding = KeyboardHostPadding(defaultHeights: [440: 224])
+        padding.appear(document: field, switched: KeyboardHostPadding.Switch.none)
+        resize(&padding, to: 241)
+        XCTAssertEqual(padding.padding, 17)
+        padding.appear(document: field, switched: KeyboardHostPadding.Switch.none)
+        XCTAssertEqual(padding.padding, 17, "No floor of 9 and no change: nothing switched")
+    }
 }

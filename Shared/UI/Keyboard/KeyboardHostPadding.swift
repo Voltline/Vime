@@ -7,11 +7,15 @@ import Foundation
 /// - When the host recomputes the keyboard's height it first sizes the root
 ///   to its default height plus the padding. The smallest such frame seen
 ///   at a width is the default, so the difference is the padding.
-/// - Back in the same document, focus never moved: the user went to another
-///   keyboard and came back. After a system keyboard the host now pads us,
-///   after another custom keyboard (WeChat's) it does not, and both look the
-///   same from here. A padding from before stands; with none, give back
-///   half of 17, so either way the keyboard is off by 8 or 9 pt, not 17.
+/// - Switched to from another keyboard: the system's keyboard preferences
+///   name the keyboard we came from (see `Switch`). After a system keyboard
+///   the host pads us by that keyboard's padding; after another custom one
+///   (WeChat's) the host's padding is what it was, so the usual readings
+///   stand.
+/// - Without those preferences, back in the same document means the user
+///   went to another keyboard and came back, system or not. A padding from
+///   before stands; with none, give back half of 17, so either way the
+///   keyboard is off by 8 or 9 pt, not 17.
 /// - A host that reuses its cache sizes the root to a height we asked for
 ///   in that app before, under whatever settings and padding stood then:
 ///   that padding still stands there. Heights we asked for are remembered
@@ -38,6 +42,34 @@ struct KeyboardHostPadding: Equatable {
     static let smallest: CGFloat = 10
     /// Asked heights remembered, newest last.
     static let askedLimit = 32
+    /// Left by the system's emoji keyboard, and by its other keyboards.
+    static let emojiPadding: CGFloat = 21
+    static let systemPadding: CGFloat = 17
+
+    /// What the system's keyboard preferences say about this showing.
+    enum Switch: Equatable {
+        /// Not a switch: the same keyboard shown again (a new field, a refocus).
+        case none
+        /// Switched to from a system keyboard, which left `padding`.
+        case fromSystem(padding: CGFloat)
+        /// Switched to from another custom keyboard, which leaves the host as it was.
+        case fromOther
+
+        /// `KeyboardsCurrentAndNext` in `com.apple.keyboard.preferences`
+        /// reads (previous, previous, us) while a switch to us is being made
+        /// and (us, us, previous) once it settles. Nil when it says neither.
+        init?(currentAndNext list: [String]?, own: String) {
+            guard let list, list.count >= 3 else { return nil }
+            let previous = list[0]
+            if previous == own { self = .none; return }
+            guard list[2] == own else { return nil }
+            if previous.contains("@sw=") || previous.contains("@hw=") {
+                self = .fromSystem(padding: previous.hasPrefix("emoji") ? KeyboardHostPadding.emojiPadding : KeyboardHostPadding.systemPadding)
+            } else {
+                self = .fromOther
+            }
+        }
+    }
 
     private(set) var padding: CGFloat = 0
     private(set) var lastDocument: UUID?
@@ -67,10 +99,20 @@ struct KeyboardHostPadding: Equatable {
         self.asked = Array(asked.filter { $0.padding <= Self.largestPadding }.suffix(Self.askedLimit))
     }
 
-    mutating func appear(document: UUID?) {
-        returning = document != nil && document == lastDocument
+    mutating func appear(document: UUID?, switched: Switch? = nil) {
+        let sameDocument = document != nil && document == lastDocument
         if let document { lastDocument = document }
-        if returning, padding < Self.unsure { padding = Self.unsure }
+        switch switched {
+        case .fromSystem(let systemPadding)?:
+            // The host's cached heights predate that keyboard.
+            returning = true
+            padding = systemPadding
+        case .fromOther?, .none?:
+            returning = false
+        case nil:
+            returning = sameDocument
+            if returning, padding < Self.unsure { padding = Self.unsure }
+        }
     }
 
     /// We asked the host for `height` at `width`, giving back `givenBack`.
