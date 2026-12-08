@@ -1519,7 +1519,8 @@ final class ChineseInputSession: KeyboardInputSession {
     /// Generation's left context: `modelContext`, or at the start of an empty
     /// field the message just sent from it (offline, +2 points full pinyin and
     /// +3.5 abbreviations on adjacent chat messages). The live ranking reads it
-    /// too, and suggestions after the first word; late correction keeps `modelContext`.
+    /// too, and suggestions after the first word, and the sentence correction at
+    /// a pause, so its score stays comparable with generation's lead.
     private var generationContext: String {
         let left = (leftContextProvider?() ?? "") + open.chosen
         guard left.allSatisfy(\.isWhitespace), let message = sentMessageProvider() else { return modelContext }
@@ -2144,7 +2145,7 @@ final class ChineseInputSession: KeyboardInputSession {
         sentenceRequest?.cancel()
         sentenceRequest = request
         sentenceInput = key
-        let context = modelContext
+        let context = generationContext
         let text = covers ? literal?.genuine ?? "" : ""
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.correctionDelay) { [weak self] in
             guard let self, self.sentenceRequest === request, !request.isCancelled else { return }
@@ -2498,8 +2499,8 @@ final class ChineseInputSession: KeyboardInputSession {
         guard let decision else { return }
         generatedCandidates = decision.candidates.map(\.text)
         generatedLeads = decision.leads && !sentenceLeads
-        // Comparable with a correction's score only under the same context.
-        generatedLeadScore = generatedLeads && generationContext == modelContext ? decision.candidate.modelScore : nil
+        // Scored under generationContext, as the sentence correction is.
+        generatedLeadScore = generatedLeads ? decision.candidate.modelScore : nil
         if generatedLeads { leadBeforeLateCorrection = presentations.first?.text }
         show(shownCandidates, order: order)
         if received == sent { onCandidatesChange?() }
