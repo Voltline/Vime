@@ -274,11 +274,18 @@ nonisolated enum PinyinSpellingCorrection {
 
     /// Keys within a key and a quarter on QWERTY, nearest first, as the
     /// Japanese keyboard's corrections measure them.
-    static func neighbours(of letter: Character) -> [Character] { neighbourTable[letter] ?? [] }
+    /// `semicolon`: with the semicolon at the end of the middle row, as
+    /// 微软 and 搜狗 Shuangpin type ing on it.
+    static func neighbours(of letter: Character, semicolon: Bool = false) -> [Character] {
+        (semicolon ? semicolonNeighbourTable : neighbourTable)[letter] ?? []
+    }
 
-    private static let neighbourTable: [Character: [Character]] = {
+    private static let neighbourTable = makeNeighbourTable(middleRow: "asdfghjkl")
+    private static let semicolonNeighbourTable = makeNeighbourTable(middleRow: "asdfghjkl;")
+
+    private static func makeNeighbourTable(middleRow: String) -> [Character: [Character]] {
         var positions: [Character: (x: Double, y: Double)] = [:]
-        for (row, keys, inset) in [(0, "qwertyuiop", 0.0), (1, "asdfghjkl", 0.5), (2, "zxcvbnm", 1.4)] {
+        for (row, keys, inset) in [(0, "qwertyuiop", 0.0), (1, middleRow, 0.5), (2, "zxcvbnm", 1.4)] {
             for (column, key) in keys.enumerated() { positions[key] = (Double(column) + inset, Double(row)) }
         }
         return positions.mapValues { origin in
@@ -287,7 +294,7 @@ nonisolated enum PinyinSpellingCorrection {
                 return distance > 0 && distance <= 1.25 ? (key, distance) : nil
             }.sorted { $0.1 == $1.1 ? $0.0 < $1.0 : $0.1 < $1.1 }.map(\.0)
         }
-    }()
+    }
 
     /// The phrase a spelling stands for: Rime's first candidate when it is one
     /// dictionary word of two characters or more covering the spelling.

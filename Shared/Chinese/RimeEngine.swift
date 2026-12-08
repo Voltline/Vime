@@ -323,7 +323,7 @@ nonisolated final class RimeEngine: @unchecked Sendable {
     /// `deliver` on the main queue. One spelling runs per turn on the queue,
     /// so keys sent meanwhile wait for at most one lookup; once `isCancelled`
     /// returns true the rest are skipped and nothing is delivered.
-    func lookUp(_ spellings: [String], limit: Int, isCancelled: @escaping @Sendable () -> Bool,
+    func lookUp(_ spellings: [String], limit: Int, nineKey: Bool = false, isCancelled: @escaping @Sendable () -> Bool,
                 deliver: @escaping @Sendable ([(spelling: String, candidates: [RimeCandidate])]) -> Void) {
         @Sendable func step(_ index: Int, _ found: [(spelling: String, candidates: [RimeCandidate])]) {
             queue.async { [self] in
@@ -333,15 +333,16 @@ nonisolated final class RimeEngine: @unchecked Sendable {
                     DispatchQueue.main.async { deliver(found) }
                     return
                 }
-                step(index + 1, found + [(spellings[index], lookUp(spellings[index], limit: limit))])
+                step(index + 1, found + [(spellings[index], lookUp(spellings[index], limit: limit, nineKey: nineKey))])
             }
         }
         step(0, [])
     }
 
     /// The second session, on the pinyin schema whatever the typing session's
-    /// is, with its options; false when it cannot be made.
-    private func prepareLookupSession() -> Bool {
+    /// is (nine-key digits: on the nine-key one), with its options; false
+    /// when it cannot be made.
+    private func prepareLookupSession(nineKey: Bool = false) -> Bool {
         guard !reopens, !(Self.heldClosed && session == 0), prepare(checkingReset: false) else { return false }
         if lookupSession == 0 || lookupStart != sessionStart {
             lookupSession = vime_rime_create_session()
@@ -350,10 +351,14 @@ nonisolated final class RimeEngine: @unchecked Sendable {
             guard lookupSession != 0 else { return false }
         }
         // Follows the typing session's schema and options.
-        if lookupOptions?.schema != fuzzy.schema || lookupOptions?.traditional != traditional {
-            if !vime_rime_select_schema(lookupSession, fuzzy.schema) { _ = vime_rime_select_schema(lookupSession, "vime_pinyin") }
+        let schema = nineKey ? Self.nineKeySchema : fuzzy.schema
+        if lookupOptions?.schema != schema || lookupOptions?.traditional != traditional {
+            if !vime_rime_select_schema(lookupSession, schema) {
+                guard !nineKey else { lookupOptions = nil; return false }
+                _ = vime_rime_select_schema(lookupSession, "vime_pinyin")
+            }
             vime_rime_set_option(lookupSession, "traditionalization", traditional)
-            lookupOptions = (fuzzy.schema, traditional)
+            lookupOptions = (schema, traditional)
         }
         return true
     }
@@ -381,8 +386,8 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         }
     }
 
-    private func lookUp(_ spelling: String, limit: Int) -> [RimeCandidate] {
-        guard prepareLookupSession() else { return [] }
+    private func lookUp(_ spelling: String, limit: Int, nineKey: Bool = false) -> [RimeCandidate] {
+        guard prepareLookupSession(nineKey: nineKey) else { return [] }
         _ = vime_rime_set_input(lookupSession, spelling)
         let (state, _) = Self.snapshot(lookupSession, limit: limit)
         return state.candidates

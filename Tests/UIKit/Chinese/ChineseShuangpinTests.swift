@@ -66,6 +66,10 @@ final class ShuangpinSchemeTests: XCTestCase {
         XCTAssertEqual(flypy.pinyin(ofKeys: "nihc"), "nihao")
         XCTAssertEqual(flypy.pinyin(ofKeys: "nih"), "nih")
         XCTAssertNil(flypy.pinyin(ofKeys: "bz"), "no syllable")
+        XCTAssertEqual(flypy.separatedPinyin(ofKeys: "nihc"), "ni'hao")
+        XCTAssertEqual(flypy.separatedPinyin(ofKeys: "nihcu"), "ni'hao'sh")
+        XCTAssertEqual(flypy.separatedPinyin(ofKeys: "ni'hc"), "ni'hao")
+        XCTAssertNil(flypy.separatedPinyin(ofKeys: "bz"))
     }
 
     func testKeyHints() {

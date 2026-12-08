@@ -60,6 +60,7 @@ final class KeyboardInputView: UIView, UIInputViewAudioFeedback {
 
     func refreshSizing() {
         sizing = metrics(for: bounds.width)
+        if hostShown, bounds.width > 0 { Self.recordAsked(sizing) }
         guard heightConstraint?.constant != sizing.height else { return }
         heightConstraint?.constant = sizing.height
         invalidateIntrinsicContentSize()
@@ -83,10 +84,12 @@ final class KeyboardInputView: UIView, UIInputViewAudioFeedback {
         lastDocument: UserDefaults.standard.string(forKey: documentKey).flatMap(UUID.init(uuidString:)),
         defaultHeights: (UserDefaults.standard.dictionary(forKey: defaultHeightsKey) as? [String: Double] ?? [:])
             .reduce(into: [:]) { result, entry in if let width = Int(entry.key) { result[width] = CGFloat(entry.value) } },
-        givenBack: Set((UserDefaults.standard.array(forKey: givenBackKey) as? [Double] ?? []).map { CGFloat($0) }))
+        asked: (UserDefaults.standard.array(forKey: askedKey) as? [[Double]] ?? []).compactMap { pair in
+            pair.count == 2 ? KeyboardHostPadding.Asked(height: CGFloat(pair[0]), padding: CGFloat(pair[1])) : nil
+        })
     private static let documentKey = "vime.hostPadding.lastDocument"
     private static let defaultHeightsKey = "vime.hostPadding.defaultHeights"
-    private static let givenBackKey = "vime.hostPadding.givenBack"
+    private static let askedKey = "vime.hostPadding.askedHeights"
 
     /// Only a root its controller showed reads the host's frames.
     private var hostShown = false
@@ -95,14 +98,19 @@ final class KeyboardInputView: UIView, UIInputViewAudioFeedback {
         hostShown = true
         let before = Self.hostPadding
         Self.hostPadding.appear(document: document)
-        UserDefaults.standard.set(Self.hostPadding.lastDocument?.uuidString, forKey: Self.documentKey)
-        Self.storeGivenBack(before: before)
+        if Self.hostPadding.lastDocument != before.lastDocument {
+            UserDefaults.standard.set(Self.hostPadding.lastDocument?.uuidString, forKey: Self.documentKey)
+        }
         keyboard?.hostTopPadding = Self.hostPadding.padding
     }
 
-    private static func storeGivenBack(before: KeyboardHostPadding) {
-        guard hostPadding.givenBack != before.givenBack else { return }
-        UserDefaults.standard.set(hostPadding.givenBack.map(Double.init).sorted(), forKey: givenBackKey)
+    /// Remembers the height a shown root asks the host for, which the host
+    /// may hand back from its cache on a later showing.
+    private static func recordAsked(_ metrics: KeyboardMetrics) {
+        let before = hostPadding.asked
+        hostPadding.ask(metrics.height, givenBack: metrics.hostPaddingReturned)
+        guard hostPadding.asked != before else { return }
+        UserDefaults.standard.set(hostPadding.asked.map { [Double($0.height), Double($0.padding)] }, forKey: askedKey)
     }
 
     override var frame: CGRect {
@@ -117,7 +125,6 @@ final class KeyboardInputView: UIView, UIInputViewAudioFeedback {
                 let stored = Self.hostPadding.defaultHeights.reduce(into: [String: Double]()) { $0[String($1.key)] = Double($1.value) }
                 UserDefaults.standard.set(stored, forKey: Self.defaultHeightsKey)
             }
-            Self.storeGivenBack(before: before)
             keyboard?.hostTopPadding = Self.hostPadding.padding
         }
     }
