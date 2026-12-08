@@ -73,17 +73,18 @@ final class KeyboardKeyLayoutTests: XCTestCase {
         XCTAssertEqual(fixture.inserted, "。")
     }
 
-    func testAddressFieldsKeepTheCommaKeyTheUserRemoved() throws {
-        let removed: [KeyboardKeyLayout.BottomKey] = [.emoji, .space, .language]
-        XCTAssertEqual(KeyboardView.letterBottomRow(removed, field: .email), [.emoji, .punctuation, .space, .language])
-        XCTAssertEqual(KeyboardView.letterBottomRow(removed, field: .url), [.emoji, .punctuation, .space, .language])
-        XCTAssertEqual(KeyboardView.letterBottomRow(removed, field: .other), removed)
-        XCTAssertEqual(KeyboardView.letterBottomRow(removed, field: nil), removed)
+    func testAddressFieldsKeepTheKeysTheUserRemoved() throws {
+        let noComma: [KeyboardKeyLayout.BottomKey] = [.emoji, .space, .language]
+        let bare: [KeyboardKeyLayout.BottomKey] = [.space, .language]
+        XCTAssertEqual(KeyboardView.letterBottomRow(noComma, field: .email), [.emoji, .punctuation, .space, .language])
+        XCTAssertEqual(KeyboardView.letterBottomRow(bare, field: .url), [.emoji, .punctuation, .space, .language])
+        XCTAssertEqual(KeyboardView.letterBottomRow(bare, field: .other), bare, "A Latin-only field keeps the user's row")
+        XCTAssertEqual(KeyboardView.letterBottomRow(noComma, field: nil), noComma)
         XCTAssertEqual(KeyboardView.letterBottomRow(KeyboardKeyLayout.defaultBottomRow, field: .email),
-                       KeyboardKeyLayout.defaultBottomRow, "A row that has it keeps it where it is")
+                       KeyboardKeyLayout.defaultBottomRow, "A row that has them keeps them where they are")
 
         var layout = KeyboardKeyLayout()
-        layout.bottomRow = removed
+        layout.bottomRow = bare
         let fixture = try Fixture(layout: layout)
         defer { fixture.close() }
         XCTAssertNil(fixture.keys.first { $0.accessibilityIdentifier == "vime.key.field-symbol" })
@@ -94,7 +95,7 @@ final class KeyboardKeyLayoutTests: XCTestCase {
         at.action?()
         XCTAssertEqual(fixture.inserted, "@")
         XCTAssertEqual(fixture.bottomRow.dropFirst().map(\.accessibilityIdentifier),
-                       ["vime.key.emoji", "vime.key.field-symbol", "vime.key.space", "vime.key.language", "vime.key.return"])
+                       ["vime.key.field-symbol", "vime.key.period", "vime.key.space", "vime.key.language", "vime.key.return"])
     }
 
     func testDefaultLayoutKeepsTheStandardBottomRowFrames() throws {

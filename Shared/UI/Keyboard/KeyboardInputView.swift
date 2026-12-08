@@ -82,35 +82,42 @@ final class KeyboardInputView: UIView, UIInputViewAudioFeedback {
     private static var hostPadding = KeyboardHostPadding(
         lastDocument: UserDefaults.standard.string(forKey: documentKey).flatMap(UUID.init(uuidString:)),
         defaultHeights: (UserDefaults.standard.dictionary(forKey: defaultHeightsKey) as? [String: Double] ?? [:])
-            .reduce(into: [:]) { result, entry in if let width = Int(entry.key) { result[width] = CGFloat(entry.value) } })
+            .reduce(into: [:]) { result, entry in if let width = Int(entry.key) { result[width] = CGFloat(entry.value) } },
+        givenBack: Set((UserDefaults.standard.array(forKey: givenBackKey) as? [Double] ?? []).map { CGFloat($0) }))
     private static let documentKey = "vime.hostPadding.lastDocument"
     private static let defaultHeightsKey = "vime.hostPadding.defaultHeights"
-
-    /// Our heights without and with the current padding given back.
-    private var ownHeights: [CGFloat] {
-        [0, keyboard?.hostTopPadding ?? 0].map { metrics(for: bounds.width, hostTopPadding: $0).height }
-    }
+    private static let givenBackKey = "vime.hostPadding.givenBack"
 
     /// Only a root its controller showed reads the host's frames.
     private var hostShown = false
 
     func hostWillAppear(document: UUID?) {
         hostShown = true
+        let before = Self.hostPadding
         Self.hostPadding.appear(document: document)
         UserDefaults.standard.set(Self.hostPadding.lastDocument?.uuidString, forKey: Self.documentKey)
+        Self.storeGivenBack(before: before)
         keyboard?.hostTopPadding = Self.hostPadding.padding
+    }
+
+    private static func storeGivenBack(before: KeyboardHostPadding) {
+        guard hostPadding.givenBack != before.givenBack else { return }
+        UserDefaults.standard.set(hostPadding.givenBack.map(Double.init).sorted(), forKey: givenBackKey)
     }
 
     override var frame: CGRect {
         didSet {
             guard hostShown, frame.size != oldValue.size, frame.origin == .zero else { return }
             let before = Self.hostPadding
-            Self.hostPadding.resized(from: oldValue.height, to: frame.height, width: frame.width, ownHeights: ownHeights)
+            let full = metrics(for: frame.width, hostTopPadding: 0)
+            Self.hostPadding.resized(from: oldValue.height, to: frame.height, width: frame.width,
+                                     fullHeight: full.height, givesBack: !full.alignsToolbarToKeys)
             guard Self.hostPadding != before else { return }
             if Self.hostPadding.defaultHeights != before.defaultHeights {
                 let stored = Self.hostPadding.defaultHeights.reduce(into: [String: Double]()) { $0[String($1.key)] = Double($1.value) }
                 UserDefaults.standard.set(stored, forKey: Self.defaultHeightsKey)
             }
+            Self.storeGivenBack(before: before)
             keyboard?.hostTopPadding = Self.hostPadding.padding
         }
     }

@@ -489,43 +489,60 @@ extension KeyboardView {
         }
     }
 
-    /// The key beside the space bar: the comma, swiping the period, on the
-    /// letters (@ or / in address fields); 符号 on the number pages.
     /// The user's bottom row for the letters. An email or web address field
-    /// keeps the comma key even when the user removed it: there it is the @
-    /// or / key, with the period on its swipe, which addresses need.
+    /// keeps the emoji key's place, which types @ or / there, and the
+    /// punctuation key, which types the period, even when the user removed
+    /// them: addresses need both.
     static func letterBottomRow(_ row: [KeyboardKeyLayout.BottomKey], field: LatinField?) -> [KeyboardKeyLayout.BottomKey] {
-        guard field == .email || field == .url, !row.contains(.punctuation) else { return row }
+        guard field == .email || field == .url else { return row }
         var row = row
-        row.insert(.punctuation, at: row.firstIndex(of: .space) ?? row.endIndex)
+        if !row.contains(.punctuation) { row.insert(.punctuation, at: row.firstIndex(of: .space) ?? row.endIndex) }
+        if !row.contains(.emoji), let punctuation = row.firstIndex(of: .punctuation) { row.insert(.emoji, at: punctuation) }
         return row
     }
 
+    /// The key beside the space bar: the comma, swiping the period, on the
+    /// letters; the period, swiping a hyphen, in address fields; 符号 on the
+    /// number pages. English taps the period and swipes the comma
+    /// (refreshPunctuationKey).
     func punctuationKeyItem() -> (KeyboardKey, CGFloat) {
-        // An email or web address field gets @ or / where the comma is; the
-        // period stays on the swipe. English taps the period and swipes the
-        // comma (refreshPunctuationKey).
-        let fieldSymbol: String? = switch latinField { case .email: "@"; case .url: "/"; default: nil }
-        let letterSymbol = fieldSymbol ?? ","
-        let comma = key(page == .letters ? letterSymbol : String(localized: "符号"), utility: page != .letters, weight: 1) { [weak self] in
+        let address = latinField == .email || latinField == .url
+        let comma = key(page == .letters ? (address ? "." : ",") : String(localized: "符号"), utility: page != .letters, weight: 1) { [weak self] in
             guard let self else { return }
             if self.page != .letters { self.openSymbolPanel(mode: .symbols); return }
             let traits = self.session.inputTraits
-            self.apply(self.session.insertLiteral(fieldSymbol ?? (traits.isEnglish ? "." : traits.comma)))
+            self.apply(self.session.insertLiteral(address ? "." : (traits.isEnglish ? "." : traits.comma)))
         }
-        comma.0.accessibilityIdentifier = page == .letters ? (fieldSymbol == nil ? "vime.key.comma" : "vime.key.field-symbol") : "vime.key.symbols"
-        // An address field swipes an ASCII period, so the hint shows one too.
-        comma.0.hint = page == .letters ? (fieldSymbol == nil ? "°" : ".") : nil
-        // Addresses take an ASCII period whatever the language's own period is.
-        let period = fieldSymbol == nil ? session.inputTraits.period : "."
-        comma.0.alternateTitle = page == .letters ? period : nil
+        comma.0.accessibilityIdentifier = page == .letters ? (address ? "vime.key.period" : "vime.key.comma") : "vime.key.symbols"
+        comma.0.hint = page == .letters ? (address ? "-" : "°") : nil
+        comma.0.alternateTitle = page == .letters ? (address ? "-" : session.inputTraits.period) : nil
         comma.0.alternateAction = { [weak self] in
             guard let self else { return }
             let traits = self.session.inputTraits
-            self.apply(self.session.insertLiteral(fieldSymbol == nil ? (traits.isEnglish ? "," : traits.period) : "."))
+            self.apply(self.session.insertLiteral(address ? "-" : (traits.isEnglish ? "," : traits.period)))
         }
-        punctuationKey = page == .letters && fieldSymbol == nil ? comma.0 : nil
+        punctuationKey = page == .letters && !address ? comma.0 : nil
         return comma
+    }
+
+    /// Where a field takes no emoji (email, web address, Latin only), the
+    /// emoji key types the field's symbol: @ swiping _, or / swiping : in a
+    /// web address.
+    func fieldSymbolKeyItem(_ field: LatinField, weight: CGFloat) -> (KeyboardKey, CGFloat) {
+        let (symbol, swipe) = field == .url ? ("/", ":") : ("@", "_")
+        let item = key(symbol, weight: weight) { [weak self] in
+            guard let self else { return }
+            self.apply(self.session.insertLiteral(symbol))
+        }
+        item.0.accessibilityIdentifier = "vime.key.field-symbol"
+        item.0.accessibilityLabel = symbol
+        item.0.hint = swipe
+        item.0.alternateTitle = swipe
+        item.0.alternateAction = { [weak self] in
+            guard let self else { return }
+            self.apply(self.session.insertLiteral(swipe))
+        }
+        return item
     }
 
     /// A bottom-row key the user added; it types its text like a symbol-page key.
@@ -553,6 +570,7 @@ extension KeyboardView {
     }
 
     func emojiKeyItem(weight: CGFloat) -> (KeyboardKey, CGFloat) {
+        if let latinField { return fieldSymbolKeyItem(latinField, weight: weight) }
         let emoji = symbol("face.smiling", label: String(localized: "表情"), weight: weight) { [weak self] in self?.tapEmojiKey() }
         emoji.0.accessibilityIdentifier = "vime.key.emoji"
         return emoji

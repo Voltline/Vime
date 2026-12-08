@@ -241,20 +241,15 @@ extension KeyboardView {
     }
 
     /// The standard layout's two keys after M: comma and period in the
-    /// language's own marks, ! and ? on a pull down. Address fields put @ or /
-    /// first, like the phone's comma key.
+    /// language's own marks, ! and ? on a pull down. Address fields type @ or
+    /// / on the emoji key instead (`fieldSymbolKeyItem`).
     private func padPunctuationKeys() -> [(KeyboardKey, CGFloat)] {
         let traits = session.inputTraits
         let latin = latinField != nil
-        let first: String
-        switch latinField {
-        case .email: first = "@"
-        case .url: first = "/"
-        default: first = latin || traits.isEnglish ? "," : traits.comma
-        }
+        let comma = latin || traits.isEnglish ? "," : traits.comma
         let period = latin || traits.isEnglish ? "." : traits.period
         let bang = latin ? "!" : localizedSymbol("!"), question = latin ? "?" : localizedSymbol("?")
-        return [padSymbolKey(first, shifted: latin && first != "," ? "," : bang, id: "comma"),
+        return [padSymbolKey(comma, shifted: bang, id: "comma"),
                 padSymbolKey(period, shifted: question, id: "period")]
     }
 
