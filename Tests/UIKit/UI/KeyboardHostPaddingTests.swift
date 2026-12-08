@@ -93,6 +93,16 @@ final class KeyboardHostPaddingTests: XCTestCase {
         XCTAssertEqual(padding.padding, 17)
     }
 
+    func testStoredHeightsGivingBackMoreThanAPaddingAreDropped() {
+        // Seen on a device after a test build: 241 was stored with 40 given
+        // back, and 241 is also 224 + 17.
+        var padding = KeyboardHostPadding(defaultHeights: [440: 224], asked: [.init(height: 241, padding: 40), .init(height: 281, padding: 0)])
+        XCTAssertEqual(padding.asked, [.init(height: 281, padding: 0)])
+        padding.appear(document: UUID())
+        resize(&padding, to: 241)
+        XCTAssertEqual(padding.padding, 17)
+    }
+
     func testAskedHeightsKeepTheNewestOnly() {
         var padding = KeyboardHostPadding()
         padding.ask(267, givenBack: 17)

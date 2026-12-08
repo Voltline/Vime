@@ -49,7 +49,10 @@ struct KeyboardHostPadding: Equatable {
     init(lastDocument: UUID? = nil, defaultHeights: [Int: CGFloat] = [:], asked: [Asked] = []) {
         self.lastDocument = lastDocument
         self.defaultHeights = defaultHeights
-        self.asked = Array(asked.suffix(Self.askedLimit))
+        // Nothing over the largest padding is ever given back; an entry
+        // saying so was stored by an older build and would leave the
+        // keyboard that much short.
+        self.asked = Array(asked.filter { $0.padding <= Self.largestPadding }.suffix(Self.askedLimit))
     }
 
     mutating func appear(document: UUID?) {
