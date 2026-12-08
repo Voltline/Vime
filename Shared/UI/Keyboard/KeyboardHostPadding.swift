@@ -27,7 +27,18 @@ import Foundation
 ///   holds. A keyboard set short can ask for less than the host's default,
 ///   and taken for a smaller default that would skew every later reading.
 /// - Otherwise the last value stands.
+///
+/// Only a switch from a system keyboard and a measured transient frame are
+/// sure. A padding read from a cached height or carried from an earlier
+/// showing is a guess, and hosts drop their padding while keeping heights
+/// cached with it (QQ back from the background, any app after the
+/// extension restarts): given back in full, a wrong guess sat the toolbar
+/// flush with the shell. A guess gives back only `unsure` (`givenBack`).
 struct KeyboardHostPadding: Equatable {
+    /// Give guesses back in full, and read a host back from the background
+    /// as having no padding (`appear(reactivated:)`). Off: those rules did
+    /// not cover every host seen (WeChat after the extension restarted).
+    static let exactGuesses = false
     /// Frames this much over our height are not ours.
     static let largest: CGFloat = 50
     /// System keyboards pad 17 pt (21 after emoji; a few points of margin
@@ -96,6 +107,15 @@ struct KeyboardHostPadding: Equatable {
     }
 
     private(set) var padding: CGFloat = 0
+    /// `padding` is a guess: carried from an earlier showing or read from a
+    /// cached height.
+    private(set) var guessed = false
+
+    /// What to give back: a guess only `unsure`, unless `exactGuesses`.
+    var givenBack: CGFloat {
+        guard guessed, !Self.exactGuesses, padding > 0 else { return padding }
+        return Self.unsure
+    }
     private(set) var lastDocument: UUID?
     /// The host's default height by rounded width.
     private(set) var defaultHeights: [Int: CGFloat] = [:]
@@ -103,6 +123,10 @@ struct KeyboardHostPadding: Equatable {
     /// the width they were asked at (nil: stored before widths were kept).
     private(set) var asked: [Asked] = []
     private var returning = false
+    /// The host's cached heights may carry padding it no longer has. Only a
+    /// system keyboard brings padding back, so this holds until a switch
+    /// from one or a transient frame that measures padding.
+    private(set) var cacheStale = false
 
     struct Asked: Equatable {
         let height: CGFloat
@@ -123,9 +147,25 @@ struct KeyboardHostPadding: Equatable {
         self.asked = Array(asked.filter { $0.padding <= Self.largestPadding }.suffix(Self.askedLimit))
     }
 
-    mutating func appear(document: UUID?, switched: Switch? = nil) {
+    /// `reactivated`: the host became active before showing us, as QQ does
+    /// when it comes back from the background and focuses a field again.
+    /// Such a host has dropped the padding but still hands back the height
+    /// it cached with it, and later hands back heights it cached padded for
+    /// other fields too. Unless we were just switched to from a system
+    /// keyboard, nothing is given back and cached padded heights are not
+    /// trusted until a system keyboard is used again.
+    mutating func appear(document: UUID?, switched: Switch? = nil, reactivated: Bool = false) {
         let sameDocument = document != nil && document == lastDocument
         if let document { lastDocument = document }
+        if case .fromSystem = switched { cacheStale = false; guessed = false } else { guessed = true }
+        if reactivated {
+            if case .fromSystem = switched {} else {
+                returning = false
+                cacheStale = true
+                padding = 0
+                return
+            }
+        }
         switch switched {
         case .fromSystem(let systemPadding)?:
             // The host's cached heights predate that keyboard.
@@ -156,25 +196,38 @@ struct KeyboardHostPadding: Equatable {
         // Half a point: at the shortest setting our full height (239.8 at
         // 440 wide) is just over a point below a padded default (241).
         if abs(new - full) < 0.5 {
-            if givesBack, !returning { padding = 0 }
+            if givesBack, !returning { padding = 0; guessed = false }
             return
         }
         let key = Int(width.rounded())
-        if givesBack, padding > 0, abs(new - (full - padding)) < 0.5 { return }
+        // Ours: what we ask for now, or a guess's full padding asked before.
+        if givesBack, padding > 0, [padding, givenBack].contains(where: { abs(new - (full - $0)) < 0.5 }) { return }
         if let cached = asked.last(where: { $0.matches(new, width: key) }) {
+            if cacheStale { return }
             // The host's cached height for this app. Back from another
             // keyboard, the padding came after it was cached.
-            if givesBack, !returning { padding = cached.padding }
+            if givesBack, !returning {
+                padding = cached.padding
+                guessed = true
+            }
             return
         }
         if let base = defaultHeights[key], new > base - 0.5 {
             let extra = (new - base).rounded()
-            if extra < Self.smallest { padding = 0 } else if extra <= Self.largestPadding { padding = extra }
+            if extra < Self.smallest {
+                padding = 0
+                guessed = false
+            } else if extra <= Self.largestPadding {
+                padding = extra
+                guessed = false
+                cacheStale = false
+            }
         } else if defaultHeights[key] != nil || !returning {
             // A first or smaller default. Back from another keyboard, the
             // first frame may already include padding: don't learn from it.
             defaultHeights[key] = new
             padding = 0
+            guessed = false
         }
     }
 }
