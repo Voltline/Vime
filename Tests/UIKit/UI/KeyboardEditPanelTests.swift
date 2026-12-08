@@ -311,7 +311,20 @@ final class KeyboardEditPanelTests: XCTestCase {
         XCTAssertEqual(fixture.text.text, "Z(x) 👩🏽‍💻\n二行b")
     }
 
+    func testTransformKeyIsHiddenWhileOff() async throws {
+        try XCTSkipIf(KeyboardEditPanel.offersTransforms)
+        let fixture = try await Fixture()
+        defer { fixture.close() }
+        fixture.keyboard.openEditPanel()
+        let panel = try XCTUnwrap(fixture.keyboard.editPanel)
+        XCTAssertNil(panel.buttons[.transform])
+        fixture.keyboard.layoutIfNeeded()
+        let paste = try XCTUnwrap(panel.buttons[.paste]), wordRight = try XCTUnwrap(panel.buttons[.wordRight])
+        XCTAssertGreaterThan(paste.frame.width, wordRight.frame.width * 2.5, "粘贴 fills the freed cell")
+    }
+
     func testTransformRewritesTheSelectionInPlace() async throws {
+        try XCTSkipUnless(KeyboardEditPanel.offersTransforms, "转换 is off")
         let fixture = try await Fixture()
         defer { fixture.close() }
         fixture.keyboard.textTransformConverter = { text, config in config == "s2t.json" ? text.replacingOccurrences(of: "软件", with: "軟件") : nil }
