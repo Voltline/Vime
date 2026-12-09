@@ -864,15 +864,16 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         keysContainer.onDeleteLine = { [weak self] in
             guard let self else { return }
             self.recordCalibrationBackspace(bulk: true)
-            self.onLineDeletionWillBegin?()
+            // With a composition, the swipe takes only the composition and
+            // leaves the host's text alone: the host's context can lag behind
+            // the mark, so the line around it cannot be told apart reliably.
+            let composing = self.session.isComposing
+            if !composing { self.onLineDeletionWillBegin?() }
             self.session.invalidateLearningFeedback()
-            // The composition goes with the line. Committing it first and then
-            // reading the host's context missed the text before it: the
-            // context still lagged behind the commit.
             self.session.reset()
             // The line's suggestions go with it.
             self.session.dismissSuggestions()
-            self.apply([.deleteToLineStart])
+            self.apply(composing ? [] : [.deleteToLineStart])
         }
         divider.isHidden = true
         for button in [brandButton, modeButton, undoButton, expandButton] {
