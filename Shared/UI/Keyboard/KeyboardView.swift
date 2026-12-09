@@ -11,6 +11,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     let preferences: KeyboardPreferences
     var appliedPreferences: KeyboardPreferences.Snapshot?
     let skinCanvas = KeyboardSkinCanvas()
+    /// The top corner radius of the system keyboard shell (iOS 26+ phones).
+    static let shellCornerRadius: CGFloat = 23
     let brandArtwork = UIImageView()
     var onEdit: (([KeyboardEdit]) -> Void)?
     /// Called before the line-deletion swipe touches the composition, while
@@ -702,6 +704,14 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         autoresizingMask = [.flexibleWidth, .flexibleHeight]
         accessibilityIdentifier = "vime.keyboard"
         insertSubview(skinCanvas, at: 0)
+        // The host's shell has rounded top corners; when it leaves no padding
+        // above us, a square skin would cover them. Round only what paints a
+        // background, so key popups are never clipped.
+        for layer in [layer, skinCanvas.layer, header.layer] {
+            layer.cornerRadius = Self.shellCornerRadius
+            layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+        }
+        skinCanvas.layer.masksToBounds = true
         addSubview(header)
         addSubview(keysContainer)
         addSubview(panelScroll)
@@ -854,15 +864,16 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         keysContainer.onDeleteLine = { [weak self] in
             guard let self else { return }
             self.recordCalibrationBackspace(bulk: true)
-            self.onLineDeletionWillBegin?()
+            // With a composition, the swipe takes only the composition and
+            // leaves the host's text alone: the host's context can lag behind
+            // the mark, so the line around it cannot be told apart reliably.
+            let composing = self.session.isComposing
+            if !composing { self.onLineDeletionWillBegin?() }
             self.session.invalidateLearningFeedback()
-            // The composition goes with the line. Committing it first and then
-            // reading the host's context missed the text before it: the
-            // context still lagged behind the commit.
             self.session.reset()
             // The line's suggestions go with it.
             self.session.dismissSuggestions()
-            self.apply([.deleteToLineStart])
+            self.apply(composing ? [] : [.deleteToLineStart])
         }
         divider.isHidden = true
         for button in [brandButton, modeButton, undoButton, expandButton] {
