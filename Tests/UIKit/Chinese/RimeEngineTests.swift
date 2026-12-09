@@ -33,6 +33,21 @@ final class RimeEngineTests: XCTestCase {
         }
     }
 
+    func testListedEnglishWordsKeepTheirUsualForms() throws {
+        let engine = try engine()
+        let wifi = engine.sendAndWait(.type("wifi")).candidates.map(\.text)
+        let familiar = try XCTUnwrap(wifi.firstIndex(of: "WiFi"), "\(wifi.prefix(8))")
+        XCTAssertLessThan(familiar, try XCTUnwrap(wifi.firstIndex(of: "Wi-Fi")), "the familiar form first")
+        _ = engine.sendAndWait(.clear)
+        XCTAssertEqual(engine.sendAndWait(.type("qq")).candidates.first?.text, "QQ")
+        _ = engine.sendAndWait(.clear)
+        for (typed, word) in [("chatgpt", "ChatGPT"), ("oppo", "OPPO"), ("ram", "RAM"), ("visionos", "visionOS")] {
+            let texts = engine.sendAndWait(.type(typed)).candidates.map(\.text)
+            XCTAssertTrue(texts.prefix(5).contains(word), "\(typed): \(texts.prefix(8))")
+            _ = engine.sendAndWait(.clear)
+        }
+    }
+
     func testLoneVowelSyllablesAlsoListWhatTheirShorterStartSpells() throws {
         XCTAssertEqual(PinyinVowelSplit.spelling(for: "ei"), "e'i")
         XCTAssertEqual(PinyinVowelSplit.spelling(for: "en"), "e'n")

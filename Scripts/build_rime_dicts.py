@@ -217,19 +217,32 @@ ENGLISH_SIZE = 70
 ENGLISH_LIMIT = 60000
 # Short words that rank above Chinese abbreviations; other two-letter words
 # would bury abbreviations such as "my" for 没有.
-ENGLISH_SHORT_TOP = {"ok", "hi", "wifi"}
+ENGLISH_SHORT_TOP = {"ok", "hi", "wifi", "qq"}
 # Capitalization the word list lacks or does not prefer, and brand names.
 ENGLISH_CASING = [
     "OK", "iPhone", "iPad", "iPod", "iOS", "iPadOS", "macOS", "watchOS", "tvOS", "visionOS", "iCloud", "iMessage",
     "iTunes", "AirPods", "AirDrop", "MacBook", "iMac", "FaceTime", "CarPlay", "Siri", "Xcode", "GitHub", "GitLab",
     "YouTube", "Google", "Gmail", "Facebook", "Instagram", "WhatsApp", "WeChat", "TikTok", "LinkedIn", "PayPal",
     "Netflix", "Spotify", "Twitter", "Reddit", "Wikipedia", "Microsoft", "Windows", "Android", "Bluetooth",
-    "Wi-Fi", "USB", "PDF", "PPT", "Excel", "PowerPoint", "JavaScript", "TypeScript", "Python", "Java", "Swift",
+    "USB", "PDF", "PPT", "Excel", "PowerPoint", "JavaScript", "TypeScript", "Python", "Java", "Swift",
     "Kotlin", "Linux", "Ubuntu", "ChatGPT", "OpenAI", "Tesla", "Nike", "Adidas", "Starbucks", "McDonald's", "KFC",
     "Uber", "Airbnb", "Amazon", "Apple", "Samsung", "Huawei", "Xiaomi", "Sony", "Nintendo", "PlayStation", "Xbox",
     "Steam", "Zoom", "Slack", "Discord", "Telegram", "Photoshop", "Chrome", "Safari", "Firefox", "HTML", "CSS",
     "API", "AI", "App", "DIY", "VIP", "CEO", "PS", "TV", "PC", "ID", "DJ", "UI", "UX", "FAQ", "GPS", "SUV",
+    # Common in Chinese chat, or cased wrong by the word list.
+    "QQ", "RAM", "ROM", "HP", "HR", "PR", "PM", "MV", "AR", "VR", "Dell", "Intel", "Mac",
+    "OPPO", "vivo", "OnePlus", "Lenovo", "ThinkPad", "ASUS", "ROG", "HarmonyOS", "MIUI", "HyperOS", "ColorOS",
+    "App Store", "Apple Pay", "Apple Watch", "Face ID", "Touch ID", "HomePod", "SSD", "HDR", "OLED", "Type-C",
+    "RTX", "GTX", "KPI", "OKR", "DDL", "GPT", "DeepSeek", "Kimi", "Midjourney", "VS Code", "Redis",
+    "DOTA", "CSGO", "PUBG", "MBTI", "INTJ", "INTP", "ENTJ", "ENTP", "INFJ", "INFP", "ENFJ", "ENFP",
+    "ISTJ", "ISFJ", "ESTJ", "ESFJ", "ISTP", "ISFP", "ESTP", "ESFP", "vlog", "OOC", "coser", "KTV", "K-pop",
+    "emm", "hhh", "okk", "APK", "CBA", "FIFA", "Tencent", "Alibaba", "ByteDance", "BYD", "NIO",
 ]
+# Spellings that give more than one form, the first preferred.
+ENGLISH_FORMS = {"wifi": ["WiFi", "Wi-Fi"]}
+# Frequency per 1e8 words at least for listed words: the word list has many
+# of them rarely or not at all, which would leave them out.
+ENGLISH_LISTED_FREQUENCY = 100
 
 VARIANT_INFO = re.compile(r"^(\+|([ABZCD_][.=?v~V\-@x]?(\{\d+\})?\s*)+)$")
 
@@ -947,6 +960,7 @@ def build_english(cache, valid):
     frequencies = wordfreq_table(source("wordfreq_en", cache))
     forms = load_scowl(cache)
     casing = {re.sub(r"[^a-z]", "", word.lower()): word for word in ENGLISH_CASING}
+    casing.update({code: forms_[0] for code, forms_ in ENGLISH_FORMS.items()})
     by_code = defaultdict(float)
     for word, f in frequencies.items():
         code = re.sub(r"[^a-z]", "", word)
@@ -959,7 +973,8 @@ def build_english(cache, valid):
         words.append((code, casing.get(code) or preferred_form(code, forms[code]), f))
     for code, word in casing.items():
         if code not in by_code:
-            words.append((code, word, 1.0))
+            words.append((code, word, ENGLISH_LISTED_FREQUENCY))
+    words = [(code, word, max(f, ENGLISH_LISTED_FREQUENCY) if code in casing else f) for code, word, f in words]
     words.sort(key=lambda w: -w[2])
     words = words[:ENGLISH_LIMIT]
     top = math.log(words[0][2])
@@ -977,6 +992,8 @@ def build_english(cache, valid):
             quality = 0.3 + 0.6 * rank
         # With initial_quality -1, a weight of (quality + 1) * 1e8 gives this quality.
         entries.append((word, code, (quality + 1) * 1e8))
+        for extra in ENGLISH_FORMS.get(code, [])[1:]:
+            entries.append((extra, code, (quality + 0.99) * 1e8))
     entries.sort(key=lambda e: (-e[2], e[1]))
     return entries
 
