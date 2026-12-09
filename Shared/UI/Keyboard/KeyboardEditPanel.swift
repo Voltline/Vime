@@ -26,13 +26,22 @@ final class KeyboardEditPanel: UIView {
     /// 转换 is off until it is ready to ship; its code stays for later.
     static let offersTransforms = false
 
-    /// Grid placement: column, row and width in columns. Without 转换,
-    /// 粘贴 takes its cell as well.
-    private static let placement: [(KeyboardEditAction, CGFloat, Int, CGFloat)] = [
+    /// Copy and cut are off: hosts hand the keyboard only part of a
+    /// selection (on a device, its first sentence), so they copied part of
+    /// it and cut deleted the rest. Their code stays for when there is a way
+    /// to read a whole selection; the system's menu copies and cuts.
+    static let offersCopyAndCut = false
+
+    /// Grid placement: column, row and width in columns. Without 复制 and
+    /// 剪切, 删除 and 换行 take their cells; without 转换, 粘贴 takes its cell.
+    private static let placement: [(KeyboardEditAction, CGFloat, Int, CGFloat)] = (offersCopyAndCut ? [
         (.lineStart, 0, 0, 1), (.up, 1, 0, 1), (.lineEnd, 2, 0, 1), (.copy, 3, 0, 1), (.deleteBackward, 4, 0, 1),
         (.left, 0, 1, 1), (.down, 1, 1, 1), (.right, 2, 1, 1), (.cut, 3, 1, 1), (.newline, 4, 1, 1),
-        (.wordLeft, 0, 2, 1), (.wordRight, 1, 2, 1),
-    ] + (offersTransforms ? [(.transform, 2, 2, 1), (.paste, 3, 2, 2)] : [(.paste, 2, 2, 3)])
+    ] : [
+        (.lineStart, 0, 0, 1), (.up, 1, 0, 1), (.lineEnd, 2, 0, 1), (.deleteBackward, 3, 0, 2),
+        (.left, 0, 1, 1), (.down, 1, 1, 1), (.right, 2, 1, 1), (.newline, 3, 1, 2),
+    ]) + [(.wordLeft, 0, 2, 1), (.wordRight, 1, 2, 1)]
+        + (offersTransforms ? [(.transform, 2, 2, 1), (.paste, 3, 2, 2)] : [(.paste, 2, 2, 3)])
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -125,7 +134,8 @@ final class KeyboardEditPanel: UIView {
             }
         }
         if !hasSelection { hideTransforms() }
-        notice.text = hasFullAccess ? nil : String(localized: "复制、剪切和粘贴需允许完全访问")
+        notice.text = hasFullAccess ? nil
+            : Self.offersCopyAndCut ? String(localized: "复制、剪切和粘贴需允许完全访问") : String(localized: "粘贴需允许完全访问")
         notice.isHidden = hasFullAccess
         setNeedsLayout()
     }
