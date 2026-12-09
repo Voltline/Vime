@@ -64,8 +64,12 @@ final class KeyboardHostPaddingTests: XCTestCase {
     func testAHostsFirstFrameShowsThePaddingWeGaveBack() {
         // Seen in WeChat: back from QQ, its first frame was the 268.3 asked
         // while padded; QQ's was our full 285.3; a fresh shell's its default.
-        XCTAssertEqual(KeyboardHostPadding.padding(firstFrame: 268.3, fullHeight: 285.3), 17)
-        XCTAssertEqual(KeyboardHostPadding.padding(firstFrame: 264.3, fullHeight: 285.3), 21)
+        // It may also be a height the host kept after dropping its padding
+        // (WeChat back from the background), so only half the toolbar's
+        // inset is given back; the height asked with that reads the same.
+        XCTAssertEqual(KeyboardHostPadding.padding(firstFrame: 268.3, fullHeight: 285.3), 6)
+        XCTAssertEqual(KeyboardHostPadding.padding(firstFrame: 264.3, fullHeight: 285.3), 6)
+        XCTAssertEqual(KeyboardHostPadding.padding(firstFrame: 279.3, fullHeight: 285.3), 6)
         XCTAssertEqual(KeyboardHostPadding.padding(firstFrame: 285.3, fullHeight: 285.3), 0)
         XCTAssertEqual(KeyboardHostPadding.padding(firstFrame: 224, fullHeight: 285.3), 0)
         XCTAssertEqual(KeyboardHostPadding.padding(firstFrame: 275, fullHeight: 285.3), 0, "An older setting's height")

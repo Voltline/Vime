@@ -12,6 +12,10 @@ import Foundation
 /// - Otherwise the host's first frame for the new controller: the height
 ///   this shell last asked of us, which is short by exactly the padding we
 ///   gave back while the shell was padded (`padding(firstFrame:fullHeight:)`).
+///   Hosts keep that height after dropping the padding (WeChat back from a
+///   while in the background), so this read is a guess and gives back only
+///   `guessedPadding`: off by that much either way, never flush with the
+///   shell's top.
 enum KeyboardHostPadding {
     /// iOS releases seen leaving the padding, first and last (major, minor).
     /// Raise `lastAffected` with each Vime release while iOS still does it;
@@ -27,12 +31,18 @@ enum KeyboardHostPadding {
     static let emojiPadding: CGFloat = 21
     static let systemPadding: CGFloat = 17
 
-    /// The padding a host's first frame for a new controller shows: the
-    /// height we asked of this shell while giving that padding back. Any
-    /// other first frame (our full height, the host's default) says none.
+    /// Given back on a guess: half the toolbar's 12 pt inset from the top.
+    static let guessedPadding: CGFloat = 6
+
+    /// The padding to give back for a host's first frame for a new
+    /// controller. A frame short by what we give back for a padded shell
+    /// (in full after a switch, or on a guess) is the height we asked of it
+    /// while padded: `guessedPadding`. Any other first frame (our full
+    /// height, the host's default) says none.
     static func padding(firstFrame height: CGFloat, fullHeight: CGFloat) -> CGFloat {
         let short = fullHeight - height
-        return [systemPadding, emojiPadding].first { abs(short - $0) < 1 } ?? 0
+        let padded = [systemPadding, emojiPadding, guessedPadding].contains { abs(short - $0) < 1 }
+        return padded ? guessedPadding : 0
     }
 
     /// The padding this showing tells us for sure; nil keeps what the
