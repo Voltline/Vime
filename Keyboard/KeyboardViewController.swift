@@ -24,9 +24,8 @@ class KeyboardViewController: UIInputViewController {
     /// torn down the proxy's connection, and reading it crashed in
     /// _UITextDocumentInterface; late candidate deliveries read it then.
     private var hostAttached = false
-    /// The host became active while we were not shown: it is about to show
-    /// us again after coming back from the background.
-    private var activatedBeforeAppear = false
+    /// Only iOS releases known to leave the host's top padding give it back.
+    private static let compensatesHostPadding = KeyboardHostPadding.compensates(on: ProcessInfo.processInfo.operatingSystemVersion)
     /// The proxy while the host is attached.
     private var attachedProxy: UITextDocumentProxy? { hostAttached ? textDocumentProxy : nil }
     private var partialCommitReceipt: KeyboardPartialCommitReceipt?
@@ -145,14 +144,6 @@ class KeyboardViewController: UIInputViewController {
         }
     }
 
-    /// The field's document; a proxy without a host (tests) has none, and
-    /// the non-optional Swift property would trap on its nil.
-    private var documentIdentifier: UUID? {
-        guard let proxy = textDocumentProxy as? NSObject,
-              proxy.responds(to: NSSelectorFromString("documentIdentifier")) else { return nil }
-        return proxy.value(forKey: "documentIdentifier") as? UUID
-    }
-
     /// Which keyboard this showing switched from, as the system's keyboard
     /// preferences record it; nil when they say nothing we can read.
     private var keyboardSwitch: KeyboardHostPadding.Switch? {
@@ -165,8 +156,11 @@ class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        (view as? KeyboardInputView)?.hostWillAppear(document: documentIdentifier, switched: keyboardSwitch, reactivated: activatedBeforeAppear)
-        activatedBeforeAppear = false
+        if Self.compensatesHostPadding {
+            let padding = KeyboardHostPadding.padding(after: keyboardSwitch)
+            if let padding { keyboard.hostTopPadding = padding }
+            (view as? KeyboardInputView)?.readsHostPadding = padding == nil
+        }
         hostAttached = true
         // Before the clear below, which is the first command of this showing.
         RimeEngine.reopenUserDictionaries()
@@ -329,7 +323,6 @@ class KeyboardViewController: UIInputViewController {
         Self.closeSharedFiles()
     }
     @objc private func hostDidBecomeActive() {
-        if !hostAttached { activatedBeforeAppear = true }
         guard hostAttached, isViewLoaded, view.window != nil else { return }
         RimeEngine.reopenUserDictionaries()
         guard clipboardVisible else { return }
