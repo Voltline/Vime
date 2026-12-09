@@ -60,7 +60,6 @@ final class KeyboardInputView: UIView, UIInputViewAudioFeedback {
 
     func refreshSizing() {
         sizing = metrics(for: bounds.width)
-        if hostShown, bounds.width > 0 { Self.recordAsked(sizing) }
         guard heightConstraint?.constant != sizing.height else { return }
         heightConstraint?.constant = sizing.height
         invalidateIntrinsicContentSize()
@@ -76,68 +75,18 @@ final class KeyboardInputView: UIView, UIInputViewAudioFeedback {
             pad: keyboard?.pad ?? sizing.pad, padLarge: keyboard?.padLarge ?? sizing.padLarge)
     }
 
-    // MARK: Host top padding
-
-    /// One extension process serves every host, so the judgement is shared;
-    /// the last document and the host's default heights outlive the process.
-    private static var hostPadding = KeyboardHostPadding(
-        lastDocument: UserDefaults.standard.string(forKey: documentKey).flatMap(UUID.init(uuidString:)),
-        defaultHeights: (UserDefaults.standard.dictionary(forKey: defaultHeightsKey) as? [String: Double] ?? [:])
-            .reduce(into: [:]) { result, entry in if let width = Int(entry.key) { result[width] = CGFloat(entry.value) } },
-        asked: (UserDefaults.standard.array(forKey: askedKey) as? [[Double]] ?? []).compactMap { entry in
-            guard entry.count >= 2 else { return nil }
-            return KeyboardHostPadding.Asked(height: CGFloat(entry[0]), padding: CGFloat(entry[1]),
-                                             width: entry.count > 2 ? Int(entry[2]) : nil)
-        })
-    private static let documentKey = "vime.hostPadding.lastDocument"
-    private static let defaultHeightsKey = "vime.hostPadding.defaultHeights"
-    private static let askedKey = "vime.hostPadding.askedHeights"
-
-    /// Only a root its controller showed reads the host's frames.
-    private var hostShown = false
-
-    /// Only iOS releases known to leave the padding are compensated.
-    private static let compensates = KeyboardHostPadding.compensates(on: ProcessInfo.processInfo.operatingSystemVersion)
-
-    func hostWillAppear(document: UUID?, switched: KeyboardHostPadding.Switch?, reactivated: Bool = false) {
-        guard Self.compensates else {
-            keyboard?.hostTopPadding = 0
-            return
-        }
-        hostShown = true
-        let before = Self.hostPadding
-        Self.hostPadding.appear(document: document, switched: switched,
-                                reactivated: reactivated && KeyboardHostPadding.exactGuesses)
-        if Self.hostPadding.lastDocument != before.lastDocument {
-            UserDefaults.standard.set(Self.hostPadding.lastDocument?.uuidString, forKey: Self.documentKey)
-        }
-        keyboard?.hostTopPadding = Self.hostPadding.givenBack
-    }
-
-    /// Remembers the height a shown root asks the host for, which the host
-    /// may hand back from its cache on a later showing.
-    private static func recordAsked(_ metrics: KeyboardMetrics) {
-        let before = hostPadding.asked
-        hostPadding.ask(metrics.height, givenBack: metrics.hostPaddingReturned, width: metrics.width)
-        guard hostPadding.asked != before else { return }
-        UserDefaults.standard.set(hostPadding.asked.map { entry in
-            [Double(entry.height), Double(entry.padding)] + (entry.width.map { [Double($0)] } ?? [])
-        }, forKey: askedKey)
-    }
+    /// Set at a showing that did not tell the padding: the host's next frame
+    /// near our height does (see `KeyboardHostPadding`).
+    var readsHostPadding = false
 
     override var frame: CGRect {
         didSet {
-            guard hostShown, frame.size != oldValue.size, frame.origin == .zero else { return }
-            let before = Self.hostPadding
-            let full = metrics(for: frame.width, hostTopPadding: 0)
-            Self.hostPadding.resized(from: oldValue.height, to: frame.height, width: frame.width,
-                                     fullHeight: full.height, givesBack: !full.alignsToolbarToKeys)
-            guard Self.hostPadding != before else { return }
-            if Self.hostPadding.defaultHeights != before.defaultHeights {
-                let stored = Self.hostPadding.defaultHeights.reduce(into: [String: Double]()) { $0[String($1.key)] = Double($1.value) }
-                UserDefaults.standard.set(stored, forKey: Self.defaultHeightsKey)
-            }
-            keyboard?.hostTopPadding = Self.hostPadding.givenBack
+            guard readsHostPadding, frame.size != oldValue.size, frame.origin == .zero, let keyboard else { return }
+            let full = metrics(for: frame.width, hostTopPadding: 0).height
+            // Placeholder frames (the loaded default, the full screen) come first.
+            guard frame.height <= full + 1 else { return }
+            readsHostPadding = false
+            keyboard.hostTopPadding = KeyboardHostPadding.padding(firstFrame: frame.height, fullHeight: full)
         }
     }
 
