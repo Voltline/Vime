@@ -11,6 +11,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     let preferences: KeyboardPreferences
     var appliedPreferences: KeyboardPreferences.Snapshot?
     let skinCanvas = KeyboardSkinCanvas()
+    /// The top corner radius of the system keyboard shell (iOS 26+ phones).
+    static let shellCornerRadius: CGFloat = 23
     let brandArtwork = UIImageView()
     var onEdit: (([KeyboardEdit]) -> Void)?
     /// Called before the line-deletion swipe touches the composition, while
@@ -702,6 +704,14 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         autoresizingMask = [.flexibleWidth, .flexibleHeight]
         accessibilityIdentifier = "vime.keyboard"
         insertSubview(skinCanvas, at: 0)
+        // The host's shell has rounded top corners; when it leaves no padding
+        // above us, a square skin would cover them. Round only what paints a
+        // background, so key popups are never clipped.
+        for layer in [layer, skinCanvas.layer, header.layer] {
+            layer.cornerRadius = Self.shellCornerRadius
+            layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+        }
+        skinCanvas.layer.masksToBounds = true
         addSubview(header)
         addSubview(keysContainer)
         addSubview(panelScroll)
