@@ -24120,6 +24120,34 @@
         }
       }
     },
+    "移动光标和粘贴" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move the cursor and paste"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カーソル移動、ペースト"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "커서 이동, 붙여넣기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移動游標和貼上"
+          }
+        }
+      }
+    },
     "移动光标、复制、剪切和粘贴" : {
       "localizations" : {
         "en" : {
@@ -24648,6 +24676,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請先在文字中選取內容"
+          }
+        }
+      }
+    },
+    "粘贴需允许完全访问" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste needs Full Access"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ペーストにはフルアクセスが必要です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "붙여넣기에는 전체 접근 허용이 필요합니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "貼上需允許完整取用"
           }
         }
       }

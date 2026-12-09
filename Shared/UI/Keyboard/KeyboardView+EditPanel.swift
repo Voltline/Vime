@@ -50,6 +50,7 @@ extension KeyboardView {
         let context = editContext
         switch action {
         case .copy, .cut:
+            guard KeyboardEditPanel.offersCopyAndCut else { return }
             guard hasFullAccess, let selection = context.selection, !selection.isEmpty else {
                 announceEdit(hasFullAccess ? String(localized: "先在文本中选中文字") : String(localized: "需要允许键盘完全访问"))
                 return
