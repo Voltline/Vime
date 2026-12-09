@@ -240,7 +240,32 @@ final class KeyboardEditPanelTests: XCTestCase {
         XCTAssertEqual(fixture.text.text, "hello world\nsecond 漢字👩🏽‍💻 line", "Moving never edits")
     }
 
+    func testCopyAndCutAreOffAndPasteNeedsFullAccess() async throws {
+        // Hosts hand a keyboard only part of a selection (on a device, its
+        // first sentence): copy took part of it and cut deleted the rest.
+        try XCTSkipIf(KeyboardEditPanel.offersCopyAndCut)
+        let fixture = try await Fixture()
+        defer { fixture.close() }
+        fixture.text.text = "keep this text"
+        fixture.text.selectedRange = NSRange(location: 5, length: 4)
+        fixture.keyboard.openEditPanel()
+        let panel = try XCTUnwrap(fixture.keyboard.editPanel)
+        XCTAssertNil(panel.buttons[.copy])
+        XCTAssertNil(panel.buttons[.cut])
+        fixture.keyboard.performEditAction(.cut)
+        XCTAssertNil(fixture.pasteboard)
+        XCTAssertEqual(fixture.text.text, "keep this text")
+        XCTAssertTrue(try XCTUnwrap(panel.buttons[.paste]).isEnabled)
+        XCTAssertTrue(try XCTUnwrap(panel.buttons[.deleteBackward]).isEnabled)
+
+        fixture.keyboard.hasFullAccess = false
+        XCTAssertFalse(try XCTUnwrap(panel.buttons[.paste]).isEnabled)
+        let notice = try XCTUnwrap(fixture.descendants.compactMap { $0 as? UILabel }.first { $0.accessibilityIdentifier == "vime.edit.notice" })
+        XCTAssertEqual(notice.text, String(localized: "粘贴需允许完全访问"))
+    }
+
     func testCopyAndCutNeedASelectionAndFullAccess() async throws {
+        try XCTSkipUnless(KeyboardEditPanel.offersCopyAndCut, "复制 and 剪切 are off")
         let fixture = try await Fixture()
         defer { fixture.close() }
         fixture.text.text = "keep this text"
@@ -420,8 +445,8 @@ final class KeyboardEditPanelTests: XCTestCase {
         actions = []
         try XCTUnwrap(panel.buttons[.right]).sendActions(for: .touchUpInside)
         XCTAssertEqual(actions, [.right])
-        try XCTUnwrap(panel.buttons[.copy]).sendActions(for: .touchUpInside)
-        XCTAssertEqual(actions, [.right, .copy])
+        try XCTUnwrap(panel.buttons[.paste]).sendActions(for: .touchUpInside)
+        XCTAssertEqual(actions, [.right, .paste])
         // A press that slides off and back acts on its touch-down only.
         actions = []
         let delete = try XCTUnwrap(panel.buttons[.deleteBackward])

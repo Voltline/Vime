@@ -187,7 +187,7 @@ final class KeyboardSettingsPanel: UIScrollView {
         ])
         edit.accessibilityIdentifier = "vime.setting.edit"
         edit.accessibilityLabel = String(localized: "文本编辑")
-        edit.accessibilityHint = String(localized: "移动光标、复制、剪切和粘贴")
+        edit.accessibilityHint = KeyboardEditPanel.offersCopyAndCut ? String(localized: "移动光标、复制、剪切和粘贴") : String(localized: "移动光标和粘贴")
         edit.addAction(UIAction { [weak self] _ in self?.onEdit?() }, for: .touchUpInside)
         stack.addArrangedSubview(group(edit))
 
