@@ -169,7 +169,7 @@ def check(arguments):
                                 f"test it and update 验收构建 in the draft release, or clear it.")
             elif arguments.head_time and \
                     datetime.fromisoformat(newest["uploadedDate"]) < datetime.fromisoformat(arguments.head_time):
-                warnings.append(f"The release branch changed after build {newest['version']} was uploaded; wait for Xcode Cloud "
+                warnings.append(f"The release branch changed after build {newest['version']} was uploaded; send it to beta and wait for Xcode Cloud "
                                 f"to upload the new build" + (", then test it and update 验收构建." if accepted else "."))
             elif os.environ.get("GITHUB_OUTPUT"):
                 with open(os.environ["GITHUB_OUTPUT"], "a") as output:

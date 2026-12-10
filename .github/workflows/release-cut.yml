@@ -1,7 +1,8 @@
 name: Release cut
 
 # Freezes a version: writes the marketing version on dev and cuts release/x.y
-# from it. Xcode Cloud builds every change to a release/ branch for TestFlight;
+# from it. Xcode Cloud builds TestFlight from beta, which a build/ PR moves to
+# the release branch when a build is wanted;
 # review fixes then go to that branch as fix/ pull requests, and the Release
 # branch workflow merges them back into dev. With hotfix on, release/x.y.z is
 # cut from main instead (the released version), and dev is left alone.
