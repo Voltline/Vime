@@ -4030,6 +4030,34 @@
         }
       }
     },
+    "外来语英文" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "English for Loanwords"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外来語の英語"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "외래어 영어"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "外來語英文"
+          }
+        }
+      }
+    },
     "大写" : {
       "localizations" : {
         "en" : {
@@ -5258,6 +5286,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "片假名"
+          }
+        }
+      }
+    },
+    "片假名候选旁显示英文原词，输入英文也能打出片假名" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the English word next to katakana candidates, and type English to get katakana"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カタカナの候補に元の英語を表示し、英語を入力してもカタカナを出せます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가타카나 후보 옆에 원래 영어 단어를 표시하고, 영어를 입력해도 가타카나가 나와요"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "片假名候選旁顯示英文原詞，輸入英文也能打出片假名"
           }
         }
       }
@@ -20357,31 +20413,60 @@
         }
       }
     },
-    "表记偏好与补充词语" : {
+    "表记偏好、补充词语与外来语英文" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spelling preferences and extra words"
+            "value" : "Spelling preferences, extra words and English for loanwords"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "表記の好みと補足語彙"
+            "value" : "表記の好み、補足語彙、外来語の英語"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "표기 선호 및 추가 단어"
+            "value" : "표기 선호, 추가 단어, 외래어 영어"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "表記偏好與補充詞語"
+            "value" : "表記偏好、補充詞語與外來語英文"
+          }
+        }
+      }
+    },
+    "从语汇素字段提取片假名外来语的英文原词，与 JMdict 合并并经人工审核" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vime extracts the English source words of katakana loanwords from the lexeme fields, merges them with JMdict and reviews them by hand"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vime は語彙素の項目からカタカナ外来語の英語の原語を取り出し、JMdict と統合して人手で確認しています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vime은 어휘소 필드에서 가타카나 외래어의 영어 원어를 추출해 JMdict와 합치고 사람이 직접 검토합니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從語彙素欄位擷取片假名外來語的英文原詞，與 JMdict 合併並經人工審核"
           }
         }
       }

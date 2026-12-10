@@ -5,6 +5,8 @@ nonisolated enum CandidateSource: String, Codable, Sendable {
     case enginePrediction, specialConversion, emoji, userDictionary, rememberedConversion
     /// A kanji word found by its Mandarin reading (PinyinKanjiLookup).
     case pinyinLookup
+    /// Katakana for an English word typed whole (EnglishKatakanaCandidates).
+    case englishKatakana
     // Compatibility for existing callers; diagnostics use the canonical source.
     static let kana = Self.scriptVariant
     static let correction = Self.typoCorrection

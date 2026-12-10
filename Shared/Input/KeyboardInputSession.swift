@@ -151,6 +151,9 @@ protocol KeyboardInputSession: AnyObject {
     func setJapanesePunctuation(_ style: JapanesePunctuationStyle)
     /// Japanese mode also offers kanji words typed by their Mandarin reading.
     func setPinyinLookupEnabled(_ enabled: Bool)
+    /// Japanese mode shows English next to katakana loanwords and offers
+    /// the katakana for typed English.
+    func setKatakanaEnglishEnabled(_ enabled: Bool)
     /// Chinese mode shows traditional characters.
     func setTraditionalChinese(_ enabled: Bool)
     /// Chinese mode lets the Chinese model reorder candidates.
@@ -207,6 +210,7 @@ extension KeyboardInputSession {
     func setLiveConversion(_ enabled: Bool) {}
     func setJapanesePunctuation(_ style: JapanesePunctuationStyle) {}
     func setPinyinLookupEnabled(_ enabled: Bool) {}
+    func setKatakanaEnglishEnabled(_ enabled: Bool) {}
     func setTraditionalChinese(_ enabled: Bool) {}
     func setChineseLanguageModel(_ enabled: Bool) {}
     func setFuzzyPinyin(_ groups: FuzzyPinyin) {}

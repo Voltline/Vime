@@ -87,6 +87,7 @@
 				Resources/DictionarySource.json,
 				Resources/EnglishGlideLexicon.txt,
 				Resources/JapaneseLexicon.tsv,
+				Resources/KatakanaEnglish.tsv,
 				Resources/KoreanLexicon.bin,
 				Resources/PinyinKanjiLookup.bin,
 				Resources/PinyinKanjiLookupSource.json,

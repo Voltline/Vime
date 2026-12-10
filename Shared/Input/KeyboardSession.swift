@@ -91,6 +91,20 @@ final class KeyboardSession: KeyboardInputSession {
         }
     }
     func setPinyinLookupEnabled(_ enabled: Bool) { pinyinLookupEnabled = enabled }
+    /// Katakana loanwords show their English source word, and English typed
+    /// whole offers the katakana (EnglishKatakanaCandidates). Off until the
+    /// view sets it from KeyboardPreferences.katakanaEnglish, like pinyin.
+    var katakanaEnglishEnabled = false {
+        didSet {
+            // The table takes a few milliseconds to read; do it off the main thread.
+            if katakanaEnglishEnabled { DispatchQueue.global(qos: .utility).async { _ = KatakanaEnglish.shared } }
+            guard oldValue != katakanaEnglishEnabled, isComposing, selectedIndex == nil else { return }
+            refresh(); onCandidatesChange?()
+        }
+    }
+    func setKatakanaEnglishEnabled(_ enabled: Bool) { katakanaEnglishEnabled = enabled }
+    /// The bundled table unless a test supplies another, read on first use.
+    lazy var katakanaEnglish: KatakanaEnglish? = KatakanaEnglish.shared
     /// The bundled table unless a test supplies another.
     var pinyinLookup: PinyinKanjiLookup? = PinyinKanjiLookup.shared
     var reconvertibleCommit: (text: String, reading: String)? {
@@ -294,6 +308,11 @@ final class KeyboardSession: KeyboardInputSession {
         var value = original
         value.selectionToken = CandidateSelectionToken(sessionID: presentationSessionID,
             generation: candidateListGeneration, index: index, kind: kind)
+        // A loanword with nothing else to note shows its English source word.
+        if katakanaEnglishEnabled, value.detailAnnotation == nil, value.correction == nil, value.rubyReading == nil,
+           let hint = katakanaEnglish?.hint(for: value.text) {
+            value.detailAnnotation = hint
+        }
         return value
     }
 
@@ -482,7 +501,7 @@ final class KeyboardSession: KeyboardInputSession {
         let reading = composing
         selectionLog.debug("Selection revision=\(self.revision) rank=\(index + 1) consumedKana=\(snapshot.consumedReadingCount) remainingKana=\(snapshot.remainingComposition.convertTarget.count) full=\(snapshot.fullConsumption) source=\(snapshot.source.rawValue, privacy: .public)")
         finishLearningFeedback()
-        if snapshot.source == .pinyinLookup {
+        if snapshot.source == .pinyinLookup || snapshot.source == .englishKatakana {
             // The word's reading is not the typed kana (jiancha is じあんちゃ,
             // 検察 is けんさつ), so neither Japanese learning nor preference
             // memory sees this commit: either would pair the wrong reading.
@@ -896,10 +915,17 @@ final class KeyboardSession: KeyboardInputSession {
     /// range-limited conversion converts only part of the reading, so it
     /// gets none. The lookup takes well under a millisecond.
     private func addingPinyinLookup(to values: [CandidateSnapshot], revision: Int) -> [CandidateSnapshot] {
-        guard pinyinLookupEnabled, conversionLength == nil, isComposing,
-              let pinyinLookup else { return values }
-        return PinyinLookupCandidates.merge(values, composing: composing, revision: revision, lookup: pinyinLookup,
-                                            pinyinContext: pinyinLettersLatched)
+        guard conversionLength == nil, isComposing else { return values }
+        var values = values
+        if pinyinLookupEnabled, let pinyinLookup {
+            values = PinyinLookupCandidates.merge(values, composing: composing, revision: revision, lookup: pinyinLookup,
+                                                  pinyinContext: pinyinLettersLatched)
+        }
+        // An English word typed whole also offers its katakana.
+        if katakanaEnglishEnabled, let katakanaEnglish {
+            values = EnglishKatakanaCandidates.merge(values, composing: composing, revision: revision, table: katakanaEnglish)
+        }
+        return values
     }
 
     private func refresh(boundary: Bool = false, leftContextOverride: String? = nil, startedAt: TimeInterval? = nil) {
