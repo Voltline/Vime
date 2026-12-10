@@ -1,10 +1,10 @@
 __build_info:
   rime_version: vime
   timestamps:
-    default: 1796486758
+    default: 1796867099
     default.custom: 0
     vime_shuangpin_pyjj.custom: 0
-    vime_shuangpin_pyjj.schema: 1796486758
+    vime_shuangpin_pyjj.schema: 1796867099
 engine:
   filters:
     - simplifier
@@ -188,6 +188,7 @@ speller:
     - "xform/^jing$/jq>/"
     - "xform/^jiong$/jy>/"
     - "xform/^jiu$/jn>/"
+    - "derive/^ju$/jv>/"
     - "xform/^ju$/ju>/"
     - "xform/^juan$/jc>/"
     - "xform/^jue$/jx>/"
@@ -310,6 +311,7 @@ speller:
     - "xform/^qing$/qq>/"
     - "xform/^qiong$/qy>/"
     - "xform/^qiu$/qn>/"
+    - "derive/^qu$/qv>/"
     - "xform/^qu$/qu>/"
     - "xform/^quan$/qc>/"
     - "xform/^que$/qx>/"
@@ -403,6 +405,7 @@ speller:
     - "xform/^xing$/xq>/"
     - "xform/^xiong$/xy>/"
     - "xform/^xiu$/xn>/"
+    - "derive/^xu$/xv>/"
     - "xform/^xu$/xu>/"
     - "xform/^xuan$/xc>/"
     - "xform/^xue$/xx>/"
@@ -418,6 +421,7 @@ speller:
     - "xform/^yo$/yo>/"
     - "xform/^yong$/yy>/"
     - "xform/^you$/yp>/"
+    - "derive/^yu$/yv>/"
     - "xform/^yu$/yu>/"
     - "xform/^yuan$/yc>/"
     - "xform/^yue$/yx>/"

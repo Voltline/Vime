@@ -179,6 +179,29 @@ final class ChineseShuangpinSessionTests: XCTestCase {
         }
     }
 
+    func testJuQuXuYuAlsoGoOnTheUmlautKey() throws {
+        // ju, qu, xu and yu are ü under the hood, so like Rime's schemes
+        // every scheme takes them on its ü key as well as on u.
+        for scheme in ShuangpinScheme.allCases {
+            let key = try XCTUnwrap(scheme.code(for: "lv")?.last, "\(scheme)")
+            for initial in "jqxy" {
+                XCTAssertEqual(scheme.syllable(for: "\(initial)\(key)"), "\(initial)u", "\(scheme)")
+                XCTAssertEqual(scheme.syllable(for: "\(initial)u"), "\(initial)u", "\(scheme) keeps u")
+            }
+        }
+        for (scheme, keys) in [(ShuangpinScheme.flypy, "jvzi"), (.mspy, "jyzi"), (.abc, "jvzi")] {
+            let session = try session(scheme)
+            _ = session.type(keys)
+            waitUntilCurrent(session)
+            XCTAssertTrue(session.candidatePresentations.prefix(3).contains { $0.text == "句子" }, "\(scheme)")
+            XCTAssertEqual(session.markedText?.text, "ju" + ChineseInputSession.syllableGap + "zi", "\(scheme)")
+        }
+        let flypy = try session(.flypy)
+        _ = flypy.type("yvyj")
+        waitUntilCurrent(flypy)
+        XCTAssertTrue(flypy.candidatePresentations.prefix(3).contains { $0.text == "语言" })
+    }
+
     func testFullPinyinAgain() throws {
         let session = try session()
         session.setChineseLayout(.fullPinyin)
