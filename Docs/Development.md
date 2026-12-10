@@ -126,12 +126,13 @@ flowchart LR
     dev -- "冻结：手动运行<br/>写入版本号并切出" --> release["release/x.y"]
     fixes["fix/* · docs/*<br/>chore/* · build/*"] -- "PR，审核修复" --> release
     release -. "每次合并后<br/>自动合回" .-> dev
-    release -- "每次 App 变化" --> testflight(["Xcode Cloud → TestFlight"])
+    release -- "送测：build/ PR<br/>手动合并" --> beta
+    beta -- "每次 App 变化" --> testflight(["Xcode Cloud → TestFlight"])
     release -- "手动运行<br/>提交验收过的构建" --> review(["App Store 审核"])
     release -- "提交成功后<br/>快进并打 v 标签" --> main
     main -- "热修复：切出" --> hotfix["release/x.y.z"]
     classDef branch fill:#eef4ff,stroke:#3b6fd8,stroke-width:2px
-    class dev,release,main,hotfix branch
+    class dev,release,beta,main,hotfix branch
 ```
 
 | 分支 | 用途 | 更新方式 |
@@ -139,7 +140,8 @@ flowchart LR
 | `feat/<名称>` / `fix/<名称>` / `perf/<名称>` | 功能、修复或性能优化 | 从 `dev` 切出，开 PR 合入 `dev`；冻结后的版本修复从 `release/x.y` 切出 `fix/`，合入该 `release/x.y` |
 | `docs/<名称>` / `chore/<名称>` / `build/<名称>` | 文档、维护、构建配置 | 通常合入 `dev`；只与正在测试的版本有关时也可合入 `release/x.y` |
 | `dev` | 主干，GitHub 默认分支 | 上述 PR，按批合并；版本号提交和 `release/*` 回合由流程直接写入 |
-| `release/x.y` | 冻结的版本，TestFlight 构建来源 | 由冻结任务从 `dev` 切出；之后只接受 `fix/` `docs/` `chore/` `build/` PR |
+| `release/x.y` | 冻结的版本 | 由冻结任务从 `dev` 切出；之后只接受 `fix/` `docs/` `chore/` `build/` PR |
+| `beta` | TestFlight 构建来源 | 只接受 `build/` PR，内容取自正在测试的 `release/*`（见「送测」） |
 | `release/x.y.z` | 热修复 | 由冻结任务（勾选 `hotfix`）从 `main` 切出；同样只接受上述 PR |
 | `main` | 已提交审核的版本 | 提审任务成功后快进到所提交的 `release/*`，并打 `v<版本>` 标签 |
 
@@ -160,8 +162,8 @@ flowchart LR
 目前功能更新较多，冻结和提交审核都手动运行。[release-cut.yml](../.github/workflows/release-cut.yml) 中注释保留了周三 03:00 的定时冻结，[weekly-release.yml](../.github/workflows/weekly-release.yml) 中保留了周六 10:00 的定时提交，节奏稳定后可以恢复。
 
 1. **随时**：改动按批合入 `dev`。要进入下一版本的改动在冻结之前合并。
-2. **冻结**：在 Actions 页面运行 [Release cut](../.github/workflows/release-cut.yml)（下称冻结任务）。它检查 `dev` 是否有 `main` 之外、会影响 App 的提交：不计合并提交，也不计只改 `Docs/`、`.github/`、`site/`、`Tests/` 和 Markdown 文件的提交。有则在 `dev` 写入营销版本，从同一提交切出 `release/<版本>`；没有则不切。分支的出现触发 Xcode Cloud 的 TestFlight workflow，同时 Release branch 工作流创建草稿 Release `v<版本>`。此后合入 `dev` 的改动属于下一个版本。
-3. **测试与修复**：在最新的 TestFlight 构建上做验收（见「测试层次」），并填写更新说明（见下文「更新说明」）。发现问题时从 `release/<版本>` 切出 `fix/<名称>`，PR 合入 `release/<版本>`；合并后 Xcode Cloud 出新构建，Release branch 工作流把修复合回 `dev`，并在 App 有变化时更新草稿的 PR 列表、清空「验收构建」。「验收构建」留空时，提审任务提交此版本最新的已处理构建；填写构建号则只提交该构建；填写其他文字（例如「暂停」）则不提交。
+2. **冻结**：在 Actions 页面运行 [Release cut](../.github/workflows/release-cut.yml)（下称冻结任务）。它检查 `dev` 是否有 `main` 之外、会影响 App 的提交：不计合并提交，也不计只改 `Docs/`、`.github/`、`site/`、`Tests/` 和 Markdown 文件的提交。有则在 `dev` 写入营销版本，从同一提交切出 `release/<版本>`；没有则不切。同时 Release branch 工作流创建草稿 Release `v<版本>`。要出第一个 TestFlight 构建时按「送测」把它送到 `beta`。此后合入 `dev` 的改动属于下一个版本。
+3. **测试与修复**：在最新的 TestFlight 构建上做验收（见「测试层次」），并填写更新说明（见下文「更新说明」）。发现问题时从 `release/<版本>` 切出 `fix/<名称>`，PR 合入 `release/<版本>`；合并后 Release branch 工作流把修复合回 `dev`，并在 App 有变化时更新草稿的 PR 列表、清空「验收构建」。合并不会出构建：攒够一批修复后按「送测」送到 `beta`，一次只出一个包。「验收构建」留空时，提审任务提交此版本最新的已处理构建；填写构建号则只提交该构建；填写其他文字（例如「暂停」）则不提交。
 4. **手动提交**：先在 App Store Connect 上传本版本需要的新截图（任务用 `--skip_screenshots`，不改截图），再在 Actions 页面运行 [Weekly App Store release](../.github/workflows/weekly-release.yml)（下称提审任务）。它默认取版本最高的 `release/*`（可用 `branch` 输入指定），在它领先 `main` 时提交此版本最新的已处理构建。提交前先做一次只读检查（见下文「提交前检查」）：该构建的上传时间必须晚于该分支最近一次影响 App 的提交，「验收构建」填写了构建号时必须与它一致，否则不提交。检查通过后提交审核，快进 `main`、打标签并发布 Release，Release 中的「验收构建」填为实际提交的构建号。审核通过后自动上架（`AUTOMATIC_RELEASE`）。若该版本已有标签，说明领先的只是提交审核后才合入的改动：此时只快进 `main`，不再提交，这些改动已合回 `dev`，随下一个版本发布。
 
 提审任务运行时可以关闭 `submit`，只推进 `main` 与标签，例如审核已在 App Store Connect 手动提交时。
@@ -203,15 +205,19 @@ App Store 每次提交更新都要求各语言的「此版本的新增内容」�
   - 个人仓库不能把 GitHub Actions 加入绕过名单，因此三条规则的绕过名单都是部署密钥（Deploy keys）：冻结、合回和提审任务用有写权限的 `vime-release` 部署密钥推送。仓库中不要添加其他部署密钥，否则它们同样可以绕过规则。
 - **Actions 设置**：合回冲突时工作流用 `GITHUB_TOKEN` 开 PR，需要在 Settings → Actions → General 中勾选「Allow GitHub Actions to create and approve pull requests」；不勾选时只给出警告，需手动开 PR。
 - **Secrets**：`RELEASE_DEPLOY_KEY`（上述部署密钥的私钥），以及 `ASC_KEY_ID`、`ASC_ISSUER_ID`、`ASC_PRIVATE_KEY`（App Store Connect API 密钥，App Manager 角色，私钥填 `.p8` 文件全文）。
-- **Xcode Cloud**：TestFlight workflow 的启动条件为分支变化，分支条件设为前缀 `release/`，并在文件条件中忽略 `Docs/`、`.github/`、`site/`、`Tests/` 与 `*.md`（与冻结任务的判断一致）；archive 后分发到 TestFlight。
+- **Xcode Cloud**：TestFlight workflow 的启动条件为分支变化，分支条件设为 `beta`（不是 `release/` 前缀：那样每合并一个修复就出一个包），并在文件条件中忽略 `Docs/`、`.github/`、`site/`、`Tests/` 与 `*.md`（与冻结任务的判断一致）；archive 后分发到 TestFlight。
 
-### 停用 beta
+### 送测
 
-`beta` 分支已不再使用：没有工作流读取它，`branch-policy` 也不再接受合入它的 PR。它暂时保留，确认 1.5 按上述流程发布后再删除：先在 Settings → Rules → Rulesets 删除 `beta` 规则（它禁止删除分支），再删除分支：
+`release/*` 的合并不直接出构建；`beta` 才是 Xcode Cloud 的构建来源，每次 App 变化出一个 TestFlight 包。要出包时，把正在测试的 `release/<版本>` 的最新提交推成 `build/<名称>`，开 PR 合入 `beta`，`branch-policy` 通过后合并：
 
 ```bash
-gh api -X DELETE repos/Voltline/Vime/git/refs/heads/beta
+git fetch origin
+git push origin origin/release/1.5:refs/heads/build/1.5-beta-1
+gh pr create --base beta --head build/1.5-beta-1 --title "build(beta): 1.5 beta 1" --body "Send release/1.5 to TestFlight."
 ```
+
+`beta` 只经由 merge PR 前进，从不强推。规则 `beta`：禁止强推和删除，要求 PR（只允许 merge commit）与 `branch-policy` 检查通过；`branch-policy` 对 `beta` 只接受 `build/` 分支。提审前检查会在分支有构建之后的 App 改动时给出警告，提醒先送测。
 
 ### 审核异常
 
