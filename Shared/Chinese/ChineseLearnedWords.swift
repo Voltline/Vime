@@ -146,10 +146,21 @@ nonisolated struct ChineseLearnedWords: @unchecked Sendable {
         defaults.set(UUID().uuidString, forKey: Self.revisionKey)
     }
 
+    /// Lines in one waiting file. The keyboard merges a file in one go
+    /// (2,000 words take about 40 ms in the simulator) and can stop between
+    /// files when a key comes, so a large import never holds up typing.
+    static let pendingFileLines = 2_000
+
     private func leave(_ lines: String) throws {
         try FileManager.default.createDirectory(at: pendingDirectory, withIntermediateDirectories: true)
-        let name = String(format: "%.6f", Date().timeIntervalSince1970) + "-" + UUID().uuidString + ".txt"
-        try Data(lines.utf8).write(to: pendingDirectory.appendingPathComponent(name), options: .atomic)
+        let name = String(format: "%.6f", Date().timeIntervalSince1970) + "-" + UUID().uuidString
+        let all = lines.split(separator: "\n", omittingEmptySubsequences: true)
+        for (index, start) in stride(from: 0, to: all.count, by: Self.pendingFileLines).enumerated() {
+            let part = all[start..<min(start + Self.pendingFileLines, all.count)].joined(separator: "\n") + "\n"
+            // The index keeps the parts in order among the sorted names.
+            let file = pendingDirectory.appendingPathComponent(name + String(format: "-%05d.txt", index))
+            try Data(part.utf8).write(to: file, options: .atomic)
+        }
         defaults.set(UUID().uuidString, forKey: Self.revisionKey)
     }
 
@@ -163,13 +174,20 @@ nonisolated struct ChineseLearnedWords: @unchecked Sendable {
 
     // MARK: Keyboard
 
-    /// Merges every waiting change into the dictionary. Rime must not be
-    /// running on it. A change that fails stays for a later try.
-    func applyPending() {
+    /// Merges the waiting changes into the dictionary, in order, until
+    /// `shouldStop` says a key is waiting. Rime must not be running on it.
+    /// A change that fails stays for a later try. Returns whether every
+    /// change was tried; the rest wait for the next start.
+    @discardableResult
+    func applyPending(shouldStop: () -> Bool = { false }) -> Bool {
         try? FileManager.default.createDirectory(at: userDirectory, withIntermediateDirectories: true)
-        for file in pendingFiles() where vime_rime_userdb_import(database.path, Self.dictionary, file.path) >= 0 {
-            try? FileManager.default.removeItem(at: file)
+        for file in pendingFiles() {
+            if shouldStop() { return false }
+            if vime_rime_userdb_import(database.path, Self.dictionary, file.path) >= 0 {
+                try? FileManager.default.removeItem(at: file)
+            }
         }
+        return true
     }
 
     // MARK: Text
