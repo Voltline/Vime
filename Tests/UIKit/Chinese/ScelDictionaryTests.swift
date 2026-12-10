@@ -59,6 +59,31 @@ final class ScelDictionaryTests: XCTestCase {
         XCTAssertThrowsError(try learned.importCellDictionary(Data("栅格\tzha ge\t1\n".utf8)))
     }
 
+    func testALargeImportMergesInPartsThatCanStopForAKey() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "ScelDictionaryTests-\(UUID().uuidString)"))
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("ScelDictionaryTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let pending = root.appendingPathComponent("pending")
+        let learned = ChineseLearnedWords(userDirectory: root.appendingPathComponent("user"), pendingDirectory: pending, defaults: defaults)
+        let syllables = ["ba", "ma", "zhong", "guo", "ren", "min"], characters = Array("巴马中国人民")
+        let count = ChineseLearnedWords.pendingFileLines * 2 + 500
+        let lines = (0..<count).map { index -> String in
+            let digits = (0..<5).map { index / Int(pow(6, Double($0))) % 6 }
+            return String(digits.map { characters[$0] }) + "\t" + digits.map { syllables[$0] }.joined(separator: " ") + "\t1\n"
+        }
+        XCTAssertEqual(try learned.importFile(Data(lines.joined().utf8)).added, count)
+        func waiting() throws -> [String] { try FileManager.default.contentsOfDirectory(atPath: pending.path).sorted() }
+        XCTAssertEqual(try waiting().count, 3, "split into parts")
+
+        // A key comes after the first part: the rest waits.
+        var parts = 0
+        XCTAssertFalse(learned.applyPending { defer { parts += 1 }; return parts == 1 })
+        XCTAssertEqual(try waiting().count, 2)
+        XCTAssertTrue(learned.applyPending())
+        XCTAssertEqual(try waiting(), [])
+        XCTAssertEqual(try learned.words().count, count)
+    }
+
     /// A .scel file as the format is described: a header with the name, the
     /// pinyin table at 0x1540 and the word groups from 0x2628 (0x26C4 when
     /// byte 4 is 0x45).
