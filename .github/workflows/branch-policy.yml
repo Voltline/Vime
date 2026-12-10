@@ -18,11 +18,12 @@ jobs:
           case "$BASE" in
             dev) pattern='^(feat|fix|perf|docs|chore|build)/' ;;
             release/*) pattern='^(fix|docs|chore|build)/' ;;
+            beta) pattern='^build/' ;;
             *)
-              echo "::error::Pull requests merge into dev, or into a release/ branch for fix/, docs/, chore/ and build/ branches; main is advanced by the App Store release workflow."
+              echo "::error::Pull requests merge into dev, into a release/ branch for fix/, docs/, chore/ and build/ branches, or into beta for build/ branches; main is advanced by the App Store release workflow."
               exit 1 ;;
           esac
           if ! printf '%s' "$HEAD" | grep -Eq "${pattern}[a-z0-9][a-z0-9._-]*\$"; then
-            echo "::error::Branch '$HEAD' cannot merge into $BASE. Use feat/, fix/, perf/, docs/, chore/ or build/ for dev, and fix/, docs/, chore/ or build/ for release/ branches, followed by lowercase letters, digits, '.', '_' or '-'."
+            echo "::error::Branch '$HEAD' cannot merge into $BASE. Use feat/, fix/, perf/, docs/, chore/ or build/ for dev, fix/, docs/, chore/ or build/ for release/ branches, and build/ for beta, followed by lowercase letters, digits, '.', '_' or '-'."
             exit 1
           fi

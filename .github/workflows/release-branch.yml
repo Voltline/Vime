@@ -5,8 +5,8 @@ name: Release branch
 # - Merges the branch back into dev, and into any newer release branch that is
 #   still open (a hotfix cut while the next version is in testing), so main
 #   stays an ancestor of every release branch.
-# - Each change to the app starts a new Xcode Cloud build, so the draft release
-#   notes get a fresh PR list and an empty 验收构建 line.
+# - Each change to the app needs a new TestFlight build (sent through beta),
+#   so the draft release notes get a fresh PR list and an empty 验收构建 line.
 on:
   push:
     branches: ["release/**"]
@@ -94,7 +94,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Only pushes that can change the app start a TestFlight build. A version
+      # Only pushes that can change the app need a new TestFlight build. A version
       # that already has a tag was submitted; its notes are published.
       - name: Check for changes
         id: changes
