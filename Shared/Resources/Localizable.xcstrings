@@ -10878,6 +10878,34 @@
         }
       }
     },
+    "在上方输入框照着打一遍，打对的部分会变成蓝色并加下划线。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type it in the field above. Matching text turns blue and is underlined."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上の入力欄で同じ文を入力してください。合っている部分が青くなり、下線が付きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "위 입력란에 입력하세요. 일치하는 텍스트는 파란색으로 바뀌고 밑줄이 그어집니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在上方輸入框照著打一遍，打對的部分會變成藍色並加上底線。"
+          }
+        }
+      }
+    },
     "在任意输入框切换到 Vime 打一个字" : {
       "localizations" : {
         "en" : {
