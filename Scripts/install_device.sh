@@ -18,7 +18,9 @@
 # Xcode Cloud never set it.
 #
 # VIME_DEVICE names the iPhone by name or UDID; without it, the one connected
-# iPhone is used. Each mode keeps its own build folder, so switching modes
+# iPhone is used. The phone is leased through simlease while the build
+# installs (Scripts/lease.sh), so an install never lands in the middle of
+# another session's eval run on it; that stops the script before building. Each mode keeps its own build folder, so switching modes
 # does not rebuild from scratch. VIME_DERIVED_DATA overrides the folder.
 # Compilation caching is shared with Scripts/test.sh (see there).
 set -euo pipefail
@@ -51,6 +53,13 @@ PY
 )
     [ -n "$device" ] || exit 2
 fi
+
+. Scripts/lease.sh
+trap 'rm -f "${list:-}"; lease_release_all' EXIT
+lease_status=0
+lease_acquire leased --agent install_device.sh --device-kind device --ttl 1h --no-wait \
+    --purpose "install $mode build" --udid "$(lease_resolve "$device")" || lease_status=$?
+[ "$lease_status" = 0 ] || { echo "Cannot lease $device: $(lease_why "$lease_status")" >&2; exit 2; }
 
 if [ "$mode" = singlefile ]; then
     echo "Fast build: for looks and behavior only; do not judge speed on it." >&2

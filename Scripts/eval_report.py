@@ -6,7 +6,8 @@ ids only, never the text of a case: the cases come from a private corpus.
     eval_report.py estimate CASES DEVICES       minutes for CASES cases on DEVICES phones
 
 A run directory holds cases.json and out_<start>.jsonl files written by
-LocalZhGenerationEvalTests: one JSON object per case with id, kind, text,
+the eval client (Vime/Testing/ZhEvalRunner.swift): one JSON object per case
+with id, kind, text,
 prod (the keyboard's candidates), gen (generation's candidates) and genMs.
 
 Cases are grouped by kind (full pinyin, abbreviated), or for the typo preset
@@ -24,7 +25,7 @@ import statistics
 import sys
 
 # Seconds per case on one phone, from 2026-12 runs on iPhone 16 Pro Max and
-# 13 Pro (774 cases in 1100-1270 s), plus install, copy and xcodebuild start.
+# 13 Pro (774 cases in 1100-1270 s), plus install, copy and launch.
 SECONDS_PER_CASE = 1.6
 SETUP_SECONDS = 120
 TYPO_KINDS = {"i": "typo-insert", "s": "typo-substitute", "w": "typo-swap", "o": "typo-omit"}
