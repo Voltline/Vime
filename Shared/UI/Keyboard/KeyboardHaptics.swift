@@ -6,10 +6,10 @@ import UIKit
 /// generator. Calling `prepare()` right after an impact leaks that channel;
 /// after about 250 presses without the keyboard hiding, every later impact
 /// fails ("Unable to add an additional player channel") and key haptics stop
-/// until the generator is released. So impacts are never followed by a
-/// prepare: generators are warmed only when created or when the keyboard
-/// appears, and all generators share one bounded rotation counter that frees
-/// any channel the system kept.
+/// until the generator is released. So a generator that has played is never
+/// prepared: all generators share one bounded rotation counter that frees any
+/// channel the system kept, and the fresh ones are warmed right away, after
+/// the press that filled the counter, so the next press is not late.
 @MainActor
 final class KeyboardHaptics {
     enum Style: Equatable, Sendable {
@@ -148,12 +148,14 @@ final class KeyboardHaptics {
             rotateIfNeeded()
             currentSelection().selectionChanged()
             impacts += 1
+            rotateWhenFull(after: 0)
             return true
         case .tick:
             guard clamped > 0 else { return true }
             rotateIfNeeded()
             currentSelection().selectionChanged()
             impacts += 1
+            rotateWhenFull(after: 0)
             return true
         case .utility:
             guard clamped > 0 else { return true }
@@ -182,6 +184,26 @@ final class KeyboardHaptics {
                 }
             }
         }
+        let delayed = layers.filter { $0.delay > 0 }
+        rotateWhenFull(after: delayed.map(\.delay).max() ?? 0, pending: delayed.count)
+    }
+
+    /// Once this press has filled the counter (its delayed layers included),
+    /// swaps in fresh generators and warms them while nothing is playing.
+    /// They have played nothing yet, so preparing them leaks no channel.
+    private func rotateWhenFull(after delay: TimeInterval, pending: Int = 0) {
+        guard impacts + pending >= Self.impactsPerGenerator else { return }
+        guard delay > 0 else { return rotate() }
+        let started = epoch
+        schedule(delay) { [weak self] in
+            guard let self, self.epoch == started, self.impacts >= Self.impactsPerGenerator else { return }
+            self.rotate()
+        }
+    }
+
+    private func rotate() {
+        release()
+        prepare()
     }
 
     /// Lets all generators and their channels go; the next event makes fresh ones.
@@ -192,6 +214,7 @@ final class KeyboardHaptics {
         epoch += 1
     }
 
+    /// A fallback for a press that comes before a delayed rotation ran.
     private func rotateIfNeeded() {
         if impacts >= Self.impactsPerGenerator {
             release()
