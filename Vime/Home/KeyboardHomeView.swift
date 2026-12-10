@@ -313,7 +313,7 @@ struct KeyboardHomeView: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             } else {
-                Text("在上方输入框照着打一遍，打对的部分会变成蓝色。")
+                Text(withoutColor ? "在上方输入框照着打一遍，打对的部分会变成蓝色并加下划线。" : "在上方输入框照着打一遍，打对的部分会变成蓝色。")
                     .font(.footnote).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
