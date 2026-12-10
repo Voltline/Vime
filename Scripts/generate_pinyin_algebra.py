@@ -332,6 +332,10 @@ SHUANGPIN_INITIALS = {
 SHUANGPIN_ZERO = {"flypy": "vowel", "ziranma": "vowel", "mspy": "o", "sogou": "o", "abc": "o", "pyjj": "o"}
 # Other codes a scheme also takes: 微软 types üe on v as well as t.
 SHUANGPIN_ALTERNATES = {"mspy": {"ve": "v"}}
+# ju, qu, xu and yu are ü under the hood: every scheme also takes them on its
+# ü key (小鹤 jv, 微软 jy), as Rime's double_pinyin schemas do, for people used
+# to typing them that way.
+SHUANGPIN_U_AS_V = ("ju", "qu", "xu", "yu")
 
 
 def shuangpin_code(syllable, scheme, finals=None):
@@ -361,6 +365,8 @@ def shuangpin_alternate(syllable, scheme):
         # 拼音加加 also types a and e syllables with the vowel doubled
         # (an -> af, e -> ee), as Rime's double_pinyin_pyjj does.
         return syllable[0] + (syllable if len(syllable) == 1 else SHUANGPIN[scheme][syllable])
+    if syllable in SHUANGPIN_U_AS_V:
+        return syllable[0] + SHUANGPIN[scheme]["v"]
     alternates = SHUANGPIN_ALTERNATES.get(scheme, {})
     if not any(syllable.endswith(f) for f in alternates):
         return None
