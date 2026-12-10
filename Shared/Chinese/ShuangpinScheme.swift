@@ -159,6 +159,13 @@ nonisolated enum ShuangpinScheme: String, CaseIterable, Sendable {
                 table[code] = syllable
             }
         }
+        // ju, qu, xu and yu are ü under the hood: they also go on the ü key
+        // (小鹤 jv, 微软 jy), as in Rime's double_pinyin schemas.
+        if let key = scheme.finals["v"] {
+            for initial in "jqxy" where table["\(initial)\(key)"] == nil {
+                table["\(initial)\(key)"] = "\(initial)u"
+            }
+        }
         if !scheme.alternateFinals.isEmpty {
             let alternates = scheme.finals.merging(scheme.alternateFinals) { $1 }
             for syllable in PinyinSpellingCorrection.syllables.sorted() where scheme.alternateFinals.keys.contains(where: syllable.hasSuffix) {
