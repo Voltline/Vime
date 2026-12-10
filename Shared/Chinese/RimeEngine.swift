@@ -1,5 +1,6 @@
 import CRime
 import Foundation
+import Synchronization
 
 nonisolated struct RimeCandidate: Sendable, Equatable {
     let text: String
@@ -122,6 +123,9 @@ nonisolated final class RimeEngine: @unchecked Sendable {
     /// Shared by every engine: Rime's sessions live in one process-wide table,
     /// so an old engine destroying its session must not race a new one.
     private static let queue = DispatchQueue(label: "com.Voltline.Vime.Rime", qos: .userInitiated)
+    /// Keys sent and not yet run: merging the app's changes before a start
+    /// stops when one is waiting, so the key is not held up.
+    private static let keystrokesWaiting = Atomic<Int>(0)
     private var queue: DispatchQueue { Self.queue }
     private let data: URL
     private let userDirectory: URL
@@ -183,6 +187,9 @@ nonisolated final class RimeEngine: @unchecked Sendable {
     /// suspended extension holds the LevelDB lock and iOS kills it.
     /// Touched only on `queue`.
     nonisolated(unsafe) private static var heldClosed = false
+    /// A merge stopped for a key: the rest waits until the keyboard has
+    /// hidden, so Rime does not restart between keys.
+    nonisolated(unsafe) private static var learnedWordsWaitForHide = false
     private var closedInput: String?
 
     /// `userDirectory` holds the user dictionary. The first engine in a
@@ -225,6 +232,7 @@ nonisolated final class RimeEngine: @unchecked Sendable {
             vime_rime_destroy_all_sessions()
             startCount += 1
             heldClosed = true
+            learnedWordsWaitForHide = false
         }
     }
 
@@ -269,7 +277,9 @@ nonisolated final class RimeEngine: @unchecked Sendable {
     /// Runs `command` after every command sent before it and reports the
     /// state on the main queue.
     func send(_ command: Command, completion: @escaping @Sendable (RimeState) -> Void) {
+        Self.willSend(command)
         queue.async { [self] in
+            Self.willRun(command)
             let state = run(command)
             DispatchQueue.main.async { completion(state) }
         }
@@ -278,12 +288,28 @@ nonisolated final class RimeEngine: @unchecked Sendable {
     /// Runs `command` after every command sent before it and hands the state
     /// to `deliver` on the engine's queue, in command order.
     func submit(_ command: Command, deliver: @escaping @Sendable (RimeState) -> Void) {
-        queue.async { [self] in deliver(run(command)) }
+        Self.willSend(command)
+        queue.async { [self] in
+            Self.willRun(command)
+            deliver(run(command))
+        }
     }
 
     /// Runs `command` after every command sent before it and waits.
     func sendAndWait(_ command: Command) -> RimeState {
-        queue.sync { run(command) }
+        Self.willSend(command)
+        return queue.sync {
+            Self.willRun(command)
+            return run(command)
+        }
+    }
+
+    private static func willSend(_ command: Command) {
+        if command.isKeystroke { keystrokesWaiting.add(1, ordering: .relaxed) }
+    }
+
+    private static func willRun(_ command: Command) {
+        if command.isKeystroke { keystrokesWaiting.subtract(1, ordering: .relaxed) }
     }
 
     /// Dictionary words beginning with `word` read as `code` (from a state or
@@ -557,7 +583,7 @@ nonisolated final class RimeEngine: @unchecked Sendable {
             requests.flatMap { requests in requests.pendingID(for: store).map { (requests, $0) } }
         }
         let revision = learnedWords?.revision
-        let changes = learnedWords != nil && revision != appliedLearnedWords
+        let changes = learnedWords != nil && revision != appliedLearnedWords && !learnedWordsWaitForHide
         if startedUserDirectory != nil, resets.isEmpty, !changes { return startCount }
         if startedUserDirectory != nil {
             vime_rime_stop()
@@ -570,8 +596,12 @@ nonisolated final class RimeEngine: @unchecked Sendable {
             }
         }
         if let learnedWords, changes {
-            learnedWords.applyPending()
-            appliedLearnedWords = revision
+            // A large import merges over several starts if keys keep coming.
+            if learnedWords.applyPending(shouldStop: { keystrokesWaiting.load(ordering: .relaxed) > 0 }) {
+                appliedLearnedWords = revision
+            } else {
+                learnedWordsWaitForHide = true
+            }
         }
         try? FileManager.default.createDirectory(at: userDirectory, withIntermediateDirectories: true)
         guard vime_rime_start(data.path, userDirectory.path) else { return nil }
