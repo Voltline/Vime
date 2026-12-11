@@ -471,6 +471,7 @@ struct KeyboardInputSettingsView: View {
     @AppStorage private var chineseDateFormat: String
     @AppStorage private var chineseTimeFormat: String
     @AppStorage private var chineseLayout: String
+    @AppStorage private var koreanEnglish: Bool
     init() {
         let prefs = KeyboardPreferences()
         // The stored choices, not the effective values, which follow the other input method.
@@ -479,6 +480,7 @@ struct KeyboardInputSettingsView: View {
         _koreanInput = AppStorage(wrappedValue: prefs.koreanInputEnabled, "vime.koreanInputEnabled", store: prefs.store)
         _pinyinLookup = AppStorage(wrappedValue: true, "vime.pinyinLookupInJapanese", store: prefs.store)
         _katakanaEnglish = AppStorage(wrappedValue: true, "vime.katakanaEnglish", store: prefs.store)
+        _koreanEnglish = AppStorage(wrappedValue: true, "vime.koreanEnglish", store: prefs.store)
         _chineseModel = AppStorage(wrappedValue: prefs.chineseLanguageModel, "vime.chineseLanguageModel", store: prefs.store)
         _fuzzyRetroflex = AppStorage(wrappedValue: false, FuzzyPinyin.retroflex.key, store: prefs.store)
         _fuzzyNasal = AppStorage(wrappedValue: false, FuzzyPinyin.nasal.key, store: prefs.store)
@@ -611,6 +613,12 @@ struct KeyboardInputSettingsView: View {
                         Text(verbatim: "14时05分").tag(ChineseSpecialConversions.TimeFormat.chinese.rawValue)
                     }.accessibilityIdentifier("vime.settings.chineseTimeFormat")
                 } header: { LanguageHeader(glyph: "中", title: "中文") }
+            }
+            if koreanInput {
+                Section {
+                    Toggle(isOn: $koreanEnglish) { Text("韩英混输"); Text("两套式键盘直接打英文单词，候选里会出现英文") }
+                        .accessibilityIdentifier("vime.settings.koreanEnglish")
+                } header: { LanguageHeader(glyph: "한", title: "韩语") }
             }
             Section {
                 Toggle(isOn: $englishCompletion) { Text("单词补全"); Text("点按候选替换当前单词") }

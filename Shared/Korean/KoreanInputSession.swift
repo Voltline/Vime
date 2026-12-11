@@ -41,7 +41,16 @@ final class KoreanInputSession: KeyboardInputSession {
         let text: String
         let isCorrection: Bool
         let isLearned: Bool
+        /// An English word the 2-beolsik keys spell; commits without learning.
+        var isEnglish = false
     }
+
+    /// Korean–English mixed typing: the keys of a 2-beolsik word also offer
+    /// the English word they spell (ㅗㄷㅣㅣㅐ → hello).
+    private let englishWords: KoreanEnglishWords
+    private var mixedEnglishEnabled = true
+    /// The word so far was typed on the 천지인 pad, whose keys are not letters.
+    private var wordFromCheonjiin = false
 
     private var items: [CandidateItem] = []
     private var presentations: [CandidatePresentation] = []
@@ -59,8 +68,10 @@ final class KoreanInputSession: KeyboardInputSession {
         learning: KoreanPersonalLearningStore = .shared,
         exclusions: LearningExclusionList = .shared,
         exclusionsApply: @escaping () -> Bool = { LearningExclusionPolicy.isActive() },
-        blocklist: LearningExclusionList = PredictionBlocklist.korean
+        blocklist: LearningExclusionList = PredictionBlocklist.korean,
+        englishWords: KoreanEnglishWords = .shared
     ) {
+        self.englishWords = englishWords
         self.lexicon = lexicon
         self.learning = learning
         self.exclusions = exclusions
@@ -138,6 +149,7 @@ final class KoreanInputSession: KeyboardInputSession {
             // A word typed some other way is finished first.
             let committed = commitComposition(recordLearning: true)
             guard cheonjiin.input(key, at: clock()) else { return committed }
+            wordFromCheonjiin = true
             composer = cheonjiin.composer
             refreshCandidates()
             onCandidatesChange?()
@@ -145,6 +157,7 @@ final class KoreanInputSession: KeyboardInputSession {
         }
         inputStartedAt = KeyboardPerformance.start()
         guard cheonjiin.input(key, at: clock()) else { return [] }
+        wordFromCheonjiin = true
         composer = cheonjiin.composer
         refreshCandidates()
         onCandidatesChange?()
@@ -270,8 +283,16 @@ final class KoreanInputSession: KeyboardInputSession {
         case .composition:
             guard isComposing, items.indices.contains(token.index) else { return [] }
             let chosen = items[token.index].text
+            let isEnglish = items[token.index].isEnglish
             clearComposer()
             clearCandidates()
+            if isEnglish {
+                // English is not a Korean word: no learning, no Korean next words.
+                previousWord = nil
+                lastRecordedCommit = nil
+                onCandidatesChange?()
+                return [.insert(chosen + " ")]
+            }
             recordWord(chosen, insertedLength: chosen.count + 1)
             updateNextWordSuggestions(after: chosen)
             onCandidatesChange?()
@@ -357,6 +378,14 @@ final class KoreanInputSession: KeyboardInputSession {
 
     func prepareForInput() {
         learning.reloadIfModified()
+        if mixedEnglishEnabled { englishWords.prewarm() }
+    }
+
+    func setKoreanEnglishEnabled(_ enabled: Bool) {
+        guard enabled != mixedEnglishEnabled else { return }
+        mixedEnglishEnabled = enabled
+        if enabled { englishWords.prewarm() } else { englishWords.release() }
+        if isComposing { refreshCandidates(); onCandidatesChange?() }
     }
 
     func handleMemoryPressure() {
@@ -366,6 +395,7 @@ final class KoreanInputSession: KeyboardInputSession {
     func releaseInactiveResources() {
         lexicon.release()
         learning.release()
+        englishWords.release()
     }
 
     func releaseLanguageModels() {
@@ -402,12 +432,14 @@ final class KoreanInputSession: KeyboardInputSession {
 
     private func flushComposer() -> String {
         cheonjiin.clear()
+        wordFromCheonjiin = false
         return composer.flush()
     }
 
     private func clearComposer() {
         cheonjiin.clear()
         composer.clear()
+        wordFromCheonjiin = false
     }
 
     private func commitComposition(recordLearning: Bool) -> [KeyboardEdit] {
@@ -460,6 +492,7 @@ final class KoreanInputSession: KeyboardInputSession {
         generation += 1
         let composed = composer.text
         guard !composed.isEmpty else {
+            wordFromCheonjiin = false
             items = []
             presentations = []
             return
@@ -536,6 +569,15 @@ final class KoreanInputSession: KeyboardInputSession {
             }
         }
 
+        // 7. The English word the same keys spell (mixed typing). First when the
+        //    Hangul starts no Korean word (ㅗㄷㅣㅣㅐ → hello); otherwise after the
+        //    first two Korean candidates, and only a common word (해 → go).
+        let koreanWord = !lexMatches.isEmpty || !learnedMatches.isEmpty || lexicon.exactMatch(jamo: jamoPrefix) != nil
+        let englishCandidates = englishItems(for: jamos, afterKorean: koreanWord)
+        if !englishCandidates.isEmpty {
+            built.insert(contentsOf: englishCandidates, at: koreanWord ? min(Self.englishSlotAfterKorean, built.count) : 0)
+        }
+
         items = Array(built.prefix(Self.completionLimit))
         presentations = items.enumerated().map { index, item in
             CandidatePresentation(
@@ -551,6 +593,30 @@ final class KoreanInputSession: KeyboardInputSession {
                 )
             )
         }
+    }
+
+    /// Where English goes while the Hangul is a Korean word or its start.
+    static let englishSlotAfterKorean = 2
+    /// The least frequency (natural log, per word) English needs to show
+    /// beside a Korean word: about one in 100,000 words (go, to, me).
+    static let commonEnglishLogFrequency: Float = -11.5
+
+    /// The English for the keys of `jamos`: the word they spell, and while they
+    /// start no Korean word, the two most frequent words they begin.
+    private func englishItems(for jamos: [Character], afterKorean: Bool) -> [CandidateItem] {
+        guard mixedEnglishEnabled, !wordFromCheonjiin, let keys = KoreanEnglishWords.letters(of: jamos),
+              keys.count >= 2 else { return [] }
+        var out: [CandidateItem] = []
+        if let word = englishWords.exact(keys).first,
+           !afterKorean || word.logFrequency >= Self.commonEnglishLogFrequency {
+            out.append(CandidateItem(text: word.text, isCorrection: false, isLearned: false, isEnglish: true))
+        }
+        if !afterKorean, keys.count >= 3 {
+            for word in englishWords.completions(keys, limit: 2) {
+                out.append(CandidateItem(text: word.text, isCorrection: false, isLearned: false, isEnglish: true))
+            }
+        }
+        return out
     }
 
     private func updateNextWordSuggestions(after word: String) {

@@ -167,6 +167,8 @@ protocol KeyboardInputSession: AnyObject {
     func setCorrectionSpellingHints(_ enabled: Bool)
     /// Chinese full pinyin: input starting with u looks characters up by their components.
     func setRadicalLookup(_ enabled: Bool)
+    /// Korean 2-beolsik: the keys of a word also offer the English word they spell.
+    func setKoreanEnglishEnabled(_ enabled: Bool)
     /// Chinese mode writes its date and time conversions in these formats.
     func setSpecialConversionFormats(date: ChineseSpecialConversions.DateFormat, time: ChineseSpecialConversions.TimeFormat)
     /// The conversion just committed, which the toolbar offers to reconvert.
@@ -217,6 +219,7 @@ extension KeyboardInputSession {
     func setChineseLayout(_ layout: ChineseKeyboardLayout, shuangpin: ShuangpinScheme) {}
     func setCorrectionSpellingHints(_ enabled: Bool) {}
     func setRadicalLookup(_ enabled: Bool) {}
+    func setKoreanEnglishEnabled(_ enabled: Bool) {}
     func setSpecialConversionFormats(date: ChineseSpecialConversions.DateFormat, time: ChineseSpecialConversions.TimeFormat) {}
     func acceptsCompositionSymbol(_ text: String) -> Bool { false }
     var reconvertibleCommit: (text: String, reading: String)? { nil }

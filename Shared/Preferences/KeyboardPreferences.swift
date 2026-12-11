@@ -57,7 +57,7 @@ struct KeyboardPreferences {
     }
     private static let sharedKeys = ["vime.sound", "vime.hapticLevel", "vime.hapticIntensity", "vime.hapticPreset", "vime.keySound", "vime.nineKeyNumbers", "vime.kanaLayout", "vime.koreanTenKey",
         "vime.prolongedKey", "vime.japaneseNumberForms", "vime.previews", "vime.previewHold", "vime.theme", "vime.candidateRanking", "vime.phraseSuggestions", "vime.clipboardSuggestions", "vime.autoPairBrackets", "vime.autoCapitalize", "vime.doubleSpacePeriod", "vime.englishContractions", "vime.undoConversionOnBackspace", "vime.fullWidthSpace", "vime.liveConversion", "vime.textReplacements", "vime.englishCompletion", "vime.glideTyping", "vime.oneHanded", "vime.customSkinID", "vime.skinRevision", "vime.numberSymbols", "vime.keyLayout", "vime.inputLanguage",
-        "vime.chineseInputEnabled", "vime.japaneseInputEnabled", "vime.koreanInputEnabled", "vime.pinyinLookupInJapanese", "vime.katakanaEnglish", "vime.traditionalChinese", "vime.traditionalChineseTraditionalLayouts", "vime.chineseLanguageModel", "vime.chineseModelVersion", "vime.japaneseModelVersion",
+        "vime.chineseInputEnabled", "vime.japaneseInputEnabled", "vime.koreanInputEnabled", "vime.pinyinLookupInJapanese", "vime.katakanaEnglish", "vime.koreanEnglish", "vime.traditionalChinese", "vime.traditionalChineseTraditionalLayouts", "vime.chineseLanguageModel", "vime.chineseModelVersion", "vime.japaneseModelVersion",
         "vime.fuzzyRetroflex", "vime.fuzzyNasal", "vime.fuzzyInitials", "vime.chinesePunctuation", "vime.japaneseFullWidthSymbols", "vime.japanesePunctuation", "vime.correctionSpellingHints", "vime.chineseRadicalLookup",
         "vime.chineseDateFormat", "vime.chineseTimeFormat", "vime.chineseLayout", "vime.shuangpinScheme"]
     var store: UserDefaults { defaults }
@@ -109,6 +109,7 @@ struct KeyboardPreferences {
         let koreanInputEnabled: Bool
         let pinyinLookupInJapanese: Bool
         let katakanaEnglish: Bool
+        let koreanEnglish: Bool
         let traditionalChinese: Bool
         let chineseLanguageModel: Bool
         let chineseModelVersion: ChineseLanguageModel.Version
@@ -138,7 +139,7 @@ struct KeyboardPreferences {
                 .map { $0 ?? "" }.joined(separator: "|"),
             inputLanguage: inputLanguage, chineseInputEnabled: chineseInputEnabled, japaneseInputEnabled: japaneseInputEnabled,
             koreanInputEnabled: koreanInputEnabled,
-            pinyinLookupInJapanese: pinyinLookupInJapanese, katakanaEnglish: katakanaEnglish, traditionalChinese: traditionalChinese,
+            pinyinLookupInJapanese: pinyinLookupInJapanese, katakanaEnglish: katakanaEnglish, koreanEnglish: koreanEnglish, traditionalChinese: traditionalChinese,
             chineseLanguageModel: chineseLanguageModel, chineseModelVersion: chineseModelVersion, japaneseModelVersion: japaneseModelVersion, fuzzyPinyin: fuzzyPinyin,
             chinesePunctuation: chinesePunctuation, japaneseFullWidthSymbols: japaneseFullWidthSymbols, japanesePunctuation: japanesePunctuation,
             correctionSpellingHints: correctionSpellingHints, chineseRadicalLookup: chineseRadicalLookup,
@@ -233,6 +234,13 @@ struct KeyboardPreferences {
     }
     /// Japanese mode: a kanji word's Mandarin pinyin, alone or mixed with
     /// romaji, also finds it. Part of Chinese input, so false while that is off.
+    /// Korean 2-beolsik: the keys of a word also offer the English word they
+    /// spell (KoreanEnglishWords).
+    var koreanEnglish: Bool {
+        get { defaults.object(forKey: "vime.koreanEnglish") as? Bool ?? true }
+        nonmutating set { defaults.set(newValue, forKey: "vime.koreanEnglish") }
+    }
+
     var pinyinLookupInJapanese: Bool {
         get { chineseInputEnabled && (defaults.object(forKey: "vime.pinyinLookupInJapanese") as? Bool ?? true) }
         nonmutating set { defaults.set(newValue, forKey: "vime.pinyinLookupInJapanese") }

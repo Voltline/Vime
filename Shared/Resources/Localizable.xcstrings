@@ -23533,6 +23533,34 @@
         }
       }
     },
+    "两套式键盘直接打英文单词，候选里会出现英文" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type English words on the 2-Set keys; the English word appears among the candidates"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2ボル式のキーで英単語を打つと、候補に英語が出ます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "두벌식 자판으로 영어 단어를 치면 후보에 영어 단어가 나옵니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在兩套式鍵盤上直接打英文單字，候選中會出現英文"
+          }
+        }
+      }
+    },
     "切换到英文" : {
       "localizations" : {
         "en" : {
@@ -23865,6 +23893,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "韓語"
+          }
+        }
+      }
+    },
+    "韩英混输" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korean–English Mixed Typing"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "韓国語と英語の混在入力"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한영 혼합 입력"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "韓英混合輸入"
           }
         }
       }
