@@ -146,6 +146,21 @@ final class KeyboardKanaLayoutTests: XCTestCase {
         XCTAssertEqual(edits.last, .insert("．"), "its flicks too")
     }
 
+    /// Without live conversion or a chosen candidate, 確定 commits the kana as
+    /// typed, as other kana pads do; a candidate is chosen by tapping it.
+    func testConfirmCommitsTheKanaAsTyped() throws {
+        let (keyboard, surface, session) = makeKeyboard()
+        var edits: [KeyboardEdit] = []
+        keyboard.onEdit = { edits += $0 }
+        press(try key("vime.kana.ma", in: keyboard), on: surface)
+        press(try key("vime.kana.ta", in: keyboard), on: surface)
+        press(try key("vime.kana.na", in: keyboard), on: surface, dx: 40)
+        XCTAssertEqual(session.composition, "またね")
+        press(try key("vime.key.return", in: keyboard), on: surface)
+        XCTAssertEqual(edits, [.insert("またね")])
+        XCTAssertFalse(session.isComposing)
+    }
+
     func testHoldingSendOnThePadStartsANewLine() throws {
         let (keyboard, _, _) = makeKeyboard()
         var edits: [KeyboardEdit] = []

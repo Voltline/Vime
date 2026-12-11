@@ -787,11 +787,28 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         panelTitle.accessibilityIdentifier = "vime.candidates.title"
         panelTitle.isUserInteractionEnabled = false
         header.addSubview(panelTitle)
-        for (button, title, label, identifier, action) in [
-            (shortenRange, String(localized: "缩短"), String(localized: "缩短转换范围"), "vime.segment.shorten", #selector(shortenConversion)),
-            (lengthenRange, String(localized: "延长"), String(localized: "加长转换范围"), "vime.segment.lengthen", #selector(lengthenConversion)),
-            (wholeRange, String(localized: "整句"), String(localized: "恢复整句转换"), "vime.segment.whole", #selector(wholeConversion))] {
-            button.setTitle(title, for: .normal)
+        for (button, title, label, identifier, action, symbol, trailing) in [
+            (shortenRange, String(localized: "缩短"), String(localized: "缩短转换范围"), "vime.segment.shorten", #selector(shortenConversion), "arrow.left.to.line", false),
+            (lengthenRange, String(localized: "延长"), String(localized: "加长转换范围"), "vime.segment.lengthen", #selector(lengthenConversion), "arrow.right.to.line", true),
+            (wholeRange, String(localized: "整句"), String(localized: "恢复整句转换"), "vime.segment.whole", #selector(wholeConversion), nil, false)] {
+            // A capsule on the key colour, so the target shows where it is.
+            var configuration = UIButton.Configuration.plain()
+            configuration.title = title
+            configuration.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attributes in
+                var attributes = attributes
+                attributes.font = .systemFont(ofSize: 15, weight: .medium)
+                return attributes
+            }
+            if let symbol {
+                configuration.image = UIImage(systemName: symbol,
+                    withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .semibold))
+                configuration.imagePadding = 3
+                configuration.imagePlacement = trailing ? .trailing : .leading
+            }
+            configuration.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 10, bottom: 0, trailing: 10)
+            configuration.background.cornerRadius = 0
+            configuration.cornerStyle = .capsule
+            button.configuration = configuration
             button.accessibilityIdentifier = identifier
             button.accessibilityLabel = label
             button.addTarget(self, action: action, for: .touchUpInside)
@@ -915,12 +932,16 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         if !header.isHidden, header.frame.contains(point) {
             // Visual circles stay small. Resolve their larger targets here so
             // neighboring controls never compete, and a miss cannot type a key.
+            // Each target is at least 44 pt, reaches halfway across the 8 pt gap
+            // to its neighbour, and spans the header's full height, so no tap
+            // between two controls or above and below them is lost.
             let controls = [globeButton, brandButton, undoButton, modeButton, expandButton, shortenRange, lengthenRange, wholeRange]
             let target = controls.filter { !$0.isHidden && $0.isEnabled && $0.alpha >= 0.01 }
                 .filter { button in
                     let frame = button.convert(button.bounds, to: self)
-                    return frame.insetBy(dx: -max(0, (44 - frame.width) / 2),
-                        dy: -max(0, (44 - frame.height) / 2)).contains(point)
+                    let wide = frame.insetBy(dx: -max(4, (44 - frame.width) / 2), dy: 0)
+                    return point.x >= wide.minX && point.x <= wide.maxX
+                        && point.y >= min(header.frame.minY, frame.midY - 22) && point.y <= max(header.frame.maxY, frame.midY + 22)
                 }.min { lhs, rhs in
                     abs(lhs.center.x - point.x) < abs(rhs.center.x - point.x)
                 }
@@ -1006,14 +1027,13 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         if laidOutCandidateStripHeight != candidateScroll.bounds.height {
             layoutCandidateStrip()
         }
-        // Range controls use full targets too; their clear backgrounds keep
-        // the existing compact appearance while avoiding overlapping actions.
-        // Text labels vary by language; each target is at least 44 pt wide.
+        // Range controls are capsules as tall as the toolbar circles, 8 pt
+        // apart; hitTest widens each target to meet its neighbours.
         if !shortenRange.isHidden {
-            var rangeRight = expandButton.frame.midX - 22
+            var rangeRight = expandButton.frame.minX
             for control in [wholeRange, lengthenRange, shortenRange] {
                 let width = max(44, ceil(control.intrinsicContentSize.width))
-                control.frame = CGRect(x: rangeRight - 8 - width, y: centerY - 22, width: width, height: 44)
+                control.frame = CGRect(x: rangeRight - 8 - width, y: centerY - diameter / 2, width: width, height: diameter)
                 rangeRight = control.frame.minX
             }
         }
