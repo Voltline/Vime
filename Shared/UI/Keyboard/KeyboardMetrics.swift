@@ -15,6 +15,10 @@ struct KeyboardMetrics {
     let showsFooter: Bool
     var heightFactor: CGFloat = 1
     var availableHeight: CGFloat? = nil
+    /// Padding the host already draws above the keyboard (see
+    /// `KeyboardHostPadding`). A portrait phone keyboard gives it back from
+    /// its own height: first the toolbar's top inset, then the key rows.
+    var hostTopPadding: CGFloat = 0
     /// The keyboard runs on an iPad. Only a docked, full-width keyboard uses the iPad layout.
     var pad = false
     /// A 13" iPad (screen's short side at least 1000 pt): the full-size layout
@@ -38,23 +42,33 @@ struct KeyboardMetrics {
     static let toolbarGap: CGFloat = 8
     /// iPad has no system globe below the keyboard; it sits at the toolbar's leading edge.
     var showsToolbarGlobe: Bool { regular && showsFooter }
+    /// The portrait phone toolbar's inset from the keyboard's top and side
+    /// edges: the same on both, so the corner buttons sit concentric with the
+    /// keyboard's rounded corners.
+    var toolbarEdgeInset: CGFloat { 12 * width / 440 }
+    /// Where toolbar buttons start: the edge inset on a portrait phone, a
+    /// fixed gap above the aligned compact and iPad toolbars.
+    var toolbarTop: CGFloat { alignsToolbarToKeys ? Self.toolbarTopInset : toolbarEdgeInset - hostPaddingFromHeader }
+    /// The host padding this layout gives back, and how much of it the header takes.
+    var hostPaddingReturned: CGFloat { alignsToolbarToKeys ? 0 : max(0, hostTopPadding) }
+    var hostPaddingFromHeader: CGFloat { min(hostPaddingReturned, toolbarEdgeInset) }
     func trailingToolbarFrame(index: Int) -> CGRect {
         let spacing = max(44, alignsToolbarToKeys ? toolbarButtonDiameter + Self.toolbarGap : 46 * width / 440)
         let x = alignsToolbarToKeys
             ? contentRight - toolbarButtonDiameter - CGFloat(index) * spacing
-            : width - 46 * width / 440 - CGFloat(index) * spacing
-        return CGRect(x: x, y: Self.toolbarTopInset, width: toolbarButtonDiameter, height: toolbarButtonDiameter)
+            : width - toolbarEdgeInset - toolbarButtonDiameter - CGFloat(index) * spacing
+        return CGRect(x: x, y: toolbarTop, width: toolbarButtonDiameter, height: toolbarButtonDiameter)
     }
     /// The globe (when the keyboard draws one in its toolbar), then the brand button.
     func leadingToolbarFrame(index: Int) -> CGRect {
         let spacing = max(44, toolbarButtonDiameter + Self.toolbarGap)
-        return CGRect(x: contentLeft + CGFloat(index) * spacing, y: Self.toolbarTopInset,
+        return CGRect(x: contentLeft + CGFloat(index) * spacing, y: toolbarTop,
                       width: toolbarButtonDiameter, height: toolbarButtonDiameter)
     }
     // Include space below the toolbar, as well as its top inset and controls.
     // Otherwise a 30 pt control at y=8 touches the first key at y=38.
     var headerHeight: CGFloat {
-        compact || regular ? Self.toolbarTopInset + toolbarButtonDiameter + (regular ? 10 : 8) : max(44, 56 * scale)
+        compact || regular ? Self.toolbarTopInset + toolbarButtonDiameter + (regular ? 10 : 8) : max(44, 56 * scale) - hostPaddingFromHeader
     }
     /// iPad keys grow with the screen: about 64 pt on an 11" iPad in portrait and
     /// 76 pt on a 13" iPad in landscape, with a fixed 10 pt gap between rows.
@@ -105,7 +119,10 @@ struct KeyboardMetrics {
     // outside this view; reserving them here again leaves a blank bottom band.
     // The iPad globe lives in the toolbar instead.
     var footerHeight: CGFloat { showsFooter && !regular ? (compact ? 36 : 78 * scale) : 0 }
-    var height: CGFloat { contentHeight + footerHeight }
+    // Laid out in a given height, the key rows already fill what is left.
+    var height: CGFloat {
+        contentHeight + footerHeight - (availableHeight == nil ? hostPaddingReturned - hostPaddingFromHeader : 0)
+    }
 
     // MARK: iPad key plane
 
@@ -172,6 +189,24 @@ struct KeyboardMetrics {
 
     /// `bottomKeys` is 5 on the number and symbol pages, which have no
     /// language key: 符号 takes its place and the space bar the comma's.
+    /// A rearranged bottom row: 123 and return keep their frames, the keys
+    /// between them keep their standard widths (`middle`, nil for the space
+    /// bar), and the space bar takes what is left.
+    func bottomFrame(column: Int, middle: [CGFloat?]) -> CGRect {
+        let standard = frame(row: 3, column: 0)
+        guard column > 0 else { return standard }
+        let returnKey = frame(row: 3, column: 5)
+        guard column <= middle.count else { return returnKey }
+        let xScale = width / 440
+        let start: CGFloat = 70.7, end: CGFloat = 342.3, gap: CGFloat = 6.6
+        let fixed = middle.compactMap { $0 }.reduce(0, +)
+        let spaces = CGFloat(middle.count - middle.compactMap { $0 }.count)
+        let flexible = max(36.8, (end - start - fixed - gap * CGFloat(middle.count - 1)) / max(1, spaces))
+        var x = start
+        for index in 0..<(column - 1) { x += (middle[index] ?? flexible) + gap }
+        return CGRect(x: x * xScale, y: standard.minY, width: (middle[column - 1] ?? flexible) * xScale, height: standard.height)
+    }
+
     func frame(row: Int, column: Int, letters: Bool = true, prolonged: Bool = false, bottomKeys: Int = 6) -> CGRect {
         let xScale = width / 440
         let y = headerHeight + CGFloat(row) * rowStep

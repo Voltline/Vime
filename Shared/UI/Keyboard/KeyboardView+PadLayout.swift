@@ -25,7 +25,7 @@ extension KeyboardView {
     /// 注音. The flick and nine-key pads keep the phone's plan.
     func padRowsStyle(for style: KeyboardMetrics.PadStyle?) -> KeyboardMetrics.PadStyle? {
         guard let style else { return nil }
-        if page == .letters { return usesKanaLayout || usesChineseNineKey ? nil : style }
+        if page == .letters { return usesKanaLayout || usesChineseNineKey || usesKoreanTenKey ? nil : style }
         return usesNumberPad ? nil : style
     }
 
@@ -55,7 +55,12 @@ extension KeyboardView {
         rows.append(padLetters("qwertyuiop", isKorean: isKorean, corners: true) + [deleteKey(weight: 1.5)])
         var middle = padLetters("asdfghjkl", isKorean: isKorean, corners: true)
         var middleIndent: CGFloat = 0.5
-        if preferences.prolongedKey, let prolongedInput = session.inputTraits.prolongedInput {
+        if shuangpinActive?.usesSemicolon == true {
+            lettersRowHasProlongedKey = true
+            middle.append(shuangpinSemicolonKey())
+            middle.append(returnKeyItem(weight: 1.5))
+            middleIndent = 0
+        } else if preferences.prolongedKey, let prolongedInput = session.inputTraits.prolongedInput {
             lettersRowHasProlongedKey = true
             middle.append(prolongedKey(prolongedInput))
             middle.append(returnKeyItem(weight: 1.5))
@@ -88,7 +93,8 @@ extension KeyboardView {
 
     private func padLetters(_ letters: String, isKorean: Bool, corners: Bool) -> [(KeyboardKey, CGFloat)] {
         letters.map { character in
-            let item = letterKey(character, isKorean: isKorean)
+            // The key layout set in the app is the phone's: iPad corners keep the defaults.
+            let item = letterKey(character, isKorean: isKorean, layout: KeyboardKeyLayout())
             if !corners {
                 // The full-size layout has a key for every symbol, as Apple's does.
                 item.0.hint = nil
@@ -191,14 +197,32 @@ extension KeyboardView {
         text == "‘’" || text == "“”" ? String(text.prefix(1)) : text
     }
 
+    /// Whether the paragraph before the caret holds more opening quotes than
+    /// closing ones. A ’ between two letters is an apostrophe (it’s), not a close.
+    static func closesQuote(opening: String, closing: String, before: String) -> Bool {
+        let paragraph = Array(before.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).last ?? "")
+        var open = 0
+        for (index, ch) in paragraph.enumerated() {
+            if String(ch) == opening { open += 1; continue }
+            guard String(ch) == closing, open > 0 else { continue }
+            let apostrophe = closing == "’" && index > 0 && index + 1 < paragraph.count
+                && paragraph[index - 1].isLetter && paragraph[index + 1].isLetter
+            if !apostrophe { open -= 1 }
+        }
+        return open > 0
+    }
+
     func typePadSymbol(_ text: String) {
         if text == "‘’" || text == "“”" {
             let opening = String(text.prefix(1)), closing = String(text.suffix(1))
+            // The key types the closing quote over the one it put in.
+            if stepOverAutoClosing(closing) { return }
+            // Inside a quote opened earlier in the paragraph, the key closes it.
+            if Self.closesQuote(opening: opening, closing: closing, before: session.leftContextProvider?() ?? "") {
+                apply(session.insertLiteral(closing)); return
+            }
             guard preferences.autoPairBrackets else { apply(session.insertLiteral(opening)); return }
-            let edits = session.confirmAll()
-            session.invalidateLearningFeedback()
-            session.reset()
-            apply(edits + [.insertPair(opening: opening, closing: closing)])
+            insertAutoPair(opening: opening, closing: closing)
             return
         }
         if composesNumberPageInput(text) { apply(session.type(text)) } else { insertSymbol(text) }
@@ -217,20 +241,15 @@ extension KeyboardView {
     }
 
     /// The standard layout's two keys after M: comma and period in the
-    /// language's own marks, ! and ? on a pull down. Address fields put @ or /
-    /// first, like the phone's comma key.
+    /// language's own marks, ! and ? on a pull down. Address fields type @ or
+    /// / on the emoji key instead (`fieldSymbolKeyItem`).
     private func padPunctuationKeys() -> [(KeyboardKey, CGFloat)] {
         let traits = session.inputTraits
         let latin = latinField != nil
-        let first: String
-        switch latinField {
-        case .email: first = "@"
-        case .url: first = "/"
-        default: first = latin || traits.isEnglish ? "," : traits.comma
-        }
+        let comma = latin || traits.isEnglish ? "," : traits.comma
         let period = latin || traits.isEnglish ? "." : traits.period
         let bang = latin ? "!" : localizedSymbol("!"), question = latin ? "?" : localizedSymbol("?")
-        return [padSymbolKey(first, shifted: latin && first != "," ? "," : bang, id: "comma"),
+        return [padSymbolKey(comma, shifted: bang, id: "comma"),
                 padSymbolKey(period, shifted: question, id: "period")]
     }
 
@@ -253,15 +272,16 @@ extension KeyboardView {
                 "-": ("-", "——"), "[": ("【", "「"), "]": ("】", "」"), "\\": ("、", "|"), ";": ("；", "："),
                 "'": ("‘’", "“”"), ",": ("，", "《"), ".": ("。", "》"), "/": ("/", "？")]) { $1 }
         case .japanese:
+            let marks = japaneseMarks(["、", "。"])
             let japanese: [Character: (String, String)] = [
                 "-": ("ー", "_"), "[": ("「", "{"), "]": ("」", "}"), "\\": ("¥", "|"),
-                ",": ("、", "<"), ".": ("。", ">"), "/": ("・", "?")]
+                ",": (marks[0], "<"), ".": (marks[1], ">"), "/": ("・", "?")]
             guard preferences.japaneseFullWidthSymbols else { return ascii.merging(japanese) { $1 } }
             return ascii.merging([
                 "`": ("｀", "〜"), "1": ("1", "！"), "2": ("2", "＠"), "3": ("3", "＃"), "4": ("4", "＄"), "5": ("5", "％"),
                 "6": ("6", "＾"), "7": ("7", "＆"), "8": ("8", "＊"), "9": ("9", "（"), "0": ("0", "）"),
                 "-": ("ー", "＿"), "=": ("＝", "＋"), "[": ("「", "『"), "]": ("」", "』"), "\\": ("￥", "｜"),
-                ";": ("；", "："), ",": ("、", "＜"), ".": ("。", "＞"), "/": ("・", "？")]) { $1 }
+                ";": ("；", "："), ",": (marks[0], "＜"), ".": (marks[1], "＞"), "/": ("・", "？")]) { $1 }
         }
     }
 
@@ -282,7 +302,7 @@ extension KeyboardView {
     private func padSymbolList() -> [String] {
         let punctuation: [String] = switch session.inputTraits.language {
         case .chinese: ["。", "，", "、", "？", "！", ".", "'"]
-        case .japanese: ["。", "、", "？", "！", "'", "ー", "・"]
+        case .japanese: japaneseMarks(["。", "、", "？", "！", "'", "ー", "・"])
         case .korean, .english: [".", ",", "?", "!", "'", "-", "~"]
         }
         let all = ["-", "/", ":", "~", "(", ")", "…", "@", "“", "”"] + punctuation
@@ -298,7 +318,7 @@ extension KeyboardView {
         let chinese = session.inputTraits.language == .chinese && (latinField == nil && preferences.chinesePunctuation)
         let japanese = session.inputTraits.language == .japanese && latinField == nil
         let punctuation: [String] = chinese ? ["。", "，", "、", "？", "！", "：", "；", "“", "”", "‘", "’", "……", "——"]
-            : japanese ? ["。", "、", "？", "！", "：", "；", "「", "」", "『", "』", "・", "ー", "〜"]
+            : japanese ? japaneseMarks(["。", "、", "？", "！", "：", "；", "「", "」", "『", "』", "・", "ー", "〜"])
             : [".", ",", "?", "!", ":", ";", "'", "\"", "…", "-", "–", "—", "~"]
         let brackets = ["(", ")", "[", "]", "{", "}", "<", ">", "《", "》", "@"]
         let operators = ["#", "%", "&", "*", "+", "=", "/", "\\", "|", "_"]

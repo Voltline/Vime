@@ -30,6 +30,30 @@ final class KoreanLanguageSwitchTests: XCTestCase {
         return keyboard
     }
 
+    func testAKoreanKeyRefreshesOnce() throws {
+        let prefs = try makePreferences()
+        prefs.koreanInputEnabled = true
+        prefs.japaneseInputEnabled = false
+        prefs.inputLanguage = .korean
+        let keyboard = makeKeyboard(prefs)
+        defer { keyboard.stopInteractions() }
+        var published: [String?] = []
+        keyboard.onPreeditChange = { published.append($0?.text) }
+        let key = try XCTUnwrap(sequence(first: keyboard as UIView) { _ in nil }.flatMap { [$0] + Self.descendants($0) }
+            .first { $0.accessibilityIdentifier == "vime.key.r" } as? KeyboardKey)
+        key.sendActions(for: .touchUpInside)
+        XCTAssertEqual(published, ["ㄱ"], "the session's own announcement waits for the key's refresh")
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        XCTAssertEqual(published, ["ㄱ"], "and is not sent again a turn later")
+        // A change no key applies still reaches the screen.
+        published = []
+        keyboard.session.reset(preservingContext: false)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        XCTAssertEqual(published, [nil])
+    }
+
+    private static func descendants(_ view: UIView) -> [UIView] { view.subviews.flatMap { [$0] + descendants($0) } }
+
     func testKoreanIsOffByDefaultAndSupportsKoreanOnly() throws {
         let prefs = try makePreferences()
         XCTAssertFalse(prefs.koreanInputEnabled)

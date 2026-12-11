@@ -14,6 +14,7 @@ nonisolated extension JapaneseCandidateEngine {
         let queryReading: String
         private let registered: (words: [DicdataElement], shortcuts: [DicdataElement])
         private var registeredKeys: Set<String>?
+        private let filledIn: Set<String>
         // Each prefixComplete re-runs Roman conversion over the remaining input,
         // and a segment remainder also rebuilds the input/surface boundary map.
         // Native lists share a handful of consuming counts; resolve each once.
@@ -21,12 +22,13 @@ nonisolated extension JapaneseCandidateEngine {
         private var segmentRemainders: [Int: ComposingText] = [:]
 
         init(query: ComposingText, composing: ComposingText, revision: Int, explicitScope: Bool,
-             registered: (words: [DicdataElement], shortcuts: [DicdataElement])) {
+             registered: (words: [DicdataElement], shortcuts: [DicdataElement]), filledIn: Set<String> = []) {
             self.query = query
             self.composing = composing
             self.revision = revision
             self.explicitScope = explicitScope
             self.registered = registered
+            self.filledIn = filledIn
             kana = query.convertTarget
             queryReading = RomajiConverter.katakana(kana)
         }
@@ -46,6 +48,12 @@ nonisolated extension JapaneseCandidateEngine {
         }
 
         func snapshot(_ candidate: Candidate, source: CandidateSource, engineRank: Int = 0) -> CandidateSnapshot {
+            var candidate = candidate
+            // A filled-in {date} is right only today; learning it would bring
+            // today's date back tomorrow.
+            if !filledIn.isEmpty, candidate.data.contains(where: { filledIn.contains($0.word + "\u{0}" + $0.ruby) }) {
+                candidate.isLearningTarget = false
+            }
             let engineRemainder = completed(candidate.composingCount)
             // Prediction selection commits the suggested completion of the
             // entire query, including an unresolved suffix. The upstream count

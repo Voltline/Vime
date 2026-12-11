@@ -3,11 +3,14 @@ import UIKit
 final class KeyboardHeightAdjustmentView: UIView {
     var onChange: ((CGFloat) -> Void)?
     let keyboard = KeyboardView()
-    private let grip = UIView()
+    private let grip = Grip()
     private let line = UIView()
     private var startingFactor: CGFloat = 1
     var factor: CGFloat = 1 {
-        didSet { keyboard.heightFactor = factor; setNeedsLayout() }
+        didSet {
+            keyboard.heightFactor = factor; setNeedsLayout()
+            grip.accessibilityValue = "\(Int((factor * 100).rounded()))%"
+        }
     }
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -20,6 +23,10 @@ final class KeyboardHeightAdjustmentView: UIView {
         grip.addSubview(line); addSubview(grip)
         grip.accessibilityIdentifier = "vime.height.grip"
         grip.isAccessibilityElement = true; grip.accessibilityLabel = String(localized: "上下拖动调整键盘高度")
+        // VoiceOver cannot drag: swiping up or down on the grip steps the height.
+        grip.accessibilityTraits = .adjustable
+        grip.accessibilityValue = "100%"
+        grip.step = { [weak self] up in self?.step(up: up) }
         grip.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(drag(_:))))
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -43,6 +50,18 @@ final class KeyboardHeightAdjustmentView: UIView {
         let range = KeyboardPreferences.heightRange
         factor = min(CGFloat(range.upperBound), max(CGFloat(range.lowerBound), startingFactor - translationY / keyPlane))
         onChange?(factor)
+    }
+    /// One VoiceOver step: 5 percentage points within the allowed range.
+    func step(up: Bool) {
+        let range = KeyboardPreferences.heightRange
+        let next = ((factor * 20).rounded() + (up ? 1 : -1)) / 20
+        factor = min(CGFloat(range.upperBound), max(CGFloat(range.lowerBound), next))
+        onChange?(factor)
+    }
+    private final class Grip: UIView {
+        var step: ((Bool) -> Void)?
+        override func accessibilityIncrement() { step?(true) }
+        override func accessibilityDecrement() { step?(false) }
     }
     @objc private func drag(_ pan: UIPanGestureRecognizer) {
         if pan.state == .began { beginAdjustment() }

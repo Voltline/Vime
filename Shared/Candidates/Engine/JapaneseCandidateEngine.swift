@@ -171,13 +171,15 @@ nonisolated final class JapaneseCandidateEngine {
         // building snapshots or starting unrelated conversion sessions.
         guard !cancelled() else { return [] }
         let builder = SnapshotBuilder(query: query, composing: composing, revision: revision,
-                                      explicitScope: conversionLength != nil, registered: registered)
+                                      explicitScope: conversionLength != nil, registered: registered,
+                                      filledIn: userDictionary.filledInKeys)
         let scripts = (katakana ? [builder.queryReading, builder.kana] : [builder.kana, builder.queryReading]).map {
             builder.snapshot(builder.wholeQuery($0), source: .scriptVariant)
         }
         guard let native = nativeCandidates(from: result, builder: builder, cancelled: cancelled) else { return [] }
         let special = specialCandidates(for: query, options: requestOptions, builder: builder)
-            + (conversionLength == nil ? typedLetterCandidates(for: query, builder: builder) + dateCandidates(builder: builder) : [])
+            + (conversionLength == nil ? typedLetterCandidates(for: query, builder: builder) + dateCandidates(builder: builder)
+                + numberFormCandidates(builder: builder) : [])
         let emoji = textReplacer.getSearchResult(query: builder.kana, target: [.emoji], ignoreNonBaseEmoji: true)
             .filter { !KeyboardEmojiAvailability.isRegionallyHidden($0.text) }.prefix(6).map {
             builder.snapshot(builder.wholeQuery($0.text, value: -3, lastMid: MIDData.一般.mid), source: .emoji)

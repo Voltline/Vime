@@ -31,6 +31,7 @@ struct FirstLaunchView: View {
     /// empty line first, as the line sets off, clears the way for it.
     var handOff: (String) -> Void = { _ in }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
     @State private var page = Self.startsOnTryIt ? Page.tryIt : Page.language
@@ -91,7 +92,9 @@ struct FirstLaunchView: View {
             if page == .add || page == .access { controls.transition(.opacity) }
             handOffLayer.ignoresSafeArea()
         }
-        .background(Color(uiColor: .systemGroupedBackground).opacity(veil).ignoresSafeArea())
+        // The v2 sky; the halo sits where the logo settles.
+        .background(VimeSky(halo: UnitPoint(x: 0.5, y: 0.2), fadeStart: 0.62)
+            .opacity(veil).ignoresSafeArea())
         .onGeometryChange(for: CGSize.self, of: { $0.frame(in: .global).size }) { screen = $0 }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
             withAnimation(Self.pageSpring) { keyboardUp = true }
@@ -198,11 +201,16 @@ struct FirstLaunchView: View {
     /// A finished line in the chosen language goes as typed, after a short
     /// pause; anything else turns into the greeting after a longer one.
     private func typed() async {
-        guard page == .tryIt, relay == nil, morph == nil, composition.isEmpty else { return }
-        let line = Self.firstLine(text)
+        guard page == .tryIt, relay == nil, morph == nil, !finishing else { return }
+        let language = KeyboardHomeView.openingLanguage()
+        // Korean keeps the whole word marked until Space, so a pause with
+        // Hangul still marked counts as a finished word.
+        let held = language == .korean && Self.isOwnScript(composition, .korean)
+        guard composition.isEmpty || held else { return }
+        let line = Self.firstLine(text + (held ? composition : ""))
         guard !line.isEmpty else { return }
-        let own = Self.isOwnScript(line, KeyboardHomeView.openingLanguage())
-        guard await waitUnlessCancelled(own ? 0.6 : 1.2) else { return }
+        let own = Self.isOwnScript(line, language)
+        guard await waitUnlessCancelled(held ? 1 : own ? 0.6 : 1.6) else { return }
         if own { startRelay(line) } else { startMorph(line, into: openingGreeting.word) }
     }
 
@@ -210,7 +218,8 @@ struct FirstLaunchView: View {
     /// raising the keyboard, stops it and starts the wait again.
     private func idle() async {
         if ghost != nil { withAnimation(.easeOut(duration: 0.2)) { ghost = nil } }
-        guard page == .tryIt, text.isEmpty, composition.isEmpty, relay == nil, morph == nil, !finishing else { return }
+        // VoiceOver users may still be reading the page; they type or skip themselves.
+        guard page == .tryIt, text.isEmpty, composition.isEmpty, relay == nil, morph == nil, !finishing, !voiceOver else { return }
         guard await waitUnlessCancelled(15) else { return }
         let greeting = openingGreeting
         withAnimation(.spring(response: 0.5, dampingFraction: 1)) { ghost = Ghost(shown: "", marked: true) }
@@ -227,6 +236,8 @@ struct FirstLaunchView: View {
 
     private func startMorph(_ line: String, into greeting: String) {
         guard morph == nil, relay == nil else { return }
+        // Without motion the greeting simply lands in 试打.
+        if reduceMotion { startRelay(greeting); return }
         editorHidden = true
         dismissRequest += 1
         morph = Morph(glyphs: line.map(String.init), greeting: greeting, point: fieldOrigin)
@@ -246,6 +257,7 @@ struct FirstLaunchView: View {
     /// logo nods, then it settles into 试打's editor as the page fades away.
     private func startRelay(_ word: String) {
         guard relay == nil, !finishing else { return }
+        if reduceMotion { fadeInto(word); return }
         finishing = true
         relay = Relay(word: word, point: morph?.point ?? fieldOrigin, scale: 1)
         morph = nil
@@ -277,6 +289,25 @@ struct FirstLaunchView: View {
                 withAnimation(.easeInOut(duration: 0.4)) { veil = 0; relay?.opacity = 0 }
                 _ = await waitUnlessCancelled(0.45)
             }
+            onFinish()
+        }
+    }
+
+    /// With Reduce Motion: the line is already in 试打's editor as the page fades.
+    private func fadeInto(_ word: String) {
+        finishing = true
+        morph = nil
+        ghost = nil
+        dismissRequest += 1
+        relays += 1
+        Task {
+            if landing() != nil {
+                handOff("")
+                _ = await waitUnlessCancelled(0.05)
+                handOff(word)
+            }
+            withAnimation(.easeInOut(duration: 0.35)) { veil = 0; stepFade = 0 }
+            _ = await waitUnlessCancelled(0.4)
             onFinish()
         }
     }
@@ -406,8 +437,8 @@ struct FirstLaunchView: View {
                     stepPage(height: height).id(page).opacity(stepFade)
                 }
             }
-            .transition(.asymmetric(insertion: .offset(x: 60).combined(with: .opacity),
-                                    removal: .offset(x: -60).combined(with: .opacity)))
+            .transition(reduceMotion ? AnyTransition.opacity : .asymmetric(insertion: .offset(x: 60).combined(with: .opacity),
+                                                              removal: .offset(x: -60).combined(with: .opacity)))
         }
         // Measured from the top of the screen, however tall the page below is.
         .frame(width: width, height: height, alignment: .top)
@@ -557,7 +588,7 @@ struct FirstLaunchView: View {
             switch page {
             case .access:
                 primaryButton("打开系统设置", arrow: false, id: "vime.onboarding.primary", action: openSettings)
-                secondaryButton("继续") { go(to: .tryIt) }
+                secondaryButton("下一步") { go(to: .tryIt) }
             default:
                 primaryButton("打开系统设置", arrow: false, id: "vime.onboarding.primary", action: openSettings)
                 secondaryButton("先逛逛，稍后再说", action: leave)
@@ -684,8 +715,22 @@ private struct LanguageDrum: View, Animatable {
 struct WelcomeSpring {
     let response: Double
     let damping: Double
+    /// When the value stays within 0.002 of 1. Found once: `value` reads it
+    /// on every frame of the intro.
+    let settle: Double
 
-    private func raw(_ t: Double) -> Double {
+    init(response: Double, damping: Double) {
+        self.response = response
+        self.damping = damping
+        var last = 0.0, t = 0.0
+        while t < 6 {
+            if abs(Self.raw(t, response: response, damping: damping) - 1) > 0.002 { last = t + 0.005 }
+            t += 0.005
+        }
+        settle = last
+    }
+
+    private static func raw(_ t: Double, response: Double, damping: Double) -> Double {
         let w = 2 * .pi / response
         if damping < 1 {
             let wd = w * (1 - damping * damping).squareRoot()
@@ -694,19 +739,11 @@ struct WelcomeSpring {
         return 1 - exp(-w * t) * (1 + w * t)
     }
 
+    private func raw(_ t: Double) -> Double { Self.raw(t, response: response, damping: damping) }
+
     func value(_ t: Double) -> Double {
         guard t > 0 else { return 0 }
         return t < settle ? raw(t) : 1
-    }
-
-    /// When the value stays within 0.002 of 1.
-    var settle: Double {
-        var last = 0.0, t = 0.0
-        while t < 6 {
-            if abs(raw(t) - 1) > 0.002 { last = t + 0.005 }
-            t += 0.005
-        }
-        return last
     }
 
     /// The time the value first reaches `fraction`.

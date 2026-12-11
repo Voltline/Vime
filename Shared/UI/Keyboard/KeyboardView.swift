@@ -11,10 +11,17 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     let preferences: KeyboardPreferences
     var appliedPreferences: KeyboardPreferences.Snapshot?
     let skinCanvas = KeyboardSkinCanvas()
+    /// The top corner radius of the system keyboard shell (iOS 26+ phones).
+    static let shellCornerRadius: CGFloat = 23
     let brandArtwork = UIImageView()
     var onEdit: (([KeyboardEdit]) -> Void)?
+    /// Called before the line-deletion swipe touches the composition, while
+    /// the host still shows the text the user swiped away.
+    var onLineDeletionWillBegin: (() -> Void)?
     /// Called once when a caret drag ends, so the host can catch up on the
     /// selection changes it set aside while the drag was moving the caret.
+    /// A swipe on the keys starts moving the caret; the zero move follows.
+    var onCursorGestureBegin: (() -> Void)?
     var onCursorGestureEnd: (() -> Void)?
     /// A caret drag is moving the caret. Each step makes the host report a
     /// selection change; refreshing the whole keyboard for each one made the
@@ -42,23 +49,34 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             stopInteractions(); setNeedsLayout(); invalidateIntrinsicContentSize(); onHeightChange?()
         }
     }
+    /// See `KeyboardMetrics.hostTopPadding`.
+    var hostTopPadding: CGFloat = 0 {
+        didSet {
+            guard oldValue != hostTopPadding else { return }
+            setNeedsLayout(); invalidateIntrinsicContentSize(); onHeightChange?()
+        }
+    }
     var canUndoLineDeletion = false { didSet { if oldValue != canUndoLineDeletion { refresh() } } }
     func reloadPreferences() {
         let next = preferences.snapshot
         let previous = appliedPreferences
         guard next != previous else { return }
         appliedPreferences = next
+        keyLayout = next.keyLayout
         heightFactor = CGFloat(next.heightFactor)
         if next.keyCornerRadius != previous?.keyCornerRadius {
             KeyboardKey.baseCornerRadius = CGFloat(next.keyCornerRadius)
             invalidateKeyGrid(); numberSymbolRail?.setNeedsLayout()
         }
+        // The keys are rebuilt at most once below, whatever asked for it.
+        var needsRebuild = false, switched = false
         if followsInputLanguage, let previous, next.inputLanguage != previous.inputLanguage {
-            switchSession(to: Self.session(for: next.inputLanguage))
+            switchSession(to: Self.session(for: next.inputLanguage)) // Rebuilds with the new layout already.
+            switched = true
         } else if next.chineseInputEnabled != previous?.chineseInputEnabled
                     || next.japaneseInputEnabled != previous?.japaneseInputEnabled
                     || next.koreanInputEnabled != previous?.koreanInputEnabled {
-            rebuildKeys() // The language key gains, loses, or updates its swipe-up switch.
+            needsRebuild = true // The language key gains, loses, or updates its swipe-up switch.
         }
         settingsPanel?.enabledLanguages = enabledPrimaryLanguages
         settingsPanel?.showsInputLanguage = enabledPrimaryLanguages.count > 1 && followsInputLanguage
@@ -66,6 +84,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         session.setUndoesCommitOnBackspace(next.undoConversionOnBackspace)
         session.setFullWidthSpace(next.fullWidthSpace)
         session.setLiveConversion(next.liveConversion)
+        session.setJapanesePunctuation(next.japanesePunctuation)
         session.setPinyinLookupEnabled(next.pinyinLookupInJapanese)
         session.setTraditionalChinese(next.traditionalChinese)
         session.setChineseLanguageModel(next.chineseLanguageModel)
@@ -86,9 +105,12 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         if next.clipboardSuggestions != previous?.clipboardSuggestions { updateClipboardMonitoring() }
         if next.nineKeyNumbers != previous?.nineKeyNumbers || next.prolongedKey != previous?.prolongedKey
             || next.kanaLayout != previous?.kanaLayout || next.chinesePunctuation != previous?.chinesePunctuation
-            || next.japaneseFullWidthSymbols != previous?.japaneseFullWidthSymbols {
-            rebuildKeys()
+            || next.japaneseFullWidthSymbols != previous?.japaneseFullWidthSymbols
+            || next.japanesePunctuation != previous?.japanesePunctuation
+            || next.keyLayout != previous?.keyLayout {
+            needsRebuild = true
         }
+        if needsRebuild && !switched { rebuildKeys() }
         if next.oneHanded != previous?.oneHanded { setNeedsLayout() }
         if next.numberSymbols != previous?.numberSymbols { numberSymbolRail?.present(next.numberSymbols) }
         if next.autoCapitalize != previous?.autoCapitalize { updateAutoCapitalization() }
@@ -98,7 +120,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             for key in letterKeys { key.showsPreview = next.previews; key.previewHold = next.previewHold }
         }
         if next.theme != previous?.theme || next.customSkinID != previous?.customSkinID || next.skinRevision != previous?.skinRevision { applyTheme() }
-        settingsPanel?.update(hasFullAccess: hasFullAccess, neuralPaused: session.neuralModeSuspendedForMemoryPressure)
+        settingsPanel?.update(hasFullAccess: hasFullAccess)
     }
     /// Enabled primary languages in canonical left-to-right order (`あ`, `中`, `한`).
     var enabledPrimaryLanguages: [KeyboardInputLanguage] {
@@ -243,6 +265,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         session.setRadicalLookup(preferences.chineseRadicalLookup)
         session.setSpecialConversionFormats(date: preferences.chineseDateFormat, time: preferences.chineseTimeFormat)
         session.setLiveConversion(preferences.liveConversion)
+        session.setJapanesePunctuation(preferences.japanesePunctuation)
+        (session as? ChineseInputSession)?.emojiTonesProvider = { [weak self] in self?.preferences.emojiTones ?? [:] }
         applyNeuralRetry()
         session.onCommittedEdits = { [weak self] batch in
             guard let self, batch.hostEpoch == self.session.hostEpoch else { return }
@@ -250,6 +274,18 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         }
         session.onCandidatesChange = { [weak self] in
             guard let self else { return }
+            if self.session.publishesCandidatesSynchronously {
+                // Usually a key's own call: its apply refreshes right after,
+                // and this turn's refresh would be the same work again.
+                guard !self.candidatesAwaitRefresh else { return }
+                self.candidatesAwaitRefresh = true
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, self.candidatesAwaitRefresh else { return }
+                    self.publishPreedit()
+                    self.refresh()
+                }
+                return
+            }
             self.publishPreedit()
             let publicationStartedAt = KeyboardPerformance.start()
             self.refresh()
@@ -298,7 +334,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var padLarge = false { didSet { if oldValue != padLarge { setNeedsLayout(); invalidateIntrinsicContentSize(); onHeightChange?() } } }
     func preferredHeight(for width: CGFloat) -> CGFloat {
         KeyboardMetrics(width: width > 0 ? width : 440, compact: compact, showsFooter: showsFooter, heightFactor: heightFactor,
-            pad: pad, padLarge: padLarge).height
+            hostTopPadding: hostTopPadding, pad: pad, padLarge: padLarge).height
     }
     /// The iPad plan for the current width, or nil for the phone plan.
     var wantedPadStyle: KeyboardMetrics.PadStyle? {
@@ -317,16 +353,41 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var keyboardType: UIKeyboardType = .default {
         didSet {
             guard oldValue != keyboardType else { return }
+            let before = FieldKeys(latin: Self.latinField(keyboardType: oldValue, contentType: textContentType), page: page,
+                                   numeric: Self.numericKeyboardTypes.contains(oldValue))
             if [.numberPad, .decimalPad, .phonePad, .asciiCapableNumberPad, .numbersAndPunctuation].contains(keyboardType) { page = .numbers }
             else { page = .letters }
-            fieldDidChange(wasLatin: Self.latinField(keyboardType: oldValue, contentType: textContentType) != nil)
+            guard !settingField else { return }
+            fieldDidChange(from: before)
         }
     }
     var textContentType: UITextContentType? {
         didSet {
-            guard oldValue != textContentType else { return }
-            fieldDidChange(wasLatin: Self.latinField(keyboardType: keyboardType, contentType: oldValue) != nil)
+            guard oldValue != textContentType, !settingField else { return }
+            fieldDidChange(from: FieldKeys(latin: Self.latinField(keyboardType: keyboardType, contentType: oldValue),
+                                           page: page, numeric: Self.numericKeyboardTypes.contains(keyboardType)))
         }
+    }
+    private var settingField = false
+    /// What of a field the keys are built for.
+    private struct FieldKeys: Equatable {
+        let latin: LatinField?
+        let page: Page
+        let numeric: Bool
+    }
+    private var fieldKeys: FieldKeys {
+        FieldKeys(latin: latinField, page: page, numeric: Self.numericKeyboardTypes.contains(keyboardType))
+    }
+    /// A new field's keyboard and content type together: an address field
+    /// sets both, and the keys are rebuilt once rather than for each.
+    func setField(keyboardType: UIKeyboardType, textContentType: UITextContentType?) {
+        guard keyboardType != self.keyboardType || textContentType != self.textContentType else { return }
+        let before = fieldKeys
+        settingField = true
+        self.textContentType = textContentType
+        self.keyboardType = keyboardType
+        settingField = false
+        fieldDidChange(from: before)
     }
 
     /// A field that takes Latin text only, by its keyboard or content type.
@@ -342,9 +403,11 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     /// next ordinary field gets the language back. Choosing a language in
     /// the field keeps that choice instead.
     var restoresLanguageAfterLatinField = false
+    /// A synchronous session changed its candidates; cleared by the next refresh.
+    var candidatesAwaitRefresh = false
 
-    private func fieldDidChange(wasLatin: Bool) {
-        let isLatin = latinField != nil
+    private func fieldDidChange(from before: FieldKeys) {
+        let isLatin = latinField != nil, wasLatin = before.latin != nil
         if isLatin && !wasLatin {
             restoresLanguageAfterLatinField = !session.inputTraits.isEnglish
             if restoresLanguageAfterLatinField { switchLanguageForField() }
@@ -352,12 +415,15 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             if restoresLanguageAfterLatinField && session.inputTraits.isEnglish { switchLanguageForField() }
             restoresLanguageAfterLatinField = false
         }
-        rebuildKeys()
+        // Moving between ordinary fields (a message box, a search field)
+        // keeps the keys; an address field, a number field or a page
+        // change does not. A language switch above rebuilds here too.
+        if fieldKeys != before || builtLanguage != session.inputTraits.language { rebuildKeys() } else { refresh() }
         updateAutoCapitalization()
     }
 
     private func switchLanguageForField() {
-        apply(session.toggleEnglish())
+        applyLanguageToggle()
         shifted = false
         capsLocked = false
     }
@@ -377,6 +443,15 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var capsLocked = false
     var lastShiftTap: TimeInterval = 0
     var lastSpaceTap: TimeInterval = 0
+    /// The word Space just fixed (dont → don't), until the next edit; a
+    /// delete right after puts the typed word back.
+    var contractionFix: (typed: String, fixed: String)?
+    /// The word a delete just put back; the next Space leaves it as typed.
+    var contractionKept: String?
+    /// Brackets and quotes the keyboard closed itself, innermost last, each
+    /// with the last few characters before the caret right after its opening
+    /// mark (hosts give a window of text that drops its start as one types).
+    var autoPairs: [(closing: String, tail: String)] = []
     /// Every iOS text replacement the host lexicon supplied, kana or Latin.
     var systemTextReplacements: [(shortcut: String, phrase: String)] = []
     var systemContactNames: [String] = []
@@ -399,7 +474,10 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var autocapitalizationType: UITextAutocapitalizationType = .sentences {
         didSet { if oldValue != autocapitalizationType { updateAutoCapitalization() } }
     }
-    enum Panel { case keyboard, candidates, settings, symbols, clipboardHistory }
+    /// The field's own autocorrection setting; `.no` (a terminal, a code
+    /// editor) keeps Space from rewriting what was typed.
+    var autocorrectionType: UITextAutocorrectionType = .default
+    enum Panel { case keyboard, candidates, settings, symbols, clipboardHistory, edit }
     var panel: Panel = .keyboard {
         didSet {
             if (oldValue == .candidates) != (panel == .candidates) {
@@ -424,6 +502,11 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     /// Typed readings search emoji; results replace the toolbar's candidates.
     var emojiSearchActive = false
     var clipboardHistoryPanel: ClipboardHistoryPanel?
+    var editPanel: KeyboardEditPanel?
+    var editPasteboard = KeyboardEditPasteboard.system
+    /// Chinese script conversion for the selection rewrites, from the bundled
+    /// OpenCC data whether or not Chinese input has started.
+    var textTransformConverter: KeyboardTextTransform.Converter = { RimeEngine.convertOpenCC($0, config: $1) }
     var historyRequest = 0
     var stripButtons: [KeyboardCandidateButton] = []
     var spareCandidateButtons: [KeyboardCandidateButton] = []
@@ -437,11 +520,20 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var displayedLanguage: KeyboardInputLanguage?
     var displayedAlternateLanguage: KeyboardInputLanguage?
     let brandButton = KeyboardToolbarButton(type: .custom)
+    /// The logo on a floating backing like the trailing controls: only in
+    /// builds installed by Scripts/install_device.sh (VIME_DEVICE_BUILD);
+    /// shipped builds keep it straight on the toolbar.
+    static var brandKeyHasBacking: Bool {
+        #if VIME_DEVICE_BUILD
+        true
+        #else
+        false
+        #endif
+    }
     let globeButton = UIButton(type: .custom)
     /// A custom button: a system one cross-fades its new title and fades
     /// back from the highlight, which made the toggle feel slow.
     let modeButton = KeyboardToolbarButton(type: .custom)
-    let neuralStatusLabel = UILabel()
     let undoButton = KeyboardToolbarButton(type: .system)
     let expandButton = KeyboardToolbarButton(type: .system)
     /// Fills the strip beside one-handed keys and restores full width.
@@ -509,6 +601,11 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     private var pendingGuardedTouchContexts: [String: KeyboardTouchSurface.LanguageKeyTouchContext] = [:]
     var returnKey: KeyboardKey?
     var numberSymbolRail: KeyboardNumberSymbolRail?
+    /// The user's swipe symbols and bottom row (iPhone full keyboard).
+    var keyLayout = KeyboardKeyLayout()
+    /// Widths of a rearranged letters bottom row between 123 and return, in
+    /// design points with nil for the space bar; nil keeps the standard row.
+    var bottomRowWidths: [CGFloat?]?
     var numberBackKey: KeyboardKey?
     /// On a docked iPad, .?123 keeps the full rows; the nine-key number pad
     /// serves only fields that take numbers alone.
@@ -552,16 +649,31 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var layoutLanguage: KeyboardInputLanguage? {
         switch session {
         case is ChineseInputSession: .chinese
-        case is KoreanInputSession: nil
+        case is KoreanInputSession: .korean
         default: .japanese
         }
     }
-    var usesCangjie: Bool {
-        page == .letters && preferences.chineseLayout.shapeSchema != nil && session.inputTraits.language == .chinese
+    /// The shape code layout (仓颉, 速成, 五笔) whose roots the letter keys show.
+    /// The 26-key pinyin layouts, whose held vowels offer the four tones.
+    var typesPinyinTones: Bool {
+        page == .letters && session.inputTraits.language == .chinese
+            && [.fullPinyin, .shuangpin].contains(preferences.chineseLayout)
     }
-    var cangjieActive = false
-    var usesKoreanLayout: Bool { page == .letters && session.inputTraits.language == .korean }
+
+    var usesShapeLayout: ChineseShapeLayout? {
+        guard page == .letters, session.inputTraits.language == .chinese else { return nil }
+        return preferences.chineseLayout.shapeSchema.map(ChineseShapeLayout.init(schema:))
+    }
+    var shapeLayoutActive: ChineseShapeLayout?
+    var cangjieActive: Bool { shapeLayoutActive != nil }
+    var usesKoreanLayout: Bool { page == .letters && session.inputTraits.language == .korean && !preferences.koreanTenKey }
     var koreanLayoutActive = false
+    /// Korean on the 천지인 ten-key pad; English keeps QWERTY.
+    var usesKoreanTenKey: Bool { page == .letters && session.inputTraits.language == .korean && preferences.koreanTenKey }
+    var koreanTenKeyActive = false
+    /// Rows laid out as the flick pad: utility columns beside three letter
+    /// columns, with return spanning the last two rows.
+    var flickGridActive: Bool { kanaLayoutActive || koreanTenKeyActive }
     /// The last toggle-input tap: key row in KeyboardKanaLayout.keys, what it entered, and when.
     var kanaToggle: (key: Int, output: Character, time: TimeInterval)?
 
@@ -587,10 +699,19 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         KeyboardPalette.theme = preferences.theme
         bind(session)
         appliedPreferences = preferences.snapshot
+        keyLayout = appliedPreferences?.keyLayout ?? KeyboardKeyLayout()
         backgroundColor = .clear
         autoresizingMask = [.flexibleWidth, .flexibleHeight]
         accessibilityIdentifier = "vime.keyboard"
         insertSubview(skinCanvas, at: 0)
+        // The host's shell has rounded top corners; when it leaves no padding
+        // above us, a square skin would cover them. Round only what paints a
+        // background, so key popups are never clipped.
+        for layer in [layer, skinCanvas.layer, header.layer] {
+            layer.cornerRadius = Self.shellCornerRadius
+            layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+        }
+        skinCanvas.layer.masksToBounds = true
         addSubview(header)
         addSubview(keysContainer)
         addSubview(panelScroll)
@@ -608,22 +729,12 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         brandButton.accessibilityLabel = String(localized: "键盘设置")
         brandButton.addTarget(self, action: #selector(toggleSettings), for: .touchUpInside)
         addSubview(globeButton)
-        globeButton.tintColor = .label
         globeButton.setImage(Self.footerGlobe, for: .normal)
         globeButton.accessibilityLabel = String(localized: "切换系统键盘")
         globeButton.addTarget(self, action: #selector(switchKeyboard), for: .touchUpInside)
         header.addSubview(modeButton)
-        header.addSubview(neuralStatusLabel)
-        neuralStatusLabel.font = .systemFont(ofSize: 12)
-        neuralStatusLabel.textColor = .secondaryLabel
-        neuralStatusLabel.text = String(localized: "内存不足，暂用词典")
-        neuralStatusLabel.accessibilityIdentifier = "vime.neural.status"
-        neuralStatusLabel.isHidden = true
         modeButton.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
         modeButton.backgroundColor = KeyboardPalette.key
-        modeButton.tintColor = .secondaryLabel
-        modeButton.setTitleColor(.secondaryLabel, for: .normal)
-        modeButton.setTitleColor(.tertiaryLabel, for: .highlighted)
         modeButton.addTarget(self, action: #selector(toggleKana), for: .touchUpInside)
         modeButton.accessibilityLabel = String(localized: "切换平假名和片假名")
         header.addSubview(undoButton)
@@ -633,12 +744,11 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         undoButton.addAction(UIAction { [weak self] _ in self?.apply([.undoLineDeletion]) }, for: .touchUpInside)
         header.addSubview(candidateScroll)
         candidateScroll.accessibilityIdentifier = "vime.candidates"
-        configureScroll(candidateScroll)
+        configureScroll(candidateScroll, backed: false)
         configureScroll(panelScroll)
         panelScroll.accessibilityIdentifier = "vime.candidates.panel"
         configureScroll(syllableColumn)
         syllableColumn.accessibilityIdentifier = "vime.syllables"
-        syllableDivider.backgroundColor = .separator
         candidateScroll.showsHorizontalScrollIndicator = false
         candidateScroll.addSubview(candidateRow)
         header.addSubview(quickCandidates)
@@ -664,7 +774,6 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             self.refresh()
         }
         header.addSubview(expandButton)
-        expandButton.tintColor = .secondaryLabel
         expandButton.backgroundColor = KeyboardPalette.key
         expandButton.addTarget(self, action: #selector(headerArrow), for: .touchUpInside)
         expandButton.accessibilityLabel = String(localized: "展开候选词")
@@ -722,6 +831,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
                 self.confirmComposition()
                 self.session.finishLearningFeedback()
                 // A zero move starts a new caret gesture and resets its column.
+                self.onCursorGestureBegin?()
                 self.onEdit?([.moveCursor(horizontal: 0, vertical: 0)])
                 self.isMovingCursor = true
             }
@@ -754,11 +864,16 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         keysContainer.onDeleteLine = { [weak self] in
             guard let self else { return }
             self.recordCalibrationBackspace(bulk: true)
+            // With a composition, the swipe takes only the composition and
+            // leaves the host's text alone: the host's context can lag behind
+            // the mark, so the line around it cannot be told apart reliably.
+            let composing = self.session.isComposing
+            if !composing { self.onLineDeletionWillBegin?() }
             self.session.invalidateLearningFeedback()
-            let edits = self.session.confirmAll()
+            self.session.reset()
             // The line's suggestions go with it.
             self.session.dismissSuggestions()
-            self.apply(edits + [.deleteToLineStart])
+            self.apply(composing ? [] : [.deleteToLineStart])
         }
         divider.isHidden = true
         for button in [brandButton, modeButton, undoButton, expandButton] {
@@ -770,10 +885,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         refresh()
         registerForTraitChanges(UITraitCollection.systemTraitsAffectingColorAppearance) {
             (view: KeyboardView, _: UITraitCollection) in
-            view.traitCollection.performAsCurrent {
-                let traits = view.session.inputTraits
-                view.languageKey?.setImage(KeyboardGlyphs.language(active: traits.language, other: traits.alternateLanguage), for: .normal)
-            }
+            view.languageKey?.setImage(view.languageGlyph(view.session.inputTraits), for: .normal)
             view.setNeedsLayout()
         }
     }
@@ -836,7 +948,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         let width = bounds.width
         guard width > 0 else { return }
         let metrics = KeyboardMetrics(width: width, compact: compact, showsFooter: showsFooter,
-            heightFactor: heightFactor, availableHeight: bounds.height, pad: pad, padLarge: padLarge)
+            heightFactor: heightFactor, availableHeight: bounds.height, hostTopPadding: hostTopPadding, pad: pad, padLarge: padLarge)
         // Rotation, docking or undocking can change the iPad plan.
         if !rebuildingKeys, padRowsStyle(for: metrics.padStyle) != padPlan?.style { rebuildKeys() }
         let fontScale: CGFloat = metrics.padStyle == nil ? 1 : 1.2
@@ -854,26 +966,28 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         let scale = metrics.scale
         let xScale = width / 440
         let aligned = metrics.alignsToolbarToKeys
-        let toolbarLeft = aligned ? metrics.contentLeft : 12 * xScale
+        let toolbarLeft = aligned ? metrics.contentLeft : metrics.toolbarEdgeInset
         let headerHeight = metrics.headerHeight
         header.frame = CGRect(x: 0, y: 0, width: width, height: headerHeight)
         let diameter = metrics.toolbarButtonDiameter
-        let centerY = max(22, KeyboardMetrics.toolbarTopInset + diameter / 2)
+        // The host's padding already sits above a toolbar that gave its inset back.
+        let centerY = metrics.hostPaddingFromHeader > 0 ? metrics.toolbarTop + diameter / 2 : max(22, metrics.toolbarTop + diameter / 2)
         brandButton.frame = CGRect(x: globeInToolbar ? metrics.leadingToolbarFrame(index: 1).minX : toolbarLeft,
             y: centerY - diameter / 2, width: diameter, height: diameter)
         brandArtwork.frame = brandButton.bounds.insetBy(dx: 2, dy: 2)
+        brandButton.layer.cornerRadius = diameter / 2
         brandButton.imageView?.isHidden = brandArtwork.image != nil
         modeButton.frame = metrics.trailingToolbarFrame(index: 1)
         // Undo sits beside the kana toggle, or takes its place when Chinese hides it.
         undoButton.frame = metrics.trailingToolbarFrame(index: modeButton.isHidden ? 1 : 2)
-        neuralStatusLabel.frame = CGRect(x: brandButton.frame.maxX + 8, y: centerY - diameter / 2,
-            width: max(0, undoButton.frame.minX - brandButton.frame.maxX - 16), height: diameter)
         expandButton.frame = metrics.trailingToolbarFrame(index: 0)
         for button in [undoButton, modeButton, expandButton] { button.layer.cornerRadius = diameter / 2 }
         // A toolbar globe keeps its place beside every toolbar state.
         let stripLeft = globeInToolbar ? metrics.leadingToolbarFrame(index: 0).midX + 22 + 2
             : aligned ? metrics.contentLeft : 4 * xScale
-        candidateScroll.frame = CGRect(x: stripLeft, y: 3, width: expandButton.frame.midX - 22 - stripLeft,
+        // With the host's padding given back, the strip stays centred on the toolbar.
+        let stripTop = metrics.hostPaddingFromHeader > 0 ? max(0, centerY - (headerHeight - 6) / 2) : 3
+        candidateScroll.frame = CGRect(x: stripLeft, y: stripTop, width: expandButton.frame.midX - 22 - stripLeft,
             height: headerHeight - 6)
         if !candidateScroll.isHidden || !quickCandidates.isHidden {
             var left = candidateScroll.frame.minX
@@ -908,7 +1022,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         panelTitle.frame = CGRect(x: titleLeft, y: centerY - diameter / 2,
             width: max(0, titleRight - 8 - titleLeft), height: diameter)
         divider.frame = CGRect(x: expandButton.frame.midX - 22, y: centerY - 12, width: 0.5, height: 24)
-        if panel == .settings {
+        if panel == .settings || panel == .edit {
             panelTitle.frame = CGRect(x: brandButton.frame.maxX + 12, y: brandButton.frame.minY,
                 width: max(0, expandButton.frame.minX - brandButton.frame.maxX - 24), height: diameter)
         }
@@ -921,16 +1035,19 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         symbolPanel?.frame = bounds
         previewOverlay.frame = bounds
         settingsPanel?.frame = body
+        editPanel?.frame = body
         // Lists keep a readable width on an iPad rather than spanning the screen.
         let listInset = metrics.regular ? max(metrics.contentLeft, (width - Self.padListWidth) / 2) : nil
         clipboardHistoryPanel?.headerHeight = headerHeight
         clipboardHistoryPanel?.contentMargins = UIEdgeInsets(top: 0, left: listInset ?? (compact ? metrics.contentLeft : 12),
             bottom: 0, right: listInset ?? (compact ? width - metrics.contentRight : 12))
         clipboardHistoryPanel?.frame = CGRect(x: 0, y: 0, width: width, height: metrics.contentHeight)
+        editPanel?.contentMargins = UIEdgeInsets(top: 4, left: listInset ?? (compact ? metrics.contentLeft : 8),
+            bottom: 8, right: listInset ?? (compact ? width - metrics.contentRight : 8))
         settingsPanel?.setContentMargins(left: listInset ?? (compact ? metrics.contentLeft : 12),
             right: listInset ?? (compact ? width - metrics.contentRight : 12))
         let keyGrid = KeyGridLayout(size: bounds.size, compact: compact, pad: pad, padLarge: padLarge, showsFooter: showsFooter,
-            heightFactor: heightFactor, page: page, numberPad: padGridActive, kana: kanaLayoutActive,
+            heightFactor: heightFactor, page: page, numberPad: padGridActive, kana: flickGridActive,
             oneHanded: activeOneHandedSide, generation: keyGridGeneration)
         if keyGrid != laidOutKeyGrid {
             laidOutKeyGrid = keyGrid
@@ -958,7 +1075,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             globeButton.backgroundColor = globeInToolbar ? KeyboardPalette.key : .clear
             let globe = globeInToolbar ? Self.toolbarGlobe : Self.footerGlobe
             if globeButton.image(for: .normal) !== globe { globeButton.setImage(globe, for: .normal) }
-            globeButton.tintColor = globeInToolbar ? .secondaryLabel : .label
+            globeButton.tintColor = globeInToolbar ? KeyboardPalette.secondaryText : KeyboardPalette.text
         }
         bringSubviewToFront(header)
         if globeInToolbar { bringSubviewToFront(globeButton) }
@@ -1008,6 +1125,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
 
     func apply(_ edits: [KeyboardEdit]) {
         var edits = edits
+        if !edits.isEmpty { contractionFix = nil }
         if !applyingGlide {
             if glideCommit != nil { edits = glidePunctuationEdits(edits) }
             if !edits.isEmpty { glideCommit = nil }
@@ -1061,6 +1179,9 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     }
     func finishLearningFeedback() { session.finishLearningFeedback() }
     func prepareForInput() {
+        // Each appearance may be in another field, whose text can end the
+        // same way: the last field's pairs and glided word are not in it.
+        autoPairs = []; glideCommit = nil; contractionFix = nil; contractionKept = nil
         session.prepareForInput()
         if (appliedPreferences?.hapticIntensity ?? preferences.hapticIntensity) > 0 {
             haptics.preset = appliedPreferences?.hapticPreset ?? preferences.hapticPreset
@@ -1068,6 +1189,10 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         }
         if (appliedPreferences?.sound ?? preferences.sound) && hasFullAccess {
             KeySoundPlayer.shared.prepare(appliedPreferences?.keySound ?? preferences.keySound)
+        }
+        // The first English word would otherwise read the emoji names on the main thread.
+        if appliedPreferences?.englishCompletion ?? preferences.englishCompletion {
+            DispatchQueue.global(qos: .utility).async { KeyboardEmojiSearch.warm() }
         }
     }
 
@@ -1084,6 +1209,9 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     func stopInteractions() {
         keysContainer.cancelAllPresses()
         for row in rows { for (key, _) in row { key.stopTracking() } }
+        // Panels' held keys repeat on timers of their own.
+        editPanel?.endRepeat()
+        symbolPanel?.endDeleting()
     }
 
     func releaseInactiveResources() {

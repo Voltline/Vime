@@ -56,7 +56,8 @@ struct SettingsDemoCard: View {
             let width = proxy.size.width
             HStack(spacing: 0) {
                 ForEach(Self.panels.indices, id: \.self) { index in
-                    panelView(Self.panels[index], active: index == panel).frame(width: width)
+                    panelView(Self.panels[index], active: index == panel, row: Self.rowHeight(in: proxy.size.height))
+                        .frame(width: width)
                 }
             }
             .frame(width: width * CGFloat(Self.panels.count), alignment: .leading)
@@ -66,11 +67,22 @@ struct SettingsDemoCard: View {
         .clipShape(RoundedRectangle(cornerRadius: 22))
         .background(Color(uiColor: .systemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
         .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(Color(uiColor: .separator).opacity(0.5)))
+        // A picture: its text stops growing where the app's other small pictures do.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityHidden(true)
         .task(id: reduceMotion) { await play() }
     }
 
-    private func panelView(_ item: Panel, active: Bool) -> some View {
+    /// Rows shrink on short screens (the card is a share of the height), so
+    /// the third row, the one to tap on the second panel, is not cut off.
+    private static func rowHeight(in height: CGFloat) -> CGFloat {
+        let category = UITraitCollection.current.preferredContentSizeCategory
+        let capped = UITraitCollection(preferredContentSizeCategory: category.isAccessibilityCategory ? .extraExtraExtraLarge : category)
+        let header = UIFont.preferredFont(forTextStyle: .footnote, compatibleWith: capped).lineHeight
+        return min(44, max(28, (height - 32 - header - 8 - 1) / 3))
+    }
+
+    private func panelView(_ item: Panel, active: Bool, row rowHeight: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(item.header).font(.footnote).foregroundStyle(.secondary).padding(.leading, 14)
             VStack(spacing: 0) {
@@ -91,7 +103,7 @@ struct SettingsDemoCard: View {
                         }
                     }
                     .padding(.horizontal, 14)
-                    .frame(height: 44)
+                    .frame(height: rowHeight)
                     if row < 2 { Divider().padding(.leading, 14) }
                 }
             }
@@ -188,6 +200,13 @@ struct GlobeKeyDemo: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// 0 rest, 1 globe held, 2 menu open, 3 Vime chosen, 4 Vime in use.
     @State private var phase = 0
+    /// The card is a share of the screen's height; the menu's rows shrink so
+    /// it stays inside on short screens.
+    @State private var cardHeight: CGFloat = 186
+    private var menuRow: CGFloat { min(30, max(22, (cardHeight - 60 - 14) / 3)) }
+    /// The keyboard's own key colours, so the dark picture is not inverted.
+    private static let letterKey = Color(uiColor: KeyboardTheme.system.key)
+    private static let utilityKey = Color(uiColor: KeyboardTheme.system.utility)
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
@@ -206,12 +225,11 @@ struct GlobeKeyDemo: View {
                 HStack(spacing: 6) {
                     Image(systemName: "globe").font(.title3)
                         .frame(width: 44, height: 44)
-                        .background(phase == 1 || phase == 2 ? Color(uiColor: .systemGray3) : Color(uiColor: .systemBackground),
-                                    in: RoundedRectangle(cornerRadius: 8))
+                        .background(phase == 1 || phase == 2 ? Self.utilityKey : Self.letterKey, in: RoundedRectangle(cornerRadius: 8))
                         .shadow(color: .black.opacity(0.2), radius: 0, y: 1)
-                    RoundedRectangle(cornerRadius: 8).fill(Color(uiColor: .systemBackground))
+                    RoundedRectangle(cornerRadius: 8).fill(Self.letterKey)
                         .frame(height: 44).shadow(color: .black.opacity(0.2), radius: 0, y: 1)
-                    RoundedRectangle(cornerRadius: 8).fill(Color(uiColor: .systemGray3)).frame(width: 78, height: 44)
+                    RoundedRectangle(cornerRadius: 8).fill(Self.utilityKey).frame(width: 78, height: 44)
                 }
                 .padding(10)
             }
@@ -220,23 +238,26 @@ struct GlobeKeyDemo: View {
                 .scaleEffect(phase == 2 || phase == 3 ? 1 : 0.9, anchor: .bottomLeading)
                 .opacity(phase == 2 || phase == 3 ? 1 : 0)
         }
-        .background(Color(uiColor: .systemGray5), in: RoundedRectangle(cornerRadius: 22))
+        .background(Color(uiColor: KeyboardPalette.background), in: RoundedRectangle(cornerRadius: 22))
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { cardHeight = $0 }
+        // A picture of fixed-size keys: the glyphs stop growing at xxxLarge.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityHidden(true)
         .task(id: reduceMotion) { await play() }
     }
 
     private var menu: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack { SkeletonBar(width: 96) }.padding(.horizontal, 12).frame(height: 30)
+            HStack { SkeletonBar(width: 96) }.padding(.horizontal, 12).frame(height: menuRow)
             HStack(spacing: 8) {
                 SmallVimeMark(color: phase == 3 ? .white : .vimeBlue).frame(width: 18, height: 18)
                 Text(verbatim: "Vime").font(.subheadline.weight(.semibold))
                     .foregroundStyle(phase == 3 ? Color.white : Color.primary)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 12).frame(height: 30)
+            .padding(.horizontal, 12).frame(height: menuRow)
             .background(phase == 3 ? Color.vimeBlue : Color.clear, in: RoundedRectangle(cornerRadius: 8))
-            HStack { SkeletonBar(width: 64) }.padding(.horizontal, 12).frame(height: 30)
+            HStack { SkeletonBar(width: 64) }.padding(.horizontal, 12).frame(height: menuRow)
         }
         .padding(5)
         .frame(width: 180)

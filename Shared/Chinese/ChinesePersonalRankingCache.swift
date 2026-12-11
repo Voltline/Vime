@@ -417,9 +417,20 @@ nonisolated final class ChinesePersonalRankingCache: @unchecked Sendable {
         return result
     }
 
+    /// Every candidate of a key asks with the same context and input, so
+    /// their few hashes repeat; ranking a keystroke's candidates hashed them
+    /// again for each one. Bounded: a full table just starts over.
+    private static let hashLock = NSLock()
+    nonisolated(unsafe) private static var hashes: [String: String] = [:]
+
     private static func sha256Prefix(_ input: String) -> String {
+        hashLock.lock(); defer { hashLock.unlock() }
+        if let known = hashes[input] { return known }
         let digest = SHA256.hash(data: Data(input.utf8))
-        return digest.prefix(8).map { String(format: "%02x", $0) }.joined()
+        let hash = digest.prefix(8).map { String(format: "%02x", $0) }.joined()
+        if hashes.count >= 256 { hashes.removeAll(keepingCapacity: true) }
+        hashes[input] = hash
+        return hash
     }
 
     private static func isHanCharacter(_ ch: Character) -> Bool {
@@ -474,12 +485,19 @@ nonisolated final class ChinesePersonalRankingCache: @unchecked Sendable {
 
     private func prunePenaltiesLocked(now ts: TimeInterval) {
         guard penaltiesByKey.count > Policy.maximumPenaltyEntries else { return }
-        let ranked = penaltiesByKey.sorted { lhs, rhs in
-            let lScore = decayed(lhs.value.evidence, elapsed: max(0, ts - lhs.value.updatedAt), halfLife: parameters.negativeHalfLife)
-            let rScore = decayed(rhs.value.evidence, elapsed: max(0, ts - rhs.value.updatedAt), halfLife: parameters.negativeHalfLife)
-            return lScore > rScore
-        }
-        penaltiesByKey = Dictionary(uniqueKeysWithValues: ranked.prefix(Policy.maximumPenaltyEntries).map { ($0.key, $0.value) })
+        penaltiesByKey = strongest(penaltiesByKey, keeping: Policy.maximumPenaltyEntries, now: ts,
+                                   halfLife: parameters.negativeHalfLife)
+    }
+
+    /// The `limit` entries with the most decayed evidence, cut to 7/8 of it:
+    /// a full table then sorts once per many commits, not on every one
+    /// (3.6 ms on the main thread in Debug when it sorted every time).
+    private func strongest(_ entries: [String: Entry], keeping limit: Int, now ts: TimeInterval,
+                           halfLife: TimeInterval) -> [String: Entry] {
+        let ranked = entries.map { (key: $0.key, value: $0.value,
+                                    score: decayed($0.value.evidence, elapsed: max(0, ts - $0.value.updatedAt), halfLife: halfLife)) }
+            .sorted { $0.score > $1.score }
+        return Dictionary(uniqueKeysWithValues: ranked.prefix(limit - limit / 8).map { ($0.key, $0.value) })
     }
 
     private func recordLocked(ctxHash: String, surface: String, weight: Double, at ts: TimeInterval) {
@@ -518,13 +536,7 @@ nonisolated final class ChinesePersonalRankingCache: @unchecked Sendable {
 
     private func pruneLocked(now ts: TimeInterval) {
         guard entriesByKey.count > Policy.maximumEntries else { return }
-        let ranked = entriesByKey.sorted { lhs, rhs in
-            let lScore = decayed(lhs.value.evidence, elapsed: max(0, ts - lhs.value.updatedAt))
-            let rScore = decayed(rhs.value.evidence, elapsed: max(0, ts - rhs.value.updatedAt))
-            return lScore > rScore
-        }
-        let kept = ranked.prefix(Policy.maximumEntries)
-        entriesByKey = Dictionary(uniqueKeysWithValues: kept.map { ($0.key, $0.value) })
+        entriesByKey = strongest(entriesByKey, keeping: Policy.maximumEntries, now: ts, halfLife: parameters.halfLife)
         rebuildContextTotalsLocked()
     }
 

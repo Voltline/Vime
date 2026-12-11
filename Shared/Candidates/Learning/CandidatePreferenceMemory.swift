@@ -95,6 +95,10 @@ nonisolated final class CandidatePreferenceMemory {
         }
     }
     private var loadedRevision: Revision?
+    /// What this instance last wrote, while the file is still that write:
+    /// the next flush merges into it without reading and decoding the file
+    /// again (most of a flush's 32 ms in Debug with a full table).
+    private var lastWritten: (revision: Revision, archive: Archive)?
     private(set) var persistenceError: String?
     var pendingPersistenceEntryCount: Int { pendingEvents.count }
 
@@ -175,6 +179,11 @@ nonisolated final class CandidatePreferenceMemory {
         // A failed/corrupt read is not permission to replace existing history
         // with an empty snapshot. Keep pending events available for a retry.
         throw PersistenceFailure.invalidArchive
+    }
+
+    private func currentRevision() -> Revision? {
+        var metadata = stat()
+        return stat(url.path, &metadata) == 0 ? Revision(metadata) : nil
     }
 
     /// Check once per candidate request, on the worker queue. Unchanged files
@@ -531,31 +540,33 @@ nonisolated final class CandidatePreferenceMemory {
     }
     private func trim(_ store: inout [String: Entry]) -> [Entry] {
         guard store.count > Policy.maximumEntries else { return [] }
-        // Stored keys are already canonical archive keys. Reconstructing them
-        // during every tie comparison is costly when one confirmation records
-        // several words at the same timestamp.
-        let recent = store.sorted {
-            $0.value.selectedAt == $1.value.selectedAt ? $0.key < $1.key : $0.value.selectedAt > $1.value.selectedAt
+        // Sorts small (key, time) rows rather than whole entries: moving
+        // entries made a full table cost 17 ms a record in Debug. Stored keys
+        // are already canonical archive keys and break ties.
+        let decayRate = log(2.0) / Policy.halfLife
+        var globals: [(key: String, selectedAt: TimeInterval, priority: Double)] = []
+        var contexts: [(key: String, selectedAt: TimeInterval)] = []
+        for (key, entry) in store {
+            if entry.context.isEmpty {
+                // Log evidence plus timestamp is the same ordering as decayed
+                // evidence, without underflow for old archives.
+                globals.append((key, entry.selectedAt, log(entry.evidence) + entry.selectedAt * decayRate))
+            } else {
+                contexts.append((key, entry.selectedAt))
+            }
         }
-        let globals = recent.filter { $0.value.context.isEmpty }
-        let contexts = recent.filter { !$0.value.context.isEmpty }
+        globals.sort { $0.selectedAt == $1.selectedAt ? $0.key < $1.key : $0.selectedAt > $1.selectedAt }
+        contexts.sort { $0.selectedAt == $1.selectedAt ? $0.key < $1.key : $0.selectedAt > $1.selectedAt }
         let globalLimit = min(globals.count, max(Policy.reservedGlobalEntries, Policy.maximumEntries - contexts.count))
         // Protect frequent global habits, while leaving at least half of this
-        // tier open to recent changes. Log evidence plus timestamp is the same
-        // ordering as decayed evidence, without underflow for old archives.
-        let decayRate = log(2.0) / Policy.halfLife
-        let priorities: [(key: String, priority: Double)] = globals.map { item in
-            (key: item.key, priority: log(item.value.evidence) + item.value.selectedAt * decayRate)
-        }
-        let frequent = priorities.sorted {
+        // tier open to recent changes.
+        let frequent = globals.sorted {
             $0.priority == $1.priority ? $0.key < $1.key : $0.priority > $1.priority
         }.prefix(globalLimit / 2)
         var retained = Set(frequent.map(\.key))
         for item in globals where retained.count < globalLimit { retained.insert(item.key) }
         retained.formUnion(contexts.prefix(Policy.maximumEntries - globalLimit).map(\.key))
-        let removed = recent.filter { !retained.contains($0.key) }
-        for (key, _) in removed { store.removeValue(forKey: key) }
-        return removed.map(\.value)
+        return store.keys.filter { !retained.contains($0) }.compactMap { store.removeValue(forKey: $0) }
     }
     private func rebuildIndex() {
         populations = [:]
@@ -578,7 +589,10 @@ nonisolated final class CandidatePreferenceMemory {
             KeyboardPerformance.record(.learningLockWait, since: lockStartedAt)
             guard locked == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
             defer { _ = flock(descriptor, LOCK_UN) }
-            let latest = pendingClear ? Archive(epoch: epoch, entries: [:]) : try readArchive()
+            let latest: Archive
+            if pendingClear { latest = Archive(epoch: epoch, entries: [:]) }
+            else if let lastWritten, currentRevision() == lastWritten.revision { latest = lastWritten.archive }
+            else { latest = try readArchive() }
             if !pendingClear && latest.epoch != epoch {
                 // Another instance cleared history. Discard this old generation's
                 // pending feedback instead of resurrecting data the user removed.
@@ -589,12 +603,13 @@ nonisolated final class CandidatePreferenceMemory {
                 let previous = entries
                 entries = merged; prune()
                 do {
-                    let data = try JSONEncoder().encode(Archive(epoch: epoch, entries: entries))
+                    let archive = Archive(epoch: epoch, entries: entries)
+                    let data = try JSONEncoder().encode(archive)
                     guard data.count <= Policy.maximumFileBytes else { throw PersistenceFailure.oversizedOutput }
                     try data.write(to: url, options: .atomic)
-                    var metadata = stat()
-                    loadedRevision = stat(url.path, &metadata) == 0 ? Revision(metadata) : nil
-                } catch { entries = previous; loadedRevision = nil; throw error }
+                    loadedRevision = currentRevision()
+                    lastWritten = loadedRevision.map { ($0, archive) }
+                } catch { entries = previous; loadedRevision = nil; lastWritten = nil; throw error }
             }
             pendingEvents = [:]; pendingForgets = []; pendingClear = false; dirty = false
             rebuildIndex(); persistenceError = nil

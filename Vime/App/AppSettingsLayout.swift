@@ -139,16 +139,27 @@ extension Color {
 /// Tab root used by 试打, 定制 and 设置: cards on the grouped background.
 struct AppDashboardPage<Content: View>: View {
     private let content: Content
-    init(@ViewBuilder content: () -> Content) { self.content = content() }
+    private let sky: Bool
+    /// `sky`: the v2 sky behind the large title, scrolling away with the page.
+    init(sky: Bool = false, @ViewBuilder content: () -> Content) {
+        self.sky = sky
+        self.content = content()
+    }
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) { content }
                 .frame(maxWidth: 680, alignment: .leading)
                 .padding(.horizontal, 16).padding(.bottom, 24)
                 .frame(maxWidth: .infinity)
+                .background(alignment: .top) {
+                    // Reaches up under the transparent large-title bar.
+                    if sky { VimeSky(fadeStart: 0.4).frame(height: Self.skyHeight).offset(y: -Self.skyRise) }
+                }
         }
         .background(Color(uiColor: .systemGroupedBackground))
     }
+    private static var skyHeight: CGFloat { 380 }
+    private static var skyRise: CGFloat { 180 }
 }
 
 extension View {

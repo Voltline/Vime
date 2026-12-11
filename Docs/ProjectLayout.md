@@ -4,18 +4,18 @@ Vime 使用一个 Xcode 工程构建 iOS 主 App 和系统键盘扩展，共享 
 
 | 路径 | 职责 |
 | --- | --- |
-| `Vime/App` | 三 Tab 路由、临时编辑及外部文件导入 |
+| `Vime/App` | 三 Tab 路由、临时编辑、外部文件导入、快捷指令及界面设计常量 |
 | `Vime/Home` | 使用系统键盘的试打首页与启用指南 |
 | `Vime/About` | 关于、隐私政策、开源许可目录和详情 |
 | `Vime/Resources` | App 专用的隐私政策及分组件许可原文 |
-| `Vime/Settings` | 设置、皮肤、字体、高度、用户词典和学到的词管理 |
+| `Vime/Settings` | 设置、皮肤、字体、高度、键位、用户词典、学到的词、剪贴板固定条目和设置备份 |
 | `Vime/Tips` | 赞助开发（App 内购买） |
 | `Vime/Testing` | 使用系统键盘的试打与扩展诊断页面 |
 | `Keyboard` | 系统键盘扩展入口及宿主接入 |
-| `Shared/Input` | 会话协议、日语组合状态、罗马音、分段边界、重新转换，以及 `Glide` 下的英文滑行输入 |
-| `Shared/Chinese` | 中文会话（Rime）、注音和仓颉、中文模型排序、整句生成、联想与重新转换 |
-| `Shared/Korean` | 韩语两套式组字、词库、纠错和本机学习 |
-| `Shared/Host` | preedit、marked text、提交回执及光标导航 |
+| `Shared/Input` | 会话协议、日语组合状态、罗马音、分段边界、重新转换、句读点、英文缩写与变音字母，以及 `Glide` 下的英文滑行输入 |
+| `Shared/Chinese` | 中文会话（Rime）、双拼、五笔、注音、仓颉、速成和粤拼、中文模型排序、整句生成、联想、重新转换及 .scel 词库导入 |
+| `Shared/Korean` | 韩语两套式与天地人组字、词库、纠错和本机学习 |
+| `Shared/Host` | preedit、marked text、提交回执、光标导航，以及文本编辑面板的移动和选中文字转换 |
 | `Shared/Candidates` | 候选快照及 UI 展示数据；实现按职责分目录 |
 | `Shared/Models` | Core ML 与 SentencePiece 封装 |
 | `Shared/Preferences` | App Group 设置和皮肤存储 |
@@ -38,12 +38,12 @@ Vime 使用一个 Xcode 工程构建 iOS 主 App 和系统键盘扩展，共享 
 | 路径 | 职责 |
 | --- | --- |
 | `Shared/UI/Keyboard` | 键盘主视图、输入根视图及布局尺寸 |
-| `Shared/UI/Keys` | 按键、触摸归属、手势及删除提示 |
+| `Shared/UI/Keys` | 按键、触摸归属、手势、按住选项及删除提示 |
 | `Shared/UI/Candidates` | 转换候选按钮及符号、计算快捷候选栏 |
 | `Shared/UI/Symbols` | 符号、Emoji 和颜文字面板及目录模型 |
 | `Shared/UI/Symbols/Emoji` | Emoji 可用性检测、字体位图解码和图片缓存 |
 | `Shared/UI/Appearance` | 主题、皮肤文字、图标和 Logo 绘制 |
-| `Shared/UI/Clipboard` | 候选栏行内剪贴板预览、一天历史列表与清空操作 |
+| `Shared/UI/Clipboard` | 候选栏行内剪贴板预览、一天历史与固定条目列表、清空操作 |
 | `Shared/UI/Settings` | 键盘内快捷设置、分组控件与主题适配 |
 | `Shared/UI/Controls` | 振动强度滑块及高度调节控件 |
 

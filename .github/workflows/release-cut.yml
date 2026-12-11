@@ -1,0 +1,88 @@
+name: Release cut
+
+# Freezes a version: writes the marketing version on dev and cuts release/x.y
+# from it. Xcode Cloud builds TestFlight from beta, which a build/ PR moves to
+# the release branch when a build is wanted;
+# review fixes then go to that branch as fix/ pull requests, and the Release
+# branch workflow merges them back into dev. With hotfix on, release/x.y.z is
+# cut from main instead (the released version), and dev is left alone.
+#
+# Run by hand for now. A weekly freeze can return later, for example on
+# Wednesday at 03:00 Asia/Shanghai:
+#   schedule:
+#     - cron: "0 19 * * 2"
+on:
+  workflow_dispatch:
+    inputs:
+      hotfix:
+        description: Cut release/x.y.z from main for a hotfix
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-branches
+  cancel-in-progress: false
+
+jobs:
+  cut:
+    runs-on: ubuntu-latest
+    steps:
+      # Branch rulesets let only the release deploy key update dev and main and
+      # create release/ branches, so the checkout pushes over SSH with that key.
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          fetch-depth: 0
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+
+      # One version is tested at a time: a release branch whose version has no
+      # tag yet has not been submitted. A hotfix may be cut while one is open;
+      # the Release branch workflow merges it into the open branch too.
+      - name: Check the open release
+        if: ${{ !inputs.hotfix }}
+        run: |
+          git fetch --tags origin
+          open=$(python3 Scripts/release_version.py branch || true)
+          if [ -n "$open" ] && ! git rev-parse -q --verify "refs/tags/v${open#release/}" >/dev/null; then
+            echo "::error::$open has not been submitted yet. Merge review fixes into it as fix/ pull requests, or submit it before cutting the next version."
+            exit 1
+          fi
+
+      # Only commits that can change the app count. Changes to docs, workflows,
+      # the website, tests and Markdown alone don't start a version.
+      - name: Check for changes
+        id: changes
+        if: ${{ !inputs.hotfix }}
+        run: |
+          count=$(git rev-list --count --no-merges origin/main..HEAD -- . \
+            ':!Docs' ':!.github' ':!site' ':!Tests' ':!*.md')
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          [ "$count" -gt 0 ] || echo "dev has no changes to the app since the last release."
+
+      - name: Cut the release branch
+        if: inputs.hotfix || steps.changes.outputs.count != '0'
+        env:
+          HOTFIX: ${{ inputs.hotfix }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$HOTFIX" = true ]; then
+            git checkout --detach origin/main
+            version=$(python3 Scripts/release_version.py next --base-ref origin/main --patch --write)
+          else
+            version=$(python3 Scripts/release_version.py next --base-ref origin/main --write)
+          fi
+          branch="release/$version"
+          if git rev-parse -q --verify "refs/remotes/origin/$branch" >/dev/null; then
+            echo "::error::$branch already exists."
+            exit 1
+          fi
+          if ! git diff --quiet; then
+            git commit -am "chore: set version to $version"
+            [ "$HOTFIX" = true ] || git push origin HEAD:dev
+          fi
+          git push origin "HEAD:refs/heads/$branch"
+          echo "Cut $branch at $(git rev-parse --short HEAD)." >> "$GITHUB_STEP_SUMMARY"

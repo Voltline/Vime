@@ -10,7 +10,6 @@ extension KeyboardView {
         /// Any candidate content occupies the toolbar.
         let strip: Bool
         let hidesQuick: Bool
-        let hidesNeuralStatus: Bool
         let hidesHeader: Bool
         let hidesUndo: Bool
         let hidesBrand: Bool
@@ -24,38 +23,40 @@ extension KeyboardView {
         let showsNextWords: Bool
 
         init(panel: Panel, page: Page, composing: Bool, sessionStrip: Bool, quickAvailable: Bool,
-             clipboardOffered: Bool, neuralPaused: Bool, canUndo: Bool, supportsPrimaryVariant: Bool,
-             hasConversionRange: Bool, emojiSearch: Bool = false) {
+             clipboardOffered: Bool, canUndo: Bool, supportsPrimaryVariant: Bool,
+             hasConversionRange: Bool, emojiSearch: Bool = false, wordCandidates: Bool = false) {
             let keyboard = panel == .keyboard
             // Composition candidates and LM suggestions share the strip.
             showsQuick = quickAvailable
             showsClipboard = clipboardOffered && !composing && !quickAvailable && keyboard
             strip = sessionStrip || showsQuick || showsClipboard
             hidesQuick = !showsQuick || !keyboard
-            hidesNeuralStatus = !neuralPaused || strip || !keyboard
             hidesHeader = panel == .symbols || panel == .clipboardHistory
             hidesUndo = !canUndo || strip || !keyboard
             showsNextWords = keyboard && sessionStrip && !composing && !showsQuick && !showsClipboard
-            let idleToolbar = (showsQuick || showsClipboard) && !composing
+            // Clipboard, calculation and reconversion offers leave the brand
+            // key; English word candidates take its place as words do in CJK.
+            let idleToolbar = (showsQuick || showsClipboard) && !composing && !wordCandidates
             hidesBrand = (keyboard && (page != .letters || (strip && !idleToolbar) || emojiSearch))
                 || (panel == .candidates || panel == .symbols || panel == .clipboardHistory)
             hidesMode = strip || page != .letters || !keyboard || !supportsPrimaryVariant
             hidesCandidateScroll = !strip || showsQuick || showsClipboard || !keyboard
             hidesDivider = !strip || showsClipboard || !keyboard
-            hidesPanelTitle = panel != .candidates && panel != .settings
+            hidesPanelTitle = panel != .candidates && panel != .settings && panel != .edit
             hidesRangeControls = panel != .candidates || !hasConversionRange
         }
     }
 
     func refresh() {
+        candidatesAwaitRefresh = false
         let uiStartedAt = KeyboardPerformance.start()
         defer { KeyboardPerformance.record(.candidateUIUpdate, since: uiStartedAt) }
         // Any switch between Japanese and English (language key, mode button,
         // host keyboard type) swaps the flick pad and QWERTY.
         if !rebuildingKeys && page == .letters
             && (kanaLayoutActive != usesKanaLayout || chineseNineKeyActive != usesChineseNineKey
-                || koreanLayoutActive != usesKoreanLayout || shuangpinActive != wantedShuangpin
-                || bopomofoActive != usesBopomofo || cangjieActive != usesCangjie) { rebuildKeys(); return }
+                || koreanLayoutActive != usesKoreanLayout || koreanTenKeyActive != usesKoreanTenKey || shuangpinActive != wantedShuangpin
+                || bopomofoActive != usesBopomofo || shapeLayoutActive != usesShapeLayout) { rebuildKeys(); return }
         let traits = session.inputTraits
         let composing = session.isComposing
         refreshLanguageKey(traits)
@@ -65,16 +66,21 @@ extension KeyboardView {
         refreshPanels(composing: composing)
         refreshSyllableRail()
         // The question is about one list; typing or a new list closes it.
-        if let token = forgetPrompt?.token, session.forgettableCandidate(token) == nil { dismissForgetPrompt() }
+        if let token = forgetPrompt?.token, !candidateOffersActions(token) { dismissForgetPrompt() }
         refreshActionKeys(traits, composing: composing)
         setNeedsLayout()
     }
 
+    /// The language key's pill in the keys' ink, as this keyboard resolves
+    /// it (Midnight is dark whatever the system is; a skin has its own ink).
+    func languageGlyph(_ traits: KeyboardInputTraits) -> UIImage {
+        KeyboardGlyphs.language(active: traits.language, other: traits.alternateLanguage,
+                                ink: KeyboardPalette.text.resolvedColor(with: traitCollection))
+    }
+
     func refreshLanguageKey(_ traits: KeyboardInputTraits) {
         if displayedLanguage != traits.language || displayedAlternateLanguage != traits.alternateLanguage {
-            traitCollection.performAsCurrent {
-                languageKey?.setImage(KeyboardGlyphs.language(active: traits.language, other: traits.alternateLanguage), for: .normal)
-            }
+            languageKey?.setImage(languageGlyph(traits), for: .normal)
             displayedLanguage = traits.language
             displayedAlternateLanguage = traits.alternateLanguage
         }
@@ -84,19 +90,17 @@ extension KeyboardView {
 
     func refreshToolbar(_ traits: KeyboardInputTraits, composing: Bool) {
         let quick = quickCandidateItems()
-        let neuralPaused = session.neuralModeSuspendedForMemoryPressure
         let rangeDescription = session.conversionRangeDescription
         let state = ChromeState(panel: panel, page: page, composing: composing, sessionStrip: session.showsStrip,
             quickAvailable: !quick.isEmpty,
             clipboardOffered: clipboard.text != nil && (appliedPreferences?.clipboardSuggestions ?? preferences.clipboardSuggestions) && hasFullAccess && clipboardActive,
-            neuralPaused: neuralPaused, canUndo: canUndoLineDeletion,
+            canUndo: canUndoLineDeletion,
             supportsPrimaryVariant: traits.supportsPrimaryVariant, hasConversionRange: rangeDescription != nil,
-            emojiSearch: emojiSearchActive)
+            emojiSearch: emojiSearchActive, wordCandidates: quick.contains(where: \.isWord))
         quickCandidates.present(quick)
         quickCandidates.isHidden = state.hidesQuick
         clipboardSuggestion.present(state.showsClipboard ? clipboard.text : nil)
         clipboardSuggestion.isHidden = !state.showsClipboard
-        neuralStatusLabel.isHidden = state.hidesNeuralStatus
         if panel == .settings {
             settingsPanel?.showsOneHanded = !pad && !compact
             settingsPanel?.showsNumberLayout = padPlan == nil
@@ -104,7 +108,7 @@ extension KeyboardView {
             settingsPanel?.layoutLanguage = layoutLanguage
             settingsPanel?.enabledLanguages = enabledPrimaryLanguages
             settingsPanel?.showsInputLanguage = enabledPrimaryLanguages.count > 1 && followsInputLanguage
-            settingsPanel?.update(hasFullAccess: hasFullAccess, neuralPaused: neuralPaused)
+            settingsPanel?.update(hasFullAccess: hasFullAccess)
         }
         header.isHidden = state.hidesHeader
         undoButton.isHidden = state.hidesUndo
@@ -116,11 +120,12 @@ extension KeyboardView {
         showsNextWordClose = state.showsNextWords || (emojiSearchActive && panel == .keyboard)
         modeButton.setTitle(traits.modeLabel, for: .normal)
         accessibilityValue = composing ? String(localized: "输入中：\(session.markedText?.text ?? "")") : traits.modeLabel
-        expandButton.backgroundColor = composing ? KeyboardTouchBacking.color : KeyboardPalette.key
+        expandButton.backgroundColor = composing ? .clear : KeyboardPalette.key
         divider.isHidden = state.hidesDivider
-        divider.backgroundColor = .separator
+        divider.backgroundColor = KeyboardPalette.separator
         panelTitle.isHidden = state.hidesPanelTitle
-        panelTitle.text = panel == .settings ? String(localized: "快捷设置") : rangeDescription ?? String(localized: "候选词")
+        panelTitle.text = panel == .settings ? String(localized: "快捷设置")
+            : panel == .edit ? String(localized: "文本编辑") : rangeDescription ?? String(localized: "候选词")
         for control in [shortenRange, lengthenRange, wholeRange] { control.isHidden = state.hidesRangeControls }
     }
 
@@ -202,13 +207,19 @@ extension KeyboardView {
         symbolPanel?.isHidden = panel != .symbols
         settingsPanel?.isHidden = panel != .settings
         clipboardHistoryPanel?.isHidden = panel != .clipboardHistory
+        editPanel?.isHidden = panel != .edit
+        refreshEditPanel()
         if panel == .candidates { rebuildCandidatePanel() }
         else if panel == .symbols { showSymbolPanel() }
     }
 
     func refreshActionKeys(_ traits: KeyboardInputTraits, composing: Bool) {
-        let spaceTitle = usesNumberPad ? String(localized: "空格") : composing ? traits.compositionSpaceTitle
-            : kanaLayoutActive || chineseNineKeyActive ? String(localized: "空格") : ""
+        let idleSpaceTitle = usesNumberPad || flickGridActive || chineseNineKeyActive ? String(localized: "空格") : ""
+        let spaceTitle = composing && !usesNumberPad ? traits.compositionSpaceTitle ?? idleSpaceTitle : idleSpaceTitle
+        // English and Korean spaces only type a space; VoiceOver says so.
+        let converts = !traits.isEnglish && (traits.language == .chinese || traits.language == .japanese)
+        let spaceLabel = converts ? String(localized: "空格，转换候选") : String(localized: "空格")
+        if spaceKey?.accessibilityLabel != spaceLabel { spaceKey?.accessibilityLabel = spaceLabel }
         if spaceKey?.title(for: .normal) != spaceTitle {
             spaceKey?.setTitle(spaceTitle, for: .normal)
             // Typing right after a switch: the bar's own title takes over.
@@ -218,6 +229,8 @@ extension KeyboardView {
         if returnKey?.title(for: .normal) != nextReturnTitle {
             returnKey?.setTitle(nextReturnTitle, for: .normal)
         }
+        // VoiceOver says what the key does now (发送, 搜索, 确认), not 换行.
+        if returnKey?.accessibilityLabel != nextReturnTitle { returnKey?.accessibilityLabel = nextReturnTitle }
         let hasHostText = documentHasTextProvider?() ?? true
         let actionReturn = !composing && hasHostText && returnKeyType != .default && returnKeyType != .emergencyCall
         let returnFill: UIColor = returnKey?.hasSkinArtwork == true ? KeyboardPalette.key

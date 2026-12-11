@@ -516,6 +516,18 @@
     "noticeFile": "rimeessay"
   },
   {
+    "id": "rimewubi",
+    "name": "rime-wubi",
+    "use": "五笔字型 86 码表",
+    "category": "语言与表情数据",
+    "license": "LGPL-3.0",
+    "copyright": "RIME Developers (Gong Chen); acevery (Yu Yuwei); 王永民",
+    "source": "https://github.com/rime/rime-wubi",
+    "revision": "152a0d3f3efe40cae216d1e3b338242446848d07",
+    "modified": "取 wubi86.dict.yaml，由 Scripts/build_rime_wubi.py 改名为 vime_wubi86 并去掉 z 开头的编码后编译",
+    "noticeFile": "rimewubi"
+  },
+  {
     "id": "florisboard",
     "name": "FlorisBoard",
     "use": "英文滑行输入的识别算法",

@@ -17,7 +17,7 @@ final class KeyboardInputView: UIView, UIInputViewAudioFeedback {
     init(keyboard: KeyboardView) {
         sizing = KeyboardMetrics(width: keyboard.bounds.width > 0 ? keyboard.bounds.width : 440,
             compact: keyboard.compact, showsFooter: keyboard.showsFooter, heightFactor: keyboard.heightFactor,
-            pad: keyboard.pad, padLarge: keyboard.padLarge)
+            hostTopPadding: keyboard.hostTopPadding, pad: keyboard.pad, padLarge: keyboard.padLarge)
         super.init(frame: CGRect(origin: .zero, size: CGSize(width: sizing.width, height: sizing.height)))
         let height = heightAnchor.constraint(equalToConstant: sizing.height)
         height.identifier = "vime.keyboard.height"
@@ -66,12 +66,28 @@ final class KeyboardInputView: UIView, UIInputViewAudioFeedback {
         setNeedsLayout()
     }
 
-    private func metrics(for proposedWidth: CGFloat) -> KeyboardMetrics {
+    private func metrics(for proposedWidth: CGFloat, hostTopPadding: CGFloat? = nil) -> KeyboardMetrics {
         let width = proposedWidth.isFinite && proposedWidth > 0 ? proposedWidth : sizing.width
         return KeyboardMetrics(width: width, compact: keyboard?.compact ?? sizing.compact,
             showsFooter: keyboard?.showsFooter ?? sizing.showsFooter,
-            heightFactor: keyboard?.heightFactor ?? sizing.heightFactor, pad: keyboard?.pad ?? sizing.pad,
-            padLarge: keyboard?.padLarge ?? sizing.padLarge)
+            heightFactor: keyboard?.heightFactor ?? sizing.heightFactor,
+            hostTopPadding: hostTopPadding ?? keyboard?.hostTopPadding ?? sizing.hostTopPadding,
+            pad: keyboard?.pad ?? sizing.pad, padLarge: keyboard?.padLarge ?? sizing.padLarge)
+    }
+
+    /// Set at a showing that did not tell the padding: the host's next frame
+    /// near our height does (see `KeyboardHostPadding`).
+    var readsHostPadding = false
+
+    override var frame: CGRect {
+        didSet {
+            guard readsHostPadding, frame.size != oldValue.size, frame.origin == .zero, let keyboard else { return }
+            let full = metrics(for: frame.width, hostTopPadding: 0).height
+            // Placeholder frames (the loaded default, the full screen) come first.
+            guard frame.height <= full + 1 else { return }
+            readsHostPadding = false
+            keyboard.hostTopPadding = KeyboardHostPadding.padding(firstFrame: frame.height, fullHeight: full)
+        }
     }
 
     override var intrinsicContentSize: CGSize {

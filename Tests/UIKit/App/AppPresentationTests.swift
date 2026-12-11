@@ -71,6 +71,16 @@ final class AppPresentationTests: XCTestCase {
         XCTAssertEqual(preferences.inputLanguage, Vime.KeyboardInputMethodsView.opening(.korean, on: [.japanese, .chinese]))
     }
 
+    func testUserDictionaryShowsLanguagesInUseOrHoldingEntries() {
+        typealias View = Vime.KeyboardUserDictionaryView
+        XCTAssertEqual(View.pages(japanese: false, japaneseEntries: false, chinese: true, chineseEntries: false), [.chinese],
+                       "Chinese-only input opens on its own dictionary")
+        XCTAssertEqual(View.pages(japanese: true, japaneseEntries: false, chinese: false, chineseEntries: true), [.japanese, .chinese],
+                       "Entries stay reachable after Chinese is turned off")
+        XCTAssertEqual(View.pages(japanese: true, japaneseEntries: false, chinese: true, chineseEntries: false), [.japanese, .chinese])
+        XCTAssertEqual(View.pages(japanese: false, japaneseEntries: false, chinese: false, chineseEntries: false), [.japanese])
+    }
+
     func testLearnedWordsKeepAPageForALanguageTurnedOffWithRecords() throws {
         typealias View = Vime.KeyboardLearnedWordsView
         XCTAssertEqual(View.pages(japanese: true, japaneseRecords: false, chinese: false, chineseRecords: true,
@@ -427,10 +437,34 @@ final class AppPresentationTests: XCTestCase {
         XCTAssertEqual(preferences.snapshot, previous)
         withExtendedLifetime((errorSubscription, decoderSubscription, sheetSubscription)) {}
     }
+    func testFullNoticesSplitIntoSectionsThatGiveTheTextBack() throws {
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "ThirdPartyNotices", withExtension: "txt"))
+        let text = try String(contentsOf: url, encoding: .utf8)
+        let sections = Vime.FullLicenseNoticesView.sections(of: text)
+        XCTAssertEqual(sections.joined(separator: "\n\n"), text)
+        XCTAssertGreaterThan(sections.count, 50)
+        XCTAssertEqual(Vime.FullLicenseNoticesView.sections(of: "a\n\n\n\nb", size: 1).joined(separator: "\n\n"), "a\n\n\n\nb")
+        XCTAssertEqual(Vime.FullLicenseNoticesView.sections(of: "a\n\nb\nc", size: 10), ["a\n\nb\nc"])
+    }
+    func testEveryLicenseComponentIsLocalized() throws {
+        // The manifest's Chinese text is looked up at run time, so a new
+        // component without catalog entries shows Chinese in every language.
+        let catalog = try Vime.LicenseCatalog()
+        for language in ["en", "ja", "ko", "zh-Hant"] {
+            let path = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"))
+            let bundle = try XCTUnwrap(Bundle(path: path))
+            for component in catalog.components {
+                for text in [component.use, component.modified, component.category] where !text.isEmpty {
+                    let localized = bundle.localizedString(forKey: text, value: "\u{1}", table: nil)
+                    XCTAssertNotEqual(localized, "\u{1}", "\(component.id) lacks \(language): \(text)")
+                }
+            }
+        }
+    }
     func testBundledComponentNoticesCoverOriginalBytesAndPolicyLoadsOffline() async throws {
         try skipSlowTestUnlessFullRun()
         let catalog = try Vime.LicenseCatalog()
-        XCTAssertEqual(catalog.components.count, 44)
+        XCTAssertEqual(catalog.components.count, 45)
         let url = try XCTUnwrap(Bundle.main.url(forResource: "ThirdPartyNotices", withExtension: "txt"))
         let original = try String(contentsOf: url, encoding: .utf8)
         var sections: [(String.Index, String)] = []
@@ -453,6 +487,7 @@ final class AppPresentationTests: XCTestCase {
         let clipboardPolicy = try XCTUnwrap(paragraphs.first { $0.contains("剪贴板（默认关闭）") })
         XCTAssertTrue(clipboardPolicy.contains("不纳入系统备份"))
         XCTAssertTrue(clipboardPolicy.contains("最近 24 小时"))
+        XCTAssertTrue(clipboardPolicy.contains("固定的条目最多 50 条"), "Pinned entries outlive the 24 hours and are disclosed")
         XCTAssertTrue(paragraphs.contains { $0.contains("删除词典条目也不会同时删除已有学习记录") })
         XCTAssertTrue(paragraphs.contains { $0.contains("键盘状态") }, "The status record shown in Settings is disclosed")
         XCTAssertTrue(paragraphs.contains { $0.contains("清空全部学习记录") }, "The in-app learning reset is the documented deletion path")
@@ -479,6 +514,7 @@ final class AppPresentationTests: XCTestCase {
                              ("剪贴板设置", AnyView(Vime.KeyboardClipboardSettingsView())),
                              ("剪贴板设置-大字", AnyView(Vime.KeyboardClipboardSettingsView().environment(\.dynamicTypeSize, .accessibility1))),
                              ("剪贴板设置-深色", AnyView(Vime.KeyboardClipboardSettingsView().environment(\.colorScheme, .dark))),
+                             ("剪贴板固定条目", AnyView(Vime.KeyboardClipboardPinsView())),
                              ("启用键盘", AnyView(Vime.KeyboardSetupGuide())),
                              ("关于", AnyView(Vime.AboutVimeView())),
                              ("关于-大字", AnyView(Vime.AboutVimeView().environment(\.dynamicTypeSize, .accessibility1))),

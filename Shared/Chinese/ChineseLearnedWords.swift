@@ -15,9 +15,11 @@ nonisolated struct ChineseLearnedWord: Identifiable, Hashable, Sendable {
 /// time it starts Rime (`RimeEngine`), so only one process ever writes it.
 nonisolated struct ChineseLearnedWords: @unchecked Sendable {
     enum Failure: LocalizedError {
-        case unreadable, invalidFile, tooLarge
+        case unreadable, invalidFile, tooLarge, invalidCellDictionary, cellDictionaryTooLarge
         var errorDescription: String? {
             switch self {
+            case .invalidCellDictionary: String(localized: "无法读取这个文件。请选择 .scel 格式的细胞词库。")
+            case .cellDictionaryTooLarge: String(localized: "细胞词库不能超过 32 MB。")
             case .unreadable: String(localized: "暂时无法读取学到的词，请稍后再试。")
             case .invalidFile: String(localized: "无法读取文件。支持 Rime 用户词典导出的文本：每行“词语 + Tab + 拼音 + Tab + 次数”。")
             case .tooLarge: String(localized: "导入文件不能超过 4 MB。")
@@ -27,6 +29,10 @@ nonisolated struct ChineseLearnedWords: @unchecked Sendable {
 
     static let dictionary = "vime_pinyin"
     static let maximumImportBytes = 4 * 1024 * 1024
+    static let maximumCellDictionaryBytes = 32 * 1024 * 1024
+    /// The keyboard merges an import when it next starts Rime, so one file
+    /// adds this many words at most.
+    static let maximumCellDictionaryWords = 50_000
     static let revisionKey = "vime.chineseLearnedWordsRevision"
     /// The keyboard's dictionary folder, which `ChineseInputSession.userDirectory` gives inside the extension.
     let userDirectory: URL
@@ -92,7 +98,24 @@ nonisolated struct ChineseLearnedWords: @unchecked Sendable {
     /// Vime cannot use, and text it never learns, are skipped.
     func importFile(_ data: Data) throws -> (added: Int, skipped: Int) {
         guard data.count <= Self.maximumImportBytes else { throw Failure.tooLarge }
+        // Windows tools often start UTF-8 with a byte order mark, which would
+        // make the first line unreadable (a header no longer reads as one).
+        let data = data.starts(with: [0xEF, 0xBB, 0xBF]) ? Data(data.dropFirst(3)) : data
         guard let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .utf16) else { throw Failure.invalidFile }
+        return try importText(text)
+    }
+
+    /// A .scel cell dictionary's words, each as chosen once: they come up
+    /// among the candidates, and what the user picks still ranks first.
+    func importCellDictionary(_ data: Data) throws -> (name: String, added: Int, skipped: Int) {
+        guard data.count <= Self.maximumCellDictionaryBytes else { throw Failure.cellDictionaryTooLarge }
+        guard let contents = try? ScelDictionary.read(data, limit: Self.maximumCellDictionaryWords), !contents.words.isEmpty
+        else { throw Failure.invalidCellDictionary }
+        let result = try importText(contents.words.map { $0.text + "\t" + $0.pinyin + "\t1\n" }.joined())
+        return (contents.name, result.added, result.skipped)
+    }
+
+    private func importText(_ text: String) throws -> (added: Int, skipped: Int) {
         var lines = "", added = 0, skipped = 0
         let active = LearningExclusionPolicy.isActive()
         for line in text.split(whereSeparator: \.isNewline) {
@@ -109,8 +132,12 @@ nonisolated struct ChineseLearnedWords: @unchecked Sendable {
         return (added, skipped)
     }
 
-    func exportText() throws -> Data {
-        Data(("# Rime user dictionary export\n" + (try words()).map { "\($0.text)\t\($0.pinyin)\t\($0.commits)\n" }.joined()).utf8)
+    func exportText() throws -> Data { Self.exportText(try words()) }
+
+    /// Words already read (the app's list), so exporting does not copy and
+    /// read the database again on the main thread.
+    static func exportText(_ words: [ChineseLearnedWord]) -> Data {
+        Data(("# Rime user dictionary export\n" + words.map { "\($0.text)\t\($0.pinyin)\t\($0.commits)\n" }.joined()).utf8)
     }
 
     /// Changes waiting are dropped with the dictionary they were meant for.
@@ -119,10 +146,21 @@ nonisolated struct ChineseLearnedWords: @unchecked Sendable {
         defaults.set(UUID().uuidString, forKey: Self.revisionKey)
     }
 
+    /// Lines in one waiting file. The keyboard merges a file in one go
+    /// (2,000 words take about 40 ms in the simulator) and can stop between
+    /// files when a key comes, so a large import never holds up typing.
+    static let pendingFileLines = 2_000
+
     private func leave(_ lines: String) throws {
         try FileManager.default.createDirectory(at: pendingDirectory, withIntermediateDirectories: true)
-        let name = String(format: "%.6f", Date().timeIntervalSince1970) + "-" + UUID().uuidString + ".txt"
-        try Data(lines.utf8).write(to: pendingDirectory.appendingPathComponent(name), options: .atomic)
+        let name = String(format: "%.6f", Date().timeIntervalSince1970) + "-" + UUID().uuidString
+        let all = lines.split(separator: "\n", omittingEmptySubsequences: true)
+        for (index, start) in stride(from: 0, to: all.count, by: Self.pendingFileLines).enumerated() {
+            let part = all[start..<min(start + Self.pendingFileLines, all.count)].joined(separator: "\n") + "\n"
+            // The index keeps the parts in order among the sorted names.
+            let file = pendingDirectory.appendingPathComponent(name + String(format: "-%05d.txt", index))
+            try Data(part.utf8).write(to: file, options: .atomic)
+        }
         defaults.set(UUID().uuidString, forKey: Self.revisionKey)
     }
 
@@ -136,13 +174,20 @@ nonisolated struct ChineseLearnedWords: @unchecked Sendable {
 
     // MARK: Keyboard
 
-    /// Merges every waiting change into the dictionary. Rime must not be
-    /// running on it. A change that fails stays for a later try.
-    func applyPending() {
+    /// Merges the waiting changes into the dictionary, in order, until
+    /// `shouldStop` says a key is waiting. Rime must not be running on it.
+    /// A change that fails stays for a later try. Returns whether every
+    /// change was tried; the rest wait for the next start.
+    @discardableResult
+    func applyPending(shouldStop: () -> Bool = { false }) -> Bool {
         try? FileManager.default.createDirectory(at: userDirectory, withIntermediateDirectories: true)
-        for file in pendingFiles() where vime_rime_userdb_import(database.path, Self.dictionary, file.path) >= 0 {
-            try? FileManager.default.removeItem(at: file)
+        for file in pendingFiles() {
+            if shouldStop() { return false }
+            if vime_rime_userdb_import(database.path, Self.dictionary, file.path) >= 0 {
+                try? FileManager.default.removeItem(at: file)
+            }
         }
+        return true
     }
 
     // MARK: Text

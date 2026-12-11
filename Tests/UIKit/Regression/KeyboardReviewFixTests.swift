@@ -20,6 +20,28 @@ final class KeyboardReviewFixTests: XCTestCase {
         XCTAssertEqual(controller.proxy.text.text, "KEEP\n", "Never delete the preceding newline")
     }
 
+    func testLineDeletionWithACompositionTakesOnlyTheComposition() throws {
+        let controller = LineDeletionController()
+        controller.proxy.prepare("KEEP\nabc", window: 100, delayed: true)
+        controller.loadViewIfNeeded(); controller.viewWillAppear(false)
+        defer { controller.viewWillDisappear(false) }
+        let views = descendants(controller.view)
+        for letter in "ka" {
+            let key = try XCTUnwrap(views.compactMap { $0 as? UIControl }
+                .first { $0.accessibilityIdentifier == "vime.key.\(letter)" })
+            key.sendActions(for: .touchUpInside)
+        }
+        try XCTSkipIf(controller.proxy.text.markedTextRange == nil, "the keyboard typed without a composition")
+        let surface = try XCTUnwrap(views.compactMap { $0 as? KeyboardTouchSurface }.first)
+        surface.onDeleteLine?()
+        XCTAssertEqual(controller.proxy.text.text, "KEEP\nabc", "the host's text stays")
+        XCTAssertNil(controller.proxy.text.markedTextRange)
+        controller.proxy.acknowledge()
+        controller.textDidChange(nil)
+        surface.onDeleteLine?()
+        XCTAssertEqual(controller.proxy.text.text, "KEEP\n", "the next swipe takes the line")
+    }
+
     func testSynchronousLineDeletionContinuesThroughAcknowledgedContextWindows() throws {
         let controller = LineDeletionController()
         controller.proxy.prepare("KEEP\nabcdefghijklmnop", window: 5, delayed: false)

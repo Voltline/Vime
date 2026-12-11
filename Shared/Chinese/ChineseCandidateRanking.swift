@@ -21,6 +21,10 @@ nonisolated enum ChineseCandidateRanking {
     /// Rime's order is the prior: each place further down costs this much
     /// log probability, so the model needs clear evidence to move a word up.
     static let placePenalty = 1.0
+    /// What a nine-key word typed by its initials pays against the model's
+    /// score, in place of a place: 94 is far more often 一 than 这个, so the
+    /// word needs the context's clear support to show early.
+    nonisolated(unsafe) static var initialsCost = 2.0
     /// Rime's sentences the model weighs (the schema's max_sentences).
     static let sentenceLimit = 16
     /// Short of time, the model weighs half as many sentences, down to this.
@@ -76,6 +80,10 @@ nonisolated enum ChineseCandidateRanking {
     struct Slots: Equatable {
         var sentences: [Int] = []
         var others: [Int] = []
+        /// Nine-key words typed by their initials among `others`: each pays
+        /// `initialsCost` wherever it stands, and the rest pay their places
+        /// as if it were not there.
+        var initials: Set<Int> = []
         var all: [Int] { sentences + others }
         /// Whether the model has anything to reorder.
         var canReorder: Bool { sentences.count + others.count > 1 }
@@ -90,7 +98,8 @@ nonisolated enum ChineseCandidateRanking {
     /// Rime's sentences, and the others among the first `candidateLimit`
     /// shown when only Rime's first sentence counts.
     /// Learned `userPhrase` entries keep their places unless the user has
-    /// explicitly given negative feedback (`penalized`).
+    /// explicitly given negative feedback (`penalized`). Nine-key words typed
+    /// by their `initials` join on top of the `candidateLimit` shown.
     static func slots(_ candidates: [RimeCandidate], sentenceLimit: Int = sentenceLimit,
                       penalized: (String) -> Bool = { _ in false },
                       allows: (String) -> Bool) -> Slots {
@@ -109,7 +118,15 @@ nonisolated enum ChineseCandidateRanking {
             slots.sentences = [run.lowerBound] + run.dropFirst().prefix(max(0, sentenceLimit - 1)).filter(eligible)
         }
         let shown = (run.isEmpty ? [] : [run.lowerBound]) + candidates.indices.dropFirst(run.count)
-        slots.others = shown.prefix(candidateLimit).filter { !run.contains($0) && eligible($0) }
+        var window: [Int] = [], counted = 0
+        for index in shown {
+            if candidates[index].initials { window.append(index); continue }
+            guard counted < candidateLimit else { break }
+            counted += 1
+            window.append(index)
+        }
+        slots.others = window.filter { !run.contains($0) && eligible($0) }
+        slots.initials = Set(slots.others.filter { candidates[$0].initials })
         return slots
     }
 
@@ -162,7 +179,15 @@ nonisolated enum ChineseCandidateRanking {
             place == 0 && slots.sentences.contains(order[0]) || slots.others.contains(order[place])
         }
         guard places.count > 1 else { return order }
-        for (place, index) in zip(places, ranked(places.map { order[$0] }, penalty: placePenalty)) { order[place] = index }
+        let entries = places.map { order[$0] }
+        var plainPlace = 0
+        let values = entries.map { index -> Double in
+            if slots.initials.contains(index) { return score[index]! - initialsCost }
+            defer { plainPlace += 1 }
+            return score[index]! - placePenalty * Double(plainPlace)
+        }
+        let ranked = entries.indices.sorted { a, b in values[a] != values[b] ? values[a] > values[b] : a < b }.map { entries[$0] }
+        for (place, index) in zip(places, ranked) { order[place] = index }
         return order
     }
 

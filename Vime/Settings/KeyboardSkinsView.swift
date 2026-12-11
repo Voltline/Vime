@@ -25,6 +25,8 @@ struct KeyboardSkinsView: View {
     @State private var skins: [KeyboardSkinStore.Summary] = []
     @State private var selectedID = KeyboardPreferences().customSkinID
     @State private var previewDocument: KeyboardSkinDocument?
+    @State private var previewRequest = 0
+    @State private var previewLoadingID: String?
     @State private var importing = false
     @State private var exporting = false
     @State private var exportFile: KeyboardSkinFile?
@@ -123,6 +125,7 @@ struct KeyboardSkinsView: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("vime.skin.height")
             KeyboardFontRow()
+            KeyboardKeyLayoutRow()
             if theme != .custom { cornerRadiusRow }
         }
         .padding(16)
@@ -248,14 +251,15 @@ struct KeyboardSkinsView: View {
     private func customSkinTile(_ skin: KeyboardSkinStore.Summary) -> some View {
         let selected = selectedID == skin.id && theme == .custom
         return VStack(alignment: .leading, spacing: 10) {
-            Button { perform {
-                let document = try store.load(skin.id)
-                store.select(document)
+            Button {
+                // Choosing needs only the ID; the skin itself, which can be
+                // megabytes of artwork, is read off the main thread for the preview.
+                store.select(id: skin.id)
                 // The preference observer may arrive on a later run loop
-                // Update the visible selection and preview in this action
-                previewDocument = document
-                withAnimation(choose) { theme = .custom; selectedID = document.id }
-            } } label: {
+                // Update the visible selection in this action
+                withAnimation(choose) { theme = .custom; selectedID = skin.id }
+                loadPreview(skin.id)
+            } label: {
                 Group {
                     if let palette = palettes[skin.id] { SkinColorPreview(palette: palette) }
                     else { RoundedRectangle(cornerRadius: 10).fill(Color(uiColor: .tertiarySystemFill)) }
@@ -345,13 +349,29 @@ struct KeyboardSkinsView: View {
         selectedID = KeyboardPreferences().customSkinID
         heightFactor = KeyboardPreferences().heightFactor
         keyCornerRadius = KeyboardPreferences().keyCornerRadius
-        if theme == .custom, let document = try? store.load(selectedID) { previewDocument = document; return }
+        if theme == .custom { loadPreview(selectedID); return }
         previewDocument = builtInDocument(theme)
     }
     private func refreshPreview() {
         if theme != .custom { previewDocument = builtInDocument(theme); return }
-        guard previewDocument?.id != selectedID, let document = try? store.load(selectedID) else { return }
-        previewDocument = document
+        guard previewDocument?.id != selectedID else { return }
+        loadPreview(selectedID)
+    }
+    /// A custom skin can be megabytes of artwork: it is read off the main
+    /// thread, and the old preview stays until it arrives. A newer choice wins.
+    private func loadPreview(_ id: String) {
+        // A tap and the theme change it causes both ask; one read serves them.
+        guard previewLoadingID != id, let file = store.file(id) else { return }
+        previewRequest += 1
+        previewLoadingID = id
+        let request = previewRequest
+        Task {
+            let document = await Task.detached(priority: .userInitiated) { try? KeyboardSkinDocument.read(from: file) }.value
+            guard request == previewRequest else { return }
+            previewLoadingID = nil
+            guard let document, theme == .custom, selectedID == id else { return }
+            previewDocument = document
+        }
     }
     private func builtInDocument(_ item: KeyboardTheme) -> KeyboardSkinDocument {
         var document = KeyboardSkinDocument(); document.name = item.title
@@ -404,9 +424,12 @@ struct KeyboardSkinEditor: View {
     @State private var importingPhoto = false
     @State private var photoGeneration = 0
     @State private var advancedImages = false
+    /// Swiping the sheet away is off, so 取消 is the only way out without saving.
+    @State private var confirmingDiscard = false
+    private let original: KeyboardSkinDocument
     private let store: KeyboardSkinStore
     init(document: KeyboardSkinDocument, store: KeyboardSkinStore) {
-        _draft = State(initialValue: document); self.store = store
+        _draft = State(initialValue: document); original = document; self.store = store
     }
     var body: some View {
         NavigationStack {
@@ -478,7 +501,9 @@ struct KeyboardSkinEditor: View {
             }
             .navigationTitle("编辑皮肤").navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { if draft == original { dismiss() } else { confirmingDiscard = true } }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("保存") { do { try store.save(draft); dismiss() } catch { self.error = error.localizedDescription } }
                         .disabled(importingPhoto)
@@ -486,6 +511,9 @@ struct KeyboardSkinEditor: View {
             }
             .task(id: photo) { await loadPhoto() }
             .interactiveDismissDisabled()
+            .confirmationDialog("放弃对这个皮肤的更改？", isPresented: $confirmingDiscard, titleVisibility: .visible) {
+                Button("放弃更改", role: .destructive) { dismiss() }
+            }
             .alert("无法保存", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("好", role: .cancel) { error = nil }
             } message: { Text(error ?? "") }
@@ -511,7 +539,8 @@ struct KeyboardSkinEditor: View {
         photoGeneration += 1
         let generation = photoGeneration
         importingPhoto = true
-        defer { if generation == photoGeneration { importingPhoto = false } }
+        // Clearing the pick lets the same photo be chosen again for another place.
+        defer { if generation == photoGeneration { importingPhoto = false; self.photo = nil } }
         do {
             guard let data = try await photo.loadTransferable(type: Data.self) else { throw KeyboardSkinDocument.SkinError.image }
             let resized = try await Task.detached(priority: .userInitiated) {

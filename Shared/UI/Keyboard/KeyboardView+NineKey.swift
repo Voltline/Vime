@@ -19,7 +19,7 @@ extension KeyboardView {
                 guard let self, self.chineseNineKeyActive, self.panel == .keyboard else { return }
                 self.playFeedback()
                 if self.session.isComposing { self.apply(self.session.chooseLeadingSyllable(item)) }
-                else { self.apply(self.session.insertLiteral(item)) }
+                else { self.insertSymbol(item) }
             }
             syllableRail = rail
             addSubview(rail)
@@ -49,6 +49,7 @@ extension KeyboardView {
         }
         breakKey.0.action = { [weak button = breakKey.0] in button?.flickAction?(.center) }
         breakKey.0.accessibilityIdentifier = "vime.nineKey.1"
+        breakKey.0.accessibilityLabel = String(localized: "标点")
         nineKeyBreakKey = breakKey.0
         let retype = key(String(localized: "重输"), utility: true) { [weak self] in
             guard let self, self.session.isComposing else { return }
@@ -70,27 +71,13 @@ extension KeyboardView {
         space.0.accessibilityLabel = String(localized: "空格，转换候选")
         space.0.accessibilityIdentifier = "vime.key.space"
         spaceKey = space.0
-        let language = key("", utility: true) { [weak self] in
-            guard let self else { return }
-            guard self.consumeLanguageSwitchGuardDecision().shouldToggleLanguage else { return }
-            self.apply(self.session.toggleEnglish())
-            self.restoresLanguageAfterLatinField = false
-            self.shifted = false
-            self.capsLocked = false
-            self.rebuildKeys()
-            self.updateAutoCapitalization()
-        }
-        language.0.setImage(KeyboardGlyphs.language(active: session.inputTraits.language,
-                                                    other: session.inputTraits.alternateLanguage), for: .normal)
+        let language = key("", utility: true) { [weak self] in self?.languageKeyTapped() }
+        language.0.setImage(languageGlyph(session.inputTraits), for: .normal)
         languageKey = language.0
         language.0.accessibilityLabel = session.inputTraits.languageSwitchAccessibilityLabel
         language.0.accessibilityIdentifier = "vime.key.language"
         configureQuickSwitch(language.0)
-        let enter = key(String(localized: "换行"), utility: true) { [weak self] in
-            guard let self else { return }
-            self.apply(self.session.enter())
-            DispatchQueue.main.async { [weak self] in self?.refresh() }
-        }
+        let enter = key(String(localized: "换行"), utility: true) { [weak self] in self?.returnTapped() }
         enter.0.accessibilityIdentifier = "vime.key.return"
         configureReturnHold(enter.0)
         returnKey = enter.0
@@ -111,6 +98,9 @@ extension KeyboardView {
         else if !syllables.isEmpty { rail.present(syllables) }
         rail.highlighted = composing ? session.currentLeadingSyllable : nil
         let title = composing ? String(localized: "分词") : "，。?!"
-        if nineKeyBreakKey?.title(for: .normal) != title { nineKeyBreakKey?.setTitle(title, for: .normal) }
+        if nineKeyBreakKey?.title(for: .normal) != title {
+            nineKeyBreakKey?.setTitle(title, for: .normal)
+            nineKeyBreakKey?.accessibilityLabel = composing ? title : String(localized: "标点")
+        }
     }
 }

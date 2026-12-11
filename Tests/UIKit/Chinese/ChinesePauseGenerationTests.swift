@@ -147,11 +147,26 @@ final class ChinesePauseGenerationTests: XCTestCase {
         XCTAssertTrue(ChineseSentenceGeneration.wants(String(repeating: "a", count: 48)))
         XCTAssertFalse(ChineseSentenceGeneration.wants(String(repeating: "a", count: 49)))
         XCTAssertFalse(ChineseSentenceGeneration.wants("Abcd"))
-        XCTAssertFalse(ChineseSentenceGeneration.wants("ni'hao"))
+        XCTAssertTrue(ChineseSentenceGeneration.wants("ni'hao"), "apostrophes split syllables and do not count")
+        XCTAssertFalse(ChineseSentenceGeneration.wants("a'b'c"), "three letters")
+        XCTAssertFalse(ChineseSentenceGeneration.wants("'abcd"))
         XCTAssertFalse(ChineseSentenceGeneration.wants("2345"))
     }
 
     // MARK: End-to-end session integration
+
+    func testFullSyllablesSearchOnlyWholeSyllables() throws {
+        XCTAssertEqual(ChineseSentenceGeneration.plainKeys("xi'an'shi"), "xianshi")
+        XCTAssertTrue(ChineseSentenceGeneration.isFullSyllables("woxiangqu"))
+        XCTAssertTrue(ChineseSentenceGeneration.isFullSyllables("xi'an"))
+        XCTAssertFalse(ChineseSentenceGeneration.isFullSyllables("wxq"))
+        let lexicon = try XCTUnwrap(ChinesePinyinLexicon.bundled)
+        let whole = try XCTUnwrap(ChinesePinyinKeys("zhongguo", wholeSyllables: true))
+        let loose = try XCTUnwrap(ChinesePinyinKeys("zhongguo"))
+        XCTAssertTrue(lexicon.types(Array("zhong".utf8), in: whole, at: 0))
+        XCTAssertFalse(lexicon.types(Array("zh".utf8), in: whole, at: 0), "no initials when every syllable is whole")
+        XCTAssertTrue(lexicon.types(Array("zh".utf8), in: loose, at: 0))
+    }
 
     func testPauseGenerationSurfacesAndCommitsGeneratedCandidate() throws {
         try injectV2Model()
@@ -195,6 +210,72 @@ final class ChinesePauseGenerationTests: XCTestCase {
         XCTAssertEqual(session.raw, "womenxiageyuedid")
     }
 
+    func testAShuangpinKeySlipThatBreaksASyllableIsCorrected() throws {
+        try injectV2Model()
+        let flypy = ShuangpinScheme.flypy
+        let syllables = ["wo", "men", "xia", "ge", "yue", "qu", "hang", "zhou", "wan"]
+        let meant = try syllables.map { try XCTUnwrap(flypy.code(for: $0)) }.joined()
+        // A neighbour on a key of hang that leaves no syllable there.
+        var typed = Array(meant)
+        let index = 2 * syllables.firstIndex(of: "hang")! + 1
+        typed[index] = try XCTUnwrap(PinyinSpellingCorrection.neighbours(of: typed[index]).first {
+            var slipped = Array(meant); slipped[index] = $0
+            return flypy.syllables(ofKeys: String(slipped)) == nil
+        })
+        let session = try makeSession()
+        defer { session.reset(preservingContext: false) }
+        session.setChineseLayout(.shuangpin, shuangpin: .flypy)
+        _ = session.type(String(typed))
+        waitUntil { session.candidatesAreCurrent && session.candidatePresentations.first?.source == .correction }
+        let first = try XCTUnwrap(session.candidatePresentations.first)
+        XCTAssertEqual(first.source, .correction, "\(session.candidatePresentations.map(\.text))")
+        // Which reading of the slipped key wins is the model's call; the sentence is whole.
+        XCTAssertTrue(first.text.hasPrefix("我们下个月") && first.text.hasSuffix("州玩"), first.text)
+        let token = try XCTUnwrap(first.selectionToken)
+        let edits = session.chooseCandidate(token)
+        XCTAssertTrue(edits.contains(.insert(first.text)), "\(edits)")
+        XCTAssertFalse(session.isComposing)
+    }
+
+    func testABopomofoKeySlipThatBreaksASyllableIsCorrected() throws {
+        try injectV2Model()
+        let layout = Bopomofo.shared
+        let syllables = ["wo", "men", "xia", "ge", "yue", "qu", "hang", "zhou", "wan"]
+        let meant = try syllables.map { try XCTUnwrap(Bopomofo.code(of: $0)) }.joined()
+        // A neighbour on a key of hang that leaves no syllable there.
+        let spans = try XCTUnwrap(layout.syllableSpans(ofKeys: meant))
+        var typed = Array(meant)
+        let index = try XCTUnwrap(spans[6].first { at in
+            Bopomofo.neighbours(of: typed[at]).contains { var s = Array(meant); s[at] = $0; return layout.syllables(ofKeys: String(s)) == nil }
+        })
+        typed[index] = try XCTUnwrap(Bopomofo.neighbours(of: typed[index]).first {
+            var slipped = Array(meant); slipped[index] = $0
+            return layout.syllables(ofKeys: String(slipped)) == nil
+        })
+        let session = try makeSession()
+        defer { session.reset(preservingContext: false) }
+        session.setChineseLayout(.bopomofo)
+        _ = session.type(Bopomofo.display(String(typed)))
+        waitUntil { session.candidatesAreCurrent && session.candidatePresentations.first?.source == .correction }
+        let first = try XCTUnwrap(session.candidatePresentations.first)
+        XCTAssertEqual(first.source, .correction, "\(session.candidatePresentations.map(\.text))")
+        // The slipped ㄏ (杭) is mended; the last 玩/万 is Rime's and the model's call.
+        XCTAssertTrue(first.text.hasPrefix("我们下个月") && first.text.contains("杭州"), first.text)
+    }
+
+    func testNineKeyKeepsGeneratingAfterASyllableIsPicked() throws {
+        try injectV2Model()
+        let session = try makeSession()
+        defer { session.reset(preservingContext: false) }
+        session.setChineseLayout(.nineKey)
+        _ = session.type(NineKeyPinyin.digits(for: "womenxiageyuequhangzhou"))
+        waitUntil { session.candidatesAreCurrent }
+        XCTAssertTrue(session.hasPendingGeneration)
+        _ = session.chooseLeadingSyllable("wo")
+        waitUntil { session.candidatesAreCurrent && session.raw.hasPrefix("wo'") }
+        XCTAssertTrue(session.hasPendingGeneration, "A pick tells the search more; it goes on")
+    }
+
     func testShortNineKeyAndShapeLayoutsDoNotTriggerGeneration() throws {
         try injectV2Model()
 
@@ -229,7 +310,7 @@ final class ChinesePauseGenerationTests: XCTestCase {
         XCTAssertFalse(qkSession.hasGeneratedCandidate)
     }
 
-    func testShuangpinCompleteSyllablesTriggerGenerationAndHalfSyllablesDoNot() throws {
+    func testShuangpinGeneratesOnCompleteSyllablesAndOnALastLoneInitial() throws {
         try injectV2Model()
         let flypy = ShuangpinScheme.flypy
         // Verify trailing single key behavior: pinyin(ofKeys:) maps trailing key to initial,
@@ -248,14 +329,12 @@ final class ChinesePauseGenerationTests: XCTestCase {
         var commits: [KeyboardCommitBatch] = []
         session.onCommittedEdits = { commits.append($0) }
 
-        // Half syllable at end must not trigger generation.
+        // A last lone key reads as its initial, like a full-pinyin pause.
         _ = session.type(String(fullKeys.dropLast()))
-        waitUntil { session.candidatesAreCurrent }
-        XCTAssertFalse(session.hasPendingGeneration)
-        RunLoop.main.run(until: Date().addingTimeInterval(0.25))
-        XCTAssertFalse(session.hasGeneratedCandidate)
+        waitUntil { session.candidatesAreCurrent && session.hasGeneratedCandidate }
+        XCTAssertTrue(session.hasGeneratedCandidate)
 
-        // Completing the last syllable triggers generation and commits cleanly.
+        // Completing the last syllable generates again and commits cleanly.
         _ = session.type(String(fullKeys.last!))
         waitUntil { session.candidatesAreCurrent && session.hasGeneratedCandidate }
         let idx = try XCTUnwrap(

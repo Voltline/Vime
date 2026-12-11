@@ -1,7 +1,8 @@
 import Foundation
 
 enum KeyboardNumberSymbols {
-    static let defaults = ["+", "-", "/", "*", "%", "¥", "(", ")", "=", ":", "@", "#"]
+    /// The rail shows each symbol as it types it, so the defaults are the marks themselves.
+    static let defaults = ["+", "-", "×", "/", "%", "¥", "(", ")", "=", ":", "@", "#"]
     static let maximumCount = 32
     static let maximumLength = 4
     static let settingsURL = URL(string: "vime://settings/number-symbols")!
@@ -18,9 +19,5 @@ enum KeyboardNumberSymbols {
             if symbols.count == maximumCount { break }
         }
         return symbols
-    }
-
-    static func title(for symbol: String) -> String {
-        switch symbol { case "-": "−"; case "/": "÷"; case "*": "×"; default: symbol }
     }
 }

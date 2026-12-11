@@ -13,6 +13,10 @@
 # slow" only on the optimized build. Packages (azooKey and others) are always
 # fully optimized. Shipped builds (archive, Xcode Cloud) are never fast builds.
 #
+# These builds define VIME_DEVICE_BUILD, for looks tried on the developer's
+# own phone before they ship (the logo's toolbar backing); archives and
+# Xcode Cloud never set it.
+#
 # VIME_DEVICE names the iPhone by name or UDID; without it, the one connected
 # iPhone is used. Each mode keeps its own build folder, so switching modes
 # does not rebuild from scratch. VIME_DERIVED_DATA overrides the folder.
@@ -55,6 +59,7 @@ xcodebuild build -project Vime.xcodeproj -scheme Vime -configuration Release \
     -destination generic/platform=iOS -derivedDataPath "$derived" \
     -allowProvisioningUpdates -quiet \
     VIME_SWIFT_COMPILATION_MODE=$mode \
+    'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) VIME_DEVICE_BUILD' \
     COMPILATION_CACHE_ENABLE_CACHING=YES CLANG_ENABLE_COMPILE_CACHE=YES SWIFT_ENABLE_COMPILE_CACHE=YES \
     "COMPILATION_CACHE_CAS_PATH=$HOME/Library/Developer/Xcode/DerivedData/CompilationCache.noindex" \
     "$@"

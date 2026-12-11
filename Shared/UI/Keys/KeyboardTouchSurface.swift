@@ -44,7 +44,8 @@ final class KeyboardTouchSurface: UIView {
     }
     var onLanguageKeyPressContext: ((LanguageKeyTouchContext) -> Void)?
     /// Keys whose taps the accidental-tap guard judges. Their X is measured
-    /// toward the space bar: the language key's left edge, the emoji key's right.
+    /// toward the space bar: the language key's left edge, the emoji key's right
+    /// (in the default bottom row; a rearranged row measures toward the space bar too).
     static let guardedKeyMirrorsX: [String: Bool] = ["vime.key.language": false, "vime.key.emoji": true, "vime.number.emoji": true]
     var onAnyNonLanguageKeyDown: ((TimeInterval) -> Void)?
     private var lastLetterTouchDownAt: TimeInterval?
@@ -106,6 +107,8 @@ final class KeyboardTouchSurface: UIView {
     /// The iPad rows: a pull down on a key types its corner symbol too.
     var pullDownSymbols = false
     private var spaceTimer: Timer?
+    /// Holds on presses that hit correction moved to a neighbour, by touch.
+    private var correctedHoldTimers: [AnyHashable: Timer] = [:]
     private var deleteArmed = false
     private(set) var releaseStartedAt: TimeInterval?
 
@@ -228,6 +231,7 @@ final class KeyboardTouchSurface: UIView {
         )
         nextSequence += 1
         key.beginResolvedPress(deferRepeatingAction: key.repeats)
+        if key !== resolved.rawKey { scheduleCorrectedHold(id: id, corrected: key, touched: resolved.rawKey) }
         if key.repeats { onDeleteArmedChange?(false) }
         spaceTimer?.invalidate(); spaceTimer = nil
         recordLanguageGuardTouchDown(id: id, key: key, at: point)
@@ -296,6 +300,19 @@ final class KeyboardTouchSurface: UIView {
             return
         }
         let delta = CGPoint(x: point.x - press.origin.x, y: point.y - press.origin.y)
+        // A held key's row of letters owns the finger until release; a press
+        // that moves first is a swipe or glide, not a hold.
+        if press.key.showsHoldOptions {
+            press.key.moveHoldSelection(to: point, in: self)
+            press.alternateLocked = true
+            press.glidePath = nil
+            presses[id] = press
+            return
+        }
+        if hypot(delta.x, delta.y) > 12 * scale {
+            press.key.cancelHold()
+            correctedHoldTimers.removeValue(forKey: id)?.invalidate()
+        }
         // Flick keys own every direction: no cursor gesture, no alternate.
         if press.key.flickOutputs != nil {
             press.flick = KeyFlick.resolve(x: Double(delta.x), y: Double(delta.y), scale: Double(scale))
@@ -399,6 +416,7 @@ final class KeyboardTouchSurface: UIView {
             if ended == .glide { onGlide?(cancelled ? .cancelled : .ended(press?.glidePath ?? [])) }
             return
         }
+        correctedHoldTimers.removeValue(forKey: id)?.invalidate()
         guard let press = presses.removeValue(forKey: id) else { return }
         if press.key.repeats { onDeletePressChange?(presses.values.contains { $0.key.repeats }) }
         // Remove ownership before invoking an action: switching layouts may
@@ -417,7 +435,7 @@ final class KeyboardTouchSurface: UIView {
     }
 
     private func finish(_ press: Press, cancelled: Bool) {
-        if !cancelled, !press.swipe.alternate, press.flick == .center,
+        if !cancelled, !press.swipe.alternate, press.flick == .center, !press.key.showsHoldOptions,
            let letter = press.key.correctionLetter, let rawLetter = press.rawLetter {
             onLetterTapComplete?(LetterTapOutcome(
                 letter: letter,
@@ -440,10 +458,36 @@ final class KeyboardTouchSurface: UIView {
         }
     }
 
+    /// A hold is aimed at the key under the finger, not the neighbour hit
+    /// correction chose for a tap: the corrected key's own hold waits, and
+    /// once the finger has stayed put the touched key takes the press if it
+    /// offers a row. Otherwise the release stays the corrected tap.
+    private func scheduleCorrectedHold(id: AnyHashable, corrected: KeyboardKey, touched: KeyboardKey) {
+        corrected.cancelHold()
+        let timer = Timer(timeInterval: KeyboardKey.holdDelay, repeats: false) { [weak self] _ in
+            guard let self else { return }
+            self.correctedHoldTimers[id] = nil
+            guard var press = self.presses[id], press.key === corrected, !press.alternateLocked, self.gesture == nil,
+                  touched.holdOptions?().isEmpty == false else { return }
+            corrected.stopTracking()
+            corrected.isHighlighted = false
+            guard touched.beginHeldPress() else { return }
+            press.key = touched
+            press.touched = nil
+            press.glidePath = nil
+            press.alternateLocked = true
+            self.presses[id] = press
+        }
+        correctedHoldTimers[id] = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
     func cancelAllPresses() {
         KeyboardTouchDiagnostics.record("surface.cancelAll", view: self, detail: "active=\(presses.count)")
         let active = Array(presses.values)
         presses.removeAll()
+        correctedHoldTimers.values.forEach { $0.invalidate() }
+        correctedHoldTimers.removeAll()
         pendingLanguageContexts.removeAll()
         spaceTimer?.invalidate(); spaceTimer = nil
         deleteArmed = false; onDeletePressChange?(false)
@@ -455,8 +499,14 @@ final class KeyboardTouchSurface: UIView {
 
     private func recordLanguageGuardTouchDown(id: AnyHashable, key: KeyboardKey, at point: CGPoint) {
         let ts = languageGuardNow()
-        if let identifier = key.accessibilityIdentifier, let mirrors = Self.guardedKeyMirrorsX[identifier] {
+        if let identifier = key.accessibilityIdentifier, var mirrors = Self.guardedKeyMirrorsX[identifier] {
             let body = regions.first(where: { $0.key === key })?.body ?? key.frame
+            // A rearranged bottom row can put either key on the other side of the space bar.
+            if identifier.hasPrefix("vime.key."),
+               let space = regions.first(where: { $0.key.accessibilityIdentifier == "vime.key.space" })?.body,
+               abs(space.midY - body.midY) < body.height / 2 {
+                mirrors = body.midX < space.midX
+            }
             let w = max(1, Double(body.width))
             let h = max(1, Double(body.height))
             let dx = (Double(point.x) - Double(body.midX)) / w * (mirrors ? -1 : 1)

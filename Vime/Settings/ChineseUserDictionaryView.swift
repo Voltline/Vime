@@ -5,15 +5,19 @@ import UniformTypeIdentifiers
 struct ChineseUserDictionaryList: View {
     private let store = ChineseUserDictionaryStore()
     @State private var entries: [ChineseUserPhrase] = []
+    @Environment(\.scenePhase) private var scenePhase
     let search: String
-    let addRequest: Int
     @State private var editing: ChineseUserPhrase?
     @State private var importing = false
+    /// The picker is open for a .scel cell dictionary rather than a Vime dictionary.
+    @State private var importingCells = false
     @State private var exporting = false
     @State private var exportDocument = UserDictionaryDocument()
     @State private var exportType = UTType.json
+    private static let scel = UTType(filenameExtension: ScelDictionary.fileExtension, conformingTo: .data) ?? .data
     @State private var importSummary: String?
     @State private var errorMessage: String?
+    @State private var importingCellWords = false
 
     private var visibleEntries: [ChineseUserPhrase] {
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -24,24 +28,26 @@ struct ChineseUserDictionaryList: View {
 
     var body: some View {
         List {
+            // Adding comes first, with import and export; the entries follow
+            // right under them, and what pinyin learned and notes after the list.
             Section {
-                Button("导入词典", systemImage: "square.and.arrow.down") { importing = true }
+                Button("添加词条", systemImage: "plus") { editing = .init(pinyin: "", text: "") }
+                Button("导入词典", systemImage: "square.and.arrow.down") { importingCells = false; importing = true }
+                Button("导入细胞词库（.scel）", systemImage: "books.vertical") { importingCells = true; importing = true }
+                    .disabled(importingCellWords)
+                    .accessibilityIdentifier("vime.dictionary.importScel")
+                if importingCellWords { ProgressView("正在导入") }
                 Menu("导出词典", systemImage: "square.and.arrow.up") {
                     Button("导出为 Vime JSON") { export(.json) { try store.exportData() } }
                     Button("导出为文本（词语 + Tab + 拼音）") { export(.plainText) { try store.exportText() } }
                 }
-            } footer: { Text("词典只保存在本机。导入会与已有词条合并，可读取 Vime JSON 和每行“词语 + Tab + 拼音”的文本。") }
-            Section {
-                NavigationLink { KeyboardLearnedWordsView(start: .chinese) } label: {
-                    Label("学到的词", systemImage: "brain")
-                }.accessibilityIdentifier("vime.dictionary.learned")
-            } footer: { Text("拼音输入从你的选择中学到的词语，可以逐条删除，或导出、导入 Rime 用户词典文本。") }
+            } footer: {
+                Text("词典只保存在本机。导入会与已有词条合并，可读取 Vime JSON 和每行“词语 + Tab + 拼音”的文本。细胞词库的词语加入“学到的词”，每个文件最多 50,000 个，下次打开键盘时生效。")
+            }
             Section {
                 if visibleEntries.isEmpty {
-                    ContentUnavailableView(entries.isEmpty ? "添加中文常用词" : "没有匹配的词条",
-                        systemImage: "character.book.closed.zh",
-                        description: Text(entries.isEmpty ? "点右上角 +，填写词语和拼音，打拼音时就会出现在候选里。" : "试试其他词语或拼音。"))
-                        .listRowBackground(Color.clear)
+                    Text(entries.isEmpty ? "还没有词条。添加词语和拼音后，打拼音时就会出现在候选里。" : "没有匹配的词条")
+                        .font(.subheadline).foregroundStyle(.secondary)
                 }
                 ForEach(visibleEntries) { entry in
                     Button { editing = entry } label: {
@@ -52,10 +58,15 @@ struct ChineseUserDictionaryList: View {
                     }
                 }.onDelete { offsets in
                     let ids = Set(offsets.map { visibleEntries[$0].id })
-                    let values = entries.filter { !ids.contains($0.id) }
-                    perform { try store.save(values); entries = values }
+                    // From the store, not the list: a Shortcuts action may have added words since.
+                    perform { let values = try store.entries().filter { !ids.contains($0.id) }; try store.save(values); entries = values }
                 }
-            }
+            } header: { Text("词条") }
+            Section {
+                NavigationLink { KeyboardLearnedWordsView(start: .chinese) } label: {
+                    Label("学到的词", systemImage: "brain")
+                }.accessibilityIdentifier("vime.dictionary.learned")
+            } footer: { Text("拼音输入从你的选择中学到的词语，可以逐条删除，或导出、导入 Rime 用户词典文本。") }
             Section {
                 DisclosureGroup("词典使用说明") {
                     Text("整段拼音与词条的完整拼音，或两个以上音节的首字母一致时，词条排在候选第一位，例如 weimai 或 wm。\n\n开启键盘完全访问后，词典会共享到其他 App；重新打开键盘或继续输入即可读取更新。最多保留 1,024 条。")
@@ -65,17 +76,22 @@ struct ChineseUserDictionaryList: View {
         }
         .listStyle(.insetGrouped)
         .appReadableList()
-        .onChange(of: addRequest) { editing = .init(pinyin: "", text: "") }
         .onAppear { perform { entries = try store.entries() } }
+        // A Shortcuts action may add words while the app is in the background.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { perform { entries = try store.entries() } }
+        }
         .sheet(item: $editing) { entry in
             ChinesePhraseEditor(entry: entry) { value in
-                var values = entries
+                var values = try store.entries()
                 if let index = values.firstIndex(where: { $0.id == value.id }) { values[index] = value }
                 else { values.append(value) }
                 try store.save(values); entries = try store.entries()
             }
         }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.json, .text, .tabSeparatedText]) { result in
+        .fileImporter(isPresented: $importing,
+                      allowedContentTypes: importingCells ? [Self.scel] : [.json, .text, .tabSeparatedText]) { result in
+            if importingCells { importCellDictionary(result); return }
             perform {
                 let data = try readImport(result, limit: ChineseUserDictionaryStore.maximumImportBytes)
                 let result = try store.importFile(data); entries = try store.entries()
@@ -96,6 +112,27 @@ struct ChineseUserDictionaryList: View {
 
     private func export(_ type: UTType, _ data: () throws -> Data) {
         perform { exportDocument = UserDictionaryDocument(data: try data()); exportType = type; exporting = true }
+    }
+
+    /// A cell dictionary goes to what pinyin learned (Rime's user dictionary),
+    /// which holds far more words than this list.
+    /// Checking 50,000 words takes about a second, so it runs off the main thread.
+    private func importCellDictionary(_ result: Result<URL, Error>) {
+        let learned = ChineseLearnedWords.shared()
+        importingCellWords = true
+        Task {
+            let outcome = await Task.detached(priority: .userInitiated) {
+                Result { try learned.importCellDictionary(readImport(result, limit: ChineseLearnedWords.maximumCellDictionaryBytes)) }
+            }.value
+            importingCellWords = false
+            perform {
+                let imported = try outcome.get()
+                let name = imported.name.isEmpty ? String(localized: "细胞词库") : imported.name
+                importSummary = imported.skipped == 0
+                    ? String(localized: "已从“\(name)”导入 \(imported.added) 个词，下次打开键盘时生效。")
+                    : String(localized: "已从“\(name)”导入 \(imported.added) 个词，跳过 \(imported.skipped) 个无法使用的词。下次打开键盘时生效。")
+            }
+        }
     }
     private func perform(_ operation: () throws -> Void) {
         do { try operation() } catch { errorMessage = error.localizedDescription }
@@ -123,7 +160,10 @@ private struct ChinesePhraseEditor: View {
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                     TextField("词语或短语", text: $entry.text)
                 } footer: {
-                    if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
+                    VStack(alignment: .leading, spacing: 6) {
+                        if let errorMessage { Text(errorMessage).foregroundStyle(.red) }
+                        Text("短语里可以写 {date} 或 {time}，候选中会换成当天的日期和当前时间；也可以指定格式，例如 {date:M月d日 EEEE}。")
+                    }
                 }
             }
             .navigationTitle("词条")
@@ -141,6 +181,7 @@ private struct ChinesePhraseEditor: View {
 /// time the keyboard opens, which is when it merges the changes.
 /// What pinyin input learned: the Chinese page of 学到的词.
 struct ChineseLearnedWordsList: View {
+    @Environment(\.scenePhase) private var scenePhase
     private let learned = ChineseLearnedWords.shared()
     @State private var words: [ChineseLearnedWord] = []
     @State private var loading = true
@@ -150,6 +191,7 @@ struct ChineseLearnedWordsList: View {
     @State private var exportDocument = UserDictionaryDocument()
     @State private var importSummary: String?
     @State private var errorMessage: String?
+    @State private var importingWords = false
     private var resetPending: Bool {
         let requests = KeyboardPreferences().learningResetRequests
         return requests.chinese.isPending || requests.isPending
@@ -179,8 +221,10 @@ struct ChineseLearnedWordsList: View {
             }
             Section {
                 Button("导入 Rime 用户词典", systemImage: "square.and.arrow.down") { importing = true }
+                    .disabled(importingWords)
+                if importingWords { ProgressView("正在导入") }
                 Button("导出 Rime 用户词典", systemImage: "square.and.arrow.up") {
-                    perform { exportDocument = UserDictionaryDocument(data: try learned.exportText()); exporting = true }
+                    exportDocument = UserDictionaryDocument(data: ChineseLearnedWords.exportText(words)); exporting = true
                 }.disabled(words.isEmpty)
             } footer: { Text("文本每行为“词语 + Tab + 拼音 + Tab + 次数”，与 Rime 的用户词典导出格式相同，可用于备份或在其他 Rime 输入法之间迁移。") }
             Section {
@@ -200,13 +244,23 @@ struct ChineseLearnedWordsList: View {
             Text("下次打开键盘时清空拼音输入学到的词语偏好，此操作无法撤销。日语学习、用户词典、剪贴板历史和皮肤不会删除。")
         }
         .task { await reload() }
+        // The keyboard keeps learning in other apps; coming back shows it.
+        .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await reload() } } }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.text, .tabSeparatedText]) { result in
-            perform {
-                let data = try readImport(result, limit: ChineseLearnedWords.maximumImportBytes)
-                let result = try learned.importFile(data)
-                importSummary = result.skipped == 0 ? String(localized: "已导入 \(result.added) 个词，下次打开键盘时生效。")
-                    : String(localized: "已导入 \(result.added) 个词，跳过 \(result.skipped) 行无法使用的内容。下次打开键盘时生效。")
-                Task { await reload() }
+            // A 4 MB export is tens of thousands of lines to check: off the main thread.
+            let learned = learned
+            importingWords = true
+            Task {
+                let outcome = await Task.detached(priority: .userInitiated) {
+                    Result { try learned.importFile(readImport(result, limit: ChineseLearnedWords.maximumImportBytes)) }
+                }.value
+                importingWords = false
+                perform {
+                    let result = try outcome.get()
+                    importSummary = result.skipped == 0 ? String(localized: "已导入 \(result.added) 个词，下次打开键盘时生效。")
+                        : String(localized: "已导入 \(result.added) 个词，跳过 \(result.skipped) 行无法使用的内容。下次打开键盘时生效。")
+                }
+                await reload()
             }
         }
         .fileExporter(isPresented: $exporting, document: exportDocument, contentType: .plainText, defaultFilename: "VimeLearnedWords") { result in

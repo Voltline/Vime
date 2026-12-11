@@ -47,6 +47,19 @@ final class ChineseCandidateListTests: XCTestCase {
         XCTAssertEqual(slots(["这个不过我"], mixed: 1, placement: .none), [.rime(0)])
     }
 
+    func testASentenceThatBeatTheModelsReadingKeepsRankOne() {
+        XCTAssertEqual(
+            List.slots(rime: ["这个不过我", "这个"], order: [0, 1], corrections: [], correctionLeads: false,
+                       mixed: 1, placement: .overRime, phrases: [], generated: ["这个不错哦"], generatedLeads: true),
+            [.generated(0), .mixed(0), .rime(0), .rime(1)]
+        )
+        XCTAssertEqual(
+            List.slots(rime: ["我像去", "我"], order: [0, 1], corrections: ["我想去"], correctionLeads: true,
+                       mixed: 1, placement: .overRime, phrases: []),
+            [.correction(0), .mixed(0), .rime(0), .rime(1)]
+        )
+    }
+
     func testUserPhrasesComeFirstAndOnce() {
         XCTAssertEqual(slots(["你好", "你"], phrases: ["你好呀", "你好"]), [.phrase(0), .phrase(1), .rime(1)])
     }
@@ -173,5 +186,24 @@ final class ChineseEmojiTests: XCTestCase {
         let edits = session.chooseCandidate(try XCTUnwrap(shown[index].selectionToken))
         XCTAssertTrue(edits.contains(.insert("😄")), "\(edits)")
         XCTAssertFalse(session.isComposing)
+    }
+
+    /// A word's emoji show in the skin tone last chosen on the emoji panel.
+    @MainActor
+    func testWordEmojiFollowTheChosenSkinTone() throws {
+        guard let session = ChineseInputSession.bundled() else { throw XCTSkip("Bundled Rime data unavailable") }
+        session.emojiTonesProvider = { ["👍": "👍🏽"] }
+        for letter in "dianzan" { _ = session.type(String(letter)) }
+        let ready = expectation(description: "dianzan candidates ready")
+        func poll() {
+            if session.candidatesAreCurrent && session.candidatePresentations.contains(where: { $0.source == .emoji }) {
+                ready.fulfill()
+            } else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { poll() } }
+        }
+        poll()
+        wait(for: [ready], timeout: 5)
+        let emoji = session.candidatePresentations.filter { $0.source == .emoji }.map(\.text)
+        XCTAssertTrue(emoji.contains("👍🏽"), "\(emoji)")
+        XCTAssertFalse(emoji.contains("👍"), "\(emoji)")
     }
 }

@@ -47,7 +47,7 @@ final class KeyboardSentMessage {
     /// sent message's last sentence, joined to the new one with a comma.
     static func generationContext(after message: String) -> String {
         var text = Substring(message)
-        while let last = text.last, "。！？!?.，,、；;…~～".contains(last) || last.isWhitespace { text = text.dropLast() }
+        while let last = text.last, "。．！？!?.，,、；;…~～".contains(last) || last.isWhitespace { text = text.dropLast() }
         guard !text.isEmpty else { return "" }
         let sentence = VimeLanguageModel.sentenceContext(String(text))
         return sentence.isEmpty ? "" : sentence + "，"

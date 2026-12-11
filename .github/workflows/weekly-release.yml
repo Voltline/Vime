@@ -1,7 +1,7 @@
 name: Weekly App Store release
 
-# Submits the accepted TestFlight build for review, then moves main to beta and
-# tags the version. Run by hand while features still change often, so the
+# Submits the accepted TestFlight build of the newest release/ branch for
+# review, then fast-forwards main to that branch and tags the version. Run by hand while features still change often, so the
 # screenshots and notes can be updated first; a Saturday schedule
 # (cron "0 2 * * 6", 10:00 Asia/Shanghai) can return once releases settle.
 on:
@@ -11,6 +11,10 @@ on:
         description: Submit the build for App Store review
         type: boolean
         default: true
+      branch:
+        description: Release branch to submit (default the newest release/x.y[.z])
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -28,32 +32,57 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      # Branch rulesets let only the release deploy key update dev, beta and
-      # main directly, so the checkout pushes over SSH with that key.
+      # Branch rulesets let only the release deploy key update main directly,
+      # so the checkout pushes over SSH with that key.
       - uses: actions/checkout@v4
         with:
-          ref: beta
           fetch-depth: 0
           ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
 
       # The release scripts come from the workflow's own commit on dev, which
-      # can be ahead of beta.
+      # can be ahead of the release branch.
       - uses: actions/checkout@v4
         with:
           path: tools
-          sparse-checkout: .github/scripts
+          sparse-checkout: |
+            .github/scripts
+            Scripts/release_version.py
+
+      - name: Check out the release branch
+        env:
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          branch=${BRANCH:-$(python3 tools/Scripts/release_version.py branch)}
+          case "$branch" in
+            release/*) ;;
+            *) echo "::error::'$branch' is not a release/ branch."; exit 1 ;;
+          esac
+          git checkout -q --detach "origin/$branch"
+          echo "Release branch: $branch at $(git rev-parse --short HEAD)" | tee -a "$GITHUB_STEP_SUMMARY"
+          # main only fast-forwards. Release branches are cut from dev or main
+          # and take hotfixes through the Release branch workflow, so main is
+          # always behind them.
+          if ! git merge-base --is-ancestor origin/main HEAD; then
+            echo "::error::main is not an ancestor of $branch. Merge main into it (a chore/ pull request) first."
+            exit 1
+          fi
 
       - name: Check for changes
         id: changes
         run: |
-          git fetch --tags origin main
           count=$(git rev-list --count origin/main..HEAD)
           echo "count=$count" >> "$GITHUB_OUTPUT"
           version=$(python3 Scripts/release_version.py current)
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          [ "$count" -gt 0 ] || echo "beta has no changes since the last release."
-          # Changes merged into beta after this version was submitted move to
-          # main without a new submission and ship with the next version.
+          # The newest change that can start an Xcode Cloud build; docs and
+          # workflow changes don't, so they don't make the build look stale.
+          head_time=$(git log -1 --first-parent --format=%cI HEAD -- . \
+            ':!Docs' ':!.github' ':!site' ':!Tests' ':!*.md')
+          echo "head_time=${head_time:-$(git log -1 --format=%cI HEAD)}" >> "$GITHUB_OUTPUT"
+          [ "$count" -gt 0 ] || echo "The release branch has no changes since the last release."
+          # Changes merged into the release branch after this version was
+          # submitted move to main without a new submission; they reach dev
+          # through the Release branch workflow and ship with the next version.
           if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
             echo "submitted=true" >> "$GITHUB_OUTPUT"
             echo "v$version was already submitted."
@@ -76,6 +105,7 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
           VERSION: ${{ steps.changes.outputs.version }}
+          HEAD_TIME: ${{ steps.changes.outputs.head_time }}
         run: |
           if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_PRIVATE_KEY" ]; then
             echo "::error::Add the ASC_KEY_ID, ASC_ISSUER_ID and ASC_PRIVATE_KEY secrets, or run with submit off."
@@ -84,9 +114,10 @@ jobs:
           # Stops before submitting when another version is still in review,
           # the localizations differ, 验收构建 holds the submission or names
           # another build, or the newest processed build was uploaded before
-          # beta last changed. An empty 验收构建 takes the newest build.
+          # the release branch last changed the app. An empty 验收构建 takes
+          # the newest build.
           python3 tools/.github/scripts/app_store.py check --version "$VERSION" --strict \
-            --notes notes.md --head-time "$(git log -1 --format=%cI HEAD)"
+            --notes notes.md --head-time "$HEAD_TIME"
 
       # The runner's system Ruby can't install gems without sudo, so fastlane
       # is installed into a Ruby set up for the job.
@@ -136,7 +167,7 @@ jobs:
           git push origin "$TAG"
           if gh release view "$TAG" >/dev/null 2>&1; then
             # The PR list was generated at the last cut; regenerate it so
-            # direct beta merges since then are listed too.
+            # fixes merged into the release branch since then are listed too.
             changes=$(gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
               -f tag_name="$TAG" ${previous:+-f previous_tag_name="$previous"} --jq .body)
             localized=$(gh release view "$TAG" --json body --jq .body | sed '/^---$/,$d')

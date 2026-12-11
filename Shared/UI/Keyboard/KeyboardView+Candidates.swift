@@ -54,10 +54,35 @@ extension KeyboardView {
         let configurationStartedAt = KeyboardPerformance.start()
         defer { KeyboardPerformance.record(.candidateButtonConfiguration, since: configurationStartedAt) }
         button.present(presentation, index: index, highlighted: session.isComposing && index == (session.selectedIndex ?? 0))
-        let canForget = presentation.selectionToken.flatMap { session.forgettableCandidate($0) } != nil
+        let offersActions = presentation.selectionToken.map(candidateOffersActions) ?? false
         button.gestureRecognizers?.forEach {
-            if $0 is UILongPressGestureRecognizer { $0.isEnabled = canForget }
+            if $0 is UILongPressGestureRecognizer { $0.isEnabled = offersActions }
         }
+        // What the long press offers, as VoiceOver actions; built only while
+        // VoiceOver runs, since every refresh configures every candidate.
+        button.accessibilityCustomActions = offersActions && UIAccessibility.isVoiceOverRunning
+            ? presentation.selectionToken.map(candidateAccessibilityActions) : nil
+    }
+
+    /// The long-press bubble's choices: each character (以词定字), then forgetting.
+    func candidateAccessibilityActions(_ token: CandidateSelectionToken) -> [UIAccessibilityCustomAction] {
+        var actions = (session.candidateCharacters(token) ?? []).enumerated().map { offset, character in
+            UIAccessibilityCustomAction(name: String(localized: "只输入「\(character)」")) { [weak self] _ in
+                guard let self else { return false }
+                self.playFeedback()
+                self.apply(self.session.chooseCharacter(token, at: offset))
+                return true
+            }
+        }
+        if session.forgettableCandidate(token) != nil {
+            actions.append(UIAccessibilityCustomAction(name: String(localized: "删除学习记录")) { [weak self] _ in
+                guard let self else { return false }
+                self.playFeedback()
+                self.session.forgetCandidate(token)
+                return true
+            })
+        }
+        return actions
     }
 
     @objc func selectCandidate(_ sender: UIButton) {
@@ -72,26 +97,43 @@ extension KeyboardView {
         apply(session.chooseCandidate(token))
     }
 
-    /// A long press on a candidate that past choices taught offers to forget them.
+    /// Whether a long press has something to offer: forgetting what was
+    /// learned, or one of the candidate's characters.
+    func candidateOffersActions(_ token: CandidateSelectionToken) -> Bool {
+        session.forgettableCandidate(token) != nil || session.candidateCharacters(token) != nil
+    }
+
+    /// A long press on a candidate offers its characters one by one, and to
+    /// forget what past choices taught.
     @objc func longPressCandidate(_ recognizer: UILongPressGestureRecognizer) {
         guard recognizer.state == .began, let button = recognizer.view as? KeyboardCandidateButton else { return }
         promptForget(button)
     }
 
     func promptForget(_ button: KeyboardCandidateButton) {
-        guard let token = button.selectionToken, let text = session.forgettableCandidate(token) else { return }
+        guard let token = button.selectionToken else { return }
+        let text = session.forgettableCandidate(token), characters = session.candidateCharacters(token) ?? []
+        guard text != nil || !characters.isEmpty else { return }
         playFeedback()
         let prompt = forgetPrompt ?? {
             let prompt = KeyboardForgetPrompt()
             prompt.confirm.addTarget(self, action: #selector(confirmForget), for: .touchUpInside)
             prompt.addTarget(self, action: #selector(dismissForgetPrompt), for: .touchDown)
+            prompt.onCharacter = { [weak self] offset in self?.chooseCandidateCharacter(offset) }
             addSubview(prompt)
             forgetPrompt = prompt
             return prompt
         }()
         prompt.frame = bounds
         bringSubviewToFront(prompt)
-        prompt.present(text, token: token, anchor: button.convert(button.bounds, to: self))
+        prompt.present(forgetting: text, characters: characters, token: token, anchor: button.convert(button.bounds, to: self))
+    }
+
+    func chooseCandidateCharacter(_ offset: Int) {
+        guard let token = forgetPrompt?.token else { return }
+        dismissForgetPrompt()
+        playFeedback()
+        apply(session.chooseCharacter(token, at: offset))
     }
 
     @objc func confirmForget() {
@@ -207,8 +249,8 @@ extension KeyboardView {
             button.setTitle(syllable, for: .normal)
             // Corrections read as suggestions, set apart from the input's own readings.
             button.setTitleColor(selected ? KeyboardPalette.accent
-                : corrected.contains(syllable) ? .secondaryLabel : KeyboardPalette.text, for: .normal)
-            button.setTitleColor(.tertiaryLabel, for: .highlighted)
+                : corrected.contains(syllable) ? KeyboardPalette.secondaryText : KeyboardPalette.text, for: .normal)
+            button.setTitleColor(KeyboardPalette.tertiaryText, for: .highlighted)
             button.backgroundColor = selected ? KeyboardPalette.key : .clear
             button.isSelected = selected
             button.accessibilityIdentifier = "vime.syllable.\(syllable)"
@@ -261,6 +303,15 @@ extension KeyboardView {
                 items.append(.init(title: text, action: .replacement(replacement)))
             }
         }
+        // Marked Japanese digits also offer their kanji forms (百二十三, 一二三,
+        // 壱百弐拾参), which the symbol strip would otherwise hide.
+        if session.inputTraits.language == .japanese, let number = JapaneseNumberForms.digitString(mark) {
+            let forms = [JapaneseNumberForms.positional(number), JapaneseNumberForms.digitwise(number),
+                         JapaneseNumberForms.daiji(number)].compactMap { $0 }
+            for form in forms where !items.contains(where: { $0.title == form }) {
+                items.append(.init(title: form, action: .conversion(form)))
+            }
+        }
         let stripSymbols = KeyboardCalculation.symbols(
             nineKey: usesNumberPad,
             language: session.inputTraits.language
@@ -284,6 +335,11 @@ extension KeyboardView {
             apply([.insert(text)])
         case .prompt:
             break
+        case .conversion(let text):
+            // Inserting over the marked digits replaces them, as a candidate does.
+            session.invalidateLearningFeedback()
+            session.reset(preservingContext: true)
+            apply([.insert(text)])
         case .reconvert(let selection):
             // Marked text replaces the host's selection.
             guard selectedTextProvider?() == selection,

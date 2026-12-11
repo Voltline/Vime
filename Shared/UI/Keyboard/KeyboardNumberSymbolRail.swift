@@ -49,7 +49,7 @@ final class KeyboardNumberSymbolRail: UIScrollView {
         separators.forEach { $0.removeFromSuperview() }
         buttons = symbols.map { symbol in
             let button = UIButton(type: .system)
-            button.setTitle(KeyboardNumberSymbols.title(for: symbol), for: .normal)
+            button.setTitle(symbol, for: .normal)
             button.accessibilityIdentifier = identifierPrefix + symbol
             button.accessibilityLabel = symbol
             button.addAction(UIAction { [weak self] _ in

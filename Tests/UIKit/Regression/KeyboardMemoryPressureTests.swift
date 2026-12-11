@@ -4,7 +4,7 @@ import KanaKanjiConverterModule
 
 @MainActor
 final class KeyboardMemoryPressureTests: XCTestCase {
-    func testPressureStatusSurvivesReplacementAndIsShownUntilExplicitRetry() async throws {
+    func testPressurePauseSurvivesReplacementWithoutANotice() async throws {
         let directory = isolatedLearningDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
         let gate = JapaneseCandidateWorker(memoryDirectoryURL: directory)
@@ -21,23 +21,22 @@ final class KeyboardMemoryPressureTests: XCTestCase {
         let preferences = KeyboardPreferences(defaults: defaults)
         preferences.candidateRanking = .languageModel
         let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 440, height: 350), session: session, preferences: preferences)
-        let status = try XCTUnwrap(keyboard.subviews.flatMap(\.subviews).first { $0.accessibilityIdentifier == "vime.neural.status" } as? UILabel)
-        XCTAssertTrue(status.isHidden)
         keyboard.handleMemoryPressure()
         XCTAssertTrue(session.neuralModeSuspendedForMemoryPressure)
-        XCTAssertFalse(status.isHidden)
+        // The dictionary covers the pause and the model comes back by itself:
+        // nothing in the keyboard tells about it.
+        func texts(_ view: UIView) -> [String] { [(view as? UILabel)?.text].compactMap { $0 } + view.subviews.flatMap(texts) }
+        XCTAssertFalse(texts(keyboard).contains { $0.contains("内存") })
         keyboard.releaseInactiveResources()
         let replacement = KeyboardSession(asynchronousCandidates: true, memoryDirectoryURL: directory)
         XCTAssertTrue(replacement.neuralModeSuspendedForMemoryPressure)
         preferences.candidateRanking = .engine
         keyboard.reloadPreferences()
         XCTAssertFalse(session.neuralModeSuspendedForMemoryPressure)
-        XCTAssertTrue(status.isHidden)
         preferences.candidateRanking = .languageModel
         keyboard.reloadPreferences()
         XCTAssertFalse(session.neuralModeSuspendedForMemoryPressure)
         XCTAssertFalse(replacement.neuralModeSuspendedForMemoryPressure)
-        XCTAssertTrue(status.isHidden)
         _ = await gate.resourceState()
     }
 

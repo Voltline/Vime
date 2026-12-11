@@ -10,6 +10,13 @@
 #   ab-full   774 sentences x full/abbreviated = 1548 cases, 2 phones, 300 ms (~23 min)
 #   holdout   410 fresh sentences x full/abbreviated = 820 cases, 2 phones, 300 ms
 #   typo      774 sentences x 4 typo kinds = 3096 cases, 2 phones, 300 ms     (~43 min)
+#   typo-quick  every 5th typo sentence x 4 kinds = 616 cases, 1 phone, 300 ms (~17 min)
+#   bopomofo-typo  the holdout sentences on 注音 with one slip each, a neighbouring key or
+#             two keys swapped = 820 cases, 1 phone (~23 min)
+#   fuzzy     all fuzzy sounds on: 305 holdout sentences typed flat (zh->z, ang->an where that
+#             still spells), 205 typed as written = 510 cases, 1 phone (~14 min)
+#   bopomofo  the holdout sentences on the 注音 keyboard, toneless, plus those whose last
+#             character starts with an initial typed up to it = 713 cases, 1 phone (~20 min)
 #
 # LABEL names the run; results go to $VIME_EVAL_RUNS/LABEL (default
 # ~/Documents/new_benchmark/runs, outside the repository) and the report is
@@ -44,14 +51,18 @@ preset_info() {  # cases phones
         ab-full) echo "1548 2" ;;
         holdout) echo "820 2" ;;
         typo) echo "3096 2" ;;
+        typo-quick) echo "616 1" ;;
+        bopomofo) echo "713 1" ;;
+        fuzzy) echo "510 1" ;;
+        bopomofo-typo) echo "820 1" ;;
         *) return 1 ;;
     esac
 }
 
 if [ "${1:-}" = --list ]; then
-    for p in smoke ab-full holdout typo; do
+    for p in smoke ab-full holdout typo typo-quick bopomofo bopomofo-typo fuzzy; do
         read -r cases phones <<< "$(preset_info $p)"
-        printf '%-8s %5s cases on %s phone(s), about %s min\n' $p $cases $phones \
+        printf '%-10s %5s cases on %s phone(s), about %s min\n' $p $cases $phones \
             "$(python3 Scripts/eval_report.py estimate $cases $phones)"
     done
     exit 0
@@ -92,9 +103,16 @@ case $preset in
     smoke) python3 Scripts/local_zh_eval.py cases "$run" --corpus batch1 --limit 25 > /dev/null ;;
     ab-full) python3 Scripts/local_zh_eval.py cases "$run" --corpus batch1 > /dev/null ;;
     holdout) python3 Scripts/local_zh_eval.py cases "$run" --corpus batch2 > /dev/null ;;
-    typo) python3 - "$corpus/typo/cases_batch1.json" "$corpus/typo/cases_swap_omit_batch1.json" "$run/cases.json" <<'PY'
+    bopomofo) python3 Scripts/local_zh_eval.py cases "$run" --corpus batch2 --layout bopomofo > /dev/null ;;
+    bopomofo-typo) python3 Scripts/local_zh_eval.py cases "$run" --corpus batch2 --layout bopomofo-typo > /dev/null ;;
+    fuzzy) python3 Scripts/local_zh_eval.py cases "$run" --corpus batch2 --layout fuzzy > /dev/null ;;
+    typo|typo-quick) python3 - "$corpus/typo/cases_batch1.json" "$corpus/typo/cases_swap_omit_batch1.json" "$run/cases.json" "$preset" <<'PY'
 import json, sys
 cases = json.load(open(sys.argv[1])) + json.load(open(sys.argv[2]))
+if sys.argv[4] == "typo-quick":
+    # Every 5th sentence with all four typo kinds: the same ids as the full run, so a
+    # full typo run on the same phone can serve as its base.
+    cases = [c for c in cases if int(c["id"][1:]) % 5 == 0]
 json.dump(cases, open(sys.argv[3], "w"), ensure_ascii=False)
 PY
     ;;

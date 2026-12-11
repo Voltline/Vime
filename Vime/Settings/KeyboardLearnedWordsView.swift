@@ -161,6 +161,7 @@ struct LearnedWordsError: LocalizedError {
 /// removes a word from that memory at once and queues it for azooKey's own
 /// memory, which only the keyboard can change.
 struct JapaneseLearnedWordsList: View {
+    @Environment(\.scenePhase) private var scenePhase
     typealias Word = CandidatePreferenceMemory.LearnedConversion
     @State private var words: [Word] = []
     @State private var loading = true
@@ -221,6 +222,8 @@ struct JapaneseLearnedWordsList: View {
         .listStyle(.insetGrouped)
         .appReadableList()
         .task { await reload() }
+        // The keyboard keeps learning in other apps; coming back shows it.
+        .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await reload() } } }
         .confirmationDialog("清空日语学习记录？", isPresented: $confirmClear, titleVisibility: .visible) {
             Button("清空日语学习记录", role: .destructive) { requests.japanese.request(); words = [] }
             Button("取消", role: .cancel) {}

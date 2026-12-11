@@ -128,6 +128,11 @@ final class KeyboardTactilePhase1Tests: XCTestCase {
         XCTAssertEqual(KeyboardTextNavigation.trailingWordDeletionCount(in: "今天天气很好"), 2)
         XCTAssertEqual(KeyboardTextNavigation.trailingWordDeletionCount(in: "你好\n"), 1)
         XCTAssertEqual(KeyboardTextNavigation.trailingWordDeletionCount(in: "ok!"), 1)
+        XCTAssertEqual(KeyboardTextNavigation.trailingWordDeletionCount(in: "un café"), 4, "An accent does not end the word")
+        XCTAssertEqual(KeyboardTextNavigation.trailingWordDeletionCount(in: "naïve"), 5)
+        XCTAssertEqual(KeyboardTextNavigation.trailingWordDeletionCount(in: "인사 안녕하세요"), 5)
+        XCTAssertEqual(KeyboardTextNavigation.trailingWordDeletionCount(in: "hi今天天气"), 2, "Chinese still goes two at a time")
+        XCTAssertEqual(KeyboardTextNavigation.trailingWordDeletionCount(in: "カタカナ"), 2)
     }
 
     func testLanguageSwitchGuardShadowModeAndQuickRevert() {
@@ -169,7 +174,7 @@ final class KeyboardTactilePhase1Tests: XCTestCase {
         let guardEngine = LanguageSwitchGuard()
         guardEngine.enforcementEnabled = true
 
-        // 1. Rolling overlap suppresses first tap; immediate retry within 1.0 s overrides & allows.
+        // 1. Rolling overlap suppresses the tap, and a quick second one too: no retry exception.
         let first = guardEngine.evaluate(context: .init(
             dx: 0.0, dy: 0.0, ikiSinceLastLetter: 0.30, hasOtherHeldKey: true, isComposing: false, timestamp: 20.0
         ))
@@ -179,10 +184,8 @@ final class KeyboardTactilePhase1Tests: XCTestCase {
         let retry = guardEngine.evaluate(context: .init(
             dx: 0.0, dy: 0.0, ikiSinceLastLetter: 0.10, hasOtherHeldKey: true, isComposing: false, timestamp: 20.6
         ))
-        XCTAssertTrue(retry.shouldToggleLanguage)
-        XCTAssertEqual(retry.effectiveDecision, .overrideAllow)
-        XCTAssertEqual(retry.reason, .doubleTapOverride)
-        XCTAssertEqual(guardEngine.overrideAllowCount, 1)
+        XCTAssertFalse(retry.shouldToggleLanguage)
+        XCTAssertEqual(retry.reason, .rollingOverlap)
 
         // 2. Suppressed fast top-edge tap followed by other typing (> 1.8 s later) counts as unretried_suppress.
         let topGraze = guardEngine.evaluate(context: .init(
@@ -191,10 +194,10 @@ final class KeyboardTactilePhase1Tests: XCTestCase {
         XCTAssertFalse(topGraze.shouldToggleLanguage)
         XCTAssertEqual(topGraze.reason, .fastEdge)
         guardEngine.noteOtherActivity(at: 32.5)
-        XCTAssertEqual(guardEngine.unretriedSuppressCount, 1)
+        XCTAssertEqual(guardEngine.unretriedSuppressCount, 2, "The overlap retry and the top graze were never retried")
     }
 
-    func testLanguageSwitchGuardEnabledByDefaultSuppressesFastLeftEdgeAndAllowsRetry() {
+    func testLanguageSwitchGuardEnabledByDefaultSuppressesFastLeftEdgeEvenOnRetry() {
         let guardEngine = LanguageSwitchGuard()
         XCTAssertTrue(guardEngine.enforcementEnabled)
 
@@ -208,9 +211,31 @@ final class KeyboardTactilePhase1Tests: XCTestCase {
         let retried = guardEngine.evaluate(context: .init(
             dx: -0.35, dy: 0.0, ikiSinceLastLetter: 0.15, hasOtherHeldKey: false, isComposing: false, timestamp: 40.5
         ))
-        XCTAssertEqual(retried.effectiveDecision, .overrideAllow)
-        XCTAssertEqual(retried.reason, .doubleTapOverride)
-        XCTAssertTrue(retried.shouldToggleLanguage)
+        XCTAssertEqual(retried.effectiveDecision, .suppress)
+        XCTAssertFalse(retried.shouldToggleLanguage, "A quick second tap is no exception")
+        let afterPause = guardEngine.evaluate(context: .init(
+            dx: -0.35, dy: 0.0, ikiSinceLastLetter: 0.45, hasOtherHeldKey: false, isComposing: false, timestamp: 40.8
+        ))
+        XCTAssertTrue(afterPause.shouldToggleLanguage, "After a pause any part of the key acts")
+    }
+
+    func testFastTypingIgnoresTheInnerAndUpperHalvesOfTheKey() {
+        let guardEngine = LanguageSwitchGuard()
+        func decide(dx: Double, dy: Double, iki: TimeInterval?, at time: TimeInterval) -> LanguageSwitchGuard.Evaluation {
+            guardEngine.evaluate(context: .init(dx: dx, dy: dy, ikiSinceLastLetter: iki, hasOtherHeldKey: false,
+                                                isComposing: false, timestamp: time))
+        }
+        // Halfway in toward Space, or in the upper half, during a burst: ignored.
+        XCTAssertEqual(decide(dx: -0.05, dy: 0.2, iki: 0.25, at: 100).reason, .fastInnerHalf)
+        XCTAssertEqual(decide(dx: 0.1, dy: -0.05, iki: 0.28, at: 110).reason, .fastInnerHalf)
+        XCTAssertEqual(decide(dx: 0, dy: 0, iki: 0.2, at: 120).reason, .fastInnerHalf, "The centre is half way")
+        // The outer, lower quarter still acts; so does any tap after a pause.
+        XCTAssertTrue(decide(dx: 0.15, dy: 0.15, iki: 0.2, at: 130).shouldToggleLanguage)
+        XCTAssertTrue(decide(dx: -0.3, dy: -0.3, iki: 0.35, at: 140).shouldToggleLanguage)
+        XCTAssertTrue(decide(dx: -0.3, dy: -0.3, iki: nil, at: 150).shouldToggleLanguage)
+        // A quick second tap in the upper half is still a graze.
+        XCTAssertFalse(decide(dx: 0.2, dy: -0.1, iki: 0.2, at: 160).shouldToggleLanguage)
+        XCTAssertFalse(decide(dx: 0.2, dy: -0.1, iki: 0.25, at: 160.3).shouldToggleLanguage)
     }
 
     func testEmojiKeyIgnoresAGrazeWhileTypingButOpensOnRetryOrACalmTap() throws {
@@ -232,7 +257,7 @@ final class KeyboardTactilePhase1Tests: XCTestCase {
         tap(1, letter); clock += 0.12
         tap(2, graze)
         XCTAssertNotEqual(keyboard.panel, .symbols)
-        // Tapping again at once means it: the panel opens.
+        // Tapping again once the burst is over opens it.
         clock += 0.4
         tap(3, graze)
         XCTAssertEqual(keyboard.panel, .symbols)

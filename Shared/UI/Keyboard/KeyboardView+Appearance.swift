@@ -31,8 +31,12 @@ extension KeyboardView {
 
     @objc func toolbarFeedback() { playFeedback(.utility) }
 
-    func configureScroll(_ scroll: UIScrollView) {
-        scroll.backgroundColor = KeyboardTouchBacking.color
+    /// `backed`: give the scroll the touch backing. The candidate strip lies
+    /// over the key surface, which already backs every point; a second
+    /// backing there darkens the strip enough to show an edge against the
+    /// host's padding above the keyboard.
+    func configureScroll(_ scroll: UIScrollView, backed: Bool = true) {
+        scroll.backgroundColor = backed ? KeyboardTouchBacking.color : .clear
         scroll.contentInsetAdjustmentBehavior = .never
         if #available(iOS 26.0, *) {
             // Candidate text is foreground content, not content behind a toolbar.
@@ -59,6 +63,30 @@ extension KeyboardView {
         }
         invalidateKeyGrid()
     }
+    /// Midnight is always dark; a skin is dark when its ink is light, so system
+    /// controls on it (switches, segments, sliders, fields) match it; the other
+    /// themes follow the system. Not the field's keyboardAppearance: iOS
+    /// snapshots a backgrounded host in dark mode, the proxy keeps reporting
+    /// .dark once the host is back, and the keys stayed dark in a light app
+    /// (Q139, reverted 12-06).
+    func applyInterfaceStyle() {
+        let style: UIUserInterfaceStyle = if preferences.theme == .midnight { .dark }
+            else if KeyboardPalette.skin != nil { Self.isLight(KeyboardPalette.text) ? .dark : .light }
+            else { .unspecified }
+        guard overrideUserInterfaceStyle != style else { return }
+        overrideUserInterfaceStyle = style
+        // Traits update at the next layout pass; what applyTheme resolves
+        // right after (the language pill, the forget bubble) needs the new style.
+        updateTraitsIfNeeded()
+    }
+
+    /// Perceived brightness above the middle; for fixed skin colors.
+    static func isLight(_ color: UIColor) -> Bool {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        color.getRed(&r, green: &g, blue: &b, alpha: &a)
+        return 0.299 * r + 0.587 * g + 0.114 * b > 0.5
+    }
+
     func applyTheme() {
         // Font choices bump the skin revision, which brings the keyboard here.
         KeyboardCustomFonts.shared.sync()
@@ -69,7 +97,7 @@ extension KeyboardView {
         brandArtwork.image = KeyboardPalette.skin?.image(for: "brand")
         brandButton.setImage(brandArtwork.image == nil ? KeyboardGlyphs.logo() : nil, for: .normal)
         applyKeySkins()
-        overrideUserInterfaceStyle = preferences.theme == .midnight ? .dark : .unspecified
+        applyInterfaceStyle()
         backgroundColor = document.map { KeyboardSkinAppearance.color($0.palette.background) } ?? preferences.theme.background
         header.backgroundColor = document.map { KeyboardSkinAppearance.color($0.palette.key).withAlphaComponent(0.88) } ?? .clear
         setNeedsLayout()
@@ -87,6 +115,16 @@ extension KeyboardView {
         }
         // The logo sits directly on the toolbar; only the trailing controls get a backing.
         for button in [undoButton, modeButton, expandButton] { button.backgroundColor = KeyboardPalette.key }
+        // Builds installed from Scripts/install_device.sh try the logo on the
+        // same floating backing; a skin's own brand image keeps none.
+        brandButton.backgroundColor = Self.brandKeyHasBacking && brandArtwork.image == nil ? KeyboardPalette.key : .clear
+        // Toolbar glyphs and hints in the secondary ink, which follows a skin.
+        modeButton.tintColor = KeyboardPalette.secondaryText
+        modeButton.setTitleColor(KeyboardPalette.secondaryText, for: .normal)
+        modeButton.setTitleColor(KeyboardPalette.tertiaryText, for: .highlighted)
+        expandButton.tintColor = KeyboardPalette.secondaryText
+        syllableDivider.backgroundColor = KeyboardPalette.separator
+        divider.backgroundColor = KeyboardPalette.separator
         if showsNextWordClose { expandButton.backgroundColor = .clear }
         clipboardSuggestion.applyTheme()
         quickCandidates.applyTheme()
@@ -100,7 +138,11 @@ extension KeyboardView {
         panelTitle.textColor = KeyboardPalette.text
         gestureHint.textColor = KeyboardPalette.text
         settingsPanel?.applyTheme()
+        editPanel?.applyTheme()
         symbolPanel?.applyTheme()
+        // The pill keeps the ink it was drawn in; a theme or skin changes it
+        // without any trait change.
+        languageKey?.setImage(languageGlyph(session.inputTraits), for: .normal)
         refresh()
     }
 }

@@ -16,22 +16,38 @@ nonisolated protocol ChineseKeyedLayout: Sendable {
 }
 
 extension ShuangpinScheme: ChineseKeyedLayout {
+    /// Letters, and the semicolon in the schemes that type ing on it.
     func rimeKeys(for text: String) -> String? {
-        text.unicodeScalars.allSatisfy { ("a"..."z").contains($0) } ? text : nil
+        text.unicodeScalars.allSatisfy { ("a"..."z").contains($0) || (usesSemicolon && $0 == ";") } ? text : nil
     }
 }
 
-/// A shape code layout (仓颉, 速成): letter keys in, the schema's own
+/// A shape code layout (仓颉, 速成, 五笔): letter keys in, the schema's own
 /// characters out, and no pinyin behind them.
 nonisolated struct ChineseShapeLayout: ChineseKeyedLayout, Equatable {
+    static let wubiSchema = "vime_wubi86"
+
     let schema: String
+
+    /// 仓颉 and 速成 show typed codes as the radicals their keys stand for.
+    /// A 五笔 key holds several roots, so its codes stay letters, as 五笔
+    /// users read them.
+    var showsRadicals: Bool { schema != Self.wubiSchema }
+
+    /// The keys' roots shown on the letter keys.
+    var keyRoots: [Character: String] { showsRadicals ? CangjieRadicals.mapping : WubiRoots.mapping }
 
     func rimeKeys(for text: String) -> String? {
         text.unicodeScalars.allSatisfy { ("a"..."z").contains($0) } ? text : nil
     }
 
+    /// Typed codes, or a candidate's code comment, as this layout shows them.
+    func display(code: String) -> String {
+        showsRadicals ? CangjieRadicals.radicals(forCode: code) : code
+    }
+
     func readings(ofPreedit preedit: String) -> [String] {
-        preedit.split(whereSeparator: { $0 == " " || $0 == "'" }).map { CangjieRadicals.radicals(forCode: String($0)) }
+        preedit.split(whereSeparator: { $0 == " " || $0 == "'" }).map { display(code: String($0)) }
     }
 
     func pinyin(ofKeys keys: String) -> String? { nil }

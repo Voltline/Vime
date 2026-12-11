@@ -3,7 +3,7 @@ import UIKit
 // Hit correction: which letters can continue the input, per language.
 extension KeyboardView {
     func hitCorrectionPrior(held: String) -> KeyHitCorrection.Prior? {
-        guard panel == .keyboard, page == .letters, !kanaLayoutActive, !chineseNineKeyActive, !capsLocked,
+        guard panel == .keyboard, page == .letters, !flickGridActive, !chineseNineKeyActive, !capsLocked,
               !(shifted && shiftTypesCapitals) else { return nil }
         switch session.inputTraits.language {
         case .japanese: return KeyHitCorrection.romajiPrior(after: session.raw + held)
@@ -13,6 +13,9 @@ extension KeyboardView {
             let jamos = HangulComposer.decomposeToJamo(koreanSession.composition) + Array(held)
             return KoreanKeyPrior.prior(afterJamos: jamos, activeState: koreanSession.activeSyllableState)
         case .english:
+            // An address, a user name or a field with autocorrection off
+            // takes letters as tapped, not nudged toward English words.
+            guard latinField == nil, autocorrectionType != .no else { return nil }
             let word = Self.trailingWord(in: session.leftContextProvider?() ?? "") + held
             return englishPrior(after: word)
         }
@@ -20,9 +23,11 @@ extension KeyboardView {
 
     /// Pinyin continuations, plus any letter that keeps an English word going:
     /// English is typed in Chinese mode too ("hi", "ok"), so such a letter is
-    /// never treated as a slip.
+    /// never treated as a slip. Only full pinyin spells pinyin syllables:
+    /// 双拼, 粤拼 and shape codes type other letter sequences, which the
+    /// pinyin prior would call slips and move to a neighbouring key.
     func chinesePrior(after raw: String) -> KeyHitCorrection.Prior? {
-        guard !cangjieActive else { return nil }
+        guard preferences.chineseLayout == .fullPinyin, !cangjieActive, shuangpinActive == nil else { return nil }
         guard let pinyin = KeyHitCorrection.pinyinPrior(after: raw) else { return nil }
         guard raw.allSatisfy({ $0.isASCII && $0.isLetter }) else { return pinyin }
         return { [weak self] letter in
@@ -103,7 +108,7 @@ extension KeyboardView {
     }
 
     func hitCalibrationModel(for letter: Character) -> KeyHitCalibration.EffectiveModel {
-        guard panel == .keyboard, page == .letters, !kanaLayoutActive, !chineseNineKeyActive, !bopomofoActive else {
+        guard panel == .keyboard, page == .letters, !flickGridActive, !chineseNineKeyActive, !bopomofoActive else {
             return .init(dx: 0, dy: 0, varX: KeyHitCalibration.defaultVarX, varY: KeyHitCalibration.defaultVarY, weight: 0, count: 0)
         }
         return hitCalibration.effectiveModel(for: letter, in: hitCalibrationBucket,
@@ -112,7 +117,7 @@ extension KeyboardView {
     }
 
     func recordCalibratedLetterTap(_ outcome: KeyboardTouchSurface.LetterTapOutcome) {
-        guard panel == .keyboard, page == .letters, !kanaLayoutActive, !chineseNineKeyActive, !bopomofoActive else { return }
+        guard panel == .keyboard, page == .letters, !flickGridActive, !chineseNineKeyActive, !bopomofoActive else { return }
         let now = Date().timeIntervalSince1970
         let bucket = hitCalibrationBucket
         let prolongedRow = lettersRowHasProlongedKey

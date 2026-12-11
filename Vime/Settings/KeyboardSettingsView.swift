@@ -99,6 +99,7 @@ struct KeyboardSettingsSummary: Equatable {
     var kanaLayout = false
     var chinese = true
     var korean = false
+    var koreanTenKey = false
     var chineseModel = true
     var chineseLayout = ChineseKeyboardLayout.fullPinyin
 
@@ -112,7 +113,7 @@ struct KeyboardSettingsSummary: Equatable {
              added: KeyboardSetupProgress.load(status: status).added,
              japanese: preferences.japaneseInputEnabled, kanaLayout: preferences.kanaLayout,
              chinese: preferences.chineseInputEnabled && RimeEngine.bundledData != nil,
-             korean: preferences.koreanInputEnabled,
+             korean: preferences.koreanInputEnabled, koreanTenKey: preferences.koreanTenKey,
              chineseModel: preferences.chineseLanguageModel, chineseLayout: preferences.chineseLayout)
     }
 
@@ -151,9 +152,13 @@ nonisolated struct KeyboardSettingsCounts: Equatable, Sendable {
         await Task.detached(priority: .userInitiated) {
             let dictionary = (try? JapaneseUserDictionaryStore().entries().count)
                 .map { $0 + ((try? ChineseUserDictionaryStore().entries().count) ?? 0) }
-            let learned = CandidatePreferenceMemory.sharedDirectory.map {
+            // Every language's learned words, the same sources as the per-language pages.
+            let japanese = CandidatePreferenceMemory.sharedDirectory.map {
                 CandidatePreferenceMemory(directory: $0).learnedConversionCount
             }
+            let chinese = try? ChineseLearnedWords.shared().words().count
+            let korean = KoreanPersonalLearningStore.shared.allWords().count
+            let learned = japanese == nil && chinese == nil ? nil : (japanese ?? 0) + (chinese ?? 0) + korean
             return Self(dictionary: dictionary, learned: learned)
         }.value
     }
@@ -166,7 +171,9 @@ private struct KeyboardStatusCard: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .title3) private var iconSize: CGFloat = 44
     @ScaledMetric(relativeTo: .caption) private var stepSize: CGFloat = 20
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let blue = Color.vimeBlue
+    private var running: Bool { summary.status?.fullAccess == true }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -217,6 +224,10 @@ private struct KeyboardStatusCard: View {
         .padding(20)
         .foregroundStyle(.white)
         .background(blue, in: RoundedRectangle(cornerRadius: 24))
+        // Waiting turns into running in place, and counts roll to their values.
+        .animation(reduceMotion ? nil : VimeDesign.Motion.settle, value: running)
+        .animation(reduceMotion ? nil : VimeDesign.Motion.settle, value: counts)
+        .sensoryFeedback(.success, trigger: running) { old, new in !old && new }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("vime.settings.status")
     }
@@ -232,6 +243,8 @@ private struct KeyboardStatusCard: View {
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .frame(width: min(iconSize, 60), height: min(iconSize, 60))
             .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: 12))
+            // Running: the tile breathes, a slow glow that says the keyboard is alive.
+            .background { if symbol == nil { StatusBreath(cornerRadius: 12) } }
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.title3.weight(.bold))
@@ -247,8 +260,9 @@ private struct KeyboardStatusCard: View {
         NavigationLink(destination: destination) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.caption).foregroundStyle(.white.opacity(0.85))
-                Text(value).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                Text(value).font(.subheadline.weight(.semibold)).vimeHeroNumber().foregroundStyle(.white)
                     .lineLimit(1).minimumScaleFactor(0.8)
+                    .contentTransition(.numericText())
             }
             .padding(.horizontal, 12).padding(.vertical, 10)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -278,6 +292,26 @@ private struct KeyboardStatusCard: View {
     }
 }
 
+/// A soft white glow around the status tile that swells and fades every few
+/// seconds; still with Reduce Motion.
+private struct StatusBreath: View {
+    let cornerRadius: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var inhale = false
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: cornerRadius)
+            .fill(.white.opacity(reduceMotion ? 0 : (inhale ? 0.22 : 0)))
+            .padding(inhale ? -5 : 0)
+            .blur(radius: 6)
+            .allowsHitTesting(false)
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) { inhale = true }
+            }
+    }
+}
+
 /// The folded V of the app icon, drawn from the shared logo geometry.
 private struct VimeLogoMark: Shape {
     func path(in rect: CGRect) -> Path {
@@ -295,6 +329,8 @@ private struct SettingsQuickToggles: View {
     @AppStorage private var sound: Bool
     @AppStorage private var clipboard: Bool
     @State private var confirmingClipboard = false
+    /// Turning reading off deletes pinned entries too; with some, ask first.
+    @State private var pinnedToDelete = 0
     let onChange: () -> Void
 
     init(onChange: @escaping () -> Void) {
@@ -315,12 +351,15 @@ private struct SettingsQuickToggles: View {
                 toggle("按键声音", "需要允许完全访问", symbol: "speaker.wave.2", isOn: $sound, id: "vime.settings.quick.sound")
                 Divider().padding(.leading, 52)
                 // Same consent as the clipboard page: confirm before reading,
-                // and turning it off deletes the history.
+                // and turning it off deletes the history, pinned entries
+                // included, so with any pinned it asks first.
                 toggle("自动读取剪贴板", "复制的文字出现在候选栏", symbol: "doc.on.clipboard",
                        isOn: Binding(get: { clipboard }, set: { value in
                            if value { confirmingClipboard = true; return }
-                           clipboard = false
-                           Task { try? await ClipboardHistoryStore().clear(includingReadState: true) }
+                           Task {
+                               let pinned = (try? await ClipboardHistoryStore().entries().filter(\.isPinned).count) ?? 0
+                               if pinned > 0 { pinnedToDelete = pinned } else { turnClipboardOff() }
+                           }
                        }), id: "vime.settings.quick.clipboard")
             }
         }
@@ -331,8 +370,19 @@ private struct SettingsQuickToggles: View {
             Button("取消", role: .cancel) {}
             Button("了解并开启") { clipboard = true }
         } message: {
-            Text("键盘显示时会读取你复制的文本，可能包含敏感信息。最近 24 小时的记录仅保存在本机，不上传；你可以清空历史，关闭功能也会删除记录。iOS 仍会单独请求粘贴权限。")
+            Text("键盘显示时会读取你复制的文本，可能包含敏感信息。最近 24 小时的记录和你固定的条目仅保存在本机，不上传；你可以清空历史，关闭功能也会删除全部记录。iOS 仍会单独请求粘贴权限。")
         }
+        .confirmationDialog("关闭后将删除全部剪贴板记录", isPresented: Binding(get: { pinnedToDelete > 0 }, set: { if !$0 { pinnedToDelete = 0 } }),
+                            titleVisibility: .visible) {
+            Button("关闭并删除", role: .destructive) { turnClipboardOff() }
+        } message: {
+            Text("包括 \(pinnedToDelete) 条固定的条目。")
+        }
+    }
+
+    private func turnClipboardOff() {
+        clipboard = false
+        Task { try? await ClipboardHistoryStore().clear(includingReadState: true) }
     }
 
     private func toggle(_ title: LocalizedStringResource, _ subtitle: LocalizedStringResource, symbol: String,
@@ -401,6 +451,7 @@ struct KeyboardInputSettingsView: View {
     @AppStorage private var liveConversion: Bool
     @AppStorage private var autoCapitalize: Bool
     @AppStorage private var doubleSpacePeriod: Bool
+    @AppStorage private var englishContractions: Bool
     @AppStorage private var englishCompletion: Bool
     @AppStorage private var glideTyping: Bool
     @AppStorage private var japaneseInput: Bool
@@ -413,6 +464,7 @@ struct KeyboardInputSettingsView: View {
     @AppStorage private var fuzzyInitials: Bool
     @AppStorage private var chinesePunctuation: Bool
     @AppStorage private var japaneseFullWidthSymbols: Bool
+    @AppStorage private var japanesePunctuation: JapanesePunctuationStyle
     @AppStorage private var correctionSpellingHints: Bool
     @AppStorage private var radicalLookup: Bool
     @AppStorage private var chineseDateFormat: String
@@ -431,6 +483,7 @@ struct KeyboardInputSettingsView: View {
         _fuzzyInitials = AppStorage(wrappedValue: false, FuzzyPinyin.initials.key, store: prefs.store)
         _chinesePunctuation = AppStorage(wrappedValue: prefs.chinesePunctuation, "vime.chinesePunctuation", store: prefs.store)
         _japaneseFullWidthSymbols = AppStorage(wrappedValue: prefs.japaneseFullWidthSymbols, "vime.japaneseFullWidthSymbols", store: prefs.store)
+        _japanesePunctuation = AppStorage(wrappedValue: prefs.japanesePunctuation, "vime.japanesePunctuation", store: prefs.store)
         _correctionSpellingHints = AppStorage(wrappedValue: prefs.correctionSpellingHints, "vime.correctionSpellingHints", store: prefs.store)
         _radicalLookup = AppStorage(wrappedValue: prefs.chineseRadicalLookup, "vime.chineseRadicalLookup", store: prefs.store)
         _ranking = AppStorage(wrappedValue: prefs.candidateRanking, "vime.candidateRanking", store: prefs.store)
@@ -440,6 +493,7 @@ struct KeyboardInputSettingsView: View {
         _liveConversion = AppStorage(wrappedValue: prefs.liveConversion, "vime.liveConversion", store: prefs.store)
         _autoCapitalize = AppStorage(wrappedValue: prefs.autoCapitalize, "vime.autoCapitalize", store: prefs.store)
         _doubleSpacePeriod = AppStorage(wrappedValue: prefs.doubleSpacePeriod, "vime.doubleSpacePeriod", store: prefs.store)
+        _englishContractions = AppStorage(wrappedValue: prefs.englishContractions, "vime.englishContractions", store: prefs.store)
         _englishCompletion = AppStorage(wrappedValue: prefs.englishCompletion, "vime.englishCompletion", store: prefs.store)
         _glideTyping = AppStorage(wrappedValue: prefs.glideTyping, "vime.glideTyping", store: prefs.store)
         _chineseDateFormat = AppStorage(wrappedValue: prefs.chineseDateFormat.rawValue, "vime.chineseDateFormat", store: prefs.store)
@@ -500,6 +554,10 @@ struct KeyboardInputSettingsView: View {
                         .pickerStyle(.segmented).fixedSize()
                         .accessibilityIdentifier("vime.settings.fullWidthSpace")
                     } label: { Text("空格宽度"); Text("Shift + 空格输入另一种") }
+                    Picker(selection: $japanesePunctuation) {
+                        ForEach(JapanesePunctuationStyle.allCases, id: \.self) { Text(verbatim: $0.rawValue).tag($0) }
+                    } label: { Text("句读点"); Text("键盘输入的逗号和句号") }
+                    .accessibilityIdentifier("vime.settings.japanesePunctuation")
                     Toggle(isOn: $japaneseFullWidthSymbols) {
                         Text("上滑输入全角符号"); Text(verbatim: "！？（）：；")
                     }.accessibilityIdentifier("vime.settings.japaneseFullWidthSymbols")
@@ -509,6 +567,7 @@ struct KeyboardInputSettingsView: View {
                 // Shape codes and 粤拼 have no pinyin and no model.
                 let isShapeLayout = chineseLayout == ChineseKeyboardLayout.cangjie.rawValue
                     || chineseLayout == ChineseKeyboardLayout.quick.rawValue
+                    || chineseLayout == ChineseKeyboardLayout.wubi.rawValue
                     || chineseLayout == ChineseKeyboardLayout.jyutping.rawValue
                 Section {
                     if !isShapeLayout {
@@ -558,9 +617,14 @@ struct KeyboardInputSettingsView: View {
                     .accessibilityIdentifier("vime.settings.autoCapitalize")
                 Toggle(isOn: $doubleSpacePeriod) { Text("连按两下空格输入句号"); Text("在单词后输入句号和空格") }
                     .accessibilityIdentifier("vime.settings.doubleSpacePeriod")
+                Toggle(isOn: $englishContractions) { Text("自动补上撇号"); Text("按空格时把 dont 改成 don't、i 改成 I；紧接着按删除可撤销") }
+                    .accessibilityIdentifier("vime.settings.englishContractions")
             } header: { LanguageHeader(glyph: "A", title: "英文") }
         }
         .appReadableList()
+        // Rows that depend on a switch open and close with it.
+        .animation(VimeDesign.Motion.settle, value: ranking)
+        .animation(VimeDesign.Motion.settle, value: chineseModel)
         .navigationTitle("转换与联想").navigationBarTitleDisplayMode(.inline)
     }
 
@@ -619,6 +683,7 @@ struct KeyboardFeedbackSettingsView: View {
     @AppStorage private var chineseInput: Bool
     @AppStorage private var koreanInput: Bool
     @AppStorage private var prolongedKey: Bool
+    @AppStorage private var japaneseNumberForms: Bool
     @AppStorage private var previews: Bool
     @AppStorage private var previewHold: Double
     @AppStorage private var oneHanded: KeyboardOneHandedSide
@@ -634,13 +699,17 @@ struct KeyboardFeedbackSettingsView: View {
         _chineseInput = AppStorage(wrappedValue: prefs.chineseInputEnabled, "vime.chineseInputEnabled", store: store)
         _koreanInput = AppStorage(wrappedValue: prefs.koreanInputEnabled, "vime.koreanInputEnabled", store: store)
         _prolongedKey = AppStorage(wrappedValue: prefs.prolongedKey, "vime.prolongedKey", store: store)
+        _japaneseNumberForms = AppStorage(wrappedValue: prefs.japaneseNumberForms, "vime.japaneseNumberForms", store: store)
         _previews = AppStorage(wrappedValue: prefs.previews, "vime.previews", store: store)
         _previewHold = AppStorage(wrappedValue: prefs.previewHold, "vime.previewHold", store: store)
         _oneHanded = AppStorage(wrappedValue: prefs.oneHanded, "vime.oneHanded", store: store)
     }
     private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    /// Japanese is on (it is the fallback when nothing else can be). Korean
+    /// alone counts as something else, as on the input methods page.
+    private var japanese: Bool { japaneseInput || (!(chineseInput && RimeEngine.bundledData != nil) && !koreanInput) }
     /// Japanese in the romaji layout, the only one with the long-vowel key.
-    private var romaji: Bool { (japaneseInput || !(chineseInput && RimeEngine.bundledData != nil)) && !kanaLayout }
+    private var romaji: Bool { japanese && !kanaLayout }
     var body: some View {
         Form {
             Section {
@@ -711,11 +780,15 @@ struct KeyboardFeedbackSettingsView: View {
             } header: { Text("布局") } footer: {
                 Text("声音、振动和数字布局也可在键盘左上角快速调整\n修改后重新打开键盘即可读取更新")
             }
-            // Only the romaji layout has the long-vowel key.
-            if romaji {
+            if japanese {
                 Section {
-                    Toggle("显示长音键 ー", isOn: $prolongedKey)
-                } header: { LanguageHeader(glyph: "あ", title: "日语") }
+                    // Only the romaji layout has the long-vowel key.
+                    if romaji { Toggle("显示长音键 ー", isOn: $prolongedKey) }
+                    Toggle("数字页转汉字写法", isOn: $japaneseNumberForms)
+                        .accessibilityIdentifier("vime.settings.japaneseNumberForms")
+                } header: { LanguageHeader(glyph: "あ", title: "日语") } footer: {
+                    Text("打开后，数字页输入的数字可以转成一二三、百二十三或壱百弐拾参")
+                }
             }
             if UIDevice.current.userInterfaceIdiom == .phone {
                 Section {
@@ -869,6 +942,10 @@ struct KeyboardDataPrivacyView: View {
                     NavigationLink { KeyboardUserDictionaryView() } label: {
                         AppSettingsActionRow(title: "用户词典", subtitle: "编辑、删除或导出已添加的词条", symbol: "character.book.closed")
                     }.accessibilityIdentifier("vime.privacy.dictionary")
+                    Divider().padding(.leading, 52)
+                    NavigationLink { KeyboardSettingsBackupView() } label: {
+                        AppSettingsActionRow(title: "设置备份", subtitle: "把设置和用户词典导出成一个文件，换机后恢复", symbol: "externaldrive")
+                    }.accessibilityIdentifier("vime.privacy.backup")
                     Divider().padding(.leading, 52)
                     NavigationLink { PrivacyPolicyView() } label: {
                         AppSettingsActionRow(title: "隐私政策", subtitle: "阅读完整的信息处理与权限说明", symbol: "doc.text")

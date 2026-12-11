@@ -5,9 +5,7 @@ struct AboutVimeView: View {
     var body: some View {
         AppSettingsPage {
             HStack(spacing: 16) {
-                Image(uiImage: KeyboardGlyphs.logo(size: 48, appIcon: true)).resizable()
-                    .frame(width: 48, height: 48).clipShape(RoundedRectangle(cornerRadius: 12))
-                    .accessibilityHidden(true)
+                AboutLogo()
                 VStack(alignment: .leading, spacing: 5) {
                     Text("Vime \(version)").font(.headline)
                     Text("多语言输入法").font(.subheadline).foregroundStyle(.secondary)
@@ -33,6 +31,42 @@ struct AboutVimeView: View {
             }
         }
         .navigationTitle("关于 Vime").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// The app icon; a tap redraws the V with the correction mark's colour sweep.
+private struct AboutLogo: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var replay: Date?
+
+    var body: some View {
+        ZStack {
+            Image(uiImage: KeyboardGlyphs.logo(size: 48, appIcon: true)).resizable()
+                .opacity(replay == nil ? 1 : 0)
+            if let replay {
+                TimelineView(.animation) { timeline in
+                    // The welcome page's drawing, skipping its fade-in.
+                    VimeWelcomeLogo(t: timeline.date.timeIntervalSince(replay) + 0.2)
+                        .padding(9)
+                }
+                .background(.white)
+                .transition(.opacity)
+            }
+        }
+        .frame(width: 48, height: 48)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .contentShape(RoundedRectangle(cornerRadius: 12))
+        .onTapGesture {
+            guard !reduceMotion, replay == nil else { return }
+            let start = Date()
+            replay = start
+            Task {
+                try? await Task.sleep(for: .seconds(2.2))
+                if replay == start { withAnimation(.easeOut(duration: 0.35)) { replay = nil } }
+            }
+        }
+        .sensoryFeedback(.impact(weight: .light), trigger: replay) { old, new in old == nil && new != nil }
+        .accessibilityHidden(true)
     }
 }
 
@@ -118,14 +152,22 @@ struct LicenseDetailView: View {
     }
 }
 
-private struct FullLicenseNoticesView: View {
+/// About 250 KB of notices. One `Text` would lay all of it out at once, a
+/// view over 100,000 points tall; sections in a lazy stack lay out as they
+/// scroll in.
+struct FullLicenseNoticesView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var text = ""
+    @State private var sections: [String] = []
     var body: some View {
         ScrollView {
-            Text(text).font(.footnote).textSelection(.enabled)
-                .frame(maxWidth: AppReadableColumn.centers(sizeClass) ? AppReadableColumn.width : .infinity, alignment: .leading)
-                .padding(20).frame(maxWidth: .infinity)
+            LazyVStack(alignment: .leading, spacing: 14) {
+                ForEach(sections.indices, id: \.self) { index in
+                    Text(sections[index]).font(.footnote).textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .frame(maxWidth: AppReadableColumn.centers(sizeClass) ? AppReadableColumn.width : .infinity, alignment: .leading)
+            .padding(20).frame(maxWidth: .infinity)
         }
         .navigationTitle("完整许可汇总").navigationBarTitleDisplayMode(.inline)
         .task {
@@ -133,8 +175,23 @@ private struct FullLicenseNoticesView: View {
                 guard let url = Bundle.main.url(forResource: "ThirdPartyNotices", withExtension: "txt") else { throw LicenseCatalog.ResourceError.missing }
                 let catalog = try LicenseCatalog()
                 guard let own = catalog.components.first(where: { $0.id == "vime" }) else { throw LicenseCatalog.ResourceError.invalid }
-                text = try String(contentsOf: url, encoding: .utf8) + "\n\n" + catalog.notice(for: own)
-            } catch { text = error.localizedDescription }
+                sections = Self.sections(of: try String(contentsOf: url, encoding: .utf8) + "\n\n" + catalog.notice(for: own))
+            } catch { sections = [error.localizedDescription] }
         }
+    }
+
+    /// Paragraphs gathered into sections of about `size` UTF-16 units; joined
+    /// with blank lines they give the text back.
+    static func sections(of text: String, size: Int = 2000) -> [String] {
+        var sections: [String] = [], current = "", started = false
+        for paragraph in text.components(separatedBy: "\n\n") {
+            if started && current.utf16.count + paragraph.utf16.count > size {
+                sections.append(current); current = ""; started = false
+            }
+            current += started ? "\n\n" + paragraph : paragraph
+            started = true
+        }
+        if started { sections.append(current) }
+        return sections
     }
 }

@@ -53,4 +53,12 @@ final class ChineseModelSuggestionsTests: XCTestCase {
         XCTAssertEqual(words.map(\.text), ["的", "一个"])
         XCTAssertTrue(words.allSatisfy { $0.logProbability < 0 })
     }
+
+    @MainActor func testTheFirstWordInAnEmptyFieldFollowsTheMessageJustSent() {
+        XCTAssertEqual(ChineseInputSession.suggestionContext(left: "我", after: "我", sent: "明天去看电影吗？"),
+                       KeyboardSentMessage.generationContext(after: "明天去看电影吗？"))
+        XCTAssertEqual(ChineseInputSession.suggestionContext(left: "今天我", after: "我", sent: "明天去看电影吗？"), "今天",
+                       "text in the field comes first")
+        XCTAssertEqual(ChineseInputSession.suggestionContext(left: "", after: "我", sent: nil), "")
+    }
 }

@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | 日语（含英文直输） | `KeyboardSession` | AzooKey，候选和学习在串行 worker 上 |
 | 中文 | `ChineseInputSession` | librime（`RimeEngine`），所有命令按顺序在一个串行队列上执行 |
-| 韩语 | `KoreanInputSession` | 两套式组字和内存映射词库，在主线程同步完成 |
+| 韩语 | `KoreanInputSession` | 两套式组字（天地人的笔画先由 `CheonjiinComposer` 拼成字母）和内存映射词库，在主线程同步完成 |
 
 `KeyboardView.session(for:)` 按输入语言创建会话，切换语言时更换；中文数据不可用时回退日语会话。`KeyboardView(frame:session:)` 可以注入实现，供测试使用。
 
@@ -22,7 +22,7 @@
 
 ## 中文键盘布局
 
-中文的各种键盘共用 `ChineseInputSession`。双拼、注音、仓颉、速成和粤拼实现 [ChineseKeyedLayout](../../Shared/Chinese/ChineseKeyedLayout.swift)，把按键换成对应 Rime 方案的输入；全拼和九宫格不经过这一层。切换布局即切换 Rime 方案。
+中文的各种键盘共用 `ChineseInputSession`。双拼、注音、五笔、仓颉、速成和粤拼实现 [ChineseKeyedLayout](../../Shared/Chinese/ChineseKeyedLayout.swift)，把按键换成对应 Rime 方案的输入（五笔、仓颉、速成同为形码，共用 `ChineseShapeLayout`）；全拼和九宫格不经过这一层。切换布局即切换 Rime 方案。
 
 ## 接入约定
 

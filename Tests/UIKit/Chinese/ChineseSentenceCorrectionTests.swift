@@ -237,10 +237,166 @@ final class ChineseSentenceCorrectionTests: XCTestCase {
         XCTAssertEqual(Correction.decide(literal: -20, text: "我想区", options: [middle], scores: [-5])?.leads, true)
     }
 
+    func testShuangpinSlipsKeepEveryPairASyllable() throws {
+        let flypy = ShuangpinScheme.flypy
+        let meant = try ["wo", "men", "qu", "hang", "zhou"].map { try XCTUnwrap(flypy.code(for: $0)) }.joined()
+        // One key of hang replaced by a neighbour.
+        var typed = Array(meant)
+        let index = 7
+        typed[index] = try XCTUnwrap(PinyinSpellingCorrection.neighbours(of: typed[index]).first {
+            var slipped = Array(meant); slipped[index] = $0
+            return flypy.syllables(ofKeys: String(slipped)) != nil
+        })
+        let spellings = Correction.shuangpinSpellings(for: String(typed), scheme: flypy, windows: nil)
+        XCTAssertTrue(spellings.contains { $0.spelling == meant && $0.edit == .neighbour }, "\(spellings)")
+        XCTAssertLessThanOrEqual(spellings.count, Correction.shuangpinSpellingLimit)
+        XCTAssertTrue(spellings.allSatisfy { flypy.syllables(ofKeys: $0.spelling) != nil && $0.spelling != String(typed) })
+        // A window elsewhere keeps the slip out.
+        XCTAssertFalse(Correction.shuangpinSpellings(for: String(typed), scheme: flypy, windows: [0...1])
+            .contains { $0.spelling == meant })
+        XCTAssertEqual(flypy.syllables(ofKeys: meant), ["wo", "men", "qu", "hang", "zhou"])
+        XCTAssertEqual(flypy.syllables(ofKeys: String(meant.dropLast())), ["wo", "men", "qu", "hang", "zh"])
+    }
+
+    func testBopomofoSlipsKeepEveryKeyRunASyllable() throws {
+        let layout = Bopomofo.shared
+        let syllables = ["wo", "men", "qu", "hang", "zhou"]
+        let meant = try syllables.map { try XCTUnwrap(Bopomofo.code(of: $0)) }.joined()
+        let spans = try XCTUnwrap(layout.syllableSpans(ofKeys: meant))
+        XCTAssertEqual(spans.count, syllables.count)
+        // One key of hang replaced by a neighbour that still spells syllables.
+        let hang = spans[3]
+        var typed = Array(meant)
+        let index = hang.lowerBound + 1
+        typed[index] = try XCTUnwrap(Bopomofo.neighbours(of: typed[index]).first {
+            var slipped = Array(meant); slipped[index] = $0
+            return layout.syllables(ofKeys: String(slipped)) != nil
+        })
+        let window = [(hang.lowerBound - 1)...(hang.upperBound)]
+        let spellings = Correction.bopomofoSpellings(for: String(typed), windows: window)
+        XCTAssertTrue(spellings.contains { $0.spelling == meant && $0.edit == .neighbour }, "\(spellings)")
+        XCTAssertTrue(spellings.allSatisfy { layout.syllables(ofKeys: $0.spelling) != nil && $0.spelling != String(typed) })
+        XCTAssertFalse(Correction.bopomofoSpellings(for: String(typed), windows: [0...1]).contains { $0.spelling == meant })
+        XCTAssertTrue(Correction.wantsBopomofo(meant))
+        XCTAssertFalse(Correction.wantsBopomofo("abc"), "too short")
+        XCTAssertFalse(Correction.wantsBopomofo(meant + "'"), "only keys and tones")
+    }
+
+    func testBopomofoWindowsFollowTheSyllables() {
+        // 中 ㄓㄨㄥˊ (5j/6), 国 ㄍㄨㄛ (eji): the weak 国 and its neighbours.
+        let tokens: [(text: String, logProbability: Double)] = [("中", -0.5), ("国", -6)]
+        XCTAssertEqual(Bopomofo.shared.syllableSpans(ofKeys: "5j/6eji"), [0..<4, 4..<7])
+        XCTAssertEqual(Correction.bopomofoWindows(tokens: tokens, input: "5j/6eji"), [2...9, -2...6])
+        XCTAssertNil(Correction.bopomofoWindows(tokens: [("中国人", -1)], input: "5j/6eji"), "three characters, two syllables")
+        // ㄓㄨㄥ then ㄒㄤ, no syllable: around the ㄒ.
+        XCTAssertEqual(Bopomofo.shared.firstUnspelledKey(ofKeys: "5j/v;"), 3)
+        XCTAssertEqual(Correction.bopomofoUnspelledWindows(input: "5j/v;"), [0...4])
+        XCTAssertNil(Correction.bopomofoUnspelledWindows(input: "5j/c;"), "ㄓㄨㄥ ㄏㄤ spell")
+    }
+
+    func testShuangpinSlipsKeepTheSemicolonKey() throws {
+        let mspy = ShuangpinScheme.mspy
+        let meant = try ["ming", "tian", "qu", "hang", "zhou"].map { try XCTUnwrap(mspy.code(for: $0)) }.joined()
+        XCTAssertTrue(meant.hasPrefix("m;"))
+        // One key of hang replaced by a neighbour, with ing's semicolon earlier on.
+        var typed = Array(meant)
+        let index = 7
+        typed[index] = try XCTUnwrap(PinyinSpellingCorrection.neighbours(of: typed[index]).first {
+            var slipped = Array(meant); slipped[index] = $0
+            return mspy.syllables(ofKeys: String(slipped)) != nil
+        })
+        XCTAssertTrue(Correction.wants(String(typed), semicolon: mspy.usesSemicolon))
+        let spellings = Correction.shuangpinSpellings(for: String(typed), scheme: mspy, windows: nil)
+        XCTAssertTrue(spellings.contains { $0.spelling == meant && $0.edit == .neighbour }, "\(spellings)")
+    }
+
+    func testShuangpinWindowsCountTwoKeysACharacter() {
+        let tokens: [(text: String, logProbability: Double)] = [("我们", -1), ("去", -9), ("杭州", -2)]
+        XCTAssertEqual(Correction.shuangpinWindows(tokens: tokens, input: "womfqchhvz"),
+                       [(4 - Correction.slack)...(6 + Correction.slack), (6 - Correction.slack)...(10 + Correction.slack)])
+        XCTAssertNil(Correction.shuangpinWindows(tokens: tokens, input: "womfqc"), "the characters do not line up")
+    }
+
+    func testWithoutASentenceAsTypedTheBestCorrectionLeads() {
+        let near = Correction.Option(spelling: "a", edit: .neighbour, rank: 0, candidate: candidate("甲"))
+        let swap = Correction.Option(spelling: "b", edit: .swap, rank: 0, candidate: candidate("乙"))
+        let decision = Correction.decide(literal: nil, text: "", options: [near, swap], scores: [-30, -12])
+        XCTAssertEqual(decision?.option, swap)
+        XCTAssertEqual(decision?.leads, true)
+        XCTAssertEqual(Correction.decide(literal: -20, text: "丙丁", options: [swap], scores: [-5], protected: true)?.leads, false,
+                       "a dictionary word keeps rank 1")
+    }
+
+    func testACorrectionTakesRankOneFromAGeneratedSentenceOnlyByAClearMargin() throws {
+        let mended = Correction.Option(spelling: "woxiangqu", edit: .neighbour, rank: 0, candidate: candidate("我想去"))
+        let decision = try XCTUnwrap(Correction.decide(literal: -20, text: "我像去", options: [mended], scores: [-8]))
+        XCTAssertTrue(decision.leads)
+        XCTAssertEqual(decision.total, -8 - mended.penalty, accuracy: 1e-9)
+        let margin = Correction.overGeneratedMargin
+        XCTAssertTrue(Correction.overtakesGenerated(decision, typed: "woxisngqu", generatedScore: decision.total - margin - 1e-9))
+        XCTAssertFalse(Correction.overtakesGenerated(decision, typed: "woxisngqu", generatedScore: decision.total - margin + 0.01))
+        // Full syllables as typed (a slip that spells other syllables) need more.
+        let full = Correction.overGeneratedFullMargin
+        XCTAssertGreaterThan(full, margin)
+        XCTAssertTrue(Correction.overtakesGenerated(decision, typed: "woxiangqu", generatedScore: decision.total - full - 1e-9))
+        XCTAssertFalse(Correction.overtakesGenerated(decision, typed: "woxiangqu", generatedScore: decision.total - full + 0.01))
+        XCTAssertFalse(Correction.overtakesGenerated(decision, typed: "woxisngqu", generatedScore: nil), "other context")
+        let abbreviated = Correction.Option(spelling: "wxq", edit: .neighbour, rank: 0, candidate: candidate("我想去"))
+        let short = try XCTUnwrap(Correction.decide(literal: nil, text: "", options: [abbreviated], scores: [-8]))
+        XCTAssertFalse(Correction.overtakesGenerated(short, typed: "wxw", generatedScore: -100), "the spelling must be full syllables")
+    }
+
+    func testKeysThatAreNotFullSyllablesNeedLessToLead() throws {
+        let mended = Correction.Option(spelling: "woxiangqu", edit: .neighbour, rank: 0, candidate: candidate("我想去"))
+        let partial = Correction.leadMargin(partial: true), full = Correction.leadMargin(partial: false)
+        XCTAssertLessThan(partial, full)
+        // A gain between the two margins: the penalty comes off the score.
+        let score = -20 + (partial + full) / 2 + mended.penalty
+        let slip = try XCTUnwrap(Correction.decide(literal: -20, text: "我像去", options: [mended], scores: [score], typed: "woxisngqu"))
+        XCTAssertTrue(slip.leads)
+        let clean = try XCTUnwrap(Correction.decide(literal: -20, text: "我像去", options: [mended], scores: [score], typed: "woxiangqu"))
+        XCTAssertFalse(clean.leads, "full syllables as typed keep the higher margin")
+        XCTAssertEqual(Correction.decide(literal: -20, text: "我像去", options: [mended], scores: [score])?.leads, false,
+                       "keys unknown: the higher margin")
+    }
+
     func testOnlyPlainLettersOfASearchedLengthAreSearched() {
         XCTAssertTrue(Correction.wants("woxiangqu"))
         XCTAssertFalse(Correction.wants("wo"))
         XCTAssertFalse(Correction.wants("wo'xiang"))
+        // 微软 and 搜狗 type ing on the semicolon key: 明天 is m;tm.
+        XCTAssertFalse(Correction.wants("m;tmwomf"))
+        XCTAssertTrue(Correction.wants("m;tmwomf", semicolon: true))
+        XCTAssertFalse(Correction.wants("m;tm'womf", semicolon: true))
         XCTAssertFalse(Correction.wants(String(repeating: "a", count: 49)))
+    }
+
+    func testNineKeySwapsTwoDifferentNeighbouringDigits() {
+        let found = Correction.nineKeySpellings(for: "64426", windows: nil)
+        XCTAssertEqual(found.map(\.spelling), ["46426", "64246", "64462"])
+        XCTAssertTrue(found.allSatisfy { $0.edit == .swap })
+        XCTAssertEqual(Correction.nineKeySpellings(for: "64426", windows: [3...4]).map(\.spelling), ["64462"])
+        XCTAssertLessThanOrEqual(Correction.nineKeySpellings(for: String(repeating: "23", count: 20), windows: nil).count,
+                                 Correction.nineKeySpellingLimit)
+    }
+
+    func testNineKeyWindowsFollowTheReadingsDigits() {
+        // 你好吗 typed as 64 426 62; the weakest token is the last.
+        let tokens: [(text: String, logProbability: Double)] = [("你好", -1), ("吗", -9)]
+        let windows = Correction.nineKeyWindows(tokens: tokens, input: "6442662", reading: ["ni", "hao", "ma"])
+        XCTAssertEqual(windows?.first, (5 - Correction.slack)...(7 + Correction.slack))
+        XCTAssertNil(Correction.nineKeyWindows(tokens: tokens, input: "6442662", reading: ["ni", "hao"]))
+    }
+
+    func testOnlyDigitsOfASearchedLengthAreSearchedOnNineKey() {
+        XCTAssertTrue(Correction.wantsNineKey("6442662"))
+        XCTAssertFalse(Correction.wantsNineKey("644"))
+        XCTAssertFalse(Correction.wantsNineKey("ni'42662"))
+    }
+
+    func testSemicolonSchemesSlipOntoAndOffTheSemicolon() {
+        XCTAssertTrue(PinyinSpellingCorrection.neighbours(of: "l", semicolon: true).contains(";"))
+        XCTAssertEqual(Set(PinyinSpellingCorrection.neighbours(of: ";", semicolon: true)), ["l", "p"])
+        XCTAssertFalse(PinyinSpellingCorrection.neighbours(of: "l").contains(";"))
     }
 }

@@ -9,9 +9,17 @@ nonisolated struct KeyboardQuickCandidate: Equatable {
         case prompt
         /// Turns the selected text back into its reading for conversion.
         case reconvert(String)
+        /// A written form of the marked digits (百二十三); replaces them.
+        case conversion(String)
     }
     let title: String
     let action: Action
+    /// A word for the one before the caret (glide alternatives, English
+    /// completions), as opposed to an offer such as a calculation result.
+    var isWord: Bool {
+        if case .replacement(let replacement) = action { return replacement.kind == .word }
+        return false
+    }
 }
 
 /// Utility candidates do not enter the converter/learning pipeline. Capture
@@ -26,7 +34,7 @@ final class KeyboardQuickCandidateStrip: UIScrollView {
         showsHorizontalScrollIndicator = false
         contentInsetAdjustmentBehavior = .never
         accessibilityIdentifier = "vime.quickCandidates"
-        backgroundColor = KeyboardTouchBacking.color
+        backgroundColor = .clear // The key surface beneath backs it for touches.
         if #available(iOS 26.0, *) {
             for edge in [topEdgeEffect, bottomEdgeEffect, leftEdgeEffect, rightEdgeEffect] { edge.isHidden = true }
         }
@@ -82,6 +90,10 @@ final class KeyboardQuickCandidateStrip: UIScrollView {
                 button.primaryResult = false
                 button.accessibilityIdentifier = "vime.reconvert"
                 button.accessibilityHint = nil
+            case .conversion:
+                button.primaryResult = false
+                button.accessibilityIdentifier = "vime.numberForm.\(items[index].title)"
+                button.accessibilityHint = String(localized: "格式转换")
             }
         }
         applyTheme()
@@ -109,7 +121,7 @@ final class KeyboardQuickCandidateStrip: UIScrollView {
     func applyTheme() {
         for button in buttons {
             button.setTitleColor(KeyboardPalette.text, for: .normal)
-            button.setTitleColor(.secondaryLabel, for: .disabled)
+            button.setTitleColor(KeyboardPalette.secondaryText, for: .disabled)
             button.highlight.backgroundColor = KeyboardPalette.key
         }
     }

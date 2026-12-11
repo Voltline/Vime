@@ -1,5 +1,6 @@
 import CRime
 import Foundation
+import Synchronization
 
 nonisolated struct RimeCandidate: Sendable, Equatable {
     let text: String
@@ -15,6 +16,8 @@ nonisolated struct RimeCandidate: Sendable, Equatable {
     var sentence = false
     /// Rime's ranking score; higher is likelier.
     var quality = 0.0
+    /// A nine-key word typed by its initials, shown at a fixed place.
+    var initials = false
 
     init(text: String, comment: String?, genuine: String? = nil, coversInput: Bool = true, userPhrase: Bool = false,
          sentence: Bool = false, quality: Double = 0) {
@@ -120,6 +123,9 @@ nonisolated final class RimeEngine: @unchecked Sendable {
     /// Shared by every engine: Rime's sessions live in one process-wide table,
     /// so an old engine destroying its session must not race a new one.
     private static let queue = DispatchQueue(label: "com.Voltline.Vime.Rime", qos: .userInitiated)
+    /// Keys sent and not yet run: merging the app's changes before a start
+    /// stops when one is waiting, so the key is not held up.
+    private static let keystrokesWaiting = Atomic<Int>(0)
     private var queue: DispatchQueue { Self.queue }
     private let data: URL
     private let userDirectory: URL
@@ -144,15 +150,25 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         openCCConfigLock.lock(); defer { openCCConfigLock.unlock() }
         return cachedOpenCCConfig
     }
-    /// Converts `text` using the given OpenCC config under the running engine's
-    /// shared `opencc/` directory; returns nil if conversion fails. Safe off `queue`.
+    /// Converts `text` using the given OpenCC config under the bundled data's
+    /// `opencc/` directory, with or without a running engine (the editing
+    /// panel converts in any language); nil if conversion fails. Safe off `queue`.
     static func convertOpenCC(_ text: String, config: String) -> String? {
+        _ = openCCData
         guard let raw = vime_rime_opencc_convert(config, text) else { return nil }
         defer { vime_rime_string_free(raw) }
         return String(cString: raw)
     }
-    /// Rime's index for each candidate the last state shows.
+    private static let openCCData: Void = bundledData.map { vime_rime_opencc_set_shared_data($0.path) } ?? ()
+    /// Rime's index for each candidate the last state shows; a negative
+    /// entry, -1 - k, is the k-th of `abbreviations` instead.
     private var shown: [Int] = []
+    /// Nine-key words typed by their initials (`NineKeyPinyin.abbreviationSpelling`):
+    /// the spelling that finds them and their texts, shown among Rime's own.
+    private var abbreviations: (spelling: String, texts: [String])?
+    /// Initial-typed words shown at most, and the place the first takes.
+    static let abbreviationLimit = 5
+    static let abbreviationPlace = 1
     /// The split spelling of a lone vowel-led syllable (PinyinVowelSplit)
     /// and the candidates it added after Rime's own, by their text.
     private var split: (spelling: String, texts: [String])?
@@ -171,6 +187,9 @@ nonisolated final class RimeEngine: @unchecked Sendable {
     /// suspended extension holds the LevelDB lock and iOS kills it.
     /// Touched only on `queue`.
     nonisolated(unsafe) private static var heldClosed = false
+    /// A merge stopped for a key: the rest waits until the keyboard has
+    /// hidden, so Rime does not restart between keys.
+    nonisolated(unsafe) private static var learnedWordsWaitForHide = false
     private var closedInput: String?
 
     /// `userDirectory` holds the user dictionary. The first engine in a
@@ -213,6 +232,7 @@ nonisolated final class RimeEngine: @unchecked Sendable {
             vime_rime_destroy_all_sessions()
             startCount += 1
             heldClosed = true
+            learnedWordsWaitForHide = false
         }
     }
 
@@ -257,7 +277,9 @@ nonisolated final class RimeEngine: @unchecked Sendable {
     /// Runs `command` after every command sent before it and reports the
     /// state on the main queue.
     func send(_ command: Command, completion: @escaping @Sendable (RimeState) -> Void) {
+        Self.willSend(command)
         queue.async { [self] in
+            Self.willRun(command)
             let state = run(command)
             DispatchQueue.main.async { completion(state) }
         }
@@ -266,12 +288,28 @@ nonisolated final class RimeEngine: @unchecked Sendable {
     /// Runs `command` after every command sent before it and hands the state
     /// to `deliver` on the engine's queue, in command order.
     func submit(_ command: Command, deliver: @escaping @Sendable (RimeState) -> Void) {
-        queue.async { [self] in deliver(run(command)) }
+        Self.willSend(command)
+        queue.async { [self] in
+            Self.willRun(command)
+            deliver(run(command))
+        }
     }
 
     /// Runs `command` after every command sent before it and waits.
     func sendAndWait(_ command: Command) -> RimeState {
-        queue.sync { run(command) }
+        Self.willSend(command)
+        return queue.sync {
+            Self.willRun(command)
+            return run(command)
+        }
+    }
+
+    private static func willSend(_ command: Command) {
+        if command.isKeystroke { keystrokesWaiting.add(1, ordering: .relaxed) }
+    }
+
+    private static func willRun(_ command: Command) {
+        if command.isKeystroke { keystrokesWaiting.subtract(1, ordering: .relaxed) }
     }
 
     /// Dictionary words beginning with `word` read as `code` (from a state or
@@ -311,7 +349,7 @@ nonisolated final class RimeEngine: @unchecked Sendable {
     /// `deliver` on the main queue. One spelling runs per turn on the queue,
     /// so keys sent meanwhile wait for at most one lookup; once `isCancelled`
     /// returns true the rest are skipped and nothing is delivered.
-    func lookUp(_ spellings: [String], limit: Int, isCancelled: @escaping @Sendable () -> Bool,
+    func lookUp(_ spellings: [String], limit: Int, nineKey: Bool = false, isCancelled: @escaping @Sendable () -> Bool,
                 deliver: @escaping @Sendable ([(spelling: String, candidates: [RimeCandidate])]) -> Void) {
         @Sendable func step(_ index: Int, _ found: [(spelling: String, candidates: [RimeCandidate])]) {
             queue.async { [self] in
@@ -321,15 +359,16 @@ nonisolated final class RimeEngine: @unchecked Sendable {
                     DispatchQueue.main.async { deliver(found) }
                     return
                 }
-                step(index + 1, found + [(spellings[index], lookUp(spellings[index], limit: limit))])
+                step(index + 1, found + [(spellings[index], lookUp(spellings[index], limit: limit, nineKey: nineKey))])
             }
         }
         step(0, [])
     }
 
     /// The second session, on the pinyin schema whatever the typing session's
-    /// is, with its options; false when it cannot be made.
-    private func prepareLookupSession() -> Bool {
+    /// is (nine-key digits: on the nine-key one), with its options; false
+    /// when it cannot be made.
+    private func prepareLookupSession(nineKey: Bool = false) -> Bool {
         guard !reopens, !(Self.heldClosed && session == 0), prepare(checkingReset: false) else { return false }
         if lookupSession == 0 || lookupStart != sessionStart {
             lookupSession = vime_rime_create_session()
@@ -338,18 +377,23 @@ nonisolated final class RimeEngine: @unchecked Sendable {
             guard lookupSession != 0 else { return false }
         }
         // Follows the typing session's schema and options.
-        if lookupOptions?.schema != fuzzy.schema || lookupOptions?.traditional != traditional {
-            if !vime_rime_select_schema(lookupSession, fuzzy.schema) { _ = vime_rime_select_schema(lookupSession, "vime_pinyin") }
+        let schema = nineKey ? Self.nineKeySchema : fuzzy.schema
+        if lookupOptions?.schema != schema || lookupOptions?.traditional != traditional {
+            if !vime_rime_select_schema(lookupSession, schema) {
+                guard !nineKey else { lookupOptions = nil; return false }
+                _ = vime_rime_select_schema(lookupSession, "vime_pinyin")
+            }
             vime_rime_set_option(lookupSession, "traditionalization", traditional)
-            lookupOptions = (fuzzy.schema, traditional)
+            lookupOptions = (schema, traditional)
         }
         return true
     }
 
     /// Phrases continuing `word` in the pinyin dictionary, found from its
-    /// characters' readings: for words typed by 仓颉 or 速成, whose codes are
-    /// no pinyin and whose tables are traditional (the word is simplified
-    /// first). Text turns traditional while `traditional` is on.
+    /// characters' readings: for words typed by 仓颉, 速成 or 五笔, whose codes
+    /// are no pinyin. The word is simplified first (仓颉 and 速成 tables are
+    /// traditional, and 五笔 shows traditional while it is on); text turns
+    /// traditional while `traditional` is on.
     func textContinuations(of word: String, limit: Int,
                            deliver: @escaping @Sendable ([RimeContinuation]) -> Void) {
         queue.async { [self] in
@@ -368,8 +412,8 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         }
     }
 
-    private func lookUp(_ spelling: String, limit: Int) -> [RimeCandidate] {
-        guard prepareLookupSession() else { return [] }
+    private func lookUp(_ spelling: String, limit: Int, nineKey: Bool = false) -> [RimeCandidate] {
+        guard prepareLookupSession(nineKey: nineKey) else { return [] }
         _ = vime_rime_set_input(lookupSession, spelling)
         let (state, _) = Self.snapshot(lookupSession, limit: limit)
         return state.candidates
@@ -386,17 +430,23 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         guard prepare(checkingReset: command == .clear) else { return RimeState(duration: clock.now - start) }
         switch command {
         case .type(let text):
+            let wubi = layoutSchema == ChineseShapeLayout.wubiSchema
             for scalar in text.unicodeScalars where scalar.isASCII {
+                // 五笔 has four codes at most: the next letter commits the first
+                // candidate of a full code (顶字), then starts the next character.
+                if wubi, ("a"..."z").contains(scalar) {
+                    _ = vime_rime_commit_full_code(session, 4, "abcdefghijklmnopqrstuvwxy")
+                }
                 _ = vime_rime_process_key(session, Int32(scalar.value), 0)
             }
         case .backspace: _ = vime_rime_process_key(session, 0xFF08, 0)
         case .select(let index):
-            if shown.indices.contains(index) { _ = vime_rime_select_candidate(session, shown[index]) }
+            if shown.indices.contains(index) { select(shown: shown[index]) }
             else if index >= shown.count { selectSplit(index - shown.count) }
         case .space:
             // A hidden first candidate is not what Space should take.
             if let first = shown.first, first != 0, vime_rime_is_composing(session) {
-                _ = vime_rime_select_candidate(session, first)
+                select(shown: first)
             } else {
                 _ = vime_rime_process_key(session, 0x20, 0)
             }
@@ -533,7 +583,7 @@ nonisolated final class RimeEngine: @unchecked Sendable {
             requests.flatMap { requests in requests.pendingID(for: store).map { (requests, $0) } }
         }
         let revision = learnedWords?.revision
-        let changes = learnedWords != nil && revision != appliedLearnedWords
+        let changes = learnedWords != nil && revision != appliedLearnedWords && !learnedWordsWaitForHide
         if startedUserDirectory != nil, resets.isEmpty, !changes { return startCount }
         if startedUserDirectory != nil {
             vime_rime_stop()
@@ -546,8 +596,12 @@ nonisolated final class RimeEngine: @unchecked Sendable {
             }
         }
         if let learnedWords, changes {
-            learnedWords.applyPending()
-            appliedLearnedWords = revision
+            // A large import merges over several starts if keys keep coming.
+            if learnedWords.applyPending(shouldStop: { keystrokesWaiting.load(ordering: .relaxed) > 0 }) {
+                appliedLearnedWords = revision
+            } else {
+                learnedWordsWaitForHide = true
+            }
         }
         try? FileManager.default.createDirectory(at: userDirectory, withIntermediateDirectories: true)
         guard vime_rime_start(data.path, userDirectory.path) else { return nil }
@@ -574,6 +628,8 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         var (state, shown) = Self.snapshot(session, limit: limit)
         self.shown = shown
         split = nil
+        abbreviations = nil
+        addAbbreviations(to: &state)
         // Rime drops a split that leaves letters no syllable starts (e + i)
         // or reads more weakly (e + n), so ei or en alone list only their
         // few own characters; what the shorter syllable starts follows them.
@@ -587,6 +643,58 @@ nonisolated final class RimeEngine: @unchecked Sendable {
             }
         }
         return state
+    }
+
+    /// Chooses a `shown` entry: Rime's own candidate, or an initial-typed
+    /// word, chosen under the spelling that found it.
+    private func select(shown entry: Int) {
+        guard entry < 0 else { _ = vime_rime_select_candidate(session, entry); return }
+        guard let abbreviations, abbreviations.texts.indices.contains(-1 - entry) else { return }
+        let text = abbreviations.texts[-1 - entry]
+        let original = currentInput()
+        _ = vime_rime_set_input(session, abbreviations.spelling)
+        let (state, found) = Self.snapshot(session, limit: limit)
+        if let index = state.candidates.firstIndex(where: { $0.genuine == text && $0.coversInput }) {
+            _ = vime_rime_select_candidate(session, found[index])
+        } else if let original {
+            _ = vime_rime_set_input(session, original)
+        }
+    }
+
+    /// Nine-key words typed by their initials, put after Rime's first
+    /// candidate. They keep that place: the model reorders the rest around
+    /// them, so the whole-syllable readings rank as they would without them.
+    private func addAbbreviations(to state: inout RimeState) {
+        guard layoutSchema == Self.nineKeySchema,
+              let spelling = NineKeyPinyin.abbreviationSpelling(of: state.input),
+              let original = currentInput() else { return }
+        _ = vime_rime_set_input(session, spelling)
+        let (found, _) = Self.snapshot(session, limit: 12)
+        _ = vime_rime_set_input(session, original)
+        let place = min(Self.abbreviationPlace, state.candidates.count)
+        var seen = Set(state.candidates.prefix(place).map(\.genuine))
+        let words = found.candidates.filter {
+            $0.coversInput && $0.genuine.unicodeScalars.filter(\.properties.isIdeographic).count == state.input.count
+                && seen.insert($0.genuine).inserted
+        }.prefix(Self.abbreviationLimit)
+        guard !words.isEmpty else { return }
+        var texts: [String] = []
+        var moved: [(RimeCandidate, Int)] = []
+        for word in words {
+            // One Rime already lists further down moves up with its own index.
+            var word = word
+            word.initials = true
+            if let index = state.candidates.indices.dropFirst(place).first(where: { state.candidates[$0].genuine == word.genuine }) {
+                state.candidates.remove(at: index)
+                moved.append((word, shown.remove(at: index)))
+            } else {
+                moved.append((word, -1 - texts.count))
+                texts.append(word.genuine)
+            }
+        }
+        if !texts.isEmpty { abbreviations = (spelling, texts) }
+        state.candidates.insert(contentsOf: moved.map(\.0), at: place)
+        shown.insert(contentsOf: moved.map(\.1), at: place)
     }
 
     /// Spells the input as `split` and chooses its candidate `text` there.

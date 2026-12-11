@@ -43,6 +43,33 @@ final class KeyboardHapticsTests: XCTestCase {
         XCTAssertTrue(made.allSatisfy { $0.impacts <= KeyboardHaptics.impactsPerGenerator })
     }
 
+    func testFreshGeneratorsAreWarmedBeforeTheNextPress() {
+        let haptics = haptics()
+        haptics.prepare()
+        // Two layers a press: the press that fills the counter swaps the
+        // generators, and the new ones are prepared before the next press.
+        for _ in 0..<(KeyboardHaptics.impactsPerGenerator / 2) { haptics.play(intensity: 1) }
+        XCTAssertEqual(made.count, 4)
+        XCTAssertEqual(made.suffix(2).map(\.calls), [[.prepare], [.prepare]])
+        haptics.play(intensity: 1)
+        XCTAssertEqual(made.count, 4, "the next press uses the warmed generators")
+        XCTAssertEqual(made.suffix(2).map { $0.calls.first }, [.prepare, .prepare])
+    }
+
+    func testDelayedLayerPlaysBeforeTheGeneratorsAreSwapped() {
+        let haptics = haptics()
+        haptics.preset = .double
+        for _ in 0..<(KeyboardHaptics.impactsPerGenerator / 2) {
+            haptics.play(intensity: 1)
+            let pending = scheduled
+            scheduled = []
+            pending.forEach { $0() }
+        }
+        XCTAssertEqual(made.prefix(2).reduce(0) { $0 + $1.impacts }, KeyboardHaptics.impactsPerGenerator,
+                       "every release layer played on the old generators")
+        XCTAssertEqual(made.dropFirst(2).map(\.calls), [[.prepare], [.prepare]])
+    }
+
     func testZeroIntensityPlaysNothing() {
         let haptics = haptics()
         haptics.play(intensity: 0)

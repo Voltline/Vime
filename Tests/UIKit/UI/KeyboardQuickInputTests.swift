@@ -58,6 +58,10 @@ final class KeyboardQuickInputTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(fixture.keyboard.hitTest(point, with: nil)).isDescendant(of: rail))
         try fixture.tapKey(id: "vime.number.+")
         XCTAssertEqual(fixture.text.text, "+")
+        for symbol in ["-", "×", "/"] {
+            XCTAssertEqual(try fixture.button("vime.number." + symbol).title(for: .normal), symbol, "The rail shows what it types")
+        }
+        XCTAssertEqual(Array(KeyboardNumberSymbols.defaults.prefix(4)), ["+", "-", "×", "/"])
         fixture.preferences.numberSymbols = ["¥", "(", "00", "%", "=", "§"]
         fixture.keyboard.reloadPreferences(); fixture.keyboard.layoutIfNeeded(); rail.layoutIfNeeded()
         XCTAssertEqual(rail.symbols, ["¥", "(", "00", "%", "=", "§"])
@@ -107,6 +111,17 @@ final class KeyboardQuickInputTests: XCTestCase {
         XCTAssertEqual(KeyboardCalculation.trailing(in: "合計は 1+1")?.equation, "1+1=2")
         XCTAssertEqual(KeyboardCalculation.trailing(in: "total 1+1")?.result, "2")
         XCTAssertEqual(KeyboardCalculation.evaluate("１＋１＝")?.equation, "１＋１＝2")
+    }
+
+    func testDatesAndPhoneNumbersAreNotArithmeticAndResultsStayShort() {
+        for expression in ["2026-12-15", "2026/12/6", "6/12/2026", "138-1234-5678", "２０２６－１２－６"] {
+            XCTAssertNil(KeyboardCalculation.evaluate(expression), expression)
+        }
+        let examples = ["10/3": "3.333333333", "1/3": "0.3333333333", "2/3": "0.6666666667", "1/7000": "0.0001428571429",
+                        "100-20-30": "50", "12/4/3": "1", "123456789*1000": "123456789000", "0.125*2": "0.25"]
+        for (expression, expected) in examples {
+            XCTAssertEqual(KeyboardCalculation.evaluate(expression)?.result, expected, expression)
+        }
     }
 
     func testIncompleteUnsafeAndOverlongExpressionsDoNotOfferPartialResults() {
@@ -264,6 +279,36 @@ final class KeyboardQuickInputTests: XCTestCase {
         XCTAssertEqual(fixture.text.selectedRange.location, 2)
     }
 
+    func testJapaneseNumberPageOffersKanjiFormsThatReplaceTheDigits() async throws {
+        // Off by default: digits go straight in, with no forms to pick.
+        let plain = try await Fixture()
+        try plain.tapKey(title: "123")
+        for digit in ["1", "2"] { try plain.tapKey(id: "vime.number." + digit) }
+        XCTAssertEqual(plain.text.text, "12")
+        XCTAssertNil(plain.host.markedText)
+        XCTAssertFalse(plain.descendants.contains { $0.accessibilityIdentifier?.hasPrefix("vime.numberForm.") == true && !$0.isHidden })
+        plain.close()
+
+        let fixture = try await Fixture()
+        fixture.preferences.japaneseNumberForms = true
+        try fixture.tapKey(title: "123")
+        for digit in ["1", "2", "3"] { try fixture.tapKey(id: "vime.number." + digit) }
+        XCTAssertEqual(fixture.host.markedText, "123")
+        for form in ["百二十三", "一二三", "壱百弐拾参"] { XCTAssertFalse(try fixture.button("vime.numberForm." + form).isHidden) }
+        XCTAssertFalse(try fixture.button("vime.quickSymbol.（").isHidden, "Symbols stay after the forms")
+        try fixture.button("vime.numberForm.百二十三").sendActions(for: .touchUpInside)
+        XCTAssertEqual(fixture.text.text, "百二十三")
+        XCTAssertNil(fixture.text.markedTextRange)
+        XCTAssertFalse(fixture.session.isComposing)
+        fixture.close()
+
+        let english = try await Fixture(english: true)
+        defer { english.close() }
+        try english.tapKey(title: "123")
+        for digit in ["1", "2"] { try english.tapKey(id: "vime.number." + digit) }
+        XCTAssertFalse(english.descendants.contains { $0.accessibilityIdentifier?.hasPrefix("vime.numberForm.") == true })
+    }
+
     func testPairedBracketsNestAtCaretAndCanBeDisabledWithoutChangingPaste() async throws {
         let fixture = try await Fixture(english: true, clipboardText: "(literal)")
         defer { fixture.close() }
@@ -283,9 +328,100 @@ final class KeyboardQuickInputTests: XCTestCase {
         XCTAssertEqual(fixture.text.selectedRange.location, 13)
     }
 
+    func testBackToTheLettersFollowsWhatTheNumbersTyped() async throws {
+        let fixture = try await Fixture(english: true)
+        defer { fixture.close() }
+        fixture.preferences.autoCapitalize = true
+        fixture.keyboard.reloadPreferences()
+        fixture.keyboard.autocapitalizationType = .sentences
+        fixture.text.text = "Hi"; fixture.keyboard.hostContextDidChange()
+        XCTAssertFalse(fixture.keyboard.shifted)
+        try fixture.tapKey(title: "123")
+        fixture.text.insertText(". ")
+        try fixture.tapKey(title: "ABC")
+        XCTAssertTrue(fixture.keyboard.shifted, "A sentence ended on the numbers starts with a capital")
+    }
+
+    func testAClosedPairIsTypedOverAndDeletedWhole() async throws {
+        let fixture = try await Fixture(english: true)
+        defer { fixture.close() }
+        try fixture.tapKey(title: "123")
+        for _ in 0..<2 { try fixture.button("vime.quickSymbol.(").sendActions(for: .touchUpInside) }
+        try fixture.tapKey(id: "vime.number.1")
+        XCTAssertEqual(fixture.text.text, "((1))")
+        fixture.keyboard.insertSymbol(")")
+        XCTAssertEqual(fixture.text.text, "((1))", "The closing mark the keyboard put in is typed over")
+        XCTAssertEqual(fixture.text.selectedRange.location, 4)
+        fixture.keyboard.insertSymbol(")")
+        XCTAssertEqual(fixture.text.text, "((1))")
+        XCTAssertEqual(fixture.text.selectedRange.location, 5)
+        fixture.keyboard.insertSymbol(")")
+        XCTAssertEqual(fixture.text.text, "((1)))", "With no pair left, the mark is typed")
+
+        fixture.text.text = ""; fixture.text.selectedRange = NSRange(location: 0, length: 0)
+        fixture.keyboard.hostContextDidChange()
+        try fixture.button("vime.quickSymbol.(").sendActions(for: .touchUpInside)
+        XCTAssertEqual(fixture.text.text, "()")
+        let delete = try fixture.button("vime.key.delete")
+        delete.sendActions(for: .touchDown); delete.sendActions(for: .touchUpInside)
+        XCTAssertEqual(fixture.text.text, "", "Delete in an empty pair removes both marks")
+
+        try fixture.button("vime.quickSymbol.(").sendActions(for: .touchUpInside)
+        fixture.keyboard.prepareForInput()
+        delete.sendActions(for: .touchDown); delete.sendActions(for: .touchUpInside)
+        XCTAssertEqual(fixture.text.text, ")", "The keyboard shown again (maybe in another field) forgets its pairs")
+    }
+
+    func testCurlyQuotesPairAndAreTypedOver() async throws {
+        let fixture = try await Fixture(english: true)
+        defer { fixture.close() }
+        fixture.keyboard.insertSymbol("“")
+        XCTAssertEqual(fixture.text.text, "“”")
+        XCTAssertEqual(fixture.text.selectedRange.location, 1)
+        fixture.keyboard.insertSymbol("‘")
+        XCTAssertEqual(fixture.text.text, "“‘’”")
+        fixture.keyboard.insertSymbol("’")
+        fixture.keyboard.insertSymbol("”")
+        XCTAssertEqual(fixture.text.text, "“‘’”", "Both closing quotes the keyboard put in are typed over")
+        XCTAssertEqual(fixture.text.selectedRange.location, 4)
+    }
+
+    func testThePadQuoteKeyClosesAnOpenQuote() async throws {
+        let fixture = try await Fixture(english: true)
+        defer { fixture.close() }
+        fixture.preferences.autoPairBrackets = false
+        fixture.keyboard.reloadPreferences()
+        fixture.keyboard.typePadSymbol("“”")
+        XCTAssertEqual(fixture.text.text, "“")
+        fixture.text.insertText("hi"); fixture.keyboard.hostContextDidChange()
+        fixture.keyboard.typePadSymbol("“”")
+        XCTAssertEqual(fixture.text.text, "“hi”", "With pairing off, the key closes the quote it opened")
+        fixture.keyboard.typePadSymbol("“”")
+        XCTAssertEqual(fixture.text.text, "“hi”“")
+        XCTAssertTrue(KeyboardView.closesQuote(opening: "“", closing: "”", before: "“a”“b"))
+        XCTAssertFalse(KeyboardView.closesQuote(opening: "“", closing: "”", before: "“a\nb"), "A new paragraph starts over")
+        XCTAssertTrue(KeyboardView.closesQuote(opening: "‘", closing: "’", before: "‘it’s"), "an apostrophe closes nothing")
+        XCTAssertFalse(KeyboardView.closesQuote(opening: "‘", closing: "’", before: "‘a’ b"))
+    }
+
+    func testAClosingMarkTypedDuringAConversionCommitsItAndStepsOver() async throws {
+        let fixture = try await Fixture()
+        defer { fixture.close() }
+        fixture.keyboard.insertSymbol("（")
+        try fixture.tapKey(id: "vime.key.a")
+        XCTAssertNotNil(fixture.host.markedText)
+        fixture.keyboard.insertSymbol("）")
+        let text = try XCTUnwrap(fixture.text.text)
+        XCTAssertEqual(text.filter { $0 == "）" }.count, 1, text)
+        XCTAssertTrue(text.hasPrefix("（") && text.hasSuffix("）"), text)
+        XCTAssertNil(fixture.host.markedText)
+        XCTAssertEqual(fixture.text.selectedRange.location, (text as NSString).length, "The caret is past the closing mark")
+    }
+
     func testPairConfirmsNumericCompositionAndContinuesInsideJapaneseBrackets() async throws {
         let fixture = try await Fixture()
         defer { fixture.close() }
+        fixture.preferences.japaneseNumberForms = true
         try fixture.tapKey(title: "123")
         for value in ["1", "2"] { try fixture.tapKey(id: "vime.number." + value) }
         try fixture.button("vime.quickSymbol.「").sendActions(for: .touchUpInside)
@@ -665,7 +801,7 @@ final class KeyboardQuickInputTests: XCTestCase {
         fixture.keyboard.layoutIfNeeded()
         let panel = try XCTUnwrap(fixture.descendants.compactMap { $0 as? ClipboardHistoryPanel }.first)
         let table = try XCTUnwrap(panel.subviews.compactMap { $0 as? UITableView }.first)
-        await waitUntil { table.numberOfRows(inSection: 0) == 1 }
+        await waitUntil { table.numberOfRows(inSection: 1) == 1 }
         for theme in [KeyboardTheme.system, .midnight] {
             fixture.preferences.theme = theme; fixture.keyboard.reloadPreferences()
             for width in [CGFloat(320), 440, 680] {
@@ -680,19 +816,19 @@ final class KeyboardQuickInputTests: XCTestCase {
         try fixture.button("vime.clipboard.history.back").sendActions(for: .touchUpInside)
         XCTAssertTrue(panel.isHidden)
         try fixture.button("vime.setting.clipboardHistory").sendActions(for: .touchUpInside)
-        await waitUntil { !panel.isHidden && table.numberOfRows(inSection: 0) == 1 }
-        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 0, section: 0))
+        await waitUntil { !panel.isHidden && table.numberOfRows(inSection: 1) == 1 }
+        table.delegate?.tableView?(table, didSelectRowAt: IndexPath(row: 0, section: 1))
         await waitUntil { fixture.text.text == value }
         XCTAssertTrue(fixture.session.suggestions.isEmpty)
         XCTAssertTrue(fixture.session.candidates.isEmpty)
         XCTAssertFalse(fixture.session.isComposing)
         try fixture.button("vime.brand.settings").sendActions(for: .touchUpInside)
         try fixture.button("vime.setting.clipboardHistory").sendActions(for: .touchUpInside)
-        await waitUntil { !panel.isHidden && table.numberOfRows(inSection: 0) == 1 }
+        await waitUntil { !panel.isHidden && table.numberOfRows(inSection: 1) == 1 }
         let entries = try await fixture.clipboard.history.entries()
         let held = try XCTUnwrap(entries.first)
         try fixture.button("vime.clipboard.history.clear").sendActions(for: .touchUpInside)
-        await waitUntil { table.numberOfRows(inSection: 0) == 0 }
+        await waitUntil { table.numberOfRows(inSection: 1) == 0 }
         panel.onSelect?(held)
         try await Task.sleep(for: .milliseconds(50))
         XCTAssertEqual(fixture.text.text, value, "A cleared history row cannot insert old text")
@@ -707,6 +843,45 @@ final class KeyboardQuickInputTests: XCTestCase {
             let attachment = XCTAttachment(image: image)
             attachment.name = "剪贴板历史-空状态-\(Int(width))"; attachment.lifetime = .keepAlways; add(attachment)
         }
+    }
+
+    func testPinningMovesEntryToTopGroupAndClearKeepsIt() async throws {
+        let fixture = try await Fixture(clipboardText: "常用语")
+        defer { fixture.close() }
+        fixture.keyboard.setClipboardActive(true)
+        await settle(fixture.clipboard)
+        try fixture.button("vime.brand.settings").sendActions(for: .touchUpInside)
+        try fixture.button("vime.setting.clipboardHistory").sendActions(for: .touchUpInside)
+        fixture.keyboard.layoutIfNeeded()
+        let panel = try XCTUnwrap(fixture.descendants.compactMap { $0 as? ClipboardHistoryPanel }.first)
+        let table = try XCTUnwrap(panel.subviews.compactMap { $0 as? UITableView }.first)
+        await waitUntil { table.numberOfRows(inSection: 1) == 1 }
+        let recorded = try await fixture.clipboard.history.entries()
+        let entry = try XCTUnwrap(recorded.first)
+        table.layoutIfNeeded()
+        let cell = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 0, section: 1)))
+        let pinAction = try XCTUnwrap(cell.accessibilityCustomActions?.first)
+        XCTAssertEqual(pinAction.name, String(localized: "固定"))
+        try fixture.button("vime.clipboard.history.pin.\(entry.id)").sendActions(for: .touchUpInside)
+        await waitUntil { table.numberOfRows(inSection: 0) == 1 && table.numberOfRows(inSection: 1) == 0 }
+        XCTAssertEqual(table.delegate?.tableView?(table, heightForHeaderInSection: 0), 28)
+        table.layoutIfNeeded()
+        let pinnedCell = try XCTUnwrap(table.cellForRow(at: IndexPath(row: 0, section: 0)))
+        XCTAssertEqual(pinnedCell.accessibilityCustomActions?.first?.name, String(localized: "取消固定"))
+        XCTAssertFalse(try fixture.button("vime.clipboard.history.clear").isEnabled, "Only pinned items: nothing to clear")
+        for width in [CGFloat(320), 440] {
+            fixture.keyboard.frame.size = CGSize(width: width, height: fixture.keyboard.preferredHeight(for: width))
+            fixture.keyboard.layoutIfNeeded(); panel.layoutIfNeeded(); table.layoutIfNeeded()
+            let image = UIGraphicsImageRenderer(bounds: fixture.keyboard.bounds).image { fixture.keyboard.layer.render(in: $0.cgContext) }
+            let attachment = XCTAttachment(image: image)
+            attachment.name = "剪贴板历史-已固定-\(Int(width))"; attachment.lifetime = .keepAlways; add(attachment)
+        }
+        try await fixture.clipboard.clearHistory()
+        let kept = try await fixture.clipboard.history.entries()
+        XCTAssertEqual(kept.map(\.isPinned), [true])
+        let unpin = try XCTUnwrap(pinnedCell.accessibilityCustomActions?.first)
+        _ = unpin.actionHandler?(unpin)
+        await waitUntil { table.numberOfRows(inSection: 0) == 0 && table.numberOfRows(inSection: 1) == 1 }
     }
 
     private func waitUntil(_ predicate: () -> Bool) async {
@@ -746,6 +921,11 @@ final class KeyboardQuickInputTests: XCTestCase {
             let text = text
             host = KeyboardHostConnection(setMarkedText: { text.setMarkedText($0, selectedRange: $1) },
                 unmarkText: { text.unmarkText() }, insertText: { text.insertText($0) }, deleteBackward: { text.deleteBackward() },
+                moveCursor: { horizontal, _ in
+                    if let position = text.position(from: text.selectedTextRange!.start, offset: horizontal) {
+                        text.selectedTextRange = text.textRange(from: position, to: position)
+                    }
+                },
                 adjustInsertionPosition: { offset in
                     if let position = text.position(from: text.selectedTextRange!.start, offset: offset) {
                         text.selectedTextRange = text.textRange(from: position, to: position)

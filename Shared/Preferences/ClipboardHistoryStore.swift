@@ -9,11 +9,18 @@ actor ClipboardHistoryStore {
         let id: Int64
         let text: String
         let capturedAt: Date
+        var isPinned = false
     }
+    /// Pinning would exceed `maximumPinnedEntries` or `maximumPinnedBytes`.
+    struct PinLimitReached: Error {}
     static let lifetime: TimeInterval = 24 * 60 * 60
     static let maximumEntries = 100
     static let maximumTotalBytes = 1024 * 1024
     static let maximumTextBytes = 64 * 1024
+    /// Pinned entries never expire and are kept apart from the limits above.
+    /// Both budgets together stay below the 1,024-page database cap.
+    static let maximumPinnedEntries = 50
+    static let maximumPinnedBytes = 1024 * 1024
     private let directory: URL?
     private var database: OpaquePointer?
     private enum Failure: Error { case database, invalidText }
@@ -68,18 +75,22 @@ actor ClipboardHistoryStore {
         }
     }
 
+    /// Pinned entries first, in the user's order, then the recent ones.
     func entries(at date: Date = Date()) throws -> [Entry] {
         try open()
         let cutoff = date.timeIntervalSince1970 - Self.lifetime
-        let query = try statement("SELECT id, text, captured FROM history WHERE captured>? ORDER BY captured DESC, id DESC",
-                                  [.real(cutoff)])
+        let query = try statement("""
+            SELECT id, text, captured, pin_order IS NOT NULL FROM history WHERE pin_order IS NOT NULL OR captured>?
+            ORDER BY pin_order IS NULL, pin_order, captured DESC, id DESC
+            """, [.real(cutoff)])
         defer { sqlite3_finalize(query) }
         var values: [Entry] = []
         var status = sqlite3_step(query)
         while status == SQLITE_ROW {
             if let text = string(query, 1) {
                 values.append(.init(id: sqlite3_column_int64(query, 0), text: text,
-                                    capturedAt: Date(timeIntervalSince1970: sqlite3_column_double(query, 2))))
+                                    capturedAt: Date(timeIntervalSince1970: sqlite3_column_double(query, 2)),
+                                    isPinned: sqlite3_column_int(query, 3) != 0))
             }
             status = sqlite3_step(query)
         }
@@ -90,7 +101,8 @@ actor ClipboardHistoryStore {
     func text(for id: Int64, at date: Date = Date()) throws -> String? {
         try open()
         let cutoff = date.timeIntervalSince1970 - Self.lifetime
-        let query = try statement("SELECT text FROM history WHERE id=? AND captured>?", [.integer(id), .real(cutoff)])
+        let query = try statement("SELECT text FROM history WHERE id=? AND (pin_order IS NOT NULL OR captured>?)",
+                                  [.integer(id), .real(cutoff)])
         defer { sqlite3_finalize(query) }
         let status = sqlite3_step(query)
         guard status == SQLITE_ROW || status == SQLITE_DONE else { throw Failure.database }
@@ -102,14 +114,77 @@ actor ClipboardHistoryStore {
         try transaction { try prune(at: date) }
     }
 
-    /// Clearing history must not make the unchanged system clipboard pop up.
-    /// Opting out also erases the last-read metadata.
-    func clear(includingReadState: Bool = false) throws {
+    /// New pins go to the top of the pinned group. Unpinning restarts the
+    /// 24-hour lifetime, so the entry does not vanish the moment it is let go.
+    func setPinned(_ pinned: Bool, id: Int64, at date: Date = Date()) throws {
         try open()
         try transaction {
-            try execute("DELETE FROM history")
+            if pinned {
+                let query = try statement("SELECT pin_order IS NOT NULL, bytes FROM history WHERE id=?", [.integer(id)])
+                let status = sqlite3_step(query)
+                let already = sqlite3_column_int(query, 0) != 0, bytes = sqlite3_column_int64(query, 1)
+                sqlite3_finalize(query)
+                guard status == SQLITE_ROW || status == SQLITE_DONE else { throw Failure.database }
+                guard status == SQLITE_ROW, !already else { return }
+                let totals = try statement("SELECT COUNT(*), COALESCE(SUM(bytes), 0), COALESCE(MIN(pin_order), 0) FROM history WHERE pin_order IS NOT NULL")
+                let totalsStatus = sqlite3_step(totals)
+                let count = sqlite3_column_int64(totals, 0), total = sqlite3_column_int64(totals, 1)
+                let first = sqlite3_column_int64(totals, 2)
+                sqlite3_finalize(totals)
+                guard totalsStatus == SQLITE_ROW else { throw Failure.database }
+                guard count < Self.maximumPinnedEntries, total + bytes <= Self.maximumPinnedBytes else { throw PinLimitReached() }
+                try execute("UPDATE history SET pin_order=? WHERE id=?", [.integer(first - 1), .integer(id)])
+            } else {
+                try execute("UPDATE history SET pin_order=NULL, captured=? WHERE id=? AND pin_order IS NOT NULL",
+                            [.real(date.timeIntervalSince1970), .integer(id)])
+                try prune(at: date)
+            }
+        }
+    }
+
+    /// Stores the pinned group in this order. Unknown or unpinned ids are
+    /// ignored; pinned ids left out keep their relative order after these.
+    func reorderPinned(_ ids: [Int64]) throws {
+        try open()
+        try transaction {
+            // A pin made elsewhere since the list was read (the keyboard) is
+            // renumbered after the listed ones rather than left before them.
+            let query = try statement("SELECT id FROM history WHERE pin_order IS NOT NULL ORDER BY pin_order, id")
+            var pinned: [Int64] = []
+            var status = sqlite3_step(query)
+            while status == SQLITE_ROW { pinned.append(sqlite3_column_int64(query, 0)); status = sqlite3_step(query) }
+            sqlite3_finalize(query)
+            guard status == SQLITE_DONE else { throw Failure.database }
+            let listed = Set(ids)
+            let order = ids + pinned.filter { !listed.contains($0) }
+            for (offset, id) in order.enumerated() {
+                try execute("UPDATE history SET pin_order=? WHERE id=? AND pin_order IS NOT NULL",
+                            [.integer(Int64(offset - order.count)), .integer(id)])
+            }
+        }
+    }
+
+    func remove(id: Int64) throws {
+        try open()
+        try transaction { try execute("DELETE FROM history WHERE id=?", [.integer(id)]) }
+    }
+
+    /// Clearing history must not make the unchanged system clipboard pop up,
+    /// and keeps what the user pinned. Opting out erases everything, pins and
+    /// the last-read metadata included.
+    func clear(includingReadState: Bool = false, includingPinned: Bool = false) throws {
+        try open()
+        try transaction {
+            if includingReadState || includingPinned { try execute("DELETE FROM history") }
+            else { try execute("DELETE FROM history WHERE pin_order IS NULL") }
             if includingReadState { try execute("DELETE FROM state") }
         }
+    }
+
+    /// Removes the pinned entries only; recent history stays.
+    func clearPinned() throws {
+        try open()
+        try transaction { try execute("DELETE FROM history WHERE pin_order IS NOT NULL") }
     }
 
     nonisolated static func accepts(_ text: String) -> Bool {
@@ -143,25 +218,52 @@ actor ClipboardHistoryStore {
             try execute("CREATE TABLE IF NOT EXISTS state(id INTEGER PRIMARY KEY CHECK(id=1), attempt_version INTEGER, boot TEXT, fingerprint TEXT)")
             try execute("CREATE TABLE IF NOT EXISTS history(id INTEGER PRIMARY KEY AUTOINCREMENT, fingerprint TEXT NOT NULL UNIQUE, text TEXT NOT NULL, bytes INTEGER NOT NULL, captured REAL NOT NULL)")
             try execute("CREATE INDEX IF NOT EXISTS history_date ON history(captured, id)")
+            try migrate()
         } catch {
             sqlite3_close(handle); database = nil
             throw error
         }
     }
 
+    /// Version 1 adds `pin_order` (NULL: not pinned; ascending: pinned group
+    /// order). Another keyboard process may migrate the same file at once, so
+    /// the check and the change share one write transaction.
+    private func migrate() throws {
+        guard try userVersion() < 1 else { return }
+        try transaction {
+            guard try userVersion() < 1 else { return }
+            let columns = try statement("SELECT 1 FROM pragma_table_info('history') WHERE name='pin_order'")
+            let status = sqlite3_step(columns)
+            sqlite3_finalize(columns)
+            guard status == SQLITE_ROW || status == SQLITE_DONE else { throw Failure.database }
+            if status == SQLITE_DONE { try execute("ALTER TABLE history ADD COLUMN pin_order INTEGER") }
+            try execute("PRAGMA user_version=1")
+        }
+    }
+
+    private func userVersion() throws -> Int64 {
+        let query = try statement("PRAGMA user_version")
+        defer { sqlite3_finalize(query) }
+        guard sqlite3_step(query) == SQLITE_ROW else { throw Failure.database }
+        return sqlite3_column_int64(query, 0)
+    }
+
+    /// Expiry and the size limits apply to unpinned entries only.
     private func prune(at date: Date) throws {
         let cutoff = date.timeIntervalSince1970 - Self.lifetime
-        try execute("DELETE FROM history WHERE captured<=?", [.real(cutoff)])
-        try execute("DELETE FROM history WHERE id NOT IN (SELECT id FROM history ORDER BY captured DESC, id DESC LIMIT ?)",
-                    [.integer(Int64(Self.maximumEntries))])
+        try execute("DELETE FROM history WHERE captured<=? AND pin_order IS NULL", [.real(cutoff)])
+        try execute("""
+            DELETE FROM history WHERE pin_order IS NULL AND id NOT IN
+            (SELECT id FROM history WHERE pin_order IS NULL ORDER BY captured DESC, id DESC LIMIT ?)
+            """, [.integer(Int64(Self.maximumEntries))])
         while true {
-            let query = try statement("SELECT COALESCE(SUM(bytes), 0) FROM history")
+            let query = try statement("SELECT COALESCE(SUM(bytes), 0) FROM history WHERE pin_order IS NULL")
             let status = sqlite3_step(query)
             let total = sqlite3_column_int64(query, 0)
             sqlite3_finalize(query)
             guard status == SQLITE_ROW else { throw Failure.database }
             if total <= Self.maximumTotalBytes { break }
-            try execute("DELETE FROM history WHERE id=(SELECT id FROM history ORDER BY captured, id LIMIT 1)")
+            try execute("DELETE FROM history WHERE id=(SELECT id FROM history WHERE pin_order IS NULL ORDER BY captured, id LIMIT 1)")
         }
     }
 

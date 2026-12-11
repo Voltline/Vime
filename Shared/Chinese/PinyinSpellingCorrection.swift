@@ -43,12 +43,33 @@ nonisolated enum PinyinSpellingCorrection {
         let letters = Array(input)
         var fewest: [Int?] = [0] + Array(repeating: nil, count: letters.count)
         for end in 1...max(1, letters.count) where end <= letters.count {
-            for start in max(0, end - 6)..<end {
-                guard let before = fewest[start], syllables.contains(String(letters[start..<end])) else { continue }
+            forEachPiece(ending: end, in: letters) { start, code in
+                guard let before = fewest[start], syllableCodes.contains(code) else { return }
                 fewest[end] = min(fewest[end] ?? .max, before + 1)
             }
         }
         return fewest[letters.count]
+    }
+
+    /// A piece of up to six letters a–z packed five bits a letter, so the
+    /// searches below look pieces up without making a string of each: a
+    /// 48-letter sentence weighs some 1,600 spellings.
+    private static func code(_ piece: String) -> UInt32 {
+        piece.utf8.reduce(0) { $0 << 5 | UInt32($1 - 96) }
+    }
+    private static let syllableCodes = Set(syllables.map(code))
+    private static let abbreviationCodes = Set(abbreviations.map(code))
+
+    /// Calls `body` with each start and code of the pieces of at most six
+    /// letters a–z that end at `end`, the shortest first.
+    private static func forEachPiece(ending end: Int, in letters: [Character], _ body: (Int, UInt32) -> Void) {
+        var code: UInt32 = 0, shift: UInt32 = 0
+        for start in stride(from: end - 1, through: max(0, end - 6), by: -1) {
+            guard let value = letters[start].asciiValue, (97...122).contains(value) else { return }
+            code |= UInt32(value - 96) << shift
+            shift += 5
+            body(start, code)
+        }
     }
 
     /// Whether `input` reads as full syllables.
@@ -124,13 +145,12 @@ nonisolated enum PinyinSpellingCorrection {
     static func abbreviationCount(_ letters: [Character], full: Range<Int>? = nil) -> Int? {
         var fewest: [Int?] = [0] + Array(repeating: nil, count: letters.count)
         for end in letters.indices.map({ $0 + 1 }) {
-            for start in max(0, end - 6)..<end {
-                guard let before = fewest[start] else { continue }
-                let piece = String(letters[start..<end])
+            forEachPiece(ending: end, in: letters) { start, code in
+                guard let before = fewest[start] else { return }
                 let cost: Int
-                if syllables.contains(piece) { cost = 0 }
-                else if abbreviations.contains(piece), !(full?.overlaps(start..<end) ?? false) { cost = 1 }
-                else { continue }
+                if syllableCodes.contains(code) { cost = 0 }
+                else if abbreviationCodes.contains(code), !(full?.overlaps(start..<end) ?? false) { cost = 1 }
+                else { return }
                 fewest[end] = min(fewest[end] ?? .max, before + cost)
             }
         }
@@ -254,11 +274,18 @@ nonisolated enum PinyinSpellingCorrection {
 
     /// Keys within a key and a quarter on QWERTY, nearest first, as the
     /// Japanese keyboard's corrections measure them.
-    static func neighbours(of letter: Character) -> [Character] { neighbourTable[letter] ?? [] }
+    /// `semicolon`: with the semicolon at the end of the middle row, as
+    /// 微软 and 搜狗 Shuangpin type ing on it.
+    static func neighbours(of letter: Character, semicolon: Bool = false) -> [Character] {
+        (semicolon ? semicolonNeighbourTable : neighbourTable)[letter] ?? []
+    }
 
-    private static let neighbourTable: [Character: [Character]] = {
+    private static let neighbourTable = makeNeighbourTable(middleRow: "asdfghjkl")
+    private static let semicolonNeighbourTable = makeNeighbourTable(middleRow: "asdfghjkl;")
+
+    private static func makeNeighbourTable(middleRow: String) -> [Character: [Character]] {
         var positions: [Character: (x: Double, y: Double)] = [:]
-        for (row, keys, inset) in [(0, "qwertyuiop", 0.0), (1, "asdfghjkl", 0.5), (2, "zxcvbnm", 1.4)] {
+        for (row, keys, inset) in [(0, "qwertyuiop", 0.0), (1, middleRow, 0.5), (2, "zxcvbnm", 1.4)] {
             for (column, key) in keys.enumerated() { positions[key] = (Double(column) + inset, Double(row)) }
         }
         return positions.mapValues { origin in
@@ -267,7 +294,7 @@ nonisolated enum PinyinSpellingCorrection {
                 return distance > 0 && distance <= 1.25 ? (key, distance) : nil
             }.sorted { $0.1 == $1.1 ? $0.0 < $1.0 : $0.1 < $1.1 }.map(\.0)
         }
-    }()
+    }
 
     /// The phrase a spelling stands for: Rime's first candidate when it is one
     /// dictionary word of two characters or more covering the spelling.

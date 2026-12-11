@@ -63,6 +63,9 @@ final class KeyboardSession: KeyboardInputSession {
     /// Live conversion (ライブ変換): the hiragana preedit shows the best
     /// conversion, and confirming commits exactly the text it shows.
     private(set) var liveConversion = false
+    private(set) var punctuationStyle = JapanesePunctuationStyle.touten
+    func setJapanesePunctuation(_ style: JapanesePunctuationStyle) { punctuationStyle = style }
+
     func setLiveConversion(_ enabled: Bool) {
         guard enabled != liveConversion else { return }
         flushPendingConfirm()
@@ -280,11 +283,11 @@ final class KeyboardSession: KeyboardInputSession {
         if raw.contains("@") { symbols.insert(".") }
         return KeyboardInputTraits(language: mode == .english ? .english : .japanese, modeLabel: mode.label,
             alternateLanguage: mode == .english ? .japanese : .english,
-            supportsPrimaryVariant: true, primaryVariantAccessibilityLabel: String(localized: "切换平假名和片假名"),
+            supportsPrimaryVariant: true, primaryVariantAccessibilityLabel: KeyboardInputTraits.Titles.switchKana,
             prolongedInput: mode == .english ? nil : "ー", compositionInputSymbols: symbols, convertsNumbers: mode != .english,
-            comma: mode == .english ? "," : "、", period: "。",
+            comma: mode == .english ? "," : punctuationStyle.commaMark, period: mode == .english ? "。" : punctuationStyle.periodMark,
             // A live conversion is already on screen, so Space moves to the next one.
-            compositionSpaceTitle: selectedIndex == nil && liveCandidate == nil ? String(localized: "変換") : String(localized: "次候補"), compositionReturnTitle: String(localized: "確定"))
+            compositionSpaceTitle: selectedIndex == nil && liveCandidate == nil ? KeyboardInputTraits.Titles.convert : KeyboardInputTraits.Titles.nextCandidate, compositionReturnTitle: KeyboardInputTraits.Titles.commit)
     }
 
     private func presentation(_ original: CandidatePresentation, index: Int, kind: CandidateSelectionToken.Kind) -> CandidatePresentation {
@@ -648,6 +651,8 @@ final class KeyboardSession: KeyboardInputSession {
         return [.insert(text)]
     }
 
+    /// `text` as given: the keys already type the punctuation style's
+    /// marks, and a 、 or 。 picked from the symbol panel stays as picked.
     func insertLiteral(_ text: String) -> [KeyboardEdit] {
         finishLearningFeedback()
         let edits = confirmAll()

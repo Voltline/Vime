@@ -23,15 +23,30 @@ nonisolated struct KeyboardInputTraits: Equatable, Sendable {
     var supportsPrimaryVariant = false
     /// Chinese input currently shows traditional characters.
     var traditionalChinese = false
-    var primaryVariantAccessibilityLabel = String(localized: "切换输入方式")
+    var primaryVariantAccessibilityLabel = Titles.switchInput
     var prolongedInput: String? = nil
     var compositionInputSymbols: Set<String> = []
     var convertsNumbers = false
     var comma = ","
     var period = "."
-    var compositionSpaceTitle = String(localized: "确认")
-    var compositionReturnTitle = String(localized: "确认")
+    /// nil keeps the space bar as it is while composing (Chinese, as the
+    /// system pinyin keyboard does); the return key still says 确认.
+    var compositionSpaceTitle: String? = Titles.confirm
+    var compositionReturnTitle = Titles.confirm
     var isEnglish: Bool { language == .english }
+    /// Sessions build traits many times a key, and each lookup costs a few
+    /// microseconds; the app language cannot change while a process runs.
+    enum Titles {
+        static let switchInput = String(localized: "切换输入方式")
+        static let confirm = String(localized: "确认")
+        static let space = String(localized: "空格")
+        static let newline = String(localized: "换行")
+        static let switchScript = String(localized: "切换简体和繁体")
+        static let switchKana = String(localized: "切换平假名和片假名")
+        static let convert = String(localized: "変換")
+        static let nextCandidate = String(localized: "次候補")
+        static let commit = String(localized: "確定")
+    }
     var languageSwitchAccessibilityLabel: String {
         String(localized: "\((isEnglish ? alternateLanguage : language).accessibilityName)英文切换")
     }
@@ -86,6 +101,10 @@ protocol KeyboardInputSession: AnyObject {
     var candidateInitialRequestStartedAt: TimeInterval? { get }
     var neuralModeSuspendedForMemoryPressure: Bool { get }
     var onCandidatesChange: (() -> Void)? { get set }
+    /// Whether `onCandidatesChange` comes inside the call that changed the
+    /// candidates (a key's `type`), before the keyboard applies its edits and
+    /// refreshes anyway. The keyboard then waits a turn instead of refreshing twice.
+    var publishesCandidatesSynchronously: Bool { get }
     var onCommittedEdits: ((KeyboardCommitBatch) -> Void)? { get set }
     var leftContextProvider: (() -> String?)? { get set }
     var learningContextProvider: (() -> KeyboardLearningContext?)? { get set }
@@ -129,6 +148,7 @@ protocol KeyboardInputSession: AnyObject {
     func setFullWidthSpace(_ enabled: Bool)
     /// The preedit shows the best conversion while typing (ライブ変換).
     func setLiveConversion(_ enabled: Bool)
+    func setJapanesePunctuation(_ style: JapanesePunctuationStyle)
     /// Japanese mode also offers kanji words typed by their Mandarin reading.
     func setPinyinLookupEnabled(_ enabled: Bool)
     /// Chinese mode shows traditional characters.
@@ -157,6 +177,11 @@ protocol KeyboardInputSession: AnyObject {
     /// The text of a candidate whose learning a long press can remove.
     func forgettableCandidate(_ token: CandidateSelectionToken) -> String?
     func forgetCandidate(_ token: CandidateSelectionToken)
+    /// The characters of a candidate word that can be typed alone (以词定字),
+    /// or nil when it offers none.
+    func candidateCharacters(_ token: CandidateSelectionToken) -> [String]?
+    /// Types one character of a candidate word in place of the whole input.
+    func chooseCharacter(_ token: CandidateSelectionToken, at offset: Int) -> [KeyboardEdit]
     func retryLanguageModel(requestID: String)
     func prepareForInput()
     func setCandidatePresentationPreparation(_ prepare: @escaping @Sendable (CandidatePresentation, Bool) -> Void)
@@ -173,12 +198,14 @@ protocol KeyboardInputSession: AnyObject {
 }
 
 extension KeyboardInputSession {
+    var publishesCandidatesSynchronously: Bool { false }
     func retryLanguageModel(requestID: String) {}
     func noteDeletedBackward(count: Int) {}
     func setUndoesCommitOnBackspace(_ enabled: Bool) {}
     func space(alternateWidth: Bool) -> [KeyboardEdit] { space() }
     func setFullWidthSpace(_ enabled: Bool) {}
     func setLiveConversion(_ enabled: Bool) {}
+    func setJapanesePunctuation(_ style: JapanesePunctuationStyle) {}
     func setPinyinLookupEnabled(_ enabled: Bool) {}
     func setTraditionalChinese(_ enabled: Bool) {}
     func setChineseLanguageModel(_ enabled: Bool) {}
@@ -196,6 +223,8 @@ extension KeyboardInputSession {
     func endReconversion() {}
     func forgettableCandidate(_ token: CandidateSelectionToken) -> String? { nil }
     func forgetCandidate(_ token: CandidateSelectionToken) {}
+    func candidateCharacters(_ token: CandidateSelectionToken) -> [String]? { nil }
+    func chooseCharacter(_ token: CandidateSelectionToken, at offset: Int) -> [KeyboardEdit] { [] }
     var leadingSyllables: [String] { [] }
     var currentLeadingSyllable: String? { nil }
     var correctedLeadingSyllables: Set<String> { [] }

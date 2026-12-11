@@ -66,10 +66,17 @@ nonisolated final class ChineseUserDictionaryStore {
     /// The phrases the whole input spells, in the order they were added.
     /// A file that cannot be read keeps the last good list, without reading
     /// it again until the app saves.
-    func phrases(spelledBy input: String) -> [ChineseUserPhrase] {
+    /// `{date}` and `{time}` in a phrase are filled in for `date`.
+    func phrases(spelledBy input: String, at date: Date = Date()) -> [ChineseUserPhrase] {
         if (try? entries()) == nil { loaded = true; revision = defaults.string(forKey: Self.revisionKey) }
-        return index[input] ?? []
+        return (index[input] ?? []).map { phrase in
+            guard PhraseTemplate.containsVariable(phrase.text) else { return phrase }
+            var filled = phrase
+            filled.text = PhraseTemplate.expand(phrase.text, at: date, locale: Self.templateLocale)
+            return filled
+        }
     }
+    static let templateLocale = Locale(identifier: "zh_Hans_CN")
 
     private func remember(_ values: [ChineseUserPhrase], revision: String?) {
         cached = values; self.revision = revision; loaded = true
@@ -155,7 +162,17 @@ nonisolated final class ChineseUserDictionaryStore {
     /// separated by a tab (Rime's dictionary lines; a third column is
     /// ignored). Lines Vime cannot use are skipped; the merge is all or nothing.
     func importFile(_ data: Data) throws -> (added: Int, skipped: Int) {
+        let prepared = try prepareImport(data)
+        try save(prepared.merged)
+        return (prepared.added, prepared.skipped)
+    }
+
+    /// Checks and merges `importFile`'s input without writing it, so a caller
+    /// importing several files can stop before changing any of them.
+    func prepareImport(_ data: Data) throws -> (merged: [ChineseUserPhrase], added: Int, skipped: Int) {
         guard data.count <= Self.maximumImportBytes else { throw Failure.tooLarge }
+        // Windows tools often start UTF-8 with a byte order mark, which would hide the JSON brace.
+        let data = data.starts(with: [0xEF, 0xBB, 0xBF]) ? Data(data.dropFirst(3)) : data
         let parsed: (entries: [ChineseUserPhrase], skipped: Int)
         if data.first(where: { !Character(UnicodeScalar($0)).isWhitespace }) == UInt8(ascii: "{") {
             parsed = (try Self.decode(data), 0)
@@ -177,9 +194,10 @@ nonisolated final class ChineseUserDictionaryStore {
             guard rows > 0, !entries.isEmpty || skipped == 0 else { throw Failure.invalidArchive }
             parsed = (entries, skipped)
         }
-        let before = try entries().count
-        try save(try entries() + parsed.entries)
-        return (try entries().count - before, parsed.skipped)
+        let current = try entries()
+        let merged = try Self.validated(current + parsed.entries)
+        guard try JSONEncoder().encode(Archive(entries: merged)).count <= Self.maximumBytes else { throw Failure.tooLarge }
+        return (merged, merged.count - current.count, parsed.skipped)
     }
 
     func exportData() throws -> Data {

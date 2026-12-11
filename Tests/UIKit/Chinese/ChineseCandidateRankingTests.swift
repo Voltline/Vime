@@ -42,6 +42,28 @@ final class ChineseCandidateRankingTests: XCTestCase {
                                                      scores: [-30, .nan, -40, -40]), [0, 4, 5, 6])
     }
 
+    /// A nine-key word typed by its initials pays `initialsCost` wherever it
+    /// stands; the others pay their places as if it were not there, and it
+    /// does not take one of the `candidateLimit` places from them.
+    func testInitialsWordsPayAFixedCost() {
+        var initials = word("这个", covers: true)
+        initials.initials = true
+        let plain = ["一", "以", "已", "亿", "意", "义", "易", "依", "医"].map { word($0, covers: true) }
+        let candidates = [plain[0], initials] + plain.dropFirst()
+        let slots = ChineseCandidateRanking.slots(candidates) { _ in true }
+        XCTAssertEqual(slots.initials, [1])
+        XCTAssertEqual(slots.others.count, ChineseCandidateRanking.candidateLimit + 1, "the word joins the eight")
+        func order(_ word: Double) -> [Int] {
+            let scores = [-5.0, word, -5.5, -6.0] + Array(repeating: -20.0, count: slots.others.count - 4)
+            return Array(ChineseCandidateRanking.order(count: candidates.count, sentences: 0..<0, slots: slots,
+                                                       scores: scores).prefix(4))
+        }
+        // 以 at -5.5 is second of the characters: it pays one place, not two.
+        XCTAssertEqual(order(-30), [0, 2, 3, 4], "a weak word drops behind")
+        XCTAssertEqual(order(-4.4), [0, 1, 2, 3], "-4.4 - 2 beats 以's -5.5 - 1")
+        XCTAssertEqual(order(-2.5), [1, 0, 2, 3], "a clear lead takes the first place")
+    }
+
     func testWordsPickedAfterTheSameTextBeforeGainTheirBonus() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("ChineseRankingPersonal-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

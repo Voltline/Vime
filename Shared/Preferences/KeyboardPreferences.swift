@@ -55,12 +55,20 @@ struct KeyboardPreferences {
         }
         return cachedSharedStore
     }
-    private static let sharedKeys = ["vime.sound", "vime.hapticLevel", "vime.hapticIntensity", "vime.hapticPreset", "vime.keySound", "vime.nineKeyNumbers", "vime.kanaLayout",
-        "vime.prolongedKey", "vime.previews", "vime.previewHold", "vime.theme", "vime.candidateRanking", "vime.phraseSuggestions", "vime.clipboardSuggestions", "vime.autoPairBrackets", "vime.autoCapitalize", "vime.doubleSpacePeriod", "vime.undoConversionOnBackspace", "vime.fullWidthSpace", "vime.liveConversion", "vime.textReplacements", "vime.englishCompletion", "vime.glideTyping", "vime.oneHanded", "vime.customSkinID", "vime.skinRevision", "vime.numberSymbols", "vime.inputLanguage",
+    private static let sharedKeys = ["vime.sound", "vime.hapticLevel", "vime.hapticIntensity", "vime.hapticPreset", "vime.keySound", "vime.nineKeyNumbers", "vime.kanaLayout", "vime.koreanTenKey",
+        "vime.prolongedKey", "vime.japaneseNumberForms", "vime.previews", "vime.previewHold", "vime.theme", "vime.candidateRanking", "vime.phraseSuggestions", "vime.clipboardSuggestions", "vime.autoPairBrackets", "vime.autoCapitalize", "vime.doubleSpacePeriod", "vime.englishContractions", "vime.undoConversionOnBackspace", "vime.fullWidthSpace", "vime.liveConversion", "vime.textReplacements", "vime.englishCompletion", "vime.glideTyping", "vime.oneHanded", "vime.customSkinID", "vime.skinRevision", "vime.numberSymbols", "vime.keyLayout", "vime.inputLanguage",
         "vime.chineseInputEnabled", "vime.japaneseInputEnabled", "vime.koreanInputEnabled", "vime.pinyinLookupInJapanese", "vime.traditionalChinese", "vime.traditionalChineseTraditionalLayouts", "vime.chineseLanguageModel", "vime.chineseModelVersion", "vime.japaneseModelVersion",
-        "vime.fuzzyRetroflex", "vime.fuzzyNasal", "vime.fuzzyInitials", "vime.chinesePunctuation", "vime.japaneseFullWidthSymbols", "vime.correctionSpellingHints", "vime.chineseRadicalLookup",
+        "vime.fuzzyRetroflex", "vime.fuzzyNasal", "vime.fuzzyInitials", "vime.chinesePunctuation", "vime.japaneseFullWidthSymbols", "vime.japanesePunctuation", "vime.correctionSpellingHints", "vime.chineseRadicalLookup",
         "vime.chineseDateFormat", "vime.chineseTimeFormat", "vime.chineseLayout", "vime.shuangpinScheme"]
     var store: UserDefaults { defaults }
+    /// Settings a backup carries: the user's choices, not the skin in use
+    /// (skins travel on their own), model versions or per-device state. Nor
+    /// clipboard reading: turning it on asks for consent on this device, and
+    /// turning it off deletes the history and pinned entries.
+    static let backupKeys: [String] = sharedKeys.filter {
+        !["vime.customSkinID", "vime.skinRevision", "vime.chineseModelVersion", "vime.japaneseModelVersion", "vime.hapticLevel",
+          "vime.clipboardSuggestions"].contains($0)
+    } + ["vime.emojiTones", "vime.heightFactor", "vime.keyCornerRadius"]
     struct Snapshot: Equatable {
         let heightFactor: Double
         let keyCornerRadius: Double
@@ -70,6 +78,7 @@ struct KeyboardPreferences {
         let keySound: KeySoundScheme
         let nineKeyNumbers: Bool
         let kanaLayout: Bool
+        let koreanTenKey: Bool
         let prolongedKey: Bool
         let previews: Bool
         let previewHold: Double
@@ -82,6 +91,7 @@ struct KeyboardPreferences {
         let autoPairBrackets: Bool
         let autoCapitalize: Bool
         let doubleSpacePeriod: Bool
+        let englishContractions: Bool
         let undoConversionOnBackspace: Bool
         let fullWidthSpace: Bool
         let liveConversion: Bool
@@ -90,6 +100,7 @@ struct KeyboardPreferences {
         let glideTyping: Bool
         let oneHanded: KeyboardOneHandedSide
         let numberSymbols: [String]
+        let keyLayout: KeyboardKeyLayout
         let neuralRetryID: String?
         let learningResetID: String?
         let inputLanguage: KeyboardInputLanguage
@@ -104,6 +115,7 @@ struct KeyboardPreferences {
         let fuzzyPinyin: FuzzyPinyin
         let chinesePunctuation: Bool
         let japaneseFullWidthSymbols: Bool
+        let japanesePunctuation: JapanesePunctuationStyle
         let correctionSpellingHints: Bool
         let chineseRadicalLookup: Bool
         let chineseDateFormat: ChineseSpecialConversions.DateFormat
@@ -113,13 +125,13 @@ struct KeyboardPreferences {
     }
     var snapshot: Snapshot {
         Snapshot(heightFactor: heightFactor, keyCornerRadius: keyCornerRadius, sound: sound, hapticIntensity: hapticIntensity, hapticPreset: hapticPreset, keySound: keySound,
-            nineKeyNumbers: nineKeyNumbers, kanaLayout: kanaLayout, prolongedKey: prolongedKey, previews: previews,
+            nineKeyNumbers: nineKeyNumbers, kanaLayout: kanaLayout, koreanTenKey: koreanTenKey, prolongedKey: prolongedKey, previews: previews,
             previewHold: previewHold,
             theme: theme, customSkinID: customSkinID, skinRevision: skinRevision, candidateRanking: candidateRanking, phraseSuggestions: phraseSuggestions,
             clipboardSuggestions: clipboardSuggestions, autoPairBrackets: autoPairBrackets,
-            autoCapitalize: autoCapitalize, doubleSpacePeriod: doubleSpacePeriod,
+            autoCapitalize: autoCapitalize, doubleSpacePeriod: doubleSpacePeriod, englishContractions: englishContractions,
             undoConversionOnBackspace: undoConversionOnBackspace, fullWidthSpace: fullWidthSpace, liveConversion: liveConversion, textReplacements: textReplacements,
-            englishCompletion: englishCompletion, glideTyping: glideTyping, oneHanded: oneHanded, numberSymbols: numberSymbols,
+            englishCompletion: englishCompletion, glideTyping: glideTyping, oneHanded: oneHanded, numberSymbols: numberSymbols, keyLayout: keyLayout,
             neuralRetryID: neuralRetryID,
             learningResetID: [learningResetRequests.requestID, learningResetRequests.chinese.requestID]
                 .map { $0 ?? "" }.joined(separator: "|"),
@@ -127,7 +139,7 @@ struct KeyboardPreferences {
             koreanInputEnabled: koreanInputEnabled,
             pinyinLookupInJapanese: pinyinLookupInJapanese, traditionalChinese: traditionalChinese,
             chineseLanguageModel: chineseLanguageModel, chineseModelVersion: chineseModelVersion, japaneseModelVersion: japaneseModelVersion, fuzzyPinyin: fuzzyPinyin,
-            chinesePunctuation: chinesePunctuation, japaneseFullWidthSymbols: japaneseFullWidthSymbols,
+            chinesePunctuation: chinesePunctuation, japaneseFullWidthSymbols: japaneseFullWidthSymbols, japanesePunctuation: japanesePunctuation,
             correctionSpellingHints: correctionSpellingHints, chineseRadicalLookup: chineseRadicalLookup,
             chineseDateFormat: chineseDateFormat, chineseTimeFormat: chineseTimeFormat, chineseLayout: chineseLayout,
             shuangpinScheme: shuangpinScheme)
@@ -225,10 +237,10 @@ struct KeyboardPreferences {
         nonmutating set { defaults.set(newValue, forKey: "vime.pinyinLookupInJapanese") }
     }
     /// Chinese input shows traditional characters, toggled by the 简/繁
-    /// button where Japanese has the kana toggle. The pinyin layouts and the
-    /// traditional ones (注音, 仓颉, 速成) keep a choice each: the pinyin one
-    /// starts simplified, the other traditional, and switching layouts never
-    /// changes either.
+    /// button where Japanese has the kana toggle. The simplified layouts
+    /// (pinyin, 五笔) and the traditional ones (注音, 仓颉, 速成) keep a choice
+    /// each: the first starts simplified, the other traditional, and
+    /// switching layouts never changes either.
     var traditionalChinese: Bool {
         get { traditionalChinese(for: chineseLayout) }
         nonmutating set { setTraditionalChinese(newValue, for: chineseLayout) }
@@ -275,13 +287,34 @@ struct KeyboardPreferences {
         get { defaults.object(forKey: "vime.kanaLayout") as? Bool ?? false }
         nonmutating set { defaults.set(newValue, forKey: "vime.kanaLayout") }
     }
+    /// Korean letters on the 천지인 ten-key pad instead of 두벌식 QWERTY.
+    var koreanTenKey: Bool {
+        get { defaults.object(forKey: "vime.koreanTenKey") as? Bool ?? false }
+        nonmutating set { defaults.set(newValue, forKey: "vime.koreanTenKey") }
+    }
     var numberSymbols: [String] {
         get { KeyboardNumberSymbols.normalized(defaults.stringArray(forKey: "vime.numberSymbols") ?? KeyboardNumberSymbols.defaults) }
         nonmutating set { defaults.set(KeyboardNumberSymbols.normalized(newValue), forKey: "vime.numberSymbols") }
     }
+    var keyLayout: KeyboardKeyLayout {
+        get { KeyboardKeyLayout.decode(defaults.data(forKey: "vime.keyLayout")) }
+        nonmutating set {
+            if newValue.isDefault { defaults.removeObject(forKey: "vime.keyLayout") }
+            else { defaults.set(newValue.encoded(), forKey: "vime.keyLayout") }
+        }
+    }
     static let emojiRecentLimit = 30
     /// Most recent first; shown as the first emoji category.
     var emojiRecents: [String] { Array((defaults.stringArray(forKey: "vime.emojiRecents") ?? []).prefix(Self.emojiRecentLimit)) }
+    /// The skin tone last chosen for each emoji, by its plain form.
+    var emojiTones: [String: String] {
+        defaults.dictionary(forKey: "vime.emojiTones") as? [String: String] ?? [:]
+    }
+    func chooseEmojiTone(_ variant: String, for key: String) {
+        var tones = emojiTones
+        if variant == key { tones[key] = nil } else { tones[key] = variant }
+        defaults.set(tones, forKey: "vime.emojiTones")
+    }
     func recordEmoji(_ text: String) {
         let values = [text] + emojiRecents.filter { $0 != text }
         defaults.set(Array(values.prefix(Self.emojiRecentLimit)), forKey: "vime.emojiRecents")
@@ -289,6 +322,12 @@ struct KeyboardPreferences {
     var prolongedKey: Bool {
         get { defaults.object(forKey: "vime.prolongedKey") as? Bool ?? true }
         nonmutating set { defaults.set(newValue, forKey: "vime.prolongedKey") }
+    }
+    /// Japanese number page: digits wait as marked text so they can become
+    /// 一二三, 百二十三 or 壱百弐拾参. Off by default: digits go straight in.
+    var japaneseNumberForms: Bool {
+        get { defaults.bool(forKey: "vime.japaneseNumberForms") }
+        nonmutating set { defaults.set(newValue, forKey: "vime.japaneseNumberForms") }
     }
     var previews: Bool {
         get { defaults.object(forKey: "vime.previews") as? Bool ?? true }
@@ -355,11 +394,16 @@ struct KeyboardPreferences {
         get { defaults.object(forKey: "vime.doubleSpacePeriod") as? Bool ?? false }
         nonmutating set { defaults.set(newValue, forKey: "vime.doubleSpacePeriod") }
     }
+    /// English mode only; space fixes unambiguous words without their
+    /// apostrophe (dont → don't) and a lone i.
+    var englishContractions: Bool {
+        get { defaults.object(forKey: "vime.englishContractions") as? Bool ?? false }
+        nonmutating set { defaults.set(newValue, forKey: "vime.englishContractions") }
+    }
     var undoConversionOnBackspace: Bool {
         get { defaults.object(forKey: "vime.undoConversionOnBackspace") as? Bool ?? false }
         nonmutating set { defaults.set(newValue, forKey: "vime.undoConversionOnBackspace") }
     }
-    /// Japanese mode only; what space inserts when nothing is being composed.
     /// Swipe-up symbols on the Chinese letter keys use Chinese punctuation.
     var chinesePunctuation: Bool {
         get { defaults.object(forKey: "vime.chinesePunctuation") as? Bool ?? true }
@@ -375,11 +419,17 @@ struct KeyboardPreferences {
         get { defaults.object(forKey: "vime.chineseRadicalLookup") as? Bool ?? true }
         nonmutating set { defaults.set(newValue, forKey: "vime.chineseRadicalLookup") }
     }
+    /// The comma and period Japanese input types: 、。 (default), ，．, 、． or ，。.
+    var japanesePunctuation: JapanesePunctuationStyle {
+        get { defaults.string(forKey: "vime.japanesePunctuation").flatMap(JapanesePunctuationStyle.init) ?? .touten }
+        nonmutating set { defaults.set(newValue.rawValue, forKey: "vime.japanesePunctuation") }
+    }
     /// Swipe-up symbols on the Japanese letter keys are full width.
     var japaneseFullWidthSymbols: Bool {
         get { defaults.object(forKey: "vime.japaneseFullWidthSymbols") as? Bool ?? true }
         nonmutating set { defaults.set(newValue, forKey: "vime.japaneseFullWidthSymbols") }
     }
+    /// Japanese mode only; what space inserts when nothing is being composed.
     var fullWidthSpace: Bool {
         get { defaults.object(forKey: "vime.fullWidthSpace") as? Bool ?? false }
         nonmutating set { defaults.set(newValue, forKey: "vime.fullWidthSpace") }
@@ -438,6 +488,8 @@ nonisolated enum ChineseKeyboardLayout: String, CaseIterable, Sendable {
     case fullPinyin, nineKey, shuangpin, bopomofo
     /// 仓颉 and 速成 (shape codes); their schemas come with their own data.
     case cangjie, quick
+    /// 五笔字型 86, a simplified shape code; z and pinyin look a character up.
+    case wubi
     /// Cantonese 粤拼 on QWERTY, with its own dictionary.
     case jyutping
 
@@ -460,6 +512,7 @@ nonisolated enum ChineseKeyboardLayout: String, CaseIterable, Sendable {
         case .bopomofo: String(localized: "注音")
         case .cangjie: String(localized: "仓颉")
         case .quick: String(localized: "速成")
+        case .wubi: String(localized: "五笔")
         case .jyutping: String(localized: "粤拼")
         }
     }
@@ -473,16 +526,17 @@ nonisolated enum ChineseKeyboardLayout: String, CaseIterable, Sendable {
         case .bopomofo: String(localized: "大千排列，默认繁体")
         case .cangjie: String(localized: "仓颉五代，按字形取码，默认繁体")
         case .quick: String(localized: "取仓颉首尾两码，默认繁体")
+        case .wubi: String(localized: "五笔字型 86 版，z 加拼音反查")
         case .jyutping: String(localized: "粤语拼音，默认港式繁体")
         }
     }
 
     /// 注音, 仓颉, 速成 and 粤拼 are used in Taiwan and Hong Kong, so they
-    /// start in traditional characters; the pinyin layouts start simplified.
+    /// start in traditional characters; the pinyin layouts and 五笔 start simplified.
     var traditionalByDefault: Bool {
         switch self {
         case .bopomofo, .cangjie, .quick, .jyutping: true
-        case .fullPinyin, .nineKey, .shuangpin: false
+        case .fullPinyin, .nineKey, .shuangpin, .wubi: false
         }
     }
 
@@ -491,6 +545,7 @@ nonisolated enum ChineseKeyboardLayout: String, CaseIterable, Sendable {
         switch self {
         case .cangjie: "vime_cangjie5"
         case .quick: "vime_quick5"
+        case .wubi: "vime_wubi86"
         default: nil
         }
     }

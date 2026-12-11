@@ -81,6 +81,22 @@ final class KeyboardSkinTests: XCTestCase {
         key.applySkin(nil, key: "letter.a"); key.layoutIfNeeded()
         XCTAssertFalse(key.hasSkinArtwork)
     }
+    func testKeysWithoutArtworkGainNoArtworkViews() throws {
+        let key = KeyboardKey(title: "Q")
+        let plain = key.subviews.count
+        key.applySkin(nil, key: "letter.q")
+        key.applySkin(KeyboardSkinAppearance(KeyboardSkinDocument()), key: "letter.q")
+        XCTAssertEqual(key.subviews.count, plain, "A rebuild makes about 40 keys; a skin without pictures adds nothing to them")
+        var document = KeyboardSkinDocument()
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 30, height: 20)).image { ctx in
+            UIColor.orange.setFill(); ctx.fill(CGRect(x: 0, y: 0, width: 30, height: 20))
+        }
+        document.images["art"] = try XCTUnwrap(image.pngData())
+        document.keyImages["letter.q"] = "art"
+        key.applySkin(KeyboardSkinAppearance(document), key: "letter.q")
+        XCTAssertNotNil(key.subviews.compactMap { $0 as? KeyboardSkinCaption }.first, "Artwork brings its caption")
+    }
+
     func testArtworkCaptionsStayVisibleAtNormalAndCompactHeights() throws {
         var document = KeyboardSkinDocument(); document.style.font = "handwritten"
         let image = UIGraphicsImageRenderer(size: CGSize(width: 30, height: 20)).image { ctx in

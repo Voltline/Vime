@@ -59,9 +59,16 @@ document.addEventListener("keydown", function (event) {
     if (!root.classList.contains("story-on")) return;
     var height = window.innerHeight;
     var header = document.querySelector(".site-header");
-    if (header) root.style.setProperty("--head", header.offsetHeight + "px");
-    scenes.forEach(function (scene) {
-      var box = scene.getBoundingClientRect();
+    // Every measurement first, then every write: a read after a write
+    // forces a fresh layout, once per scene on every scrolled frame.
+    var headHeight = header ? header.offsetHeight : 0;
+    var boxes = Array.prototype.map.call(scenes, function (scene) { return scene.getBoundingClientRect(); });
+    var skins = story.querySelector("[data-scene='skins']");
+    var travel = skins ? Math.max(0, skins.querySelector(".skins").scrollWidth - skins.clientWidth) : 0;
+    var tilesTop = tiles.getBoundingClientRect().top;
+    if (header) root.style.setProperty("--head", headHeight + "px");
+    scenes.forEach(function (scene, index) {
+      var box = boxes[index];
       var p = clamp(-box.top / Math.max(1, box.height - height));
       scene.style.setProperty("--p", p.toFixed(4));
       switch (scene.getAttribute("data-scene")) {
@@ -78,13 +85,11 @@ document.addEventListener("keydown", function (event) {
           scene.classList.toggle("dark", p > 0.25);
           break;
         case "skins":
-          var track = scene.querySelector(".skins");
-          var travel = Math.max(0, track.scrollWidth - scene.clientWidth);
           scene.style.setProperty("--x", (-p * travel).toFixed(1) + "px");
           break;
       }
     });
-    if (tiles.getBoundingClientRect().top < height * 0.85) tiles.classList.add("in");
+    if (tilesTop < height * 0.85) tiles.classList.add("in");
   }
 
   function schedule() {

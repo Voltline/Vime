@@ -233,7 +233,11 @@ final class KeyboardNativeFeaturesTests: XCTestCase {
 
     func testNumberFieldStaysLiteralWhileNormalTextOffersConversion() throws {
         let session = KeyboardSession()
-        let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 440, height: 350), session: session)
+        let suite = "vime.numberForms.\(UUID())"
+        defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
+        let preferences = KeyboardPreferences(defaults: try XCTUnwrap(UserDefaults(suiteName: suite)))
+        preferences.japaneseNumberForms = true
+        let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 440, height: 350), session: session, preferences: preferences)
         defer { keyboard.stopInteractions() }
         var edits: [KeyboardEdit] = []; keyboard.onEdit = { edits += $0 }
         func keys(_ view: UIView) -> [KeyboardKey] { (view as? KeyboardKey).map { [$0] } ?? view.subviews.flatMap(keys) }
@@ -286,11 +290,17 @@ final class KeyboardNativeFeaturesTests: XCTestCase {
 
         keyboard.keyboardType = .emailAddress
         XCTAssertTrue(session.inputTraits.isEnglish, "An email field types English")
-        XCTAssertEqual(try key("vime.key.field-symbol").title(for: .normal), "@")
+        XCTAssertNil(keys(keyboard).first { $0.accessibilityIdentifier == "vime.key.emoji" }, "No emoji in an address")
+        XCTAssertEqual(try key("vime.key.field-symbol").title(for: .normal), "@", "In the emoji key's place")
         try key("vime.key.field-symbol").action?()
         XCTAssertEqual(edits.last, .insert("@"))
         try key("vime.key.field-symbol").alternateAction?()
-        XCTAssertEqual(edits.last, .insert("."), "The period stays on the swipe")
+        XCTAssertEqual(edits.last, .insert("_"))
+        XCTAssertEqual(try key("vime.key.period").title(for: .normal), ".")
+        try key("vime.key.period").action?()
+        XCTAssertEqual(edits.last, .insert("."), "The period is a tap")
+        try key("vime.key.period").alternateAction?()
+        XCTAssertEqual(edits.last, .insert("-"))
 
         keyboard.keyboardType = .default
         XCTAssertFalse(session.inputTraits.isEnglish, "The next ordinary field gets Japanese back")
@@ -299,10 +309,18 @@ final class KeyboardNativeFeaturesTests: XCTestCase {
         keyboard.textContentType = .URL
         XCTAssertTrue(session.inputTraits.isEnglish, "The content type alone marks a web address field")
         XCTAssertEqual(try key("vime.key.field-symbol").title(for: .normal), "/")
+        try key("vime.key.field-symbol").alternateAction?()
+        XCTAssertEqual(edits.last, .insert(":"))
         try key("vime.key.language").action?()
         XCTAssertFalse(session.inputTraits.isEnglish)
         keyboard.textContentType = nil
         XCTAssertFalse(session.inputTraits.isEnglish, "A language chosen in the field is kept")
+        XCTAssertNotNil(keys(keyboard).first { $0.accessibilityIdentifier == "vime.key.emoji" }, "Emoji are back")
+
+        keyboard.textContentType = .username
+        XCTAssertEqual(try key("vime.key.field-symbol").title(for: .normal), "@", "A Latin-only field takes no emoji either")
+        XCTAssertEqual(try key("vime.key.comma").title(for: .normal), ".", "Its punctuation key is English's")
+        keyboard.textContentType = nil
 
         try key("vime.key.language").action?()
         XCTAssertTrue(session.inputTraits.isEnglish)

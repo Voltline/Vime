@@ -37,6 +37,7 @@ struct KeyboardFontsView: View {
     @State private var keyFont = ""
     @State private var candidateFont = ""
     @State private var importing = false
+    @State private var importingFont = false
     @State private var error: String?
     @State private var notice: String?
     @State private var deleting: KeyboardCustomFontEntry?
@@ -61,8 +62,9 @@ struct KeyboardFontsView: View {
             // so the button never needs a scroll to reach.
             Section {
                 Button { importing = true } label: { Label("导入字体", systemImage: "plus") }
-                    .disabled(entries.count >= KeyboardFontLibrary.maximumFonts)
+                    .disabled(importingFont || entries.count >= KeyboardFontLibrary.maximumFonts)
                     .accessibilityIdentifier("vime.fonts.import")
+                if importingFont { ProgressView("正在导入") }
                 ForEach(entries) { entry in
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
@@ -107,13 +109,22 @@ struct KeyboardFontsView: View {
         .fileImporter(isPresented: $importing, allowedContentTypes: KeyboardFontLibrary.fileTypes) { result in
             switch result {
             case .success(let url):
-                do {
-                    let entry = try library.importFont(from: url)
+                // A CJK font is tens of megabytes, maybe still downloading from
+                // iCloud Drive: copy and parse it off the main thread.
+                importingFont = true
+                Task {
+                    let result = await Task.detached(priority: .userInitiated) {
+                        Result { try KeyboardFontLibrary().importFont(from: url) }
+                    }.value
+                    importingFont = false
                     reload()
-                    if entry.bytes > KeyboardFontLibrary.warningFileBytes {
+                    switch result {
+                    case .success(let entry) where entry.bytes > KeyboardFontLibrary.warningFileBytes:
                         notice = String(localized: "字体较大，键盘首次显示可能稍慢")
+                    case .success: break
+                    case .failure(let failure): error = failure.localizedDescription
                     }
-                } catch { self.error = error.localizedDescription }
+                }
             case .failure(let failure): error = failure.localizedDescription
             }
         }

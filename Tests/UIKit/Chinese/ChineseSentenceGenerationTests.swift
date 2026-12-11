@@ -199,6 +199,22 @@ final class ChineseSentenceGenerationTests: XCTestCase {
         XCTAssertEqual(s.batched.batch.predictions - before, 2, "the prompt again, then the fresh engine's prompt")
     }
 
+    // MARK: Unified pool
+
+    func testFullSyllablesNeedAMarginToTakeRankOne() {
+        typealias Generation = ChineseSentenceGeneration
+        let margin = Generation.tuning.fullLeadMargin
+        XCTAssertGreaterThan(margin, 0)
+        let lead = Generation.Pooled(text: "甲", task: -10, model: 0, tokens: 1, generated: false)
+        let near = Generation.Pooled(text: "乙", task: -10 + margin / 2, model: 0, tokens: 1)
+        let clear = Generation.Pooled(text: "乙", task: -10 + margin + 0.01, model: 0, tokens: 1)
+        XCTAssertEqual(Generation.decide(pool: [lead, near], currentLead: "甲", leadProtected: false)?.leads, true,
+                       "abbreviated keys: the search's best leads")
+        XCTAssertEqual(Generation.decide(pool: [lead, near], currentLead: "甲", leadProtected: false, fullSyllables: true)?.leads, false)
+        XCTAssertEqual(Generation.decide(pool: [lead, clear], currentLead: "甲", leadProtected: false, fullSyllables: true)?.leads, true)
+        XCTAssertTrue(Generation.tuning.unifiedFullSyllables)
+    }
+
     // MARK: Nine-key pool
 
     func testNineKeyPoolWeighsRimesPlaceAndAgreement() {
@@ -206,7 +222,8 @@ final class ChineseSentenceGenerationTests: XCTestCase {
         let pool = NineKey.pool(rime: ["甲", "乙", "丙"], generated: ["丙", "丁"],
                                 scores: ["甲": -10, "乙": -9.8, "丙": -11, "丁": -9.5])
         XCTAssertEqual(pool.map(\.text), ["甲", "乙", "丙", "丁"], "Rime's first, then the search's, each once")
-        for (total, expected) in zip(pool.map(\.total), [-10.0, -10.3, -11.0 - 1 + 1, -9.5] as [Double]) {
+        // 丙 is found by both: it pays no place among Rime's and gains the agreement.
+        for (total, expected) in zip(pool.map(\.total), [-10.0, -10.3, -11.0 + NineKey.agreement, -9.5] as [Double]) {
             XCTAssertEqual(total, expected, accuracy: 1e-9)
         }
         let decision = NineKey.decide(pool: pool, currentLead: "甲", leadProtected: false)
@@ -218,6 +235,11 @@ final class ChineseSentenceGenerationTests: XCTestCase {
         XCTAssertTrue(NineKey.wants("94664936"))
         XCTAssertFalse(NineKey.wants("946"))
         XCTAssertFalse(NineKey.wants("9466a"))
+        XCTAssertTrue(NineKey.wants("xiong'486"), "digits after a picked syllable")
+        XCTAssertTrue(NineKey.wants("xiong'mao'486"))
+        XCTAssertFalse(NineKey.wants("xiong'4"), "one digit left is too few")
+        XCTAssertFalse(NineKey.wants("xiong'"))
+        XCTAssertFalse(NineKey.wants("94'66"), "a break typed between digits")
         // The reading prior adds `reading` times its value; unread sentences pay `unread`.
         let read = NineKey.pool(rime: ["甲", "乙"], generated: [], scores: ["甲": -10, "乙": -10]) { $0 == "甲" ? -2 : nil }
         XCTAssertEqual(read.map(\.total), [-10 + NineKey.reading * -2, -10.5 + NineKey.reading * NineKey.unread])

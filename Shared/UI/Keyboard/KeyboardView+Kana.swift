@@ -34,14 +34,7 @@ extension KeyboardView {
             self.apply(edits)
         }
         reverse.0.accessibilityIdentifier = "vime.kana.reverse"
-        let letters = key("ABC", utility: true, weight: 1) { [weak self] in
-            guard let self else { return }
-            guard self.consumeLanguageSwitchGuardDecision().shouldToggleLanguage else { return }
-            self.apply(self.session.toggleEnglish())
-            self.shifted = false
-            self.capsLocked = false
-            self.rebuildKeys()
-        }
+        let letters = key("ABC", utility: true, weight: 1) { [weak self] in self?.languageKeyTapped() }
         letters.0.accessibilityIdentifier = "vime.key.language"
         letters.0.accessibilityLabel = session.inputTraits.languageSwitchAccessibilityLabel
         configureQuickSwitch(letters.0)
@@ -59,12 +52,9 @@ extension KeyboardView {
         space.0.accessibilityLabel = String(localized: "空格，转换候选")
         space.0.accessibilityIdentifier = "vime.key.space"
         spaceKey = space.0
-        let enter = key(String(localized: "换行"), utility: true, weight: 1) { [weak self] in
-            guard let self else { return }
-            self.kanaToggle = nil
-            self.apply(self.session.enter())
-        }
+        let enter = key(String(localized: "换行"), utility: true, weight: 1) { [weak self] in self?.returnTapped() }
         enter.0.accessibilityIdentifier = "vime.key.return"
+        configureReturnHold(enter.0)
         returnKey = enter.0
         let modifier = key("゛゜小", weight: 1) { [weak self] in
             guard let self else { return }
@@ -73,13 +63,14 @@ extension KeyboardView {
         }
         modifier.0.accessibilityLabel = String(localized: "浊音、半浊音和小写")
         modifier.0.accessibilityIdentifier = "vime.kana.modifier"
-        let punctuation = key("、。?!", weight: 1) {}
-        punctuation.0.flickOutputs = KeyboardKanaLayout.punctuation
+        let marks = japaneseMarks(KeyboardKanaLayout.punctuation)
+        let punctuation = key(marks[0] + marks[1] + "?!", weight: 1) {}
+        punctuation.0.flickOutputs = marks
         punctuation.0.showsFlickHints = false
         punctuation.0.flickAction = { [weak self] flick in
             guard let self else { return }
             self.kanaToggle = nil
-            self.apply(self.session.insertLiteral(KeyboardKanaLayout.punctuation[flick.rawValue]))
+            self.apply(self.session.insertLiteral(self.japaneseMarks(KeyboardKanaLayout.punctuation)[flick.rawValue]))
         }
         punctuation.0.action = { [weak button = punctuation.0] in button?.flickAction?(.center) }
         punctuation.0.accessibilityLabel = String(localized: "标点")

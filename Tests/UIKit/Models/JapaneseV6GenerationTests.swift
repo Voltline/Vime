@@ -71,6 +71,24 @@ final class JapaneseV6GenerationTests: XCTestCase {
         return fixtures
     }
 
+    func testNextWordsAndPostCompositionRerank() throws {
+        let model = try setupV6()
+        let words = try model.scoredNextWords(prompt: "今日はとても", history: ["いい天気", "寒い", "。"])
+        print("V6 next words:", words.generated.map { "\($0.text) \(String(format: "%.2f", $0.logProbabilitySum))" },
+              "history:", words.history.map(\.text))
+        XCTAssertFalse(words.generated.isEmpty)
+        XCTAssertTrue(words.generated.allSatisfy { !$0.text.contains(where: { "。、！？「」".contains($0) }) })
+        XCTAssertEqual(Set(words.history.map(\.text)), ["いい天気", "寒い", "。"].reduce(into: Set<String>()) {
+            if !words.generated.map(\.text).contains($1) { $0.insert($1) } })
+
+        func suggestion(_ text: String) -> NextWordSuggestion {
+            NextWordSuggestion(text: text, source: .contextPrediction, score: 0, userScore: 0, modelScore: nil, tokenCount: 1)
+        }
+        let ranked = model.rerankPostComposition([suggestion("冷蔵庫"), suggestion("お願いします")], prompt: "よろしく")
+        XCTAssertEqual(ranked.map(\.text), ["お願いします", "冷蔵庫"])
+        XCTAssertNotNil(ranked.first?.modelScore)
+    }
+
     func testDefaultVersionAndSwitch() throws {
         XCTAssertEqual(JapaneseLanguageModelV6.defaultVersion, .v6)
         XCTAssertEqual(JapaneseLanguageModelV6.configuredVersion.displayVersion, "6")

@@ -53,24 +53,51 @@ final class JapaneseCandidateWorker {
         }
         /// When memory pressure last suspended the model (system uptime).
         private var suspendedAt: TimeInterval?
-        func setSuspended(_ value: Bool) {
-            lock.lock(); suspended = value; suspendedAt = value ? ProcessInfo.processInfo.systemUptime : nil; lock.unlock()
+        /// Warnings in a row, each within `pressureWindow` of the one before;
+        /// every one doubles the wait before the model comes back.
+        private var pressureStreak = 0
+        private var lastPressureAt: TimeInterval?
+        func setSuspended(_ value: Bool, now: TimeInterval = ProcessInfo.processInfo.systemUptime) {
+            lock.lock()
+            suspended = value; suspendedAt = value ? now : nil
+            if value {
+                let recent = lastPressureAt.map { now - $0 < Self.pressureWindow } ?? false
+                pressureStreak = recent ? pressureStreak + 1 : 1
+                lastPressureAt = now
+            }
+            lock.unlock()
             KeyboardExtensionStatus.update { $0.modelPaused = value }
         }
-        /// How long a pressure pause lasts at least, and how much memory the
-        /// extension must have left, before the keyboard's next appearance
-        /// lifts it by itself.
-        static let resumeDelay: TimeInterval = 30
+        /// A pressure pause lasts 15 s, then 30 s, 60 s… up to five minutes
+        /// while warnings keep coming; ten quiet minutes start over. The
+        /// extension must also have `resumeMemory` left before the model
+        /// comes back, so a phone that stays short does not reload it into
+        /// the next warning.
+        static let resumeDelays: [TimeInterval] = [15, 30, 60, 120, 300]
+        static let pressureWindow: TimeInterval = 600
         static let resumeMemory = 96 << 20
-        /// Lifts a pressure pause once it is `resumeDelay` old and
-        /// `available` (bytes; 0 where the system sets no limit) is at least
-        /// `resumeMemory`. Only the keyboard's appearance asks: keystrokes
-        /// and host changes never reload the model. True when it lifted.
+        /// The wait for the current pause.
+        var resumeDelay: TimeInterval {
+            lock.lock(); defer { lock.unlock() }
+            return Self.resumeDelays[min(max(pressureStreak, 1), Self.resumeDelays.count) - 1]
+        }
+        /// Seconds until the current pause may lift; nil when there is none.
+        func resumeWait(now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> TimeInterval? {
+            let delay = resumeDelay
+            lock.lock(); defer { lock.unlock() }
+            guard suspended, let since = suspendedAt else { return nil }
+            return max(0, since + delay - now)
+        }
+        /// Lifts a pressure pause once its wait is over and `available`
+        /// (bytes; 0 where the system sets no limit) is at least
+        /// `resumeMemory`. The model then loads with the next request, with
+        /// no notice: the dictionary covered the gap. True when it lifted.
         @discardableResult
         func resumeAfterPressure(now: TimeInterval = ProcessInfo.processInfo.systemUptime,
                                  available: Int = os_proc_available_memory()) -> Bool {
+            let delay = resumeDelay
             lock.lock()
-            guard suspended, let since = suspendedAt, now - since >= Self.resumeDelay,
+            guard suspended, let since = suspendedAt, now - since >= delay,
                   available == 0 || available >= Self.resumeMemory
             else { lock.unlock(); return false }
             suspended = false; suspendedAt = nil
@@ -655,8 +682,12 @@ final class JapaneseCandidateWorker {
                 KeyboardPerformance.record(.modelQueueWait, since: modelQueuedAt)
                 guard !request.isCancelled, !LanguageModelStorage.shared.isSuspended else { return }
                 let scoring = SuggestionScoring()
-                let words = try? LanguageModelStorage.shared.model?.scoredNextWords(prompt: prompt, history: history, cache: scoring.cache,
-                    cancelled: { request.isCancelled || LanguageModelStorage.shared.isSuspended })
+                let stop = { request.isCancelled || LanguageModelStorage.shared.isSuspended }
+                let v6 = LanguageModelStorage.shared.japaneseV6Model
+                let words = v6 != nil
+                    ? try? v6?.scoredNextWords(prompt: prompt, history: history, cancelled: stop)
+                    : try? LanguageModelStorage.shared.model?.scoredNextWords(prompt: prompt, history: history, cache: scoring.cache,
+                        cancelled: stop)
                 guard !request.isCancelled, !LanguageModelStorage.shared.isSuspended else { return }
                 Self.candidateQueue.async {
                     guard !request.isCancelled, !LanguageModelStorage.shared.isSuspended else { return }
@@ -670,8 +701,10 @@ final class JapaneseCandidateWorker {
                     Self.modelQueue.async {
                         KeyboardPerformance.record(.modelQueueWait, since: rankingQueuedAt)
                         guard !request.isCancelled, !LanguageModelStorage.shared.isSuspended else { return }
-                        let suggestions = LanguageModelStorage.shared.model?.rerankPostComposition(pool, prompt: prompt, cache: scoring.cache,
-                            cancelled: { request.isCancelled || LanguageModelStorage.shared.isSuspended }) ?? pool
+                        let stop = { request.isCancelled || LanguageModelStorage.shared.isSuspended }
+                        let suggestions = LanguageModelStorage.shared.japaneseV6Model?.rerankPostComposition(pool, prompt: prompt, cancelled: stop)
+                            ?? LanguageModelStorage.shared.model?.rerankPostComposition(pool, prompt: prompt, cache: scoring.cache,
+                                cancelled: stop) ?? pool
                         guard !request.isCancelled, !suggestions.isEmpty else { return }
                         guard prepare(suggestions) else { return }
                         DispatchQueue.main.async { if !request.isCancelled { completion(suggestions) } }

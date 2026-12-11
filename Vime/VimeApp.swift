@@ -9,6 +9,7 @@ import SwiftUI
 
 @main
 struct VimeApp: App {
+    @UIApplicationDelegateAdaptor(VimeAppDelegate.self) private var appDelegate
     init() {
         VimeExtensionAudit.configureFromLaunchArguments()
         Task { await StorefrontRecorder.record() }

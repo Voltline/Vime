@@ -25,12 +25,13 @@ nonisolated enum ChineseSentenceGeneration {
         /// model too, and every sentence competes on the same total. Off: only
         /// generated sentences, gated on the reranking model alone.
         var unified = true
-        /// Full-syllable input (nihaoshijie) keeps the earlier gate: the lead
-        /// there is already Rime's reranked best, and taking it over cost more
-        /// than it won. Abbreviated or mixed input (nhsj, woxhd) is where
-        /// Rime is weakest: its lead is right about one time in six, the
-        /// search's best about one in three.
-        var unifiedFullSyllables = false
+        /// Full-syllable input (nihaoshijie) joins the pool too, but the lead
+        /// there is already Rime's reranked best, so the search's best needs
+        /// `fullLeadMargin` over it. Abbreviated or mixed input (nhsj, woxhd)
+        /// is where Rime is weakest: its lead is right about one time in six,
+        /// the search's best about one in three. Offline (12-06, with the
+        /// correction overtaking on full syllables): ab full +27/−8, typo +32/−6.
+        var unifiedFullSyllables = true
         /// Rime candidates that join the pool.
         var rimePool = 0
         /// Per-token bonus: the search favors sentences that pack into fewer,
@@ -40,6 +41,8 @@ nonisolated enum ChineseSentenceGeneration {
         /// abbreviated input none: the search's best leads unless the lead
         /// is protected (a learned word, a phrase, or a tolerated slip).
         var leadMargin = -Double.infinity
+        /// The same for full-syllable input.
+        var fullLeadMargin = 1.0
         /// Keep a lead the keys do not spell as typed (Rime's tolerance read
         /// zhogn as 中): the task model scores it under the slip, unfairly low.
         var toleranceGuard = true
@@ -63,9 +66,22 @@ nonisolated enum ChineseSentenceGeneration {
     /// Minimum LM score gap vs `max(currentScore, topModelScore)` to show a supplementary rank-2/3 alternative.
     static let secondaryMargin = -3.5
 
-    /// Whether `input` is eligible for pause-triggered generation: plain lowercase letters in range.
+    /// Whether `input` is eligible for pause-triggered generation: lowercase
+    /// letters in range, with apostrophes between syllables (typed, or put
+    /// there by a syllable picked from the panel) but none first.
     static func wants(_ input: String) -> Bool {
-        letters.contains(input.count) && input.allSatisfy { ("a"..."z").contains($0) }
+        guard input.first != "'", input.allSatisfy({ ("a"..."z").contains($0) || $0 == "'" }) else { return false }
+        return letters.contains(plainKeys(input).count)
+    }
+
+    /// The letters alone, as the task model reads them; apostrophes stay
+    /// syllable breaks only for the search (`ChinesePinyinKeys`).
+    static func plainKeys(_ keys: String) -> String { keys.filter { $0 != "'" } }
+
+    /// Whether every piece between apostrophes reads as full syllables.
+    static func isFullSyllables(_ keys: String) -> Bool {
+        let pieces = keys.split(separator: "'")
+        return !pieces.isEmpty && pieces.allSatisfy { PinyinSpellingCorrection.isFullSyllables(String($0)) }
     }
 
     struct Decision: Equatable, Sendable {
@@ -159,7 +175,7 @@ nonisolated enum ChineseSentenceGeneration {
     /// one total: the best takes rank 1 when it clears `leadMargin` over the
     /// lead (never over a protected one), else shows second; one more shows
     /// within `secondaryMargin`. nil when the lead is not in the pool.
-    static func decide(pool: [Pooled], currentLead: String, leadProtected: Bool) -> Decision? {
+    static func decide(pool: [Pooled], currentLead: String, leadProtected: Bool, fullSyllables: Bool = false) -> Decision? {
         guard let lead = pool.first(where: { $0.text == currentLead }) else { return nil }
         let ranked = pool.enumerated().sorted { a, b in
             a.element.total != b.element.total ? a.element.total > b.element.total : a.offset < b.offset
@@ -170,7 +186,7 @@ nonisolated enum ChineseSentenceGeneration {
         var seen: Set<String> = [currentLead]
         if top.text != currentLead {
             let margin = top.total - lead.total
-            if !leadProtected && margin >= tuning.leadMargin {
+            if !leadProtected && margin >= (fullSyllables ? tuning.fullLeadMargin : tuning.leadMargin) {
                 leads = true
             }
             if leads || margin >= showMargin {
@@ -263,7 +279,7 @@ nonisolated enum ChineseSentenceGeneration {
         switch generator.mode {
         case .task:
             guard let parts = try? ChineseConstrainedGeneration.taskPromptParts(
-                      context: context, keys: keys, tokenizer: generator.tokenizer),
+                      context: context, keys: plainKeys(keys), tokenizer: generator.tokenizer),
                   let output = try? ChineseConstrainedGeneration.generateTask(
                       model: generator.model, vocabulary: generator.vocabulary, lexicon: generator.lexicon,
                       keys: typed, contextPrefix: parts.contextPrefix, keySuffix: parts.keySuffix,
@@ -356,6 +372,7 @@ nonisolated enum ChineseSentenceGeneration {
         currentLeadDisplay: String? = nil,
         leadProtected: Bool,
         rimeCandidates: [String] = [],
+        wholePieces: Bool = false,
         request: ChineseCandidateRanking.Request,
         allows: @escaping @Sendable (String) -> Bool,
         transform: (@Sendable (String) -> String?)? = nil,
@@ -367,10 +384,13 @@ nonisolated enum ChineseSentenceGeneration {
             let stop = { request.isCancelled || storage.isSuspended }
             if !stop(), let model = storage.chineseModel, model.decodingMode == .task,
                let generator = Storage.shared.generator(for: model),
-               let typed = ChinesePinyinKeys(keys) {
+               // Input that reads as full syllables is searched as such, like
+               // Rime: no lone initials (xianzai never as xian z ai).
+               // Shuangpin keys: each piece one syllable whole (`wholePieces`).
+               let typed = ChinesePinyinKeys(keys, wholeSyllables: isFullSyllables(keys), wholePieces: wholePieces) {
                 let context = VimeLanguageModel.sentenceContext(leftContext)
                 if let parts = try? ChineseConstrainedGeneration.taskPromptParts(
-                       context: context, keys: keys, tokenizer: generator.tokenizer),
+                       context: context, keys: plainKeys(keys), tokenizer: generator.tokenizer),
                    let output = try? ChineseConstrainedGeneration.generateTask(
                        model: generator.model, vocabulary: generator.vocabulary, lexicon: generator.lexicon,
                        keys: typed, contextPrefix: parts.contextPrefix, keySuffix: parts.keySuffix,
@@ -389,7 +409,7 @@ nonisolated enum ChineseSentenceGeneration {
                         allowed = output.results.filter { allows($0.text) }
                     }
                     if !allowed.isEmpty, !stop(), tuning.unified, let currentLead,
-                       tuning.unifiedFullSyllables || !PinyinSpellingCorrection.isFullSyllables(keys) {
+                       tuning.unifiedFullSyllables || !isFullSyllables(keys) {
                         // Rime's candidates and the lead join the generated sentences.
                         var seen = Set(allowed.map(\.text))
                         let extras = ([currentLead] + rimeCandidates.prefix(tuning.rimePool)).filter { text in
@@ -417,10 +437,10 @@ nonisolated enum ChineseSentenceGeneration {
                                        generated: allowed.contains { $0.text == member.text })
                             }.filter { $0.model.isFinite && $0.task.isFinite }
                             let tolerated = tuning.toleranceGuard && PinyinSpellingCorrection.letterSpans(
-                                of: currentLead, in: keys, lexicon: generator.lexicon) == nil
+                                of: currentLead, in: plainKeys(keys), lexicon: generator.lexicon) == nil
                             poolObserver?(pool, currentLead, leadProtected || tolerated)
                             if let raw = decide(pool: pool, currentLead: currentLead,
-                                                leadProtected: leadProtected || tolerated) {
+                                                leadProtected: leadProtected || tolerated, fullSyllables: isFullSyllables(keys)) {
                                 decision = transform == nil ? raw
                                     : applyTransform(raw, currentLeadDisplay: currentLeadDisplay,
                                                      transform: { convertedBySimplified[$0] })
@@ -466,17 +486,18 @@ nonisolated enum ChineseSentenceGeneration {
     /// model cannot read them. At a pause the search spells the digits
     /// with whole syllables under the plain language model (lm mode), and
     /// its sentences join Rime's whole-input ones in one pool weighed by
-    /// the language model after the context. Offline (12-04, full pinyin
-    /// typed as digits, no context): the sentence meant is among the
-    /// candidates 59 → 77 % and first 47 → 54–55 %; with the message just
-    /// sent as context, 57 %.
+    /// the language model after the context. Offline (12-05, 1,184 chat
+    /// sentences, full pinyin typed as digits, with the message just sent as
+    /// context): the sentence meant is among Rime's 60 % of the time, among
+    /// the pool 80 %, and first 58–59 %.
     enum NineKey {
         /// Digit counts eligible.
         static let digits = 4...48
         /// Each place down Rime's whole-input candidates costs this much.
         static let rimePlace = 0.5
-        /// A sentence both Rime and the search found gains this much.
-        static let agreement = 1.0
+        /// A sentence both Rime and the search found gains this much
+        /// (offline 0.5 beat 1.0 by about half a point top 1).
+        static let agreement = 0.5
         /// Rime's whole-input candidates that join the pool.
         static let rimePool = 16
         /// Weight of the reading prior (`ChinesePinyinLexicon.readingPrior`):
@@ -487,8 +508,15 @@ nonisolated enum ChineseSentenceGeneration {
         /// The prior of a sentence no reading types the digits as.
         static let unread = -10.0
 
+        /// Digits alone, or digits after syllables picked from the bar
+        /// (xiong'486): picking one tells the search more, so it keeps going
+        /// (offline +7 to +10 points top 1 after a pick). At least two digits
+        /// stay to search, and the keys in all fit `digits`.
         static func wants(_ input: String) -> Bool {
-            digits.contains(input.count) && input.allSatisfy { ("2"..."9").contains($0) }
+            let segments = NineKeyPinyin.segments(input)
+            guard case .digits(let tail)? = segments.last, tail.count >= 2,
+                  segments.dropLast().allSatisfy({ if case .letters = $0 { true } else { false } }) else { return false }
+            return digits.contains(input.filter { $0 != "'" && $0 != " " }.count)
         }
 
         struct Member: Equatable {
@@ -498,9 +526,10 @@ nonisolated enum ChineseSentenceGeneration {
         }
 
         /// Each distinct sentence once, with its total: the model's score
-        /// (`scores[text]`), less `rimePlace` per place among Rime's, plus
-        /// `agreement` when both found it, plus `reading` times its reading
-        /// prior when `prior` is given. Rime's order first, then the search's.
+        /// (`scores[text]`), less `rimePlace` per place among Rime's unless
+        /// the search found it too, plus `agreement` when both found it, plus
+        /// `reading` times its reading prior when `prior` is given. Rime's
+        /// order first, then the search's.
         static func pool(rime: [String], generated: [String], scores: [String: Double],
                          prior: ((String) -> Double?)? = nil) -> [Member] {
             let found = Set(generated), known = Set(rime)
@@ -508,8 +537,11 @@ nonisolated enum ChineseSentenceGeneration {
             var seen = Set<String>(), members: [Member] = []
             for (place, text) in rime.enumerated() where seen.insert(text).inserted {
                 guard let model = scores[text], model.isFinite else { continue }
-                members.append(Member(text: text, model: model, total: model - rimePlace * Double(place)
-                    + (found.contains(text) ? agreement : 0) + read(text)))
+                // A sentence the search found as well is weighed as the search's:
+                // Rime's place says nothing more once the model agrees.
+                let agreed = found.contains(text)
+                members.append(Member(text: text, model: model, total: model
+                    - (agreed ? 0 : rimePlace * Double(place)) + (agreed ? agreement : 0) + read(text)))
             }
             for text in generated where seen.insert(text).inserted {
                 guard let model = scores[text], model.isFinite else { continue }

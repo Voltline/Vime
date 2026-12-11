@@ -29,9 +29,6 @@ final class KeyboardSettingsPanel: UIScrollView {
     private var layoutGroup: UIView?
     private var numberChoices: [UIButton] = []
     private let notice = UILabel()
-    private let neuralStatus = UILabel()
-    private let retryNeural = UIButton(type: .custom)
-    private var retryGroup: UIView?
     private var adaptiveRows: [UIStackView] = []
     /// Rows of two groups, side by side unless the text is too large.
     private var pairs: [UIStackView] = []
@@ -46,8 +43,8 @@ final class KeyboardSettingsPanel: UIScrollView {
     private var icons: [UIImageView] = []
     private var labels: [UILabel] = []
     private var horizontal: [NSLayoutConstraint] = []
-    var onRetryNeural: (() -> Void)?
     var onHistory: (() -> Void)?
+    var onEdit: (() -> Void)?
     var onOpenAppSettings: (() -> Void)?
     var onFeedback: (() -> Void)?
     var onNumberLayoutChange: (() -> Void)?
@@ -173,6 +170,27 @@ final class KeyboardSettingsPanel: UIScrollView {
         hapticGroup.isHidden = UIDevice.current.userInterfaceIdiom == .pad
         stack.addArrangedSubview(hapticGroup)
 
+        // Caret keys and copy/paste in place of the letters, back with the
+        // toolbar arrow like the other panels. Below the feedback controls,
+        // which must stay on the first screen.
+        let edit = UIButton(type: .custom)
+        let editRow = row(symbol: "character.cursor.ibeam",
+            content: [label(String(localized: "文本编辑"), weight: .medium), icon("chevron.right", size: 13)], height: 44)
+        editRow.isUserInteractionEnabled = false
+        editRow.translatesAutoresizingMaskIntoConstraints = false
+        edit.addSubview(editRow)
+        NSLayoutConstraint.activate([
+            editRow.leadingAnchor.constraint(equalTo: edit.leadingAnchor),
+            editRow.trailingAnchor.constraint(equalTo: edit.trailingAnchor),
+            editRow.topAnchor.constraint(equalTo: edit.topAnchor),
+            editRow.bottomAnchor.constraint(equalTo: edit.bottomAnchor)
+        ])
+        edit.accessibilityIdentifier = "vime.setting.edit"
+        edit.accessibilityLabel = String(localized: "文本编辑")
+        edit.accessibilityHint = KeyboardEditPanel.offersCopyAndCut ? String(localized: "移动光标、复制、剪切和粘贴") : String(localized: "移动光标和粘贴")
+        edit.addAction(UIAction { [weak self] _ in self?.onEdit?() }, for: .touchUpInside)
+        stack.addArrangedSubview(group(edit))
+
         numbers.accessibilityLabel = String(localized: "数字键盘布局"); numbers.accessibilityIdentifier = "vime.setting.numbers"
         numbers.setContentHuggingPriority(.required, for: .horizontal)
         numbers.widthAnchor.constraint(greaterThanOrEqualToConstant: 110).isActive = true
@@ -236,27 +254,9 @@ final class KeyboardSettingsPanel: UIScrollView {
         configureTypography(notice, size: 12)
         notice.text = String(localized: "声音与振动需允许完全访问")
         stack.addArrangedSubview(notice)
-        configureTypography(neuralStatus, size: 12)
-        neuralStatus.text = String(localized: "内存紧张后已暂停智能排序，词典输入仍可用。点击下方按钮可重试。")
-        neuralStatus.accessibilityIdentifier = "vime.settings.neural.status"
-        stack.addArrangedSubview(neuralStatus)
-        let retryRow = row(symbol: "arrow.clockwise", content: [label(String(localized: "重试智能排序")), icon("chevron.right", size: 13)], height: 44)
-        retryRow.isUserInteractionEnabled = false
-        retryRow.translatesAutoresizingMaskIntoConstraints = false
-        retryNeural.addSubview(retryRow)
-        NSLayoutConstraint.activate([retryRow.leadingAnchor.constraint(equalTo: retryNeural.leadingAnchor),
-            retryRow.trailingAnchor.constraint(equalTo: retryNeural.trailingAnchor),
-            retryRow.topAnchor.constraint(equalTo: retryNeural.topAnchor),
-            retryRow.bottomAnchor.constraint(equalTo: retryNeural.bottomAnchor)])
-        retryNeural.accessibilityLabel = String(localized: "重试智能排序")
-        retryNeural.accessibilityIdentifier = "vime.settings.neural.retry"
-        retryNeural.addAction(UIAction { [weak self] _ in self?.onRetryNeural?() }, for: .touchUpInside)
-        let retryGroup = group(retryNeural)
-        self.retryGroup = retryGroup
-        stack.addArrangedSubview(retryGroup)
         updateTypography()
         applyTheme()
-        update(hasFullAccess: true, neuralPaused: false)
+        update(hasFullAccess: true)
         registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (panel: KeyboardSettingsPanel, _: UITraitCollection) in
             panel.updateTypography()
             panel.applyTheme()
@@ -269,7 +269,7 @@ final class KeyboardSettingsPanel: UIScrollView {
         horizontal[2].constant = -left - right
     }
 
-    func update(hasFullAccess: Bool, neuralPaused: Bool) {
+    func update(hasFullAccess: Bool) {
         sound.isOn = preferences.sound
         liveConversion.isOn = preferences.liveConversion
         updateLiveConversion()
@@ -282,8 +282,6 @@ final class KeyboardSettingsPanel: UIScrollView {
             hapticValue.text = HapticIntensity.description(preferences.hapticIntensity)
         }
         notice.isHidden = hasFullAccess
-        neuralStatus.isHidden = !neuralPaused
-        retryGroup?.isHidden = !neuralPaused
     }
 
     private static func segmentTitle(for language: KeyboardInputLanguage) -> String {
@@ -307,6 +305,9 @@ final class KeyboardSettingsPanel: UIScrollView {
             return ChineseKeyboardLayout.available.map { layout in
                 (layout.title, preferences.chineseLayout == layout, { preferences.chineseLayout = layout })
             }
+        case .korean?:
+            return [(String(localized: "两套式"), !preferences.koreanTenKey, { preferences.koreanTenKey = false }),
+                    (String(localized: "天地人"), preferences.koreanTenKey, { preferences.koreanTenKey = true })]
         default:
             return []
         }
@@ -365,7 +366,7 @@ final class KeyboardSettingsPanel: UIScrollView {
         groups.forEach { $0.backgroundColor = KeyboardPalette.key }
         icons.forEach { $0.tintColor = KeyboardPalette.text }
         labels.forEach { $0.textColor = KeyboardPalette.text }
-        for item in [hapticValue, notice, neuralStatus] { item.textColor = KeyboardPalette.text.withAlphaComponent(0.6) }
+        for item in [hapticValue, notice] { item.textColor = KeyboardPalette.text.withAlphaComponent(0.6) }
         sound.onTintColor = KeyboardPalette.accent
         liveConversion.onTintColor = KeyboardPalette.accent
         haptics.tintColor = KeyboardPalette.accent

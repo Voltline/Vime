@@ -115,7 +115,9 @@ final class KeyboardCandidateButton: UIButton {
         ruby.lineBreakMode = .byTruncatingTail
         ruby.isHidden = true
         addSubview(ruby)
-        backgroundColor = KeyboardTouchBacking.color
+        // The key surface beneath backs every point for touches; another
+        // backing here would darken the candidate strip.
+        backgroundColor = .clear
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
@@ -184,7 +186,7 @@ final class KeyboardCandidateButton: UIButton {
         }
         if colorChanged {
             setTitleColor(KeyboardPalette.text, for: .normal)
-            annotation.textColor = .secondaryLabel
+            annotation.textColor = KeyboardPalette.secondaryText
             ruby.textColor = annotation.textColor
         }
         if presentation.lateCorrection != nil, indexChanged || colorChanged { colorCorrectedCharacters() }
@@ -289,7 +291,7 @@ final class KeyboardCandidateButton: UIButton {
         highlight.backgroundColor = KeyboardPalette.key
         separator.backgroundColor = KeyboardPalette.text.withAlphaComponent(0.18)
         setTitleColor(KeyboardPalette.text, for: .normal)
-        annotation.textColor = .secondaryLabel
+        annotation.textColor = KeyboardPalette.secondaryText
         ruby.textColor = annotation.textColor
         if presentedPresentation?.lateCorrection != nil { colorCorrectedCharacters() }
     }

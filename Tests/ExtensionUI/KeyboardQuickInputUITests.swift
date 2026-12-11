@@ -237,7 +237,8 @@ final class KeyboardQuickInputUITests: XCTestCase {
                 app.buttons["vime.quickSymbol.("].tap()
                 app.numberKey("1").tap()
                 XCTAssertEqual(editor.value as? String, "((1))", "Input must stay inside nested pairs")
-                XCTAssertEqual(app.staticTexts["vime.extension.marked"].label, "待确认文本：1")
+                XCTAssertEqual(app.staticTexts["vime.extension.marked"].label, "待确认文本：无",
+                               "Digits go straight in unless 数字页转汉字写法 is on")
             } else {
                 XCTAssertEqual(editor.value as? String, "(")
                 app.numberKey("1").tap()

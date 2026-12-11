@@ -107,6 +107,9 @@ void record_commit(VimeRimeSession session, rime::Context *ctx) {
             } else if (auto phrase = rime::As<rime::Phrase>(genuine)) {
                 last.word = phrase->text();
                 last.code.assign(phrase->code().begin(), phrase->code().end());
+            } else if (genuine->type() == "reverse_lookup") {
+                // 五笔's z lookup: a word by its text, with no code of the schema.
+                last.word = genuine->text();
             }
         }
     }
@@ -116,6 +119,10 @@ void record_commit(VimeRimeSession session, rime::Context *ctx) {
 
 std::mutex opencc_lock;
 std::unordered_map<std::string, std::unique_ptr<rime::Opencc>> opencc_converters;
+/// The shared data directory whose `opencc/` folder the converters read.
+/// Kept apart from `shared_dir` (written by vime_rime_start under its own
+/// lock) so conversion works, and is safe, before and without the engine.
+std::string opencc_shared_dir;
 
 bool valid_opencc_config_name(const char *config) {
     if (!config || !*config) return false;
@@ -127,10 +134,10 @@ bool valid_opencc_config_name(const char *config) {
 
 bool convert_with_opencc(const std::string &config, const std::string &text, std::string *result) {
     std::lock_guard<std::mutex> lock(opencc_lock);
-    if (shared_dir.empty()) return false;
+    if (opencc_shared_dir.empty()) return false;
     auto &converter = opencc_converters[config];
     if (!converter) {
-        rime::path path = rime::path(shared_dir) / "opencc" / config;
+        rime::path path = rime::path(opencc_shared_dir) / "opencc" / config;
         converter.reset(new rime::Opencc(path));
     }
     return converter->ConvertText(text, result);
@@ -228,6 +235,13 @@ bool vime_rime_start(const char *shared, const char *user) {
     return guarded([&] {
         shared_dir = shared;
         user_dir = user;
+        {
+            std::lock_guard<std::mutex> lock(opencc_lock);
+            if (opencc_shared_dir != shared_dir) {
+                opencc_shared_dir = shared_dir;
+                opencc_converters.clear();
+            }
+        }
         RIME_STRUCT(RimeTraits, traits);
         traits.shared_data_dir = shared_dir.c_str();
         traits.user_data_dir = user_dir.c_str();
@@ -344,6 +358,23 @@ bool vime_rime_is_composing(VimeRimeSession session) {
     return guarded([&] {
         const char *input = api()->get_input(session);
         return input && *input;
+    });
+}
+
+bool vime_rime_commit_full_code(VimeRimeSession session, int32_t length, const char *alphabet) {
+    return guarded([&] {
+        auto owner = rime::Service::instance().GetSession(session);
+        rime::Context *ctx = owner ? owner->context() : nullptr;
+        if (!ctx || !alphabet || length <= 0 || !ctx->HasMenu()) return false;
+        const std::string &input = ctx->input();
+        if (input.length() != size_t(length) || input.find_first_not_of(alphabet) != std::string::npos) return false;
+        // A word of the table, not a sentence pieced together from shorter codes.
+        auto selected = ctx->GetSelectedCandidate();
+        if (!selected) return false;
+        const std::string &type = rime::Candidate::GetGenuineCandidate(selected)->type();
+        if (type != "table" && type != "user_table") return false;
+        // Selecting the last segment commits the composition (the engine's OnSelect).
+        return ctx->ConfirmCurrentSelection() && ctx->input().empty();
     });
 }
 
@@ -600,6 +631,13 @@ char *vime_rime_character_readings(const char *table) {
     } catch (...) {
         return nullptr;
     }
+}
+
+void vime_rime_opencc_set_shared_data(const char *shared) {
+    if (!shared || !*shared) return;
+    std::lock_guard<std::mutex> lock(opencc_lock);
+    if (!opencc_shared_dir.empty()) return;
+    opencc_shared_dir = shared;
 }
 
 char *vime_rime_opencc_convert(const char *config, const char *text) {
