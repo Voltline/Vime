@@ -805,6 +805,23 @@ extension KeyboardView {
         key.alternateTitle = traits.isEnglish ? "," : traits.period
     }
 
+    /// Letters read lowercase until Shift makes them capitals, as Apple's do:
+    /// always on the iPad, and in English on the iPhone, whose other
+    /// languages keep capital keycaps.
+    func refreshLetterCase() {
+        guard page == .letters, !koreanLayoutActive, !cangjieActive, !bopomofoActive else { return }
+        // 双拼 keycaps carry their own titles on the phone.
+        guard padPlan != nil || shuangpinActive == nil else { return }
+        let lowercase = padPlan != nil || session.inputTraits.isEnglish
+        let upper = !lowercase || (shifted && shiftTypesCapitals)
+        for key in letterKeys {
+            guard let id = key.accessibilityIdentifier, id.hasPrefix("vime.key.") else { continue }
+            let letter = String(id.dropFirst("vime.key.".count))
+            let title = upper ? letter.uppercased() : letter
+            if key.title(for: .normal) != title { key.setTitle(title, for: .normal) }
+        }
+    }
+
     func updateKeyLabels() {
         let active = shifted
         let locked = capsLocked && shiftTypesCapitals
@@ -814,16 +831,7 @@ extension KeyboardView {
             shiftKey?.accessibilityValue = locked ? String(localized: "大写锁定") : active ? String(localized: "已开启") : nil
             shiftKey?.accessibilityTraits = active ? [.keyboardKey, .selected] : .keyboardKey
         }
-        // iPad letters read lowercase until Shift makes them capitals, as Apple's do.
-        if padPlan != nil && page == .letters && !koreanLayoutActive && !cangjieActive && !bopomofoActive {
-            let upper = active && shiftTypesCapitals
-            for key in letterKeys {
-                guard let id = key.accessibilityIdentifier, id.hasPrefix("vime.key.") else { continue }
-                let letter = String(id.dropFirst("vime.key.".count))
-                let title = upper ? letter.uppercased() : letter
-                if key.title(for: .normal) != title { key.setTitle(title, for: .normal) }
-            }
-        }
+        refreshLetterCase()
         if koreanLayoutActive && page == .letters {
             for key in letterKeys {
                 guard let id = key.accessibilityIdentifier, id.hasPrefix("vime.key."),
