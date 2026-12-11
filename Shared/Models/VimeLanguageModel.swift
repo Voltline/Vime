@@ -225,7 +225,11 @@ nonisolated final class VimeLanguageModel {
     }
     private static func exactText(_ a: String, _ b: String) -> Bool { a.utf8.elementsEqual(b.utf8) }
     /// Process physical footprint (what jetsam limits), for load diagnostics.
+    /// -1 where the system has no such figure (Android).
     static func footprintMB() -> Int {
+        #if os(Android)
+        return -1
+        #else
         var info = task_vm_info_data_t()
         var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
         let result = withUnsafeMutablePointer(to: &info) {
@@ -234,6 +238,7 @@ nonisolated final class VimeLanguageModel {
             }
         }
         return result == KERN_SUCCESS ? Int(info.phys_footprint / 1_048_576) : -1
+        #endif
     }
     func predict(_ ids: [Int32]) throws -> MLMultiArray {
         guard !ids.isEmpty, ids.count <= Self.contextLength,

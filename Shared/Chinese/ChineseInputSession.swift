@@ -1,4 +1,6 @@
+#if canImport(CoreText)
 import CoreText
+#endif
 import Foundation
 import os
 
@@ -1291,7 +1293,7 @@ final class ChineseInputSession: KeyboardInputSession {
     /// missed its window and doubled again when twice as many would have
     /// come in time; half while memory runs low.
     private var sentenceLimit: Int {
-        let limit = os_proc_available_memory() < Self.fullSentenceMemory ? weighedSentences / 2 : weighedSentences
+        let limit = ProcessMemory.available() < Self.fullSentenceMemory ? weighedSentences / 2 : weighedSentences
         return max(ChineseCandidateRanking.fewestSentences, limit)
     }
     private var weighedSentences = ChineseCandidateRanking.sentenceLimit
@@ -2551,7 +2553,9 @@ nonisolated final class RimeResultInbox: @unchecked Sendable {
 /// picked for it is not LastResort and has a glyph. Cached per text.
 @MainActor
 enum SystemGlyphs {
+    #if canImport(CoreText)
     private static let base = CTFontCreateUIFontForLanguage(.system, 17, "zh-Hans" as CFString)
+    #endif
     private static var cache: [String: Bool] = [:]
 
     static func draws(_ text: String) -> Bool {
@@ -2564,7 +2568,9 @@ enum SystemGlyphs {
         return value
     }
 
+    /// Without CoreText (Android) every character counts as drawn.
     private static func draws(_ scalar: Unicode.Scalar) -> Bool {
+        #if canImport(CoreText)
         guard let base else { return true }
         let text = String(Character(scalar))
         let font = CTFontCreateForString(base, text as CFString, CFRange(location: 0, length: text.utf16.count))
@@ -2572,5 +2578,8 @@ enum SystemGlyphs {
         var units = Array(text.utf16)
         var glyphs = [CGGlyph](repeating: 0, count: units.count)
         return CTFontGetGlyphsForCharacters(font, &units, &glyphs, units.count) && glyphs[0] != 0
+        #else
+        return true
+        #endif
     }
 }
