@@ -123,6 +123,10 @@ extension KeyboardView {
         modeButton.setTitleColor(KeyboardPalette.secondaryText, for: .normal)
         modeButton.setTitleColor(KeyboardPalette.tertiaryText, for: .highlighted)
         expandButton.tintColor = KeyboardPalette.secondaryText
+        for control in [shortenRange, lengthenRange, wholeRange] {
+            control.configuration?.background.backgroundColor = KeyboardPalette.key
+            control.configuration?.baseForegroundColor = KeyboardPalette.accent
+        }
         syllableDivider.backgroundColor = KeyboardPalette.separator
         divider.backgroundColor = KeyboardPalette.separator
         if showsNextWordClose { expandButton.backgroundColor = .clear }
