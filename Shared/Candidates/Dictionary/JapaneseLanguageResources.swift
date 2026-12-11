@@ -19,7 +19,7 @@ nonisolated final class JapaneseLanguageResources: Sendable {
     static let shared = JapaneseLanguageResources()
     let spellings: [String: Spelling]
     private let words: [String: [Word]]
-    init(bundle: Bundle = .main) {
+    init(bundle: Bundle = .sharedResources) {
         func load<T: Decodable>(_ name: String) -> [T] {
             guard let url = bundle.url(forResource: name, withExtension: "json"),
                   let data = try? Data(contentsOf: url, options: .mappedIfSafe),

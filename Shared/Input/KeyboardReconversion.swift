@@ -23,6 +23,10 @@ enum KeyboardReconversion {
         guard (1...maximumLength).contains(text.count), text.contains(where: isJapanese),
               text.allSatisfy({ isJapanese($0) || isKana($0) }) else { return nil }
         if text.allSatisfy(isKana) { return RomajiConverter.hiragana(text) }
+        #if os(Android)
+        // No CFStringTokenizer transcription on Android: kana text only.
+        return nil
+        #else
         let tokenizer = CFStringTokenizerCreate(nil, text as CFString, CFRange(location: 0, length: (text as NSString).length),
             kCFStringTokenizerUnitWord, Locale(identifier: "ja_JP") as CFLocale)
         var reading = ""
@@ -35,6 +39,7 @@ enum KeyboardReconversion {
             reading += keepingWrittenKana(token, reading: kana) ?? kana
         }
         return !reading.isEmpty && reading.allSatisfy(isKana) ? reading : nil
+        #endif
     }
 
     /// `reading` with the kana `surface` writes taken as written, so a long

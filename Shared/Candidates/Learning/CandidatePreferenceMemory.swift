@@ -91,7 +91,11 @@ nonisolated final class CandidatePreferenceMemory {
         let nanoseconds: Int
         init(_ value: stat) {
             device = value.st_dev; inode = value.st_ino; size = value.st_size
+            #if os(Android)
+            seconds = value.st_mtim.tv_sec; nanoseconds = value.st_mtim.tv_nsec
+            #else
             seconds = value.st_mtimespec.tv_sec; nanoseconds = value.st_mtimespec.tv_nsec
+            #endif
         }
     }
     private var loadedRevision: Revision?

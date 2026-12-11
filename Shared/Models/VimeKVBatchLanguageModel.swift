@@ -228,7 +228,7 @@ nonisolated final class VimeKVBatchLanguageModel {
     /// (2 to 24 MiB), or `defaultRowTokens` when that is unknown.
     func rowTokens() -> Int {
         if let rowTokenLimit { return max(1, rowTokenLimit) }
-        let available = Int(os_proc_available_memory())
+        let available = ProcessMemory.available()
         guard available > 0 else { return Self.defaultRowTokens }
         let budget = min(24 << 20, max(2 << 20, available / 4))
         return max(1, min(maximumBatch * 16, budget / Self.bytesPerRowToken))

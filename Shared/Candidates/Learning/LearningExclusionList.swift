@@ -5,7 +5,7 @@ import Foundation
 /// `Scripts/build_learning_exclusions.py`). The terms themselves never ship.
 /// Typing is never blocked; callers only skip learning and suggestions.
 nonisolated struct LearningExclusionList: Sendable {
-    static let shared = LearningExclusionList(bundle: .main)
+    static let shared = LearningExclusionList(bundle: .sharedResources)
     /// Must match K0/K1 in the build script.
     static let key: (UInt64, UInt64) = (0xDD14_D237_F99F_C171, 0xC869_2948_6087_1512)
     /// Longest match that an everyday word cutting through it can cancel.

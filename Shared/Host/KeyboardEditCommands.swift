@@ -80,9 +80,13 @@ nonisolated enum KeyboardEditCommands {
         guard !before.isEmpty else { return 0 }
         if before.last?.isNewline == true { return 1 }
         var target: String.Index?
+        #if os(Android)
+        target = wordStart(before)
+        #else
         before.enumerateSubstrings(in: before.startIndex..<before.endIndex, options: [.byWords, .reverse]) { _, range, _, stop in
             target = range.lowerBound; stop = true
         }
+        #endif
         let lineStart = before.lastIndex(where: \.isNewline).map { before.index(after: $0) } ?? before.startIndex
         let start = max(target ?? lineStart, lineStart)
         return max(1, before.distance(from: start, to: before.endIndex))
@@ -92,11 +96,40 @@ nonisolated enum KeyboardEditCommands {
         guard !after.isEmpty else { return 0 }
         if after.first?.isNewline == true { return 1 }
         var target: String.Index?
+        #if os(Android)
+        target = wordEnd(after)
+        #else
         after.enumerateSubstrings(in: after.startIndex..<after.endIndex, options: .byWords) { _, range, _, stop in
             target = range.upperBound; stop = true
         }
+        #endif
         let lineEnd = after.firstIndex(where: \.isNewline) ?? after.endIndex
         let end = min(target ?? lineEnd, lineEnd)
         return max(1, after.distance(from: after.startIndex, to: end))
     }
+
+    #if os(Android)
+    // swift-corelibs-foundation has no word enumeration: a word is a run of
+    // letters and digits, and each Han or kana character is a word of its own.
+    private static func isWordCharacter(_ c: Character) -> Bool { c.isLetter || c.isNumber }
+    private static func isIdeograph(_ c: Character) -> Bool {
+        c.unicodeScalars.first.map { $0.properties.isIdeographic || (0x3040...0x30FF).contains($0.value) } ?? false
+    }
+    private static func wordStart(_ text: String) -> String.Index? {
+        guard var index = text.lastIndex(where: isWordCharacter) else { return nil }
+        if isIdeograph(text[index]) { return index }
+        while index > text.startIndex {
+            let previous = text.index(before: index)
+            guard isWordCharacter(text[previous]), !isIdeograph(text[previous]) else { break }
+            index = previous
+        }
+        return index
+    }
+    private static func wordEnd(_ text: String) -> String.Index? {
+        guard var index = text.firstIndex(where: isWordCharacter) else { return nil }
+        if isIdeograph(text[index]) { return text.index(after: index) }
+        while index < text.endIndex, isWordCharacter(text[index]), !isIdeograph(text[index]) { index = text.index(after: index) }
+        return index
+    }
+    #endif
 }

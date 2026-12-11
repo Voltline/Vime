@@ -20,6 +20,10 @@ enum ChineseReconversion {
     }
 
     private static func read(_ text: String, lexicon: ChinesePinyinLexicon) -> [String]? {
+        #if os(Android)
+        // No CFStringTokenizer transcription on Android.
+        return nil
+        #else
         // The dictionary holds simplified characters; the transform keeps
         // one character for one.
         let simplified = text.applyingTransform(StringTransform("Hant-Hans"), reverse: false)
@@ -40,6 +44,7 @@ enum ChineseReconversion {
             syllables += split
         }
         return covered == string.length && !syllables.isEmpty ? syllables : nil
+        #endif
     }
 
     /// Lowercase a–z, with ü as v and tone marks dropped.
