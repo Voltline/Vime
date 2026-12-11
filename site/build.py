@@ -27,6 +27,8 @@ from zoneinfo import ZoneInfo
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
 REPOSITORY = "Voltline/Vime"
+# The public TestFlight beta anyone can join.
+TESTFLIGHT_URL = "https://testflight.apple.com/join/uqGa97xg"
 BUNDLE_ID = "com.Voltline.Vime"
 
 # URL segment, html lang, release notes section, privacy file, time zone, date-time format.
@@ -408,6 +410,7 @@ class Site:
         if live:
             buttons.append(f'<a class="button primary" href="{esc(self.app_store_url(code))}" rel="noopener">'
                            f'{esc(home["appstore"])}</a>')
+        buttons.append(f'<a class="button" href="{TESTFLIGHT_URL}" rel="noopener">{esc(home["testflight"])}</a>')
         buttons.append(f'<a class="button" href="https://github.com/{REPOSITORY}" rel="noopener">'
                        f'{esc(home["source"])}</a>')
         buttons = f'<div class="buttons">{"".join(buttons)}</div>'
@@ -551,7 +554,8 @@ class Site:
             testflight = asc["testflight"]
             card(status["testflight"],
                  f'{html.escape(testflight["version"])} <span class="build">({html.escape(status["build"])} {html.escape(testflight["build"])})</span>',
-                 html.escape(status["uploaded"].format(date=self.date(testflight["date"], code))))
+                 html.escape(status["uploaded"].format(date=self.date(testflight["date"], code))),
+                 f'<a class="more" href="{TESTFLIGHT_URL}" rel="noopener">{html.escape(status["testflight_link"])} →</a>')
         if self.data["next"]:
             card(status["next"], html.escape(self.data["next"]), html.escape(status["next_note"]))
         upcoming = "".join(
