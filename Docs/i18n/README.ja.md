@@ -8,7 +8,7 @@
 
 <a href="https://apps.apple.com/jp/app/id6819158776"><img src="https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/ja-jp" width="110" alt="App Store でダウンロード"></a>
 
-[![App Store](https://img.shields.io/itunes/v/6819158776?label=App%20Store)](https://apps.apple.com/jp/app/id6819158776) ![Platform](https://img.shields.io/badge/platform-iOS%2018%2B-blue) ![Swift](https://img.shields.io/badge/Swift-UIKit%20%2B%20SwiftUI-orange) ![License](https://img.shields.io/badge/license-GPL--3.0--or--later-green)
+[![TestFlight](https://img.shields.io/badge/TestFlight-%E3%83%99%E3%83%BC%E3%82%BF%E3%81%AB%E5%8F%82%E5%8A%A0-0D96F6?logo=apple&logoColor=white)](https://testflight.apple.com/join/uqGa97xg) [![App Store](https://img.shields.io/itunes/v/6819158776?label=App%20Store)](https://apps.apple.com/jp/app/id6819158776) ![Platform](https://img.shields.io/badge/platform-iOS%2018%2B-blue) ![Swift](https://img.shields.io/badge/Swift-UIKit%20%2B%20SwiftUI-orange) ![License](https://img.shields.io/badge/license-GPL--3.0--or--later-green)
 
 </div>
 
