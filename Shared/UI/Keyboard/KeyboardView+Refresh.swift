@@ -120,13 +120,18 @@ extension KeyboardView {
         showsNextWordClose = state.showsNextWords || (emojiSearchActive && panel == .keyboard)
         modeButton.setTitle(traits.modeLabel, for: .normal)
         accessibilityValue = composing ? String(localized: "输入中：\(session.markedText?.text ?? "")") : traits.modeLabel
-        expandButton.backgroundColor = composing ? .clear : KeyboardPalette.key
+        // The open panel's close button keeps its round backing, as the range capsules beside it do.
+        expandButton.backgroundColor = composing && panel == .keyboard ? .clear : KeyboardPalette.key
         divider.isHidden = state.hidesDivider
         divider.backgroundColor = KeyboardPalette.separator
         panelTitle.isHidden = state.hidesPanelTitle
         panelTitle.text = panel == .settings ? String(localized: "快捷设置")
             : panel == .edit ? String(localized: "文本编辑") : rangeDescription ?? String(localized: "候选词")
-        for control in [shortenRange, lengthenRange, wholeRange] { control.isHidden = state.hidesRangeControls }
+        for control in [shortenRange, lengthenRange, wholeRange] {
+            control.isHidden = state.hidesRangeControls
+            control.configuration?.background.backgroundColor = KeyboardPalette.key
+            control.configuration?.baseForegroundColor = KeyboardPalette.accent
+        }
     }
 
     /// Reuses strip buttons in place and keeps the scroll position when the
