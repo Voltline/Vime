@@ -117,14 +117,15 @@ void vime_rime_snapshot_free(VimeRimeSnapshot *snapshot);
 
 /// Phrases of the session's dictionary that begin with `word` read as `code`
 /// (from a snapshot or an earlier continuation), likeliest first, at most
-/// `limit`. `traditional` converts their text as the simplifier would.
+/// `limit`. A non-NULL `opencc_config` (e.g. "s2t.json") converts their
+/// text as the simplifier with that config would.
 VimeRimeContinuations vime_rime_continuations(VimeRimeSession session, const char *word, const char *code,
-                                              int32_t limit, bool traditional);
+                                              int32_t limit, const char *opencc_config);
 /// Phrases continuing `word` (simplified characters) in `session`'s
 /// dictionary, spelled from the readings of its characters, for a word typed
 /// without pinyin, such as by 仓颉 or 速成. As vime_rime_continuations.
 VimeRimeContinuations vime_rime_text_continuations(VimeRimeSession session, const char *word,
-                                                   int32_t limit, bool traditional);
+                                                   int32_t limit, const char *opencc_config);
 void vime_rime_continuations_free(VimeRimeContinuations *continuations);
 
 /// Every single-character entry of a compiled table (`*.table.bin`) as
@@ -140,10 +141,10 @@ void vime_rime_opencc_set_shared_data(const char *shared);
 /// is set, `config` is invalid, or conversion fails. Free with
 /// vime_rime_string_free.
 char *vime_rime_opencc_convert(const char *config, const char *text);
-/// The `simplifier/opencc_config` of `session`'s active schema (e.g.
-/// "s2t.json" or "s2tw.json"), or NULL when unavailable. Free with
-/// vime_rime_string_free.
-char *vime_rime_schema_opencc_config(VimeRimeSession session);
+/// The `<name_space>/opencc_config` of `session`'s active schema (e.g.
+/// "s2t.json" or "s2twp.json"; NULL `name_space` reads "simplifier"), or NULL
+/// when unavailable. Free with vime_rime_string_free.
+char *vime_rime_schema_opencc_config(VimeRimeSession session, const char *name_space);
 void vime_rime_string_free(char *text);
 
 /// Writes the entries of the user dictionary database at `database` (a

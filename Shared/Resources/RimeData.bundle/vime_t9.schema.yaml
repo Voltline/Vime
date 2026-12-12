@@ -1,13 +1,14 @@
 __build_info:
   rime_version: vime
   timestamps:
-    default: 1796344021
+    default: 1797076835
     default.custom: 0
     vime_t9.custom: 0
-    vime_t9.schema: 1796344021
+    vime_t9.schema: 1797076835
 engine:
   filters:
     - simplifier
+    - "simplifier@taiwan"
     - uniquifier
   processors:
     - speller
@@ -51,6 +52,9 @@ speller:
   alphabet: zyxwvutsrqponmlkjihgfedcba23456789
   delimiter: " '"
   initials: zyxwvutsrqponmlkjihgfedcba23456789
+taiwan:
+  opencc_config: s2twp.json
+  option_name: traditionalization_tw
 translator:
   dictionary: vime_pinyin
   enable_word_completion: true

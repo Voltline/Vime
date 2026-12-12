@@ -1,13 +1,14 @@
 __build_info:
   rime_version: vime
   timestamps:
-    default: 1796439623
+    default: 1797076835
     default.custom: 0
     vime_wubi86.custom: 0
-    vime_wubi86.schema: 1796439623
+    vime_wubi86.schema: 1797076835
 engine:
   filters:
     - simplifier
+    - "simplifier@taiwan"
     - uniquifier
   processors:
     - recognizer
@@ -46,6 +47,9 @@ speller:
   auto_select: true
   auto_select_pattern: "^[a-y]{4}$"
   delimiter: " ;'"
+taiwan:
+  opencc_config: s2twp.json
+  option_name: traditionalization_tw
 translator:
   dictionary: vime_wubi86
   disable_user_dict_for_patterns:

@@ -156,6 +156,8 @@ protocol KeyboardInputSession: AnyObject {
     func setKatakanaEnglishEnabled(_ enabled: Bool)
     /// Chinese mode shows traditional characters.
     func setTraditionalChinese(_ enabled: Bool)
+    /// Chinese traditional characters in Taiwan forms and words.
+    func setTaiwanTraditional(_ enabled: Bool)
     /// Chinese mode lets the Chinese model reorder candidates.
     func setChineseLanguageModel(_ enabled: Bool)
     /// Chinese mode also reads these similar sounds (zi for zhi).
@@ -214,6 +216,7 @@ extension KeyboardInputSession {
     func setPinyinLookupEnabled(_ enabled: Bool) {}
     func setKatakanaEnglishEnabled(_ enabled: Bool) {}
     func setTraditionalChinese(_ enabled: Bool) {}
+    func setTaiwanTraditional(_ enabled: Bool) {}
     func setChineseLanguageModel(_ enabled: Bool) {}
     func setFuzzyPinyin(_ groups: FuzzyPinyin) {}
     func setChineseLayout(_ layout: ChineseKeyboardLayout, shuangpin: ShuangpinScheme) {}

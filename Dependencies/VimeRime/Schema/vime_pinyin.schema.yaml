@@ -26,6 +26,7 @@ engine:
     - reverse_lookup_translator@radical_lookup
   filters:
     - simplifier
+    - simplifier@taiwan
     - uniquifier
 # Traditional characters while the app sets this option (OpenCC s2t, in the
 # data's opencc folder). Learning stays on the simplified words underneath.
@@ -45,6 +46,11 @@ radical_lookup:
 simplifier:
   opencc_config: s2t.json
   option_name: traditionalization
+# Taiwan forms and words (OpenCC s2twp: 软件 as 軟體) in place of s2t, while
+# the app sets this option for the Taiwan 繁体 style.
+taiwan:
+  opencc_config: s2twp.json
+  option_name: traditionalization_tw
 speller:
   alphabet: zyxwvutsrqponmlkjihgfedcba
   initials: zyxwvutsrqponmlkjihgfedcba

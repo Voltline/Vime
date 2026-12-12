@@ -104,6 +104,7 @@ final class ChineseInputSession: KeyboardInputSession {
     private var exclusionsActive: Bool
     private var expanded = false
     private var traditional = false
+    private var taiwanTraditional = false
     private var fuzzyPinyin = FuzzyPinyin()
     /// Digits 2–9 spell pinyin (vime_t9); the reading shown comes from the
     /// lead candidate's spelling, and syllables are picked from the rail.
@@ -246,6 +247,12 @@ final class ChineseInputSession: KeyboardInputSession {
             let (chosen, rest) = Self.unchosen(state, keys: true).map { ($0.chosen, String(state.preedit.dropFirst($0.chosen.count))) }
                 ?? ("", state.preedit.isEmpty ? state.input : state.preedit)
             let displayedEcho = (keyed as? ChineseShapeLayout)?.display(code: echo) ?? echo
+            // 双拼 keys that spell no syllables (an English word, mostly)
+            // show as typed rather than read as broken pinyin.
+            if let shuangpin = keyed as? ShuangpinScheme, let typed = shuangpinTypedKeys,
+               shuangpin.syllables(ofKeys: typed.rest.lowercased()) == nil {
+                return KeyboardPreedit(text: typed.chosen + typed.rest + echo)
+            }
             return KeyboardPreedit(text: chosen + keyed.readings(ofPreedit: rest).joined(separator: Self.syllableGap) + displayedEcho)
         }
         // Rime's 拆字 preedit leaves out the u prefix; the letters show as typed.
@@ -762,6 +769,13 @@ final class ChineseInputSession: KeyboardInputSession {
         traditional = enabled
         clearGeneration()
         enqueue(.setTraditional(enabled))
+    }
+
+    func setTaiwanTraditional(_ enabled: Bool) {
+        guard enabled != taiwanTraditional else { return }
+        taiwanTraditional = enabled
+        clearGeneration()
+        enqueue(.setTaiwanForms(enabled))
     }
 
     func setFuzzyPinyin(_ groups: FuzzyPinyin) {
@@ -1782,7 +1796,21 @@ final class ChineseInputSession: KeyboardInputSession {
         return cleared + [.insert(text)]
     }
 
+    /// 双拼: the text chosen so far and the keys typed after it, cased as
+    /// typed. Rime's preedit may respell keys (jv as ju), so only its count
+    /// of keys is taken.
+    private var shuangpinTypedKeys: (chosen: String, rest: String)? {
+        guard keyed is ShuangpinScheme else { return nil }
+        let preedit = state.preedit.isEmpty ? state.input : state.preedit
+        let chosen = String(preedit.prefix { !$0.isASCII })
+        let count = preedit.dropFirst(chosen.count).filter { $0.isASCII && $0 != " " && $0 != "'" }.count
+        return (chosen, String(casedInput.suffix(count)))
+    }
+
     private var typedLiteralBase: String {
+        // Return commits the 双拼 keys as typed: mixed with English, the
+        // pinyin they read as was rarely what was meant.
+        if let typed = shuangpinTypedKeys { return typed.chosen + typed.rest }
         if let keyed {
             let chosen = Self.unchosen(state, keys: true)?.chosen ?? ""
             let rest = String((state.preedit.isEmpty ? state.input : state.preedit).dropFirst(chosen.count))

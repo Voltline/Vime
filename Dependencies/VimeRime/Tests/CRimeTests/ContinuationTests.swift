@@ -23,7 +23,7 @@ final class ContinuationTests: XCTestCase {
 
     private func continuations(_ session: VimeRimeSession, _ word: String, _ code: String, traditional: Bool = false)
         -> [(text: String, genuine: String, code: String)] {
-        var list = vime_rime_continuations(session, word, code, 10, traditional)
+        var list = vime_rime_continuations(session, word, code, 10, traditional ? "s2t.json" : nil)
         defer { vime_rime_continuations_free(&list) }
         return (0..<Int(list.count)).map {
             let item = list.items[$0]

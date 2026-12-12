@@ -30,6 +30,7 @@ struct KeyboardInputMethodsView: View {
     @AppStorage private var koreanTenKey: Bool
     @AppStorage private var chineseLayout: String
     @AppStorage private var shuangpinScheme: String
+    @AppStorage private var taiwanTraditional: Bool
     @AppStorage private var inputLanguage: KeyboardInputLanguage
     private let chineseAvailable: Bool
 
@@ -42,6 +43,7 @@ struct KeyboardInputMethodsView: View {
         _koreanTenKey = AppStorage(wrappedValue: prefs.koreanTenKey, "vime.koreanTenKey", store: store)
         _chineseLayout = AppStorage(wrappedValue: prefs.chineseLayout.rawValue, "vime.chineseLayout", store: store)
         _shuangpinScheme = AppStorage(wrappedValue: prefs.shuangpinScheme.rawValue, "vime.shuangpinScheme", store: store)
+        _taiwanTraditional = AppStorage(wrappedValue: prefs.taiwanTraditional, "vime.taiwanTraditional", store: store)
         _inputLanguage = AppStorage(wrappedValue: prefs.inputLanguage, "vime.inputLanguage", store: store)
         self.chineseAvailable = chineseAvailable
     }
@@ -100,6 +102,14 @@ struct KeyboardInputMethodsView: View {
 
     private func chooseChineseLayout(_ layout: ChineseKeyboardLayout) { chineseLayout = layout.rawValue }
 
+    /// Layouts whose traditional output follows the 繁体样式 setting.
+    static func hasTraditionalStyle(_ layout: ChineseKeyboardLayout) -> Bool {
+        switch layout {
+        case .fullPinyin, .nineKey, .shuangpin, .wubi: true
+        case .bopomofo, .cangjie, .quick, .jyutping: false
+        }
+    }
+
     var body: some View {
         Form {
             Section {
@@ -140,6 +150,14 @@ struct KeyboardInputMethodsView: View {
                             Text("拼音加加").tag(ShuangpinScheme.pyjj.rawValue)
                         } label: { Text("双拼方案"); Text("键面标出各键的韵母") }
                         .accessibilityIdentifier("vime.settings.shuangpinScheme")
+                    }
+                    // 注音 is in Taiwan forms already; 仓颉, 速成 and 粤拼 keep their own.
+                    if ChineseKeyboardLayout(rawValue: chineseLayout).map(Self.hasTraditionalStyle) ?? true {
+                        Picker(selection: $taiwanTraditional) {
+                            Text("标准").tag(false)
+                            Text("台湾").tag(true)
+                        } label: { Text("繁体样式"); Text("台湾样式连词语一起转换，如“软件”转为“軟體”") }
+                        .accessibilityIdentifier("vime.settings.traditionalStyle")
                     }
                 } header: { Text("中文键盘") }
             }
