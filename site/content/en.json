@@ -30,11 +30,11 @@
         },
         {
           "name": "中文",
-          "text": "Pinyin, Shuangpin, 9-key, Zhuyin, Cangjie, Quick and Jyutping. An on-device model picks the most natural sentence."
+          "text": "Pinyin, Shuangpin, 9-key, Zhuyin, Cangjie, Quick, Wubi and Jyutping. An on-device model picks the most natural sentence."
         },
         {
           "name": "한국어",
-          "text": "2-Set Korean that builds syllables for you, with suggestions and corrections."
+          "text": "2-Set or the 10-key Cheonjiin, building syllables for you, with suggestions and corrections."
         },
         {
           "name": "English",
