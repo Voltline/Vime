@@ -1,3 +1,4 @@
+import VimeCore
 import SwiftUI
 
 /// First launch, as one stage. The logo draws itself in the middle of the

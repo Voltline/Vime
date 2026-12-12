@@ -6,11 +6,11 @@
 
 azooKey 是候选生成器，Vime 负责统一展示排序。原始转换和预测、读音边界备选、脚本变体、特殊转换、用户词典、表记变体与纠错进入同一候选池，规范化后去重。顺序不由固定来源拼接或固定片假名位置决定。
 
-[CandidateSnapshot](../../Shared/Candidates/CandidateSnapshot.swift) 保留 surface、ruby / reading、原生 Candidate、来源、消费计数、实际剩余输入、exact / full 标志、预测状态、引擎值、脚本类别、学习资格、纠错 metadata 和 revision。UI 使用独立的 `CandidatePresentation`，排序及确认不降成只有字符串的数组。
+[CandidateSnapshot](../../Packages/VimeEngine/Sources/VimeCore/Candidates/CandidateSnapshot.swift) 保留 surface、ruby / reading、原生 Candidate、来源、消费计数、实际剩余输入、exact / full 标志、预测状态、引擎值、脚本类别、学习资格、纠错 metadata 和 revision。UI 使用独立的 `CandidatePresentation`，排序及确认不降成只有字符串的数组。
 
 ## 基础排序
 
-[CandidateReranker](../../Shared/Candidates/Ranking/CandidateReranker.swift) 集中管理权重和诊断特征：
+[CandidateReranker](../../Packages/VimeEngine/Sources/VimeCore/Candidates/Ranking/CandidateReranker.swift) 集中管理权重和诊断特征：
 
 | 特征 | 作用 |
 | --- | --- |
@@ -61,7 +61,7 @@ azooKey 是候选生成器，Vime 负责统一展示排序。原始转换和预�
 
 后台请求 `requestPostCompositionPredictionCandidates` 并发布 azooKey 原生建议，词典模式和模型不可用时行为相同。
 
-模型生成、历史词召回和末轮重排的代码仍在（[PostCompositionSuggestions.swift](../../Shared/Candidates/Ranking/PostCompositionSuggestions.swift)），但指向已退役的旧模型类型 `VimeLanguageModel`，目前不会运行。
+模型生成、历史词召回和末轮重排的代码仍在（[PostCompositionSuggestions.swift](../../Packages/VimeEngine/Sources/VimeCore/Candidates/Ranking/PostCompositionSuggestions.swift)），但指向已退役的旧模型类型 `VimeLanguageModel`，目前不会运行。
 
 联想保留追加、替换、原生 base Candidate、prediction 对象及终止标志。原生替换的 `text` 可能只是新增后缀，展示与提交须使用完整替换词；例如替换「東京」为「東京都」时，不能删掉「東京」后只写「都」。
 
@@ -69,18 +69,18 @@ azooKey 是候选生成器，Vime 负责统一展示排序。原始转换和预�
 
 ## 特殊候选
 
-Calendar、TimeExpression、CommaSeparatedNumber、Unicode、EmailAddress provider 提供年号、时间、数字格式、Unicode 和邮箱候选。普通文本框日文模式的数字可进入 composition；专用数字字段与英文模式直接输入。Unicode / 邮箱使用独立 ASCII 查询，不重写字面草稿。[JapaneseNumberForms](../../Shared/Candidates/Engine/JapaneseNumberForms.swift) 为纯数字读音生成汉数字、逐位汉数字和大字，为单位读音生成符号；与日期候选一样以低 engine rank 进入候选池，数字页另在快捷候选栏中列出汉数字。
+Calendar、TimeExpression、CommaSeparatedNumber、Unicode、EmailAddress provider 提供年号、时间、数字格式、Unicode 和邮箱候选。普通文本框日文模式的数字可进入 composition；专用数字字段与英文模式直接输入。Unicode / 邮箱使用独立 ASCII 查询，不重写字面草稿。[JapaneseNumberForms](../../Packages/VimeEngine/Sources/VimeCore/Candidates/Engine/JapaneseNumberForms.swift) 为纯数字读音生成汉数字、逐位汉数字和大字，为单位读音生成符号；与日期候选一样以低 engine rank 进入候选池，数字页另在快捷候选栏中列出汉数字。
 
 词语相关 emoji 来自依赖的 TextReplacer 数据，与 lexical 分源；其覆盖范围不同于 Vime 的完整 Emoji 面板。动态格式与 emoji 不冒充可学习的普通词条。
 
-入口代码：[引擎](../../Shared/Candidates/Engine/JapaneseCandidateEngine.swift)、[worker](../../Shared/Candidates/Engine/JapaneseCandidateWorker.swift)、[联想模型](../../Shared/Candidates/Ranking/PostCompositionSuggestions.swift)。
+入口代码：[引擎](../../Packages/VimeEngine/Sources/VimeCore/Candidates/Engine/JapaneseCandidateEngine.swift)、[worker](../../Packages/VimeEngine/Sources/VimeCore/Candidates/Engine/JapaneseCandidateWorker.swift)、[联想模型](../../Packages/VimeEngine/Sources/VimeCore/Candidates/Ranking/PostCompositionSuggestions.swift)。
 
 ## 中文
 
-Rime 生成候选。[ChineseCandidateList](../../Shared/Chinese/ChineseCandidateList.swift) 决定各来源的位置：Rime 候选、拼音纠错、模型生成的整句、用户词典、中英混输、日期时间等特殊转换和通讯录姓名。同一组来源总是排出同样的顺序，与结果到达先后无关。
+Rime 生成候选。[ChineseCandidateList](../../Packages/VimeEngine/Sources/VimeCore/Chinese/ChineseCandidateList.swift) 决定各来源的位置：Rime 候选、拼音纠错、模型生成的整句、用户词典、中英混输、日期时间等特殊转换和通讯录姓名。同一组来源总是排出同样的顺序，与结果到达先后无关。
 
 模型只在 Rime 的前 8 个整词候选和整句之间换位置，部分匹配、学过的词和不允许建议的内容保持原位（有过明确否定反馈的学过的词除外）。Rime 的原顺序作为先验，上一键首句已经确定的部分有保持加分，并叠加本机的个人搭配偏好。60 ms 内没有结果就先显示 Rime 顺序，300 ms 内到达的结果可以更新一次。停顿后另有整句纠错和整句生成。下一词联想来自 Rime 词典中以刚确认的词开头的词组，模型就绪时重排并补充。
 
 ## 韩语
 
-[KoreanInputSession](../../Shared/Korean/KoreanInputSession.swift) 不使用语言模型。组字中的候选依次来自：学过的词、当前词本身、字母级纠错、词库补全、词干加助词；只用过一次的词库外词语排在最后。确认后的下一词联想先取学过的相邻词，再取词库的二元数据。
+[KoreanInputSession](../../Packages/VimeEngine/Sources/VimeCore/Korean/KoreanInputSession.swift) 不使用语言模型。组字中的候选依次来自：学过的词、当前词本身、字母级纠错、词库补全、词干加助词；只用过一次的词库外词语排在最后。确认后的下一词联想先取学过的相邻词，再取词库的二元数据。

@@ -1,3 +1,4 @@
+import VimeCore
 import SwiftUI
 
 /// The input languages the keyboard offers and the one layout each types

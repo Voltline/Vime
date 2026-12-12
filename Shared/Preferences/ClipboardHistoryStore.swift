@@ -1,3 +1,4 @@
+import VimeCore
 import Foundation
 import CryptoKit
 import SQLite3

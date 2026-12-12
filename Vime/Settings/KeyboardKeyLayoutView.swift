@@ -1,3 +1,4 @@
+import VimeCore
 import SwiftUI
 
 /// Row on the 定制 page leading to the key layout editor.

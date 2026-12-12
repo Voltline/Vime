@@ -36,6 +36,6 @@
 
 触摸面统一管理 ownership，装饰层不参与命中。连续打字的小幅移动与明确上滑分别处理；抬指不能自行创建符号手势。修改候选或皮肤时保持该输入边界。
 
-[KeyboardPerformance](../../Shared/Diagnostics/KeyboardPerformance.swift) 提供转换、重排、纠错、联想及发布计时；扩展审计与触摸诊断按开发开关启用。计时是当前运行的观测值，软预算不等于单次引擎调用的硬超时。
+[KeyboardPerformance](../../Packages/VimeEngine/Sources/VimeCore/Diagnostics/KeyboardPerformance.swift) 提供转换、重排、纠错、联想及发布计时；扩展审计与触摸诊断按开发开关启用。计时是当前运行的观测值，软预算不等于单次引擎调用的硬超时。
 
-入口代码：[会话](../../Shared/Input/KeyboardSession.swift)、[宿主连接](../../Shared/Host/KeyboardHostConnection.swift)、[扩展控制器](../../Keyboard/KeyboardViewController.swift)。
+入口代码：[会话](../../Packages/VimeEngine/Sources/VimeCore/Input/KeyboardSession.swift)、[宿主连接](../../Packages/VimeEngine/Sources/VimeCore/Host/KeyboardHostConnection.swift)、[扩展控制器](../../Keyboard/KeyboardViewController.swift)。

@@ -18,8 +18,8 @@ final class AppDictionaryIntentTests: XCTestCase {
     }
 
     private var writer: Vime.DictionaryIntentWriter {
-        Vime.DictionaryIntentWriter(japanese: Vime.JapaneseUserDictionaryStore(directory: directory, defaults: defaults),
-                                    chinese: Vime.ChineseUserDictionaryStore(directory: directory, defaults: defaults))
+        Vime.DictionaryIntentWriter(japanese: VimeCore.JapaneseUserDictionaryStore(directory: directory, defaults: defaults),
+                                    chinese: VimeCore.ChineseUserDictionaryStore(directory: directory, defaults: defaults))
     }
 
     func testAddsNormalizedWordsOnceToEachDictionary() throws {

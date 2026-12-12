@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 /// The clipboard the editing panel copies to and pastes from. A keyboard

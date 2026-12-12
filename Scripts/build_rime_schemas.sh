@@ -11,7 +11,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 out=Shared/Resources/RimeData.bundle
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
-cp Dependencies/VimeRime/Schema/*.yaml "$work/"
+cp Packages/VimeEngine/Dependencies/VimeRime/Schema/*.yaml "$work/"
 python3 Scripts/generate_pinyin_algebra.py --variants "$work"
 python3 - "$work" <<'PY'
 import pathlib, sys
@@ -39,10 +39,10 @@ done
 wubi=false
 for name in ${@:-vime_t9}; do [ "$name" = "vime_wubi86" ] && wubi=true; done
 $wubi && python3 Scripts/build_rime_wubi.py "$work"
-swift build -c release --package-path Dependencies/VimeRime --product vime-rime-build >/dev/null
+swift build -c release --package-path Packages/VimeEngine/Dependencies/VimeRime --product vime-rime-build >/dev/null
 # The English dictionary has no source here, so Rime reports a failure after
 # building the pinyin schemas; the check below is what counts.
-"$(swift build -c release --package-path Dependencies/VimeRime --show-bin-path)/vime-rime-build" "$work" "$work/staging" || true
+"$(swift build -c release --package-path Packages/VimeEngine/Dependencies/VimeRime --show-bin-path)/vime-rime-build" "$work" "$work/staging" || true
 for name in ${@:-vime_t9}; do
   test -s "$work/staging/$name.prism.bin" || { echo "error: $name.prism.bin was not built" >&2; exit 1; }
   cp "$work/staging/$name.schema.yaml" "$work/staging/$name.prism.bin" "$out/"

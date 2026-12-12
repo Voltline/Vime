@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 // Publishes session and panel state to the toolbar, strip, panels and keys.

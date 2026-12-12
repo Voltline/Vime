@@ -14,7 +14,7 @@ azooKey Learning Memory 记录真实候选选择，影响引擎转换与原生�
 
 只有接受的事件进入学习。点击候选、用空格切换到非首选再确认，都提供主动选择证据；惯性确认首选仅提供较弱的频次证据。无宿主的直接测试接口仅用于组件验证，不覆盖真实扩展的回执路径。
 
-[CandidateLearningFeedback](../../Shared/Candidates/Learning/CandidateLearningFeedback.swift) 管理该边界；[KeyboardHostConnection](../../Shared/Host/KeyboardHostConnection.swift) 提供正文、字段与提交回执。
+[CandidateLearningFeedback](../../Packages/VimeEngine/Sources/VimeCore/Candidates/Learning/CandidateLearningFeedback.swift) 管理该边界；[KeyboardHostConnection](../../Packages/VimeEngine/Sources/VimeCore/Host/KeyboardHostConnection.swift) 提供正文、字段与提交回执。
 
 ## 原生学习
 
@@ -22,11 +22,11 @@ azooKey Learning Memory 记录真实候选选择，影响引擎转换与原生�
 
 引擎保留真实 Candidate，使用独立 learning session 管理 `setCompletedData` 与 `updateLearningData`，避免普通候选查询切换污染已确认上下文。原生确认后联想使用 `updateLearningData(base, with: prediction)`，不能把展示字符串伪装成原生对象。
 
-接受反馈及生命周期边界在后台调用 `commitUpdateLearningData()`；按键查询不写学习磁盘。当前 API 调用次序与 session 切换以 [引擎实现](../../Shared/Candidates/Engine/JapaneseCandidateEngine.swift) 为准。
+接受反馈及生命周期边界在后台调用 `commitUpdateLearningData()`；按键查询不写学习磁盘。当前 API 调用次序与 session 切换以 [引擎实现](../../Packages/VimeEngine/Sources/VimeCore/Candidates/Engine/JapaneseCandidateEngine.swift) 为准。
 
 ## Vime 偏好
 
-[CandidatePreferenceMemory](../../Shared/Candidates/Learning/CandidatePreferenceMemory.swift) 按 scope、reading、surface 和上下文记录 evidence、确认次数及时间。普通频次至少需要两次确认；主动选择从第一次开始加分，同一上下文重复选择形成更强保护。频次按 30 天半衰期衰减，近期加分按较短窗口衰减。
+[CandidatePreferenceMemory](../../Packages/VimeEngine/Sources/VimeCore/Candidates/Learning/CandidatePreferenceMemory.swift) 按 scope、reading、surface 和上下文记录 evidence、确认次数及时间。普通频次至少需要两次确认；主动选择从第一次开始加分，同一上下文重复选择形成更强保护。频次按 30 天半衰期衰减，近期加分按较短窗口衰减。
 
 主动偏好优先使用末尾 12 字的上下文，其次使用末尾 4 字；12 字上下文桶匹配时，重复选择可以保护候选顺序并跳过模型比较。只匹配短尾或没有匹配记录的新句子保留全局习惯作为词典回退，但不能据此关闭模型重排。日语模型的评分不叠加偏好分数：学习结果影响词典排序，受保护的首选保持首位，其余顺序由模型决定。具体上下文中的新选择可以覆盖全局习惯，更新的主动纠正也可以取代旧习惯。同一轮已经显示的候选仍冻结顺序，学习影响后续输入。
 
@@ -52,9 +52,9 @@ Vime 层按新增事件积累 delta，写入时使用独立 `.lock` 文件的跨
 
 ## 中文
 
-- **Rime 用户词典** `vime_pinyin`：拼音输入按用户的选择记词。词典只由键盘写入；主 App 读取副本，删除和导入写成待处理文件，键盘下次启动 Rime 时合并（[ChineseLearnedWords](../../Shared/Chinese/ChineseLearnedWords.swift)）。.scel 细胞词库的词以次数 1 写入待处理文件；合并时 Rime 的 `UserDbImporter` 对正次数取较大值、删除记为负数，所以导入不会降低已学词的次数，已删除的词若在词库中出现会重新加入。
-- **个人搭配偏好**（[ChinesePersonalRankingCache](../../Shared/Chinese/ChinesePersonalRankingCache.swift)）：前文只保存截断的 SHA-256 摘要。同一搭配至少选择两次才加分，按 30 天半衰期衰减，加分有上限。跳过首选另选，或上屏后立即删掉整词，记为负反馈；负反馈需要累积两次左右才生效，按 14 天半衰期衰减。
+- **Rime 用户词典** `vime_pinyin`：拼音输入按用户的选择记词。词典只由键盘写入；主 App 读取副本，删除和导入写成待处理文件，键盘下次启动 Rime 时合并（[ChineseLearnedWords](../../Packages/VimeEngine/Sources/VimeCore/Chinese/ChineseLearnedWords.swift)）。.scel 细胞词库的词以次数 1 写入待处理文件；合并时 Rime 的 `UserDbImporter` 对正次数取较大值、删除记为负数，所以导入不会降低已学词的次数，已删除的词若在词库中出现会重新加入。
+- **个人搭配偏好**（[ChinesePersonalRankingCache](../../Packages/VimeEngine/Sources/VimeCore/Chinese/ChinesePersonalRankingCache.swift)）：前文只保存截断的 SHA-256 摘要。同一搭配至少选择两次才加分，按 30 天半衰期衰减，加分有上限。跳过首选另选，或上屏后立即删掉整词，记为负反馈；负反馈需要累积两次左右才生效，按 14 天半衰期衰减。
 
 ## 韩语
 
-[KoreanPersonalLearningStore](../../Shared/Korean/KoreanPersonalLearningStore.swift) 记录词频和相邻词，最多 1,024 个词和 512 个相邻对，保存在 `KoreanPersonalLearning.json`。刚上屏的词被立即删除时撤销这次学习。文件只在韩语输入启用时加载，主 App 删除词语后键盘按文件修改时间重新读取。
+[KoreanPersonalLearningStore](../../Packages/VimeEngine/Sources/VimeCore/Korean/KoreanPersonalLearningStore.swift) 记录词频和相邻词，最多 1,024 个词和 512 个相邻对，保存在 `KoreanPersonalLearning.json`。刚上屏的词被立即删除时撤销这次学习。文件只在韩语输入启用时加载，主 App 删除词语后键盘按文件修改时间重新读取。

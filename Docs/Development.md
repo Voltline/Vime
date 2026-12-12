@@ -4,7 +4,7 @@
 
 最低部署版本为 iOS 18。使用支持工程当前 SDK 的 Xcode 打开 [Vime.xcodeproj](../Vime.xcodeproj)，选择 `Vime` scheme。首次构建需解析 SwiftPM 依赖，固定修订见 [Package.resolved](../Vime.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved)。
 
-安装到设备前，为主 App、`VimeKeyboard` 和所用测试 target 配置签名。App 与扩展须使用相同 App Group；当前标识为 `group.com.Voltline.Vime`。更换标识时同时核对 [App entitlements](../Configuration/Vime.entitlements)、[扩展配置](../Keyboard/Info.plist)、[设置存储](../Shared/Preferences/KeyboardPreferences.swift) 及引擎的共享容器配置。
+安装到设备前，为主 App、`VimeKeyboard` 和所用测试 target 配置签名。App 与扩展须使用相同 App Group；当前标识为 `group.com.Voltline.Vime`。更换标识时同时核对 [App entitlements](../Configuration/Vime.entitlements)、[扩展配置](../Keyboard/Info.plist)、[设置存储](../Packages/VimeEngine/Sources/VimeCore/Preferences/KeyboardPreferences.swift) 及引擎的共享容器配置。
 
 模型资源随仓库提供。构建前可在仓库根目录运行：
 
@@ -84,7 +84,7 @@ bash Scripts/test.sh --extension                       # 真实键盘扩展的 U
 
 单个耗时十秒以上的语料守卫和模型一致性用例（约占全部耗时的三分之二）开头调用 `skipSlowTestUnlessFullRun()`，除 `--full` 外的各级都跳过它们；点名类或方法、加 `--full`、以及 `verify_review.sh` 都会运行。
 
-`VimeKeyboardTests` 不再自己编译 `Shared`：它以 Vime.app 为宿主，通过 `-testable-import-module Vime` 隐式 `@testable import Vime`，只额外编译 `Keyboard/` 和测试代码；App 不打包的中文模型、分词器和清单由测试 bundle 单独携带，用 `Bundle(for:)` 读取。因此 App 与键盘扩展的 Swift 并发设置须保持一致（都不设默认 MainActor 隔离），`Vime/` 里需要主线程的类型显式标 `@MainActor`。
+`VimeKeyboardTests` 不再自己编译 `Shared`：它以 Vime.app 为宿主，通过 `-testable-import-module` 隐式导入 `Vime` 与 `VimeCore` 的内部接口，只额外编译 `Keyboard/` 和测试代码；App 不打包的中文模型、分词器和清单由测试 bundle 单独携带，用 `Bundle(for:)` 读取。因此 App 与键盘扩展的 Swift 并发设置须保持一致（都不设默认 MainActor 隔离），`Vime/` 里需要主线程的类型显式标 `@MainActor`。
 
 [KeyboardBudgetTests](../Tests/UIKit/Diagnostics/KeyboardBudgetTests.swift) 随 `--all`、`--full` 和 `diagnostics` 模块运行（CI 上跳过），检查热状态下按键到候选的 p50/p95、按键在主线程的耗时、连续 120 次输入并确认后的内存增长，以及 1,024 条词典的导入导出耗时。上限约为本机 Debug 模拟器实测的四倍，只拦截明显变慢或内存持续增长的改动；数值逐项打印为 `VIME_BUDGET` 行，`test.sh` 在汇总后列出，便于对比趋势。模拟器数字不能代替真机扩展的内存与性能验收。确有理由放宽上限时，在同一提交里写明新的实测值。
 

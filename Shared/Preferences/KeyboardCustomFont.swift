@@ -1,3 +1,4 @@
+import VimeCore
 import CoreText
 import Foundation
 import UIKit

@@ -1,3 +1,4 @@
+import VimeCore
 import AppIntents
 
 /// Which user dictionary a Shortcuts action writes to.

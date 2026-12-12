@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 /// Caret keys, clipboard actions and editing keys in place of the letters.

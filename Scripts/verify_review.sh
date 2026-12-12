@@ -22,7 +22,7 @@ manifest() {
   python3 - "$1" <<'PY'
 import hashlib, json, pathlib, subprocess, sys
 paths = subprocess.check_output(['git', 'ls-files', '-co', '--exclude-standard', '-z']).decode().split('\0')
-prefixes = ('Shared/', 'Keyboard/', 'Vime/', 'Tests/', 'Scripts/', 'Configuration/', 'Dependencies/')
+prefixes = ('Shared/', 'Keyboard/', 'Vime/', 'Tests/', 'Scripts/', 'Configuration/', 'Packages/')
 files = {}
 for name in sorted(set(paths)):
     p = pathlib.Path(name)

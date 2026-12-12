@@ -1,3 +1,4 @@
+import VimeCore
 //
 //  VimeApp.swift
 //  Vime

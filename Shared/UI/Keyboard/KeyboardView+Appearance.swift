@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 // Feedback, scroll styling, skins and theme.

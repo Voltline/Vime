@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 // The Chinese nine-key pad: digits 2–9 spell pinyin (vime_t9), laid out as the

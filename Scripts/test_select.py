@@ -50,8 +50,14 @@ SOURCE_MODULE = {
     "Shared/Chinese": "zh", "Shared/Korean": "ko", "Shared/Input": "ja", "Shared/Candidates": "ja",
     "Shared/UI": "keyboard", "Shared/Host": "keyboard", "Shared/Preferences": "keyboard",
     "Shared/Models": "models", "Shared/Diagnostics": "diagnostics", "Keyboard": "keyboard", "Vime": "app",
-    "Dependencies/VimeRime": "zh", "Shared/Resources/RimeData.bundle": "zh",
+    "Packages/VimeEngine/Dependencies/VimeRime": "zh", "Shared/Resources/RimeData.bundle": "zh",
 }
+# The core keeps the same module layout as the platform-specific sources.
+SOURCE_MODULE.update({
+    path.replace("Shared/", "Packages/VimeEngine/Sources/VimeCore/"): module
+    for path, module in SOURCE_MODULE.items() if path.startswith("Shared/") and not path.startswith("Shared/Resources/")
+})
+SOURCE_MODULE["Packages/VimeEngine/Dependencies/VimeSentencePiece"] = "models"
 # Changes here need no unit tests.
 NO_TESTS = re.compile(r"^(Docs/|site/|\.github/|Artifacts/|Scripts/|ci_scripts/|Tests/ExtensionUI/)|\.md$|"
                       r"^Shared/Resources/Localizable\.xcstrings$|^(LICENSE|CONTRIBUTING)")

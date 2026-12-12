@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 /// Continuous while dragging; release near a marker settles on that marker.

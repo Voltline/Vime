@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 /// Scroll view for candidate strips and grids that always cancels button tracking
