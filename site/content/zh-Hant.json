@@ -5,7 +5,8 @@
     "privacy": "隱私權政策",
     "changelog": "更新紀錄",
     "language": "語言",
-    "source": "原始碼"
+    "source": "原始碼",
+    "android": "Android"
   },
   "home": {
     "title": "Vime：離線多語言輸入法",
@@ -140,7 +141,42 @@
       ],
       "cta_title": "開始用 Vime 打字。",
       "cta_text": "需要 iOS 18 或以上版本，iPhone 和 iPad 通用。"
-    }
+    },
+    "android_link": "也有 Android 版（開發中）"
+  },
+  "android": {
+    "title": "Vime for Android",
+    "badge": "開發中",
+    "description": "Vime 的 Android 版，與 iOS 版共用同一套離線輸入引擎，目前支援中文和日文。",
+    "lead": "與 iOS 版共用同一套輸入引擎，轉換、校正、學習和預測都在本機完成。目前仍在開發中，先支援中文和日文。",
+    "download": "下載 APK",
+    "releases": "所有版本",
+    "source": "檢視原始碼",
+    "latest": "最新版本",
+    "prerelease": "最新測試版",
+    "none": "還沒有發布安裝檔。第一個測試版發布後，可以在這裡下載。",
+    "ready_title": "已經可以用",
+    "ready": [
+      "**中文**：全拼和九宮格，支援整句輸入和簡拼，由本機模型調整候選順序。",
+      "**日文**：羅馬字全鍵盤或假名九宮格，支援分段轉換和即時轉換。",
+      "**英文**：在鍵盤上切換後直接輸入。",
+      "簡繁切換、剪貼簿記錄、文字編輯面板、單手模式、外觀主題和自訂字型。"
+    ],
+    "missing_title": "暫不支援",
+    "missing": [
+      "雙拼、五筆、注音、倉頡、速成和粵拼",
+      "韓文鍵盤",
+      "英文滑行輸入、橫向和平板配置"
+    ],
+    "install_title": "安裝",
+    "install": [
+      "下載 APK，依系統提示允許從瀏覽器或檔案管理員安裝 App。",
+      "開啟 Vime，依引導在系統設定中啟用 Vime 鍵盤。",
+      "在任何輸入框切換輸入法，選擇 Vime。"
+    ],
+    "install_note": "需要 Android 9 或以上版本，以及 64 位元 ARM 處理器（arm64-v8a）。安裝檔只在 GitHub 發布，簽章始終不變，新版可以直接覆蓋安裝。",
+    "engine_title": "與 iOS 版的關係",
+    "engine": "iOS 鍵盤的輸入引擎（排序、校正、學習和預測）編譯成 Android 上的原生程式庫，中文和日文用的是同一套程式碼。App 不要求網路權限，輸入內容和剪貼簿都不會離開手機。"
   },
   "privacy": {
     "title": "隱私權政策",
@@ -197,7 +233,10 @@
       "PROCESSING_FOR_APP_STORE": "正在處理",
       "PROCESSING_FOR_DISTRIBUTION": "正在處理",
       "WAITING_FOR_EXPORT_COMPLIANCE": "等待出口合規"
-    }
+    },
+    "android": "Android",
+    "android_none": "開發中",
+    "android_link": "了解 Android 版"
   },
   "footer": {
     "license": "以 GPL-3.0-or-later 授權發布。",

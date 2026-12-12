@@ -4,8 +4,8 @@
 The home page text comes from site/content/<language>.json. The privacy
 policy is read from Docs/Guides at --privacy-ref (the released app), the
 changelog from published GitHub Releases, and the version status from the
-public App Store lookup, App Store Connect (when the ASC_* keys are set) and
-Scripts/release_version.py. Only versions, states and dates are published.
+public App Store lookup, App Store Connect (when the ASC_* keys are set),
+Scripts/release_version.py and the Android repository's releases. Only versions, states and dates are published.
 """
 
 import argparse
@@ -27,6 +27,8 @@ from zoneinfo import ZoneInfo
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
 REPOSITORY = "Voltline/Vime"
+# The Android client, built from the same engine in its own repository.
+ANDROID_REPOSITORY = "Voltline/Vime-Android"
 # The public TestFlight beta anyone can join.
 TESTFLIGHT_URL = "https://testflight.apple.com/join/uqGa97xg"
 BUNDLE_ID = "com.Voltline.Vime"
@@ -41,7 +43,7 @@ LANGUAGES = {
 }
 # The App Store storefront each language links to.
 STOREFRONTS = {"zh-hans": "cn", "zh-hant": "tw", "ja": "jp", "en": "us", "ko": "kr"}
-PAGES = {"home": "", "privacy": "privacy/", "changelog": "changelog/"}
+PAGES = {"home": "", "android": "android/", "privacy": "privacy/", "changelog": "changelog/"}
 # TestFlight cuts and the App Store submission, in Beijing time (weekdays, hour).
 SCHEDULE = {"next_cut": ((2, 3, 4), 3)}
 BEIJING = ZoneInfo("Asia/Shanghai")
@@ -158,15 +160,32 @@ def fetch_json(url, headers=None, attempts=3):
             time.sleep(2 * (attempt + 1))
 
 
-def releases():
+def releases(repository=REPOSITORY):
     """Published releases, newest first. Drafts are skipped."""
     headers = {"Accept": "application/vnd.github+json"}
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    items = fetch_json(f"https://api.github.com/repos/{REPOSITORY}/releases?per_page=100", headers)
+    items = fetch_json(f"https://api.github.com/repos/{repository}/releases?per_page=100", headers)
     published = [item for item in items if not item.get("draft") and item.get("published_at")]
     return sorted(published, key=lambda item: item["published_at"], reverse=True)
+
+
+def android_release():
+    """The newest published Android release with an APK, test builds included,
+    or None. A failure only warns: the page then offers the source alone."""
+    try:
+        items = releases(ANDROID_REPOSITORY)
+    except OSError as error:
+        warn(f"Could not read the Android releases: {error}")
+        return None
+    for item in items:
+        apks = [asset for asset in item.get("assets", []) if asset["name"].lower().endswith(".apk")]
+        if apks:
+            return {"version": item.get("name") or item["tag_name"], "date": item["published_at"],
+                    "prerelease": item.get("prerelease", False), "url": item["html_url"],
+                    "apk": apks[0]["browser_download_url"], "size": apks[0].get("size", 0)}
+    return None
 
 
 def release_sections(body):
@@ -329,7 +348,7 @@ class Site:
         page_current, language_current = ' aria-current="page"', ' aria-current="true"'
         nav = "".join(
             f'<a href="{self.url(f"{code}/{PAGES[item]}")}"{page_current if item == key else ""}>'
-            f'{html.escape(text["nav"][item])}</a>' for item in ("privacy", "changelog"))
+            f'{html.escape(text["nav"][item])}</a>' for item in ("android", "privacy", "changelog"))
         languages = "".join(
             f'<li><a href="{self.url(f"{other}/{path}")}" hreflang="{LANGUAGES[other][0]}" lang="{LANGUAGES[other][0]}"'
             f' data-lang="{other}"{language_current if other == code else ""}>'
@@ -376,6 +395,7 @@ class Site:
 <div class="footer-brand"><img src="{self.url('logo.svg')}" alt="" width="22" height="22"><span>Vime</span></div>
 <nav aria-label="Footer">
 <a href="{self.url(f'{code}/')}">{html.escape(text['nav']['home'])}</a>
+<a href="{self.url(f'{code}/android/')}">{html.escape(text['nav']['android'])}</a>
 <a href="{self.url(f'{code}/privacy/')}">{html.escape(text['nav']['privacy'])}</a>
 <a href="{self.url(f'{code}/changelog/')}">{html.escape(text['nav']['changelog'])}</a>
 <a href="https://github.com/{REPOSITORY}" rel="noopener">GitHub</a>
@@ -493,6 +513,7 @@ class Site:
 <p>{esc(story['cta_text'])}</p>
 {buttons}
 {self.chips(code)}
+<p class="android-link"><a class="more" href="{self.url(f'{code}/android/')}">{esc(home['android_link'])} →</a></p>
 </section>
 </div>
 """
@@ -558,6 +579,15 @@ class Site:
                  f'<a class="more" href="{TESTFLIGHT_URL}" rel="noopener">{html.escape(status["testflight_link"])} →</a>')
         if self.data["next"]:
             card(status["next"], html.escape(self.data["next"]), html.escape(status["next_note"]))
+        android = self.data["android"]
+        android_more = (f'<a class="more" href="{self.url(f"{code}/android/")}">'
+                        f'{html.escape(status["android_link"])} →</a>')
+        if android:
+            card(status["android"], html.escape(android["version"]),
+                 html.escape(status["released"].format(date=self.date(android["date"], code))), android_more)
+        else:
+            card(status["android"], f'<span class="none">{html.escape(status["android_none"])}</span>',
+                 extra=android_more)
         upcoming = "".join(
             f"<li>{html.escape(status[key].format(date=self.date(self.data[key], code, with_time=True)))}</li>"
             for key in SCHEDULE)
@@ -606,6 +636,57 @@ class Site:
 """
         self.write(f"{code}/changelog/", self.page(code, "changelog", f"{changelog['title']} · Vime",
                                                      changelog["description"], main))
+
+    def android(self, code):
+        text = self.content[code]["android"]
+        release = self.data["android"]
+        esc = html.escape
+        buttons = []
+        if release:
+            size = f' · {release["size"] / 1_000_000:.0f} MB' if release["size"] else ""
+            buttons.append(f'<a class="button primary" href="{esc(release["apk"])}" rel="noopener">'
+                           f'{esc(text["download"])}{size}</a>')
+        buttons.append(f'<a class="button" href="https://github.com/{ANDROID_REPOSITORY}/releases" rel="noopener">'
+                       f'{esc(text["releases"])}</a>')
+        buttons.append(f'<a class="button" href="https://github.com/{ANDROID_REPOSITORY}" rel="noopener">'
+                       f'{esc(text["source"])}</a>')
+        if release:
+            label = text["prerelease"] if release["prerelease"] else text["latest"]
+            latest = (f'<p class="muted">{esc(label)} <b>{esc(release["version"])}</b> · '
+                      f'{esc(self.content[code]["status"]["released"].format(date=self.date(release["date"], code)))}</p>')
+        else:
+            latest = f'<p class="muted">{esc(text["none"])}</p>'
+
+        def items(key, tag="ul"):
+            return f'<{tag}>' + "".join(f"<li>{inline(item)}</li>" for item in text[key]) + f'</{tag}>'
+
+        main = f"""
+<div class="wrap page android">
+<h1>{esc(text['title'])} <span class="badge">{esc(text['badge'])}</span></h1>
+<p class="lead">{esc(text['lead'])}</p>
+<div class="buttons">{''.join(buttons)}</div>
+{latest}
+<section class="section">
+<h2>{esc(text['ready_title'])}</h2>
+<div class="card">{items('ready')}</div>
+</section>
+<section class="section">
+<h2>{esc(text['missing_title'])}</h2>
+<div class="card">{items('missing')}</div>
+</section>
+<section class="section">
+<h2>{esc(text['install_title'])}</h2>
+<div class="card">{items('install', 'ol')}</div>
+<p class="muted small">{inline(text['install_note'])}</p>
+</section>
+<section class="section">
+<h2>{esc(text['engine_title'])}</h2>
+<div class="card"><p>{inline(text['engine'])}</p></div>
+<p><a class="more" href="{self.url(f'{code}/privacy/')}">{esc(self.content[code]['home']['privacy_link'])} →</a></p>
+</section>
+</div>
+"""
+        self.write(f"{code}/android/", self.page(code, "android", f"{text['title']} · Vime", text["description"], main))
 
     def privacy(self, code):
         source = self.data["privacy"][code]
@@ -686,6 +767,7 @@ class Site:
         shutil.copytree(SITE / "static", self.out)
         for code in LANGUAGES:
             self.home(code)
+            self.android(code)
             self.privacy(code)
             self.changelog(code)
         for path in PAGES.values():
@@ -716,9 +798,11 @@ def main():
         "live": app_store_live(),
         "asc": app_store_connect(),
         "next": next_version(),
+        "android": android_release(),
         **{key: upcoming(now, *slot) for key, slot in SCHEDULE.items()},
     }
     summary = {"live": data["live"] and data["live"]["version"], "asc": data["asc"], "next": data["next"],
+               "android": data["android"] and data["android"]["version"],
                "releases": [release["tag_name"] for release in data["releases"]]}
     print(json.dumps(summary, ensure_ascii=False))
     Site(arguments.base_url, Path(arguments.out), data).build()

@@ -5,7 +5,8 @@
     "privacy": "개인정보 처리방침",
     "changelog": "업데이트 내역",
     "language": "언어",
-    "source": "소스 코드"
+    "source": "소스 코드",
+    "android": "Android"
   },
   "home": {
     "title": "Vime: 오프라인 다국어 키보드",
@@ -141,7 +142,42 @@
       ],
       "cta_title": "Vime로 입력을 시작하세요.",
       "cta_text": "iOS 18 이상이 필요합니다. iPhone과 iPad에서 사용할 수 있습니다."
-    }
+    },
+    "android_link": "Android 버전도 있어요 (개발 중)"
+  },
+  "android": {
+    "title": "Vime for Android",
+    "badge": "개발 중",
+    "description": "Vime의 Android 버전으로, iOS 버전과 같은 오프라인 입력 엔진을 쓰며 지금은 중국어와 일본어를 지원해요.",
+    "lead": "iOS 버전과 같은 입력 엔진을 써서 변환, 교정, 학습, 추천이 모두 기기 안에서 이루어져요. 아직 개발 중이며 중국어와 일본어부터 지원해요.",
+    "download": "APK 다운로드",
+    "releases": "모든 버전",
+    "source": "소스 코드 보기",
+    "latest": "최신 버전",
+    "prerelease": "최신 테스트 버전",
+    "none": "아직 설치 파일을 공개하지 않았어요. 첫 테스트 버전이 나오면 여기서 다운로드할 수 있어요.",
+    "ready_title": "지금 쓸 수 있는 기능",
+    "ready": [
+      "**중국어**: 전체 병음과 9키 자판, 문장 단위 입력과 초성 약어 입력을 지원하고 기기 안의 모델이 후보 순서를 정해요.",
+      "**일본어**: 로마자 전체 키보드나 가나 플릭 자판, 구절 단위 변환과 실시간 변환을 지원해요.",
+      "**영어**: 키보드를 바꿔 바로 입력해요.",
+      "간체·번체 전환, 클립보드 기록, 텍스트 편집 패널, 한 손 모드, 스킨과 사용자 글꼴."
+    ],
+    "missing_title": "아직 지원하지 않는 기능",
+    "missing": [
+      "쌍핀(双拼), 오필자형(五笔), 주음부호, 창힐, 속성, 월병음",
+      "한국어 키보드",
+      "영어 밀어 쓰기, 가로 모드와 태블릿 배열"
+    ],
+    "install_title": "설치",
+    "install": [
+      "APK를 다운로드하고, 시스템 안내에 따라 브라우저나 파일 관리자에서 앱 설치를 허용해요.",
+      "Vime을 열고 안내에 따라 시스템 설정에서 Vime 키보드를 켜요.",
+      "아무 입력란에서 키보드를 바꿔 Vime을 선택해요."
+    ],
+    "install_note": "Android 9 이상과 64비트 ARM 프로세서(arm64-v8a)가 필요해요. 설치 파일은 GitHub에서만 공개하고 서명이 바뀌지 않으므로, 새 버전을 그대로 덮어 설치하면 돼요.",
+    "engine_title": "iOS 버전과의 관계",
+    "engine": "iOS 키보드의 입력 엔진(순위, 교정, 학습, 추천)을 Android용 네이티브 라이브러리로 빌드해서 중국어와 일본어가 같은 코드로 동작해요. 앱은 네트워크 권한을 요청하지 않으며, 입력한 내용과 클립보드는 휴대폰 밖으로 나가지 않아요."
   },
   "privacy": {
     "title": "개인정보 처리방침",
@@ -198,7 +234,10 @@
       "PROCESSING_FOR_APP_STORE": "처리 중",
       "PROCESSING_FOR_DISTRIBUTION": "처리 중",
       "WAITING_FOR_EXPORT_COMPLIANCE": "수출 규정 확인 대기 중"
-    }
+    },
+    "android": "Android",
+    "android_none": "개발 중",
+    "android_link": "Android 버전 알아보기"
   },
   "footer": {
     "license": "GPL-3.0-or-later로 공개되어 있습니다.",
