@@ -89,6 +89,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         session.setKatakanaEnglishEnabled(next.katakanaEnglish)
         session.setKoreanEnglishEnabled(next.koreanEnglish)
         session.setTraditionalChinese(next.traditionalChinese)
+        session.setTaiwanTraditional(next.taiwanTraditional)
         session.setChineseLanguageModel(next.chineseLanguageModel)
         session.setFuzzyPinyin(next.fuzzyPinyin)
         // A Chinese custom keyboard types full pinyin, whatever the Chinese layout.
@@ -271,6 +272,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         session.setKatakanaEnglishEnabled(preferences.katakanaEnglish)
         session.setKoreanEnglishEnabled(preferences.koreanEnglish)
         session.setTraditionalChinese(preferences.traditionalChinese)
+        session.setTaiwanTraditional(preferences.taiwanTraditional)
         session.setChineseLanguageModel(preferences.chineseLanguageModel)
         session.setFuzzyPinyin(preferences.fuzzyPinyin)
         session.setChineseLayout(preferences.chineseLayout, shuangpin: preferences.shuangpinScheme)
@@ -559,6 +561,13 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var panelLimit = 40
     let gestureHint = UILabel()
     let deletePrompt = KeyboardDeletePrompt()
+    /// What the delete key's stepwise swipe took, the latest last, so a
+    /// step back gives it back (KeyboardView+Keys).
+    var deleteStepsTaken: [DeleteStepItem] = []
+    /// The composition's keys still left while the stepwise swipe works on
+    /// a composition, nil otherwise. Kept here, as Chinese applies a
+    /// backspace after the call returns.
+    var deleteStepsKeys: String?
     let previewOverlay = UIView()
     let keysContainer = KeyboardTouchSurface()
     let panelScroll = KeyboardCandidateScrollView()
@@ -869,9 +878,30 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
                 self.onEdit?([.moveCursor(horizontal: 0, vertical: 0)])
                 self.isMovingCursor = true
             }
+            if gesture == .deleteSteps {
+                self.deleteStepsTaken = []
+                self.deleteStepsKeys = self.session.isComposing ? self.session.raw : nil
+                self.session.invalidateLearningFeedback()
+            } else if gesture == nil {
+                self.deleteStepsTaken = []
+                self.deleteStepsKeys = nil
+            }
             for row in self.rows { for (key, _) in row { key.alpha = gesture == .horizontalCursor || gesture == .spaceCursor ? 0 : 1 } }
             self.gestureHint.text = gesture == .spaceCursor ? String(localized: "上下左右移动光标") : String(localized: "左右移动光标")
-            self.gestureHint.isHidden = gesture == nil || gesture == .deleteLine || gesture == .glide
+            self.gestureHint.isHidden = gesture != .horizontalCursor && gesture != .spaceCursor
+            // The delete key's track: up or left, clearing or stepping.
+            if gesture == .deleteLine || gesture == .deleteSteps {
+                let swapped = self.preferences.deleteSwipeSwapped
+                let steps = gesture == .deleteSteps
+                self.deletePrompt.purpose = steps ? .steps : .clear
+                self.deletePrompt.direction = steps != swapped ? .left : .up
+                self.deletePrompt.reach = 0
+                self.deletePrompt.stepsCaption = self.deleteStepsHint
+                self.deletePrompt.isHidden = false
+                self.layoutIfNeeded(); self.bringSubviewToFront(self.deletePrompt)
+            } else {
+                self.deletePrompt.isHidden = true
+            }
             self.bringSubviewToFront(self.gestureHint)
         }
         keysContainer.letterPrior = { [weak self] held in self?.hitCorrectionPrior(held: held) }
@@ -889,10 +919,12 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             self.onEdit?([.moveCursor(horizontal: x, vertical: y)])
             self.playFeedback(.cursorTick)
         }
+        keysContainer.deleteSwipeSwapped = { [weak self] in self?.preferences.deleteSwipeSwapped ?? false }
+        keysContainer.onDeleteStep = { [weak self] in self?.stepDelete($0) }
+        keysContainer.onDeleteStepsReach = { [weak self] in self?.deletePrompt.reach = $0 }
         keysContainer.onDeletePressChange = { [weak self] held in
-            guard let self else { return }
-            self.deletePrompt.isHidden = !held
-            self.layoutIfNeeded(); self.bringSubviewToFront(self.deletePrompt)
+            guard let self, !held else { return }
+            self.deletePrompt.isHidden = true
         }
         keysContainer.onDeleteArmedChange = { [weak self] in self?.deletePrompt.armed = $0 }
         keysContainer.onDeleteLine = { [weak self] in

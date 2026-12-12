@@ -10,7 +10,7 @@ enum KeyboardTouchBacking {
 /// A single geometric resolver owns the key plane. UIKit's view order is not
 /// used to choose between neighboring keys, and release need not hit a button.
 final class KeyboardTouchSurface: UIView {
-    nonisolated enum Gesture: Equatable, Sendable { case horizontalCursor, spaceCursor, deleteLine, glide }
+    nonisolated enum Gesture: Equatable, Sendable { case horizontalCursor, spaceCursor, deleteLine, deleteSteps, glide }
     nonisolated enum GlideEvent: Equatable, Sendable {
         /// The finger left its first letter key for another: the points so far.
         case began([CGPoint])
@@ -29,6 +29,13 @@ final class KeyboardTouchSurface: UIView {
     /// composing it would end the composition, so a stray swipe types the key.
     var allowsSwipeCursor: () -> Bool = { true }
     var onDeleteLine: (() -> Void)?
+    /// The delete key's swipes swapped: up steps, left clears.
+    var deleteSwipeSwapped: () -> Bool = { false }
+    /// A step of the delete swipe: negative deletes that many characters,
+    /// positive gives back that many of the ones it deleted.
+    var onDeleteStep: ((Int) -> Void)?
+    /// How far left of where it went down the finger is, while stepping.
+    var onDeleteStepsReach: ((CGFloat) -> Void)?
     var onDeletePressChange: ((Bool) -> Void)?
     var onDeleteArmedChange: ((Bool) -> Void)?
     /// Captures touch geometry & timing for taps on the guarded bottom-row keys
@@ -110,6 +117,10 @@ final class KeyboardTouchSurface: UIView {
     /// Holds on presses that hit correction moved to a neighbour, by touch.
     private var correctedHoldTimers: [AnyHashable: Timer] = [:]
     private var deleteArmed = false
+    /// The line-clearing swipe runs left (swapped), not up.
+    private var deleteLineLeftward = false
+    /// Width of one delete step, as one caret step.
+    static let deleteStep: CGFloat = 8
     private(set) var releaseStartedAt: TimeInterval?
 
     override init(frame: CGRect) {
@@ -285,8 +296,19 @@ final class KeyboardTouchSurface: UIView {
                 onGlide?(.moved(point))
                 return
             }
+            if gesture == .deleteSteps {
+                onDeleteStepsReach?(max(0, press.origin.x - point.x))
+                let x = Int((point.x - cursorPoint.x) / (Self.deleteStep * scale))
+                if x != 0 {
+                    cursorPoint.x += CGFloat(x) * Self.deleteStep * scale
+                    onDeleteStep?(x)
+                }
+                return
+            }
             if gesture == .deleteLine {
-                let armed = point.y <= press.origin.y - 18 * scale && abs(point.x - press.origin.x) < 80 * scale
+                let armed = deleteLineLeftward
+                    ? point.x <= press.origin.x - 18 * scale && abs(point.y - press.origin.y) < 80 * scale
+                    : point.y <= press.origin.y - 18 * scale && abs(point.x - press.origin.x) < 80 * scale
                 if armed != deleteArmed { deleteArmed = armed; onDeleteArmedChange?(armed) }
                 return
             }
@@ -336,8 +358,19 @@ final class KeyboardTouchSurface: UIView {
             }
         }
         if allowsActivation, presses.count == 1 {
+            // The delete key: one direction steps through characters, the
+            // other clears the composition or the line.
             if press.key.repeats, delta.y <= -30 * scale, abs(delta.x) < 30 * scale {
-                startGesture(.deleteLine, owner: id, at: point); return
+                let swapped = deleteSwipeSwapped()
+                deleteLineLeftward = false
+                startGesture(swapped ? .deleteSteps : .deleteLine, owner: id, at: point); return
+            }
+            if press.key.repeats, delta.x <= -20 * scale, abs(delta.x) > abs(delta.y) * 1.2 {
+                let swapped = deleteSwipeSwapped()
+                deleteLineLeftward = swapped
+                startGesture(swapped ? .deleteLine : .deleteSteps, owner: id, at: point)
+                if !swapped { onDeleteStepsReach?(-delta.x); onDeleteStep?(-1) }
+                return
             }
             if !press.key.repeats, !press.alternateLocked, press.glidePath == nil, press.key.swipeOptions == nil, abs(delta.x) >= 60 * scale,
                abs(delta.x) > abs(delta.y) * 1.6, allowsSwipeCursor() {

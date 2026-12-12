@@ -699,6 +699,7 @@ struct KeyboardFeedbackSettingsView: View {
     @AppStorage private var previews: Bool
     @AppStorage private var previewHold: Double
     @AppStorage private var oneHanded: KeyboardOneHandedSide
+    @AppStorage private var deleteSwipeSwapped: Bool
     init() {
         let prefs = KeyboardPreferences(), store = prefs.store
         _sound = AppStorage(wrappedValue: prefs.sound, "vime.sound", store: store)
@@ -715,6 +716,7 @@ struct KeyboardFeedbackSettingsView: View {
         _previews = AppStorage(wrappedValue: prefs.previews, "vime.previews", store: store)
         _previewHold = AppStorage(wrappedValue: prefs.previewHold, "vime.previewHold", store: store)
         _oneHanded = AppStorage(wrappedValue: prefs.oneHanded, "vime.oneHanded", store: store)
+        _deleteSwipeSwapped = AppStorage(wrappedValue: prefs.deleteSwipeSwapped, "vime.deleteSwipeSwapped", store: store)
     }
     private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
     /// Japanese is on (it is the fallback when nothing else can be). Korean
@@ -774,6 +776,17 @@ struct KeyboardFeedbackSettingsView: View {
                         Text("九宫格").tag(true); Text("全键盘").tag(false)
                     }
                 }
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("删除键滑动")
+                    Picker("删除键滑动", selection: $deleteSwipeSwapped) {
+                        Text("左滑逐字删").tag(false)
+                        Text("上滑逐字删").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("vime.settings.deleteSwipe")
+                    DeleteSwipeDemoView(swapped: deleteSwipeSwapped)
+                }
+                .padding(.vertical, 4)
                 Toggle("按键预览", isOn: $previews)
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {
