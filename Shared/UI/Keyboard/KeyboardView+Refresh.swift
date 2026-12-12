@@ -76,8 +76,11 @@ extension KeyboardView {
     /// The language key's pill in the keys' ink, as this keyboard resolves
     /// it (Midnight is dark whatever the system is; a skin has its own ink).
     func languageGlyph(_ traits: KeyboardInputTraits) -> UIImage {
-        KeyboardGlyphs.language(active: traits.language, other: traits.alternateLanguage,
-                                ink: KeyboardPalette.text.resolvedColor(with: traitCollection))
+        let ink = KeyboardPalette.text.resolvedColor(with: traitCollection)
+        if let keyboard = chosenCustomKeyboard, keyboard.engine == .direct || keyboard.engine.language == activePrimaryLanguage {
+            return KeyboardGlyphs.language(customGlyph: keyboard.languageGlyph, englishActive: traits.isEnglish, ink: ink)
+        }
+        return KeyboardGlyphs.language(active: traits.language, other: traits.alternateLanguage, ink: ink)
     }
 
     func refreshLanguageKey(_ traits: KeyboardInputTraits) {

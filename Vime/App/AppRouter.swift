@@ -26,6 +26,8 @@ final class AppRouter: ObservableObject {
     @Published var error: String?
     /// Name of the saved skin an opened file matches; the file is not imported again.
     @Published var alreadyImported: String?
+    /// What became of an opened .vimekeyboard file, shown until acknowledged.
+    @Published var keyboardImportMessage: String?
     private var pendingFiles: [URL] = []
     private var sheetPresented = false
     private var filePickerPresented = false
@@ -106,8 +108,13 @@ final class AppRouter: ObservableObject {
             .max { $0.1 < $1.1 }?.0
     }
     private func processPendingFiles() {
-        guard error == nil, alreadyImported == nil, !sheetPresented, !filePickerPresented, !importing, !pendingFiles.isEmpty else { return }
+        guard error == nil, alreadyImported == nil, keyboardImportMessage == nil, !sheetPresented, !filePickerPresented,
+              !importing, !pendingFiles.isEmpty else { return }
         let url = pendingFiles.removeFirst()
+        if url.pathExtension.lowercased() == KeyboardCustomKeyboard.fileExtension {
+            importKeyboard(url)
+            return
+        }
         importing = true
         let directory = store.directory
         Task {
@@ -169,5 +176,27 @@ final class AppRouter: ObservableObject {
         }
     }
     func acknowledgeError() { error = nil; processPendingFiles() }
+    /// A custom keyboard file is small: it is added at once, to the end of the list and the rotation.
+    private func importKeyboard(_ url: URL) {
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        tab = .customize
+        let preferences = KeyboardPreferences()
+        var all = preferences.customKeyboards
+        guard let data = try? Data(contentsOf: url), data.count < 1_000_000,
+              var keyboard = KeyboardCustomKeyboard.importing(data) else {
+            keyboardImportMessage = String(localized: "无法读取这个键盘文件。")
+            return
+        }
+        guard all.keyboards.count < KeyboardCustomKeyboards.maximumCount else {
+            keyboardImportMessage = String(localized: "自定义键盘已满 \(KeyboardCustomKeyboards.maximumCount) 个，删除一个后再导入。")
+            return
+        }
+        keyboard.name = KeyboardCustomKeyboardsView.uniqueName(keyboard.name, among: all.keyboards)
+        all.keyboards.append(keyboard)
+        all.enabled.insert(keyboard.id)
+        preferences.customKeyboards = all
+        keyboardImportMessage = String(localized: "已导入「\(keyboard.name)」并加入语言切换。")
+    }
+    func acknowledgeKeyboardImport() { keyboardImportMessage = nil; processPendingFiles() }
     func acknowledgeAlreadyImported() { alreadyImported = nil; processPendingFiles() }
 }
