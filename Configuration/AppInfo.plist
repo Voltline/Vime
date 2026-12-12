@@ -27,6 +27,18 @@
 				<string>com.voltline.vime.skin</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Vime Custom Keyboard</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Owner</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>com.voltline.vime.keyboard</string>
+			</array>
+		</dict>
 	</array>
 	<key>UTExportedTypeDeclarations</key>
 	<array>
@@ -48,6 +60,27 @@
 				<key>public.mime-type</key>
 				<array>
 					<string>application/x-vimeskin</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.json</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Vime Custom Keyboard</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.voltline.vime.keyboard</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>vimekeyboard</string>
+				</array>
+				<key>public.mime-type</key>
+				<array>
+					<string>application/x-vimekeyboard</string>
 				</array>
 			</dict>
 		</dict>

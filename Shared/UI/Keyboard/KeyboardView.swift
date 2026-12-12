@@ -91,7 +91,9 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         session.setTraditionalChinese(next.traditionalChinese)
         session.setChineseLanguageModel(next.chineseLanguageModel)
         session.setFuzzyPinyin(next.fuzzyPinyin)
-        session.setChineseLayout(next.chineseLayout, shuangpin: next.shuangpinScheme)
+        // A Chinese custom keyboard types full pinyin, whatever the Chinese layout.
+        let customChinese = next.customKeyboard?.engine == .chinese && wantedPadStyle == nil
+        session.setChineseLayout(customChinese ? .fullPinyin : next.chineseLayout, shuangpin: next.shuangpinScheme)
         session.setCorrectionSpellingHints(next.correctionSpellingHints)
         session.setRadicalLookup(next.chineseRadicalLookup)
         session.setSpecialConversionFormats(date: next.chineseDateFormat, time: next.chineseTimeFormat)
@@ -109,7 +111,9 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             || next.kanaLayout != previous?.kanaLayout || next.chinesePunctuation != previous?.chinesePunctuation
             || next.japaneseFullWidthSymbols != previous?.japaneseFullWidthSymbols
             || next.japanesePunctuation != previous?.japanesePunctuation
-            || next.keyLayout != previous?.keyLayout {
+            || next.keyLayout != previous?.keyLayout
+            || next.customKeyboard != previous?.customKeyboard
+            || next.customKeyboardSwitches != previous?.customKeyboardSwitches {
             needsRebuild = true
         }
         if needsRebuild && !switched { rebuildKeys() }
@@ -169,6 +173,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         case .korean: guard preferences.koreanInputEnabled else { return }
         case .english: return
         }
+        preferences.customKeyboardID = nil
         preferences.inputLanguage = language
         reloadPreferences()
     }
@@ -200,7 +205,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         return keyGuard.evaluate(context: context)
     }
 
-    private static func switchAccessibilityLabel(for target: KeyboardInputLanguage) -> String {
+    static func switchAccessibilityLabel(for target: KeyboardInputLanguage) -> String {
         switch target {
         case .japanese: String(localized: "切换到日语")
         case .chinese: String(localized: "切换到中文")
@@ -210,6 +215,10 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     }
 
     func configureQuickSwitch(_ key: KeyboardKey) {
+        if let rotation = rotationTargets {
+            configureRotationSwitch(key, targets: rotation)
+            return
+        }
         let targets = quickSwitchLanguages
         if targets.isEmpty {
             key.hint = nil; key.alternateTitle = nil; key.alternateAccessibilityName = nil
@@ -595,6 +604,9 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     }
     func invalidateKeyGrid() { keyGridGeneration &+= 1; setNeedsLayout() }
     var letterKeys: [KeyboardKey] = []
+    /// The custom keyboard the current rows were built for, and its text keys.
+    var customRowsActive: KeyboardCustomKeyboard?
+    var customTextKeys: [(KeyboardKey, KeyboardCustomKeyboard.Key)] = []
     var shiftKey: KeyboardKey?
     var spaceKey: KeyboardKey?
     /// The comma key beside the space on the letter keys, outside address fields.
@@ -622,7 +634,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var prefersChineseNineKey: Bool {
         preferences.chineseLayout == .nineKey && session.inputTraits.language == .chinese
     }
-    var usesChineseNineKey: Bool { page == .letters && prefersChineseNineKey }
+    var usesChineseNineKey: Bool { page == .letters && prefersChineseNineKey && !usesCustomKeyboard }
     /// The layout the current rows were built for.
     var chineseNineKeyActive = false
     /// The syllables of the nine-key input, or punctuation with none.
@@ -632,7 +644,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     /// The 双拼 scheme whose finals the letter keys should show.
     var wantedShuangpin: ShuangpinScheme? {
         page == .letters && preferences.chineseLayout == .shuangpin && session.inputTraits.language == .chinese
-            ? preferences.shuangpinScheme : nil
+            && !usesCustomKeyboard ? preferences.shuangpinScheme : nil
     }
     /// The 双拼 scheme the current letter keys show, and their hints.
     var shuangpinActive: ShuangpinScheme?
@@ -641,12 +653,13 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var padGridActive: Bool { usesNumberPad || chineseNineKeyActive }
     /// Japanese input on the flick pad; English keeps QWERTY.
     var prefersKanaLayout: Bool { preferences.kanaLayout && session.inputTraits.language == .japanese }
-    var usesKanaLayout: Bool { page == .letters && prefersKanaLayout }
+    var usesKanaLayout: Bool { page == .letters && prefersKanaLayout && !usesCustomKeyboard }
     /// The layout the current rows were built for.
     var kanaLayoutActive = false
     /// Korean 2-beolsik letter plane active on the letters page.
     var usesBopomofo: Bool {
         page == .letters && preferences.chineseLayout == .bopomofo && session.inputTraits.language == .chinese
+            && !usesCustomKeyboard
     }
     var bopomofoActive = false
     /// The language whose layout the settings panel offers.
@@ -660,20 +673,20 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     /// The shape code layout (仓颉, 速成, 五笔) whose roots the letter keys show.
     /// The 26-key pinyin layouts, whose held vowels offer the four tones.
     var typesPinyinTones: Bool {
-        page == .letters && session.inputTraits.language == .chinese
+        page == .letters && session.inputTraits.language == .chinese && !usesCustomKeyboard
             && [.fullPinyin, .shuangpin].contains(preferences.chineseLayout)
     }
 
     var usesShapeLayout: ChineseShapeLayout? {
-        guard page == .letters, session.inputTraits.language == .chinese else { return nil }
+        guard page == .letters, session.inputTraits.language == .chinese, !usesCustomKeyboard else { return nil }
         return preferences.chineseLayout.shapeSchema.map(ChineseShapeLayout.init(schema:))
     }
     var shapeLayoutActive: ChineseShapeLayout?
     var cangjieActive: Bool { shapeLayoutActive != nil }
-    var usesKoreanLayout: Bool { page == .letters && session.inputTraits.language == .korean && !preferences.koreanTenKey }
+    var usesKoreanLayout: Bool { page == .letters && session.inputTraits.language == .korean && !preferences.koreanTenKey && !usesCustomKeyboard }
     var koreanLayoutActive = false
     /// Korean on the 천지인 ten-key pad; English keeps QWERTY.
-    var usesKoreanTenKey: Bool { page == .letters && session.inputTraits.language == .korean && preferences.koreanTenKey }
+    var usesKoreanTenKey: Bool { page == .letters && session.inputTraits.language == .korean && preferences.koreanTenKey && !usesCustomKeyboard }
     var koreanTenKeyActive = false
     /// Rows laid out as the flick pad: utility columns beside three letter
     /// columns, with return spanning the last two rows.

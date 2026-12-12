@@ -56,7 +56,7 @@ struct KeyboardPreferences {
         return cachedSharedStore
     }
     private static let sharedKeys = ["vime.sound", "vime.hapticLevel", "vime.hapticIntensity", "vime.hapticPreset", "vime.keySound", "vime.nineKeyNumbers", "vime.kanaLayout", "vime.koreanTenKey",
-        "vime.prolongedKey", "vime.japaneseNumberForms", "vime.previews", "vime.previewHold", "vime.theme", "vime.candidateRanking", "vime.phraseSuggestions", "vime.clipboardSuggestions", "vime.autoPairBrackets", "vime.autoCapitalize", "vime.doubleSpacePeriod", "vime.englishContractions", "vime.undoConversionOnBackspace", "vime.fullWidthSpace", "vime.liveConversion", "vime.textReplacements", "vime.englishCompletion", "vime.glideTyping", "vime.oneHanded", "vime.customSkinID", "vime.skinRevision", "vime.numberSymbols", "vime.keyLayout", "vime.inputLanguage",
+        "vime.prolongedKey", "vime.japaneseNumberForms", "vime.previews", "vime.previewHold", "vime.theme", "vime.candidateRanking", "vime.phraseSuggestions", "vime.clipboardSuggestions", "vime.autoPairBrackets", "vime.autoCapitalize", "vime.doubleSpacePeriod", "vime.englishContractions", "vime.undoConversionOnBackspace", "vime.fullWidthSpace", "vime.liveConversion", "vime.textReplacements", "vime.englishCompletion", "vime.glideTyping", "vime.oneHanded", "vime.customSkinID", "vime.skinRevision", "vime.numberSymbols", "vime.keyLayout", "vime.customKeyboards", "vime.customKeyboard", "vime.inputLanguage",
         "vime.chineseInputEnabled", "vime.japaneseInputEnabled", "vime.koreanInputEnabled", "vime.pinyinLookupInJapanese", "vime.katakanaEnglish", "vime.koreanEnglish", "vime.traditionalChinese", "vime.traditionalChineseTraditionalLayouts", "vime.chineseLanguageModel", "vime.chineseModelVersion", "vime.japaneseModelVersion",
         "vime.fuzzyRetroflex", "vime.fuzzyNasal", "vime.fuzzyInitials", "vime.chinesePunctuation", "vime.japaneseFullWidthSymbols", "vime.japanesePunctuation", "vime.correctionSpellingHints", "vime.chineseRadicalLookup",
         "vime.chineseDateFormat", "vime.chineseTimeFormat", "vime.chineseLayout", "vime.shuangpinScheme"]
@@ -101,6 +101,8 @@ struct KeyboardPreferences {
         let oneHanded: KeyboardOneHandedSide
         let numberSymbols: [String]
         let keyLayout: KeyboardKeyLayout
+        let customKeyboard: KeyboardCustomKeyboard?
+        let customKeyboardSwitches: [KeyboardCustomKeyboard]
         let neuralRetryID: String?
         let learningResetID: String?
         let inputLanguage: KeyboardInputLanguage
@@ -134,6 +136,7 @@ struct KeyboardPreferences {
             autoCapitalize: autoCapitalize, doubleSpacePeriod: doubleSpacePeriod, englishContractions: englishContractions,
             undoConversionOnBackspace: undoConversionOnBackspace, fullWidthSpace: fullWidthSpace, liveConversion: liveConversion, textReplacements: textReplacements,
             englishCompletion: englishCompletion, glideTyping: glideTyping, oneHanded: oneHanded, numberSymbols: numberSymbols, keyLayout: keyLayout,
+            customKeyboard: activeCustomKeyboard, customKeyboardSwitches: availableCustomKeyboards,
             neuralRetryID: neuralRetryID,
             learningResetID: [learningResetRequests.requestID, learningResetRequests.chinese.requestID]
                 .map { $0 ?? "" }.joined(separator: "|"),
@@ -310,6 +313,40 @@ struct KeyboardPreferences {
     var numberSymbols: [String] {
         get { KeyboardNumberSymbols.normalized(defaults.stringArray(forKey: "vime.numberSymbols") ?? KeyboardNumberSymbols.defaults) }
         nonmutating set { defaults.set(KeyboardNumberSymbols.normalized(newValue), forKey: "vime.numberSymbols") }
+    }
+    /// The user's own keyboards (KeyboardCustomKeyboard), in rotation order.
+    var customKeyboards: KeyboardCustomKeyboards {
+        get { KeyboardCustomKeyboards.decode(defaults.data(forKey: "vime.customKeyboards")) }
+        nonmutating set {
+            let value = newValue.normalized
+            if value.keyboards.isEmpty { defaults.removeObject(forKey: "vime.customKeyboards") }
+            else { defaults.set(value.encoded(), forKey: "vime.customKeyboards") }
+        }
+    }
+    /// The custom keyboard shown instead of the language's own letters, as stored.
+    var customKeyboardID: UUID? {
+        get { defaults.string(forKey: "vime.customKeyboard").flatMap(UUID.init(uuidString:)) }
+        nonmutating set {
+            if let newValue { defaults.set(newValue.uuidString, forKey: "vime.customKeyboard") }
+            else { defaults.removeObject(forKey: "vime.customKeyboard") }
+        }
+    }
+    /// Custom keyboards in the rotation whose engine is turned on: a
+    /// Japanese, Chinese or Korean keyboard needs that input method.
+    var availableCustomKeyboards: [KeyboardCustomKeyboard] {
+        customKeyboards.enabledKeyboards.filter { keyboard in
+            switch keyboard.engine {
+            case .direct: true
+            case .japanese: japaneseInputEnabled
+            case .chinese: chineseInputEnabled
+            case .korean: koreanInputEnabled
+            }
+        }
+    }
+    /// The custom keyboard in use, if it is still available.
+    var activeCustomKeyboard: KeyboardCustomKeyboard? {
+        guard let id = customKeyboardID else { return nil }
+        return availableCustomKeyboards.first { $0.id == id }
     }
     var keyLayout: KeyboardKeyLayout {
         get { KeyboardKeyLayout.decode(defaults.data(forKey: "vime.keyLayout")) }

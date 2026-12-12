@@ -24,6 +24,7 @@ extension KeyboardView {
         let pad = padPlan.map { padFrames($0, metrics: metrics) }
         padGlobeFrame = pad?.globe
         keysContainer.pullDownSymbols = padPlan != nil
+        let customFrames = customRowsActive != nil ? customKeyFrames(metrics: metrics) : []
         for (rowIndex, row) in rows.enumerated() {
             for (column, pair) in row.enumerated() {
                 if let pad {
@@ -41,6 +42,11 @@ extension KeyboardView {
                     }
                 } else if rowIndex == rows.count - 1, let widths = bottomRowWidths {
                     pair.0.frame = metrics.bottomFrame(column: column, middle: widths)
+                } else if rowIndex < customFrames.count {
+                    pair.0.frame = customFrames[rowIndex][column]
+                } else if customRowsActive != nil {
+                    // However many custom rows there are, the bottom row keeps its place.
+                    pair.0.frame = metrics.frame(row: 3, column: column, bottomKeys: row.count)
                 } else if padGridActive {
                     pair.0.frame = metrics.numberPadFrame(row: rowIndex, column: column + (rowIndex < 3 ? 1 : 0), equalColumns: usesNumberPad)
                 } else {
@@ -211,6 +217,8 @@ extension KeyboardView {
         for row in rows { for (button, _) in row { button.stopTracking(); button.removeFromSuperview() } }
         rows = []
         letterKeys = []
+        customRowsActive = nil
+        customTextKeys = []
         shiftKey = nil
         spaceKey = nil
         languageKey = nil
@@ -248,7 +256,9 @@ extension KeyboardView {
             buildChineseNineKeys()
             applyKeySkins(); updateKeyLabels(); refresh(); setNeedsLayout(); return
         }
-        if page == .letters && bopomofoActive {
+        if let custom = customKeyboardLayout {
+            buildCustomRows(custom)
+        } else if page == .letters && bopomofoActive {
             buildBopomofoRows()
         } else if page == .letters {
             let isKorean = koreanLayoutActive
@@ -832,6 +842,7 @@ extension KeyboardView {
             shiftKey?.accessibilityTraits = active ? [.keyboardKey, .selected] : .keyboardKey
         }
         refreshLetterCase()
+        refreshCustomKeyCase()
         if koreanLayoutActive && page == .letters {
             for key in letterKeys {
                 guard let id = key.accessibilityIdentifier, id.hasPrefix("vime.key."),
