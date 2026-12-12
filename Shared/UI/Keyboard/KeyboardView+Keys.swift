@@ -719,6 +719,68 @@ extension KeyboardView {
         return values.map { $0 == "、" ? traits.comma : $0 == "。" ? traits.period : $0 }
     }
 
+    /// One step of the delete key's stepwise swipe: `count` below zero
+    /// deletes that many characters, above zero gives back that many of
+    /// them, the latest first. A swipe begun on a composition steps through
+    /// its keys only and leaves the host's text alone, as the line-clearing
+    /// swipe does.
+    func stepDelete(_ count: Int) {
+        if count < 0 {
+            for _ in 0 ..< -count {
+                guard hasDeletableContent else { break }
+                kanaToggle = nil
+                if let keys = deleteStepsKeys {
+                    guard !keys.isEmpty else { break }
+                    let edits = session.backspace()
+                    let after = session.raw
+                    // Japanese and Korean show the backspace at once; Chinese
+                    // applies it later (raw lags behind several quick steps),
+                    // so its last key is the one taken.
+                    let taken: String
+                    if session is ChineseInputSession {
+                        taken = String(keys.last!)
+                    } else if after.count < keys.count, keys.hasPrefix(after) {
+                        taken = String(keys.dropFirst(after.count))
+                    } else {
+                        taken = ""
+                    }
+                    deleteStepsKeys = String(keys.dropLast(taken.count))
+                    deleteStepsTaken.append(.keys(taken))
+                    apply(edits)
+                } else {
+                    // Only what the host shows can be given back.
+                    guard let last = session.leftContextProvider?()?.last else { break }
+                    deleteStepsTaken.append(.text(String(last)))
+                    session.noteDeletedBackward(count: 1)
+                    apply([.deleteBackward])
+                }
+                playFeedback(.repeatDelete)
+            }
+        } else {
+            for _ in 0 ..< count {
+                guard let item = deleteStepsTaken.popLast() else { break }
+                switch item {
+                case .keys(let keys):
+                    if !keys.isEmpty { apply(session.type(keys)) }
+                    deleteStepsKeys?.append(contentsOf: keys)
+                case .text(let text): apply(session.insertLiteral(text))
+                }
+                playFeedback(.cursorTick)
+            }
+        }
+        deletePrompt.stepsCaption = deleteStepsHint
+    }
+
+    /// The text the stepwise swipe has taken so far, as the document read it.
+    var deleteStepsHint: String {
+        let taken = deleteStepsTaken.reversed().map { item -> String in
+            switch item { case .keys(let keys): keys; case .text(let text): text }
+        }.joined()
+        guard !taken.isEmpty else { return String(localized: "左右滑动逐字删除") }
+        let shown = taken.count > 12 ? String(taken.prefix(12)) + "…" : taken
+        return String(localized: "删除 \(shown)")
+    }
+
     var hasDeletableContent: Bool {
         session.isComposing || (deletionAvailabilityProvider?() ?? true)
     }
@@ -965,4 +1027,12 @@ extension KeyboardView {
         item.0.footnote = shuangpinHints?[";"]
         return item
     }
+}
+
+/// One thing the delete key's stepwise swipe took.
+enum DeleteStepItem: Equatable {
+    /// Keys taken from the composition, typed again to give them back.
+    case keys(String)
+    /// A character of the host's text, inserted again.
+    case text(String)
 }

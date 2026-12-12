@@ -143,9 +143,9 @@ bool convert_with_opencc(const std::string &config, const std::string &text, std
     return converter->ConvertText(text, result);
 }
 
-std::string to_traditional(const std::string &text) {
+std::string to_traditional(const std::string &config, const std::string &text) {
     std::string result;
-    return convert_with_opencc("s2t.json", text, &result) ? result : text;
+    return convert_with_opencc(config, text, &result) ? result : text;
 }
 
 constexpr size_t kMaxTextSpellings = 8;
@@ -473,7 +473,7 @@ namespace {
 
 /// Phrases continuing `head`, spelled by any of `prefixes`, likeliest first.
 VimeRimeContinuations collect_continuations(rime::Table *table, const std::vector<Syllables> &prefixes,
-                                            const std::string &head, int32_t limit, bool traditional) {
+                                            const std::string &head, int32_t limit, const std::string &opencc) {
     VimeRimeContinuations result = {};
     size_t headLength = utf8_length(head);
     std::vector<Continuation> found;
@@ -495,9 +495,9 @@ VimeRimeContinuations collect_continuations(rime::Table *table, const std::vecto
         if (std::find(seen.begin(), seen.end(), rest) != seen.end()) continue;
         seen.push_back(rest);
         std::string shown = rest;
-        if (traditional) {
-            std::string converted = to_traditional(text);
-            shown = utf8_length(converted) == utf8_length(text) ? utf8_drop(converted, headLength) : to_traditional(rest);
+        if (!opencc.empty()) {
+            std::string converted = to_traditional(opencc, text);
+            shown = utf8_length(converted) == utf8_length(text) ? utf8_drop(converted, headLength) : to_traditional(opencc, rest);
         }
         size_t prefixLength = std::min(headLength, item.code.size());
         Syllables restCode(item.code.begin() + prefixLength, item.code.end());
@@ -541,23 +541,25 @@ const std::unordered_map<std::string, Syllables> &readings_of(rime::Table *table
 }  // namespace
 
 VimeRimeContinuations vime_rime_continuations(VimeRimeSession session, const char *word, const char *code,
-                                              int32_t limit, bool traditional) {
+                                              int32_t limit, const char *opencc_config) {
     VimeRimeContinuations result = {};
     if (!word || !*word || limit <= 0) return result;
+    std::string opencc = valid_opencc_config_name(opencc_config) ? opencc_config : "";
     guarded([&] {
         rime::the<rime::Dictionary> dictionary;
         rime::Table *table = primary_table(session, dictionary);
         if (!table) return false;
-        result = collect_continuations(table, {split(code)}, word, limit, traditional);
+        result = collect_continuations(table, {split(code)}, word, limit, opencc);
         return true;
     });
     return result;
 }
 
 VimeRimeContinuations vime_rime_text_continuations(VimeRimeSession session, const char *word,
-                                                   int32_t limit, bool traditional) {
+                                                   int32_t limit, const char *opencc_config) {
     VimeRimeContinuations result = {};
     if (!word || !*word || limit <= 0) return result;
+    std::string opencc = valid_opencc_config_name(opencc_config) ? opencc_config : "";
     guarded([&] {
         rime::the<rime::Dictionary> dictionary;
         rime::Table *table = primary_table(session, dictionary);
@@ -586,7 +588,7 @@ VimeRimeContinuations vime_rime_text_continuations(VimeRimeSession session, cons
                 i = next;
             }
         }
-        result = collect_continuations(table, prefixes, head, limit, traditional);
+        result = collect_continuations(table, prefixes, head, limit, opencc);
         return true;
     });
     return result;
@@ -651,13 +653,14 @@ char *vime_rime_opencc_convert(const char *config, const char *text) {
     }
 }
 
-char *vime_rime_schema_opencc_config(VimeRimeSession session) {
+char *vime_rime_schema_opencc_config(VimeRimeSession session, const char *name_space) {
     if (!session) return nullptr;
     try {
         auto owner = rime::Service::instance().GetSession(session);
         if (!owner || !owner->schema() || !owner->schema()->config()) return nullptr;
         std::string config;
-        if (!owner->schema()->config()->GetString("simplifier/opencc_config", &config) || config.empty()) {
+        std::string key = std::string(name_space && *name_space ? name_space : "simplifier") + "/opencc_config";
+        if (!owner->schema()->config()->GetString(key, &config) || config.empty()) {
             return nullptr;
         }
         return copy(config.c_str());

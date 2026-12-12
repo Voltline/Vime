@@ -24,11 +24,16 @@ engine:
     - reverse_lookup_translator
   filters:
     - simplifier
+    - simplifier@taiwan
     - uniquifier
 # The table is simplified; the traditionalization option turns it traditional.
 simplifier:
   opencc_config: s2t.json
   option_name: traditionalization
+# Taiwan forms and words in place of s2t, for the app's Taiwan 繁体 style.
+taiwan:
+  opencc_config: s2twp.json
+  option_name: traditionalization_tw
 # A unique candidate of four codes commits by itself. No max_code_length:
 # it would also commit the z lookup's pinyin after four letters, so the
 # fifth code key commits the first candidate in RimeEngine instead.
