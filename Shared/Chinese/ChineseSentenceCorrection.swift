@@ -24,8 +24,8 @@ nonisolated enum ChineseSentenceCorrection {
 
     /// Inputs this long, in letters, are searched.
     static let letters = 4...48
-    /// The search's costs and limits; the local eval harness overrides them.
-    struct Tuning: Sendable {
+    /// The search's costs and limits; the eval client overrides them.
+    struct Tuning: Sendable, Codable {
         /// What each kind of slip costs, in log probability. Dropping a typed
         /// letter costs most: it throws away what the user did type; a swap
         /// of two neighbours least.

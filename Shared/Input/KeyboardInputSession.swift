@@ -151,6 +151,9 @@ protocol KeyboardInputSession: AnyObject {
     func setJapanesePunctuation(_ style: JapanesePunctuationStyle)
     /// Japanese mode also offers kanji words typed by their Mandarin reading.
     func setPinyinLookupEnabled(_ enabled: Bool)
+    /// Japanese mode shows English next to katakana loanwords and offers
+    /// the katakana for typed English.
+    func setKatakanaEnglishEnabled(_ enabled: Bool)
     /// Chinese mode shows traditional characters.
     func setTraditionalChinese(_ enabled: Bool)
     /// Chinese mode lets the Chinese model reorder candidates.
@@ -164,6 +167,8 @@ protocol KeyboardInputSession: AnyObject {
     func setCorrectionSpellingHints(_ enabled: Bool)
     /// Chinese full pinyin: input starting with u looks characters up by their components.
     func setRadicalLookup(_ enabled: Bool)
+    /// Korean 2-beolsik: the keys of a word also offer the English word they spell.
+    func setKoreanEnglishEnabled(_ enabled: Bool)
     /// Chinese mode writes its date and time conversions in these formats.
     func setSpecialConversionFormats(date: ChineseSpecialConversions.DateFormat, time: ChineseSpecialConversions.TimeFormat)
     /// The conversion just committed, which the toolbar offers to reconvert.
@@ -207,12 +212,14 @@ extension KeyboardInputSession {
     func setLiveConversion(_ enabled: Bool) {}
     func setJapanesePunctuation(_ style: JapanesePunctuationStyle) {}
     func setPinyinLookupEnabled(_ enabled: Bool) {}
+    func setKatakanaEnglishEnabled(_ enabled: Bool) {}
     func setTraditionalChinese(_ enabled: Bool) {}
     func setChineseLanguageModel(_ enabled: Bool) {}
     func setFuzzyPinyin(_ groups: FuzzyPinyin) {}
     func setChineseLayout(_ layout: ChineseKeyboardLayout, shuangpin: ShuangpinScheme) {}
     func setCorrectionSpellingHints(_ enabled: Bool) {}
     func setRadicalLookup(_ enabled: Bool) {}
+    func setKoreanEnglishEnabled(_ enabled: Bool) {}
     func setSpecialConversionFormats(date: ChineseSpecialConversions.DateFormat, time: ChineseSpecialConversions.TimeFormat) {}
     func acceptsCompositionSymbol(_ text: String) -> Bool { false }
     var reconvertibleCommit: (text: String, reading: String)? { nil }

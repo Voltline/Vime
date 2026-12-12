@@ -61,6 +61,8 @@ extension KeyboardView {
         let composing = session.isComposing
         refreshLanguageKey(traits)
         refreshPunctuationKey()
+        // 中/A changes the keycaps' case.
+        refreshLetterCase()
         refreshToolbar(traits, composing: composing)
         refreshCandidateStrip()
         refreshPanels(composing: composing)

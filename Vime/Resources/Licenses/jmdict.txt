@@ -1,4 +1,4 @@
-JMdict-derived Vime language packs (OrthographyPreferences.json, SupplementalLexicon.json)
+JMdict-derived Vime language packs (OrthographyPreferences.json, SupplementalLexicon.json, KatakanaEnglish.tsv)
 Copyright Electronic Dictionary Research and Development Group (EDRDG).
 This application uses the JMdict dictionary files. These files are the property of the Electronic Dictionary Research and Development Group, and are used in conformance with the Group's licence.
 Project: https://www.edrdg.org/jmdict/j_jmdict.html

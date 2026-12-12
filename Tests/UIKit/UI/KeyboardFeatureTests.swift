@@ -1272,6 +1272,21 @@ final class KeyboardFeatureTests: XCTestCase {
         XCTAssertFalse(keyboard.capsLocked || keyboard.shifted)
     }
 
+    func testEnglishKeycapsReadLowercaseUntilShift() throws {
+        let (keyboard, _, _, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        func title(_ id: String) throws -> String? { try button(id, in: keyboard).title(for: .normal) }
+        XCTAssertEqual(try title("vime.key.q"), "Q", "Chinese keycaps stay capitals")
+        try button("vime.key.language", in: keyboard).sendActions(for: .touchUpInside)
+        XCTAssertEqual(try title("vime.key.q"), "q", "English reads lowercase, as Apple's keyboard does")
+        try button("vime.key.shift", in: keyboard).sendActions(for: .touchUpInside)
+        XCTAssertEqual(try title("vime.key.q"), "Q")
+        try button("vime.key.q", in: keyboard).sendActions(for: .touchUpInside)
+        XCTAssertEqual(try title("vime.key.q"), "q", "Shift goes with the letter it capitalized")
+        try button("vime.key.language", in: keyboard).sendActions(for: .touchUpInside)
+        XCTAssertEqual(try title("vime.key.q"), "Q")
+    }
+
     func testEnglishAutoCapitalizationAndDoubleSpacePeriodAreOptIn() throws {
         let (keyboard, _, text, window) = try fixture()
         defer { keyboard.stopInteractions(); window.isHidden = true }

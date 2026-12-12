@@ -50,7 +50,7 @@
   {
     "id": "jmdict",
     "name": "JMdict 衍生词库",
-    "use": "表记偏好与补充词语",
+    "use": "表记偏好、补充词语与外来语英文",
     "category": "语言与表情数据",
     "license": "CC BY-SA 4.0",
     "copyright": "Electronic Dictionary Research and Development Group (EDRDG)",
@@ -538,5 +538,17 @@
     "revision": "ba75d40a626522b4f4b91cf83d61c92b6c451910",
     "modified": "将滑行输入分类器移植为 Swift，并改用 wordfreq 词频",
     "noticeFile": "florisboard"
+  },
+  {
+    "id": "unidic",
+    "name": "UniDic",
+    "use": "外来语英文",
+    "category": "语言与表情数据",
+    "license": "BSD 3-Clause",
+    "copyright": "The UniDic Consortium; Teruaki Oka",
+    "source": "https://clrd.ninjal.ac.jp/unidic/",
+    "revision": "cwj 3.1.1",
+    "modified": "从语汇素字段提取片假名外来语的英文原词，与 JMdict 合并并经人工审核",
+    "noticeFile": "unidic"
   }
 ]

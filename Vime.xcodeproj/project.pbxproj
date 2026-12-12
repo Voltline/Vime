@@ -87,6 +87,7 @@
 				Resources/DictionarySource.json,
 				Resources/EnglishGlideLexicon.txt,
 				Resources/JapaneseLexicon.tsv,
+				Resources/KatakanaEnglish.tsv,
 				Resources/KoreanLexicon.bin,
 				Resources/PinyinKanjiLookup.bin,
 				Resources/PinyinKanjiLookupSource.json,
@@ -404,6 +405,10 @@
 				"if [ \"$CONFIGURATION\" = Release ]; then",
 				"    /usr/bin/python3 \"$SRCROOT/Scripts/validate_model_resources.py\" --resources \"$SRCROOT/Shared/Resources\"",
 				"fi",
+				"# Eval builds (Scripts/eval.sh) add VIME_EVAL; an archive must never carry it.",
+				"case \" $SWIFT_ACTIVE_COMPILATION_CONDITIONS $OTHER_SWIFT_FLAGS \" in",
+				"    *VIME_EVAL*) if [ \"$ACTION\" = install ]; then echo \"error: VIME_EVAL is for eval builds only and must not be archived\"; exit 1; fi ;;",
+				"esac",
 				"",
 			);
 		};
@@ -422,6 +427,10 @@
 				"if [ \"$CONFIGURATION\" = Release ]; then",
 				"    /usr/bin/python3 \"$SRCROOT/Scripts/validate_model_resources.py\" --resources \"$SRCROOT/Shared/Resources\"",
 				"fi",
+				"# Eval builds (Scripts/eval.sh) add VIME_EVAL; an archive must never carry it.",
+				"case \" $SWIFT_ACTIVE_COMPILATION_CONDITIONS $OTHER_SWIFT_FLAGS \" in",
+				"    *VIME_EVAL*) if [ \"$ACTION\" = install ]; then echo \"error: VIME_EVAL is for eval builds only and must not be archived\"; exit 1; fi ;;",
+				"esac",
 				"",
 			);
 		};

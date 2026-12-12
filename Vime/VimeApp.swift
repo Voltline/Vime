@@ -11,6 +11,10 @@ import SwiftUI
 struct VimeApp: App {
     @UIApplicationDelegateAdaptor(VimeAppDelegate.self) private var appDelegate
     init() {
+#if VIME_EVAL
+        // Eval builds only (Scripts/eval.sh): the status view runs the cases, then exits.
+        if ZhEvalRunner.isRequested { return }
+#endif
         VimeExtensionAudit.configureFromLaunchArguments()
         Task { await StorefrontRecorder.record() }
 #if DEBUG || VIME_EXTENSION_AUDIT
@@ -56,15 +60,23 @@ struct VimeApp: App {
     }
     var body: some Scene {
         WindowGroup {
-#if DEBUG || VIME_EXTENSION_AUDIT
-            if ProcessInfo.processInfo.arguments.contains("--keyboard-extension-test") {
-                NavigationStack { KeyboardExtensionTestView() }
-            } else if ProcessInfo.processInfo.arguments.contains("--chinese-tryout") {
-                NavigationStack { ChineseTryOutView() }
-            } else { ContentView() }
+#if VIME_EVAL
+            if ZhEvalRunner.isRequested { ZhEvalStatusView() } else { regularRoot }
 #else
-            ContentView()
+            regularRoot
 #endif
         }
+    }
+
+    @ViewBuilder private var regularRoot: some View {
+#if DEBUG || VIME_EXTENSION_AUDIT
+        if ProcessInfo.processInfo.arguments.contains("--keyboard-extension-test") {
+            NavigationStack { KeyboardExtensionTestView() }
+        } else if ProcessInfo.processInfo.arguments.contains("--chinese-tryout") {
+            NavigationStack { ChineseTryOutView() }
+        } else { ContentView() }
+#else
+        ContentView()
+#endif
     }
 }

@@ -132,7 +132,7 @@ nonisolated enum PinyinSpellingCorrection {
     }
 
     /// One typing slip, by how a sentence's spellings are weighed.
-    enum Edit: String, Sendable, CaseIterable {
+    enum Edit: String, Sendable, CaseIterable, Codable, CodingKeyRepresentable {
         case swap, neighbour, drop, insert
     }
 
