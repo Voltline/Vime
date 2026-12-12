@@ -10,14 +10,14 @@
   },
   "home": {
     "title": "Vime: an offline multilingual keyboard",
-    "description": "Vime is a fully offline multilingual keyboard for iOS that types Japanese, Chinese, Korean and English. Conversion, correction, learning and suggestions all run on your device.",
-    "tagline": "A fully offline multilingual keyboard for iOS",
+    "description": "Vime is a fully offline multilingual keyboard for iPhone, iPad and Android that types Japanese, Chinese, Korean and English. Conversion, correction, learning and suggestions all run on your device.",
+    "tagline": "A fully offline multilingual keyboard",
     "intro": "Japanese, Chinese, Korean and English in one keyboard. On-device models rank candidates, fix typos and suggest the next word, so what you type never leaves your phone.",
     "appstore": "Download on the App Store",
     "testflight": "Join the TestFlight beta",
     "source": "View the source",
     "versions": "Version status",
-    "requirements": "Requires iOS 18 or later.",
+    "requirements": "Requires iOS 18 or later, or Android 9 or later.",
     "privacy_title": "Privacy",
     "privacy_text": "No account, no ads, no tracking.",
     "privacy_link": "Read the privacy policy",
@@ -84,8 +84,8 @@
         "mark": "",
         "mono": true
       },
-      "zero_unit": "network requests.",
-      "zero_text": "Conversion, correction, learning and suggestions all happen on your phone. No account, no tracking, and all of the code is open source.",
+      "zero_unit": "keystrokes leave your phone.",
+      "zero_text": "Conversion, correction, learning and suggestions all happen on your phone, and the keyboard never goes online. No account, no tracking, and all of the code is open source.",
       "skins_title": "Make it yours.",
       "skins_text": "Pick a built-in look, or make a skin from your own photo and colors, then share it as a .vimeskin file.",
       "skin_names": [
@@ -118,8 +118,8 @@
           "text": "For keys and the candidate bar"
         },
         {
-          "title": "iPad layouts",
-          "text": "Designed for the larger screen"
+          "title": "Tablet layouts",
+          "text": "Large-screen keyboards on iPad and Android tablets"
         },
         {
           "title": "User dictionaries",
@@ -131,33 +131,40 @@
         }
       ],
       "cta_title": "Start typing with Vime.",
-      "cta_text": "Requires iOS 18 or later. Works on iPhone and iPad."
+      "ios_title": "iPhone and iPad",
+      "ios_text": "Requires iOS 18 or later. Get it on the App Store, or join the TestFlight beta.",
+      "android_title": "Android",
+      "android_text": "Requires Android 9 or later on a 64-bit ARM processor. The APK is published on GitHub.",
+      "android_more": "About the Android app"
     },
-    "android_link": "Vime for Android (in development)"
+    "android": "Android"
   },
   "android": {
     "title": "Vime for Android",
-    "badge": "In development",
-    "description": "Vime for Android shares the offline input engine of the iOS app. It types Chinese and Japanese for now.",
-    "lead": "The same input engine as the iOS app: conversion, correction, learning and suggestions all happen on the device. It is still in development and types Chinese and Japanese first.",
+    "badge": "Beta",
+    "description": "Vime for Android shares the offline input engine of the iOS app and has nearly all of its features.",
+    "lead": "The same input engine as the iOS app, for Japanese, Chinese, Korean and English: conversion, correction, learning and suggestions all happen on the device. It has nearly all of the iOS app's features and is in beta.",
     "download": "Download the APK",
     "releases": "All versions",
     "source": "View source",
     "latest": "Latest version",
     "prerelease": "Latest beta",
     "none": "No APK has been published yet. Once the first beta is out, you can download it here.",
-    "ready_title": "What works",
+    "ready_title": "Features",
     "ready": [
-      "**Chinese**: full pinyin and the nine-key layout, whole sentences and initials, with candidates ranked by an on-device model.",
-      "**Japanese**: romaji on the full keyboard or the kana flick pad, with segment conversion and live conversion.",
-      "**English**: switch the keyboard and type directly.",
-      "Simplified/Traditional switch, clipboard history, a text editing panel, one-handed mode, skins and custom fonts."
+      "**Japanese**: a romaji keyboard or kana flick input, with segment conversion, live conversion and the English source of katakana loanwords.",
+      "**Chinese**: full pinyin, six shuangpin schemes, nine-key, Zhuyin, Cangjie, Quick, Wubi and Jyutping; on-device models build whole sentences and rank candidates.",
+      "**Korean**: 2-beolsik and Cheonjiin, with English suggestions from Korean keys.",
+      "**English**: tap or glide typing, with offline completions and emoji suggestions.",
+      "Tap correction, touch calibration, fuzzy pinyin and spelling correction behave as on iOS.",
+      "Clipboard history, a text editing panel, calculation on the number page, one-handed mode, adjustable keyboard height, landscape and tablet layouts.",
+      "Skins (with .vimeskin import and export), custom fonts and keys, user dictionaries, learning controls and settings backup."
     ],
-    "missing_title": "Not yet",
+    "missing_title": "Differences from iOS",
     "missing": [
-      "Shuangpin, Wubi, Zhuyin, Cangjie, Quick and Jyutping",
-      "The Korean keyboard",
-      "English swipe typing, landscape and tablet layouts"
+      "Custom keyboards, new in iOS 1.6, are not there yet.",
+      "There is no globe key: switch keyboards with the button in the system navigation bar.",
+      "It is not in an app store: the app checks GitHub for updates, downloads and verifies them, and hands them to Android to install. Automatic checks can be turned off in Settings."
     ],
     "install_title": "Install",
     "install": [
@@ -167,11 +174,16 @@
     ],
     "install_note": "Needs Android 9 or later on a 64-bit ARM device (arm64-v8a). The APK is published only on GitHub and its signing key never changes, so each new version installs over the old one.",
     "engine_title": "How it relates to the iOS app",
-    "engine": "The iOS keyboard's input engine (ranking, correction, learning and suggestions) is built as a native library for Android, so Chinese and Japanese run the same code. The app asks for no network permission; what you type and your clipboard never leave the phone."
+    "engine": "The iOS keyboard's input engine (ranking, correction, learning and suggestions) is compiled into a native Android library, and the on-device language models run there too, so candidates closely match the iOS app. The keyboard never goes online; the app connects to GitHub only to check for and download updates, and the request carries only the Vime version, never anything you type.",
+    "download_beta": "Download the beta APK",
+    "privacy_title": "Vime for Android Privacy Policy"
   },
   "privacy": {
     "title": "Privacy Policy",
-    "note": "This page matches the released version of Vime."
+    "note": "This is the privacy policy for iPhone and iPad, and matches the released version of Vime.",
+    "android_note": "This page matches the released version of Vime for Android.",
+    "ios_link": "Privacy policy for iPhone and iPad",
+    "android_link": "Privacy policy for Android"
   },
   "changelog": {
     "title": "Changelog",
@@ -227,7 +239,8 @@
     },
     "android": "Android",
     "android_none": "In development",
-    "android_link": "About the Android app"
+    "android_link": "About the Android app",
+    "android_beta": "Beta"
   },
   "footer": {
     "license": "Released under GPL-3.0-or-later.",
