@@ -5,7 +5,8 @@
     "privacy": "Privacy",
     "changelog": "Changelog",
     "language": "Language",
-    "source": "Source"
+    "source": "Source",
+    "android": "Android"
   },
   "home": {
     "title": "Vime: an offline multilingual keyboard",
@@ -131,7 +132,42 @@
       ],
       "cta_title": "Start typing with Vime.",
       "cta_text": "Requires iOS 18 or later. Works on iPhone and iPad."
-    }
+    },
+    "android_link": "Vime for Android (in development)"
+  },
+  "android": {
+    "title": "Vime for Android",
+    "badge": "In development",
+    "description": "Vime for Android shares the offline input engine of the iOS app. It types Chinese and Japanese for now.",
+    "lead": "The same input engine as the iOS app: conversion, correction, learning and suggestions all happen on the device. It is still in development and types Chinese and Japanese first.",
+    "download": "Download the APK",
+    "releases": "All versions",
+    "source": "View source",
+    "latest": "Latest version",
+    "prerelease": "Latest beta",
+    "none": "No APK has been published yet. Once the first beta is out, you can download it here.",
+    "ready_title": "What works",
+    "ready": [
+      "**Chinese**: full pinyin and the nine-key layout, whole sentences and initials, with candidates ranked by an on-device model.",
+      "**Japanese**: romaji on the full keyboard or the kana flick pad, with segment conversion and live conversion.",
+      "**English**: switch the keyboard and type directly.",
+      "Simplified/Traditional switch, clipboard history, a text editing panel, one-handed mode, skins and custom fonts."
+    ],
+    "missing_title": "Not yet",
+    "missing": [
+      "Shuangpin, Wubi, Zhuyin, Cangjie, Quick and Jyutping",
+      "The Korean keyboard",
+      "English swipe typing, landscape and tablet layouts"
+    ],
+    "install_title": "Install",
+    "install": [
+      "Download the APK and allow your browser or file manager to install apps when Android asks.",
+      "Open Vime and follow the setup to turn on the Vime keyboard in Settings.",
+      "In any text field, switch keyboards and pick Vime."
+    ],
+    "install_note": "Needs Android 9 or later on a 64-bit ARM device (arm64-v8a). The APK is published only on GitHub and its signing key never changes, so each new version installs over the old one.",
+    "engine_title": "How it relates to the iOS app",
+    "engine": "The iOS keyboard's input engine (ranking, correction, learning and suggestions) is built as a native library for Android, so Chinese and Japanese run the same code. The app asks for no network permission; what you type and your clipboard never leave the phone."
   },
   "privacy": {
     "title": "Privacy Policy",
@@ -188,7 +224,10 @@
       "PROCESSING_FOR_APP_STORE": "Processing",
       "PROCESSING_FOR_DISTRIBUTION": "Processing",
       "WAITING_FOR_EXPORT_COMPLIANCE": "Waiting for export compliance"
-    }
+    },
+    "android": "Android",
+    "android_none": "In development",
+    "android_link": "About the Android app"
   },
   "footer": {
     "license": "Released under GPL-3.0-or-later.",
