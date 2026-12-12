@@ -940,15 +940,20 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             // to its neighbour, and spans the header's full height, so no tap
             // between two controls or above and below them is lost.
             let controls = [globeButton, brandButton, undoButton, modeButton, expandButton, shortenRange, lengthenRange, wholeRange]
+            // Only controls that sit in the header compete: the footer's globe
+            // shares its x range with the brand button but lies below the keys.
+            // Frames are compared in this view's space, since the globe and the
+            // header controls have different superviews.
             let target = controls.filter { !$0.isHidden && $0.isEnabled && $0.alpha >= 0.01 }
-                .filter { button in
-                    let frame = button.convert(button.bounds, to: self)
+                .map { ($0, $0.convert($0.bounds, to: self)) }
+                .filter { _, frame in
+                    guard header.frame.contains(CGPoint(x: frame.midX, y: frame.midY)) else { return false }
                     let wide = frame.insetBy(dx: -max(4, (44 - frame.width) / 2), dy: 0)
                     return point.x >= wide.minX && point.x <= wide.maxX
                         && point.y >= min(header.frame.minY, frame.midY - 22) && point.y <= max(header.frame.maxY, frame.midY + 22)
                 }.min { lhs, rhs in
-                    abs(lhs.center.x - point.x) < abs(rhs.center.x - point.x)
-                }
+                    abs(lhs.1.midX - point.x) < abs(rhs.1.midX - point.x)
+                }?.0
             if let target { return target }
         }
         let hit = super.hitTest(point, with: event)
