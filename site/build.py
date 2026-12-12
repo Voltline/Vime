@@ -43,7 +43,10 @@ LANGUAGES = {
 }
 # The App Store storefront each language links to.
 STOREFRONTS = {"zh-hans": "cn", "zh-hant": "tw", "ja": "jp", "en": "us", "ko": "kr"}
-PAGES = {"home": "", "android": "android/", "privacy": "privacy/", "changelog": "changelog/"}
+PAGES = {"home": "", "android": "android/", "privacy": "privacy/", "changelog": "changelog/",
+         "android_privacy": "android/privacy/"}
+# The Android policy is its app's own: the JSON its released build shows.
+ANDROID_POLICY = "https://raw.githubusercontent.com/{repository}/main/app/src/main/assets/privacy/PrivacyPolicy{suffix}.json"
 # TestFlight cuts and the App Store submission, in Beijing time (weekdays, hour).
 SCHEDULE = {"next_cut": ((2, 3, 4), 3)}
 BEIJING = ZoneInfo("Asia/Shanghai")
@@ -172,20 +175,31 @@ def releases(repository=REPOSITORY):
 
 
 def android_release():
-    """The newest published Android release with an APK, test builds included,
-    or None. A failure only warns: the page then offers the source alone."""
+    """The Android builds with an APK: {"stable": ..., "beta": ...}, each the
+    newest of its kind, the beta only when it is newer than the stable one;
+    None without either. A failure only warns: the page then offers the source alone."""
     try:
         items = releases(ANDROID_REPOSITORY)
     except OSError as error:
         warn(f"Could not read the Android releases: {error}")
         return None
+    found = {}
     for item in items:
         apks = [asset for asset in item.get("assets", []) if asset["name"].lower().endswith(".apk")]
-        if apks:
-            return {"version": item.get("name") or item["tag_name"], "date": item["published_at"],
-                    "prerelease": item.get("prerelease", False), "url": item["html_url"],
-                    "apk": apks[0]["browser_download_url"], "size": apks[0].get("size", 0)}
-    return None
+        if not apks:
+            continue
+        kind = "beta" if item.get("prerelease") else "stable"
+        found.setdefault(kind, {"version": item.get("name") or item["tag_name"], "date": item["published_at"],
+                                "prerelease": kind == "beta", "url": item["html_url"],
+                                "apk": apks[0]["browser_download_url"], "size": apks[0].get("size", 0)})
+        if kind == "stable":
+            break
+    return found or None
+
+
+def android_newest(android):
+    """The newest Android build offered: the beta when it is newer, else the stable one."""
+    return android and (android.get("beta") or android.get("stable"))
 
 
 def release_sections(body):
@@ -275,6 +289,26 @@ def privacy_policy(ref, name):
                           check=True, capture_output=True, text=True).stdout
 
 
+def android_privacy_policies(titles):
+    """The Android app's policy as Markdown, keyed by site language, rendered
+    like the iOS one; None until every language is on Vime-Android's main."""
+    sys.path.insert(0, str(ROOT / "Scripts"))
+    from validate_app_resources import POLICY_LANGUAGES, render_policy
+    policies = {}
+    for code, (language, *_) in LANGUAGES.items():
+        url = ANDROID_POLICY.format(repository=ANDROID_REPOSITORY, suffix=POLICY_LANGUAGES[language][0])
+        try:
+            policy = fetch_json(url, attempts=1)
+        except (OSError, ValueError) as error:
+            warn(f"No Android privacy policy yet ({url}: {error})")
+            return None
+        text = render_policy(policy, language)
+        text = f"# {titles[code]}\n" + text.split("\n", 1)[1]
+        policies[code] = text.replace("(https://github.com/Voltline/Vime/issues)",
+                                      f"(https://github.com/{ANDROID_REPOSITORY}/issues)")
+    return policies
+
+
 # Home page screenshots, captured from the app on an iPhone simulator and
 # scaled to SHOT_SIZE. A shot of the app's own screens has one file per
 # language, <name>.<language>.jpg; a keyboard shot is one <name>.jpg for all.
@@ -347,7 +381,7 @@ class Site:
             for other in LANGUAGES) + f'\n<link rel="alternate" hreflang="x-default" href="{self.base_url}{path}">'
         page_current, language_current = ' aria-current="page"', ' aria-current="true"'
         nav = "".join(
-            f'<a href="{self.url(f"{code}/{PAGES[item]}")}"{page_current if item == key else ""}>'
+            f'<a href="{self.url(f"{code}/{PAGES[item]}")}"{page_current if key in (item, f"{item}_privacy") else ""}>'
             f'{html.escape(text["nav"][item])}</a>' for item in ("android", "privacy", "changelog"))
         languages = "".join(
             f'<li><a href="{self.url(f"{other}/{path}")}" hreflang="{LANGUAGES[other][0]}" lang="{LANGUAGES[other][0]}"'
@@ -430,10 +464,13 @@ class Site:
         if live:
             buttons.append(f'<a class="button primary" href="{esc(self.app_store_url(code))}" rel="noopener">'
                            f'{esc(home["appstore"])}</a>')
+        buttons.append(f'<a class="button{"" if live else " primary"}" href="{self.url(f"{code}/android/")}">'
+                       f'{esc(home["android"])}</a>')
         buttons.append(f'<a class="button" href="{TESTFLIGHT_URL}" rel="noopener">{esc(home["testflight"])}</a>')
         buttons.append(f'<a class="button" href="https://github.com/{REPOSITORY}" rel="noopener">'
                        f'{esc(home["source"])}</a>')
         buttons = f'<div class="buttons">{"".join(buttons)}</div>'
+        platforms = self.platforms(code)
 
         def keyboard(typed, candidates, rows, space):
             keys = "".join('<div class="kb-row">' + "".join(f"<span>{esc(key)}</span>" for key in row) + "</div>"
@@ -510,14 +547,34 @@ class Site:
 <section class="wrap scene-cta">
 {self.logo(64)}
 <h2>{esc(story['cta_title'])}</h2>
-<p>{esc(story['cta_text'])}</p>
-{buttons}
+{platforms}
 {self.chips(code)}
-<p class="android-link"><a class="more" href="{self.url(f'{code}/android/')}">{esc(home['android_link'])} →</a></p>
 </section>
 </div>
 """
         self.write(f"{code}/", self.page(code, "home", home["title"], home["description"], main))
+
+    def platforms(self, code):
+        """The two ways to get Vime, side by side: the App Store and the Android APK."""
+        story, home = self.content[code]["home"]["story"], self.content[code]["home"]
+        android_text = self.content[code]["android"]
+        esc = html.escape
+        ios = []
+        if self.data["live"]:
+            ios.append(f'<a class="button primary" href="{esc(self.app_store_url(code))}" rel="noopener">'
+                       f'{esc(home["appstore"])}</a>')
+        ios.append(f'<a class="button" href="{TESTFLIGHT_URL}" rel="noopener">{esc(home["testflight"])}</a>')
+        newest = android_newest(self.data["android"])
+        android = []
+        if newest:
+            label = android_text["download_beta"] if newest["prerelease"] else android_text["download"]
+            android.append(f'<a class="button primary" href="{esc(newest["apk"])}" rel="noopener">{esc(label)}</a>')
+        android.append(f'<a class="button" href="{self.url(f"{code}/android/")}">{esc(story["android_more"])}</a>')
+        version = f' <span class="version">{esc(newest["version"])}</span>' if newest else ""
+        return f"""<div class="platforms">
+<div class="platform"><h3>{esc(story['ios_title'])}</h3><p>{esc(story['ios_text'])}</p><div class="buttons">{''.join(ios)}</div></div>
+<div class="platform"><h3>{esc(story['android_title'])}</h3><p>{esc(story['android_text'])}{version}</p><div class="buttons">{''.join(android)}</div></div>
+</div>"""
 
     def shot(self, name, code, eager=False):
         """A screenshot in a phone frame; the text beside it says what it shows."""
@@ -583,8 +640,12 @@ class Site:
         android_more = (f'<a class="more" href="{self.url(f"{code}/android/")}">'
                         f'{html.escape(status["android_link"])} →</a>')
         if android:
-            card(status["android"], html.escape(android["version"]),
-                 html.escape(status["released"].format(date=self.date(android["date"], code))), android_more)
+            shown = android.get("stable") or android["beta"]
+            beta = android.get("beta") if android.get("stable") else None
+            note = html.escape(status["released"].format(date=self.date(shown["date"], code)))
+            if beta:
+                note += f'<br>{html.escape(status["android_beta"])} {html.escape(beta["version"])}'
+            card(status["android"], html.escape(shown["version"]), note, android_more)
         else:
             card(status["android"], f'<span class="none">{html.escape(status["android_none"])}</span>',
                  extra=android_more)
@@ -639,23 +700,30 @@ class Site:
 
     def android(self, code):
         text = self.content[code]["android"]
-        release = self.data["android"]
+        android = self.data["android"] or {}
         esc = html.escape
-        buttons = []
-        if release:
+        buttons, versions = [], []
+        # A stable build is the main download; a newer beta sits beside it.
+        for kind in ("stable", "beta"):
+            release = android.get(kind)
+            if not release:
+                continue
             size = f' · {release["size"] / 1_000_000:.0f} MB' if release["size"] else ""
-            buttons.append(f'<a class="button primary" href="{esc(release["apk"])}" rel="noopener">'
-                           f'{esc(text["download"])}{size}</a>')
+            primary = kind == "stable" or "stable" not in android
+            label = text["download_beta"] if release["prerelease"] else text["download"]
+            buttons.append(f'<a class="button{" primary" if primary else ""}" href="{esc(release["apk"])}" rel="noopener">'
+                           f'{esc(label)}{size}</a>')
+            versions.append(f'{esc(text["prerelease"] if release["prerelease"] else text["latest"])} '
+                            f'<b>{esc(release["version"])}</b> · '
+                            f'{esc(self.content[code]["status"]["released"].format(date=self.date(release["date"], code)))}')
         buttons.append(f'<a class="button" href="https://github.com/{ANDROID_REPOSITORY}/releases" rel="noopener">'
                        f'{esc(text["releases"])}</a>')
         buttons.append(f'<a class="button" href="https://github.com/{ANDROID_REPOSITORY}" rel="noopener">'
                        f'{esc(text["source"])}</a>')
-        if release:
-            label = text["prerelease"] if release["prerelease"] else text["latest"]
-            latest = (f'<p class="muted">{esc(label)} <b>{esc(release["version"])}</b> · '
-                      f'{esc(self.content[code]["status"]["released"].format(date=self.date(release["date"], code)))}</p>')
-        else:
-            latest = f'<p class="muted">{esc(text["none"])}</p>'
+        privacy = (f'<p><a class="more" href="{self.url(f"{code}/android/privacy/")}">'
+                   f'{esc(self.content[code]["home"]["privacy_link"])} →</a></p>' if self.data["android_privacy"] else "")
+        latest = (f'<p class="muted">{"<br>".join(versions)}</p>' if versions
+                  else f'<p class="muted">{esc(text["none"])}</p>')
 
         def items(key, tag="ul"):
             return f'<{tag}>' + "".join(f"<li>{inline(item)}</li>" for item in text[key]) + f'</{tag}>'
@@ -682,14 +750,14 @@ class Site:
 <section class="section">
 <h2>{esc(text['engine_title'])}</h2>
 <div class="card"><p>{inline(text['engine'])}</p></div>
-<p><a class="more" href="{self.url(f'{code}/privacy/')}">{esc(self.content[code]['home']['privacy_link'])} →</a></p>
+{privacy}
 </section>
 </div>
 """
         self.write(f"{code}/android/", self.page(code, "android", f"{text['title']} · Vime", text["description"], main))
 
-    def privacy(self, code):
-        source = self.data["privacy"][code]
+    def privacy(self, code, android=False):
+        source = (self.data["android_privacy"] if android else self.data["privacy"])[code]
         body = markdown(source)
         anchors = set(re.findall(r'id="([^"]+)"', body))
         missing = [href for href in re.findall(r'href="#([^"]+)"', body) if html.unescape(href) not in anchors
@@ -700,15 +768,24 @@ class Site:
         title = heading.group(1).strip() if heading else self.content[code]["privacy"]["title"]
         description = next((line.strip() for line in source.splitlines()[1:]
                             if len(line.strip()) > 40 and not line.startswith(("#", "-", "|"))), title)
+        text = self.content[code]["privacy"]
+        # Each policy points to the other platform's, once Android has one.
+        other = ""
+        if android:
+            other = f'<p><a class="more" href="{self.url(f"{code}/privacy/")}">{html.escape(text["ios_link"])} →</a></p>'
+        elif self.data["android_privacy"]:
+            other = f'<p><a class="more" href="{self.url(f"{code}/android/privacy/")}">{html.escape(text["android_link"])} →</a></p>'
         main = f"""
 <div class="wrap page">
 <article class="prose">
 {body}
-<p class="muted small">{html.escape(self.content[code]['privacy']['note'])}</p>
+<p class="muted small">{html.escape(text['android_note' if android else 'note'])}</p>
+{other}
 </article>
 </div>
 """
-        self.write(f"{code}/privacy/", self.page(code, "privacy", title, description, main))
+        key = "android_privacy" if android else "privacy"
+        self.write(f"{code}/{PAGES[key]}", self.page(code, key, title, description, main))
 
     def chooser(self, path, status=""):
         """A language picker that sends visitors to their browser's language."""
@@ -769,9 +846,12 @@ class Site:
             self.home(code)
             self.android(code)
             self.privacy(code)
+            if self.data["android_privacy"]:
+                self.privacy(code, android=True)
             self.changelog(code)
-        for path in PAGES.values():
-            self.write(path, self.chooser(path))
+        for key, path in PAGES.items():
+            if key != "android_privacy" or self.data["android_privacy"]:
+                self.write(path, self.chooser(path))
         self.write("404.html", self.chooser("", status="404"))
 
 
@@ -799,10 +879,13 @@ def main():
         "asc": app_store_connect(),
         "next": next_version(),
         "android": android_release(),
+        "android_privacy": android_privacy_policies(
+            {code: json.loads((SITE / "content" / f"{LANGUAGES[code][0]}.json").read_text())["android"]["privacy_title"]
+             for code in LANGUAGES}),
         **{key: upcoming(now, *slot) for key, slot in SCHEDULE.items()},
     }
     summary = {"live": data["live"] and data["live"]["version"], "asc": data["asc"], "next": data["next"],
-               "android": data["android"] and data["android"]["version"],
+               "android": data["android"] and {kind: item["version"] for kind, item in data["android"].items()},
                "releases": [release["tag_name"] for release in data["releases"]]}
     print(json.dumps(summary, ensure_ascii=False))
     Site(arguments.base_url, Path(arguments.out), data).build()
