@@ -51,6 +51,9 @@ nonisolated struct RimeState: Sendable, Equatable {
     var commitWord: String?
     var commitCode: String?
     var candidates: [RimeCandidate] = []
+    /// Where the caret stands in `input`, nil at its end (as it is unless
+    /// moved by `setCaret`). The candidates then cover the input before it.
+    var caret: Int?
     /// Time the engine spent on the command, including a cold start.
     var duration: Duration = .zero
 
@@ -65,7 +68,7 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         /// A key the user pressed, which only a showing keyboard sends.
         var isKeystroke: Bool {
             switch self {
-            case .type, .backspace, .select, .space, .commitInput, .commitComposition: true
+            case .type, .backspace, .select, .space, .commitInput, .commitComposition, .setCaret: true
             default: false
             }
         }
@@ -81,6 +84,9 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         /// Commits the whole composition with its current selections.
         case commitComposition
         case setInput(String)
+        /// Moves the caret to this offset in the input; the input's length
+        /// or more puts it back at the end. Keys and BackSpace then act there.
+        case setCaret(Int)
         case clear
         /// Ends Rime's learning transaction, so it is written now and a later
         /// BackSpace cannot take it back.
@@ -470,6 +476,7 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         case .commitInput: _ = vime_rime_process_key(session, 0xFF0D, 0)
         case .commitComposition: _ = vime_rime_commit_composition(session)
         case .setInput(let input): _ = vime_rime_set_input(session, input)
+        case .setCaret(let position): vime_rime_set_caret(session, max(0, position))
         case .clear: vime_rime_clear(session)
         case .finishLearning:
             // Escape outside a composition is unhandled, which closes the transaction.
@@ -540,7 +547,7 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         case .setFuzzy(let value): fuzzy = value
         case .setLayoutSchema(let value):
             if value != layoutSchema { layoutSchema = value; closedInput = nil }
-        case .type, .backspace, .select, .space, .commitInput, .commitComposition, .finishLearning, .selectSpelling: break
+        case .type, .backspace, .select, .space, .commitInput, .commitComposition, .finishLearning, .selectSpelling, .setCaret: break
         }
     }
 
@@ -592,7 +599,10 @@ nonisolated final class RimeEngine: @unchecked Sendable {
     }
 
     private func lookUpAgain(_ input: String?) {
-        if let input { _ = vime_rime_set_input(session, input) }
+        guard let input else { return }
+        let caret = Self.snapshot(session, limit: 0).0.caret
+        _ = vime_rime_set_input(session, input)
+        if let caret { vime_rime_set_caret(session, caret) }
     }
 
     private static var currentStart: Int {
@@ -657,6 +667,9 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         self.shown = shown
         split = nil
         abbreviations = nil
+        // With the caret inside the input the candidates are Rime's own for
+        // the part before it; the extras read the whole input.
+        guard state.caret == nil else { return state }
         addAbbreviations(to: &state)
         placeShuangpinEnglish(in: &state)
         // Rime drops a split that leaves letters no syllable starts (e + i)
@@ -784,7 +797,15 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         }
         return (RimeState(input: string(raw.input) ?? "", preedit: preedit, commit: string(raw.commit),
                           commitWord: string(raw.commitWord), commitCode: string(raw.commitCode),
-                          candidates: candidates), shown)
+                          candidates: candidates, caret: caret(raw)), shown)
+    }
+
+    /// The caret's offset in the input when it is not at the end. The input is
+    /// ASCII keys, so Rime's byte offset is a character offset.
+    private static func caret(_ raw: VimeRimeSnapshot) -> Int? {
+        guard let input = raw.input else { return nil }
+        let length = strlen(input)
+        return raw.inputCaret >= 0 && Int(raw.inputCaret) < length ? Int(raw.inputCaret) : nil
     }
 
     /// Syllables still being typed: Rime separates them with spaces, and text

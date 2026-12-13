@@ -130,6 +130,11 @@ protocol KeyboardInputSession: AnyObject {
     /// dakuten and small kana). nil: nothing to edit; type a new character.
     func replaceLastKana(_ transform: (Character) -> Character?) -> [KeyboardEdit]?
     func chooseCandidate(_ token: CandidateSelectionToken) -> [KeyboardEdit]
+    /// The user put the caret at `offset` (UTF-16) in `markedText`: later
+    /// keys and BackSpace act there, the composition staying open. Nil when
+    /// the session keeps its caret at the end (the host then does as before);
+    /// otherwise edits to apply, usually none, and `markedText` shows the caret.
+    func moveCaret(toPreeditOffset offset: Int) -> [KeyboardEdit]?
     /// Chinese: the syllables the open input can start with, for the
     /// expanded panel's column; empty when none spells a syllable.
     var leadingSyllables: [String] { get }
@@ -206,6 +211,7 @@ protocol KeyboardInputSession: AnyObject {
 
 extension KeyboardInputSession {
     var publishesCandidatesSynchronously: Bool { false }
+    func moveCaret(toPreeditOffset offset: Int) -> [KeyboardEdit]? { nil }
     func retryLanguageModel(requestID: String) {}
     func noteDeletedBackward(count: Int) {}
     func setUndoesCommitOnBackspace(_ enabled: Bool) {}
