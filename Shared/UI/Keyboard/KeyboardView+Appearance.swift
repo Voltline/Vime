@@ -114,7 +114,14 @@ extension KeyboardView {
             button.tintColor = KeyboardPalette.text
         }
         // The logo sits directly on the toolbar; only the trailing controls get a backing.
-        for button in [undoButton, modeButton, expandButton] { button.backgroundColor = KeyboardPalette.key }
+        for button in [undoButton, modeButton, expandButton, editToolbarButton, clipboardToolbarButton, emojiToolbarButton] {
+            button.backgroundColor = KeyboardPalette.key
+        }
+        for button in [editToolbarButton, clipboardToolbarButton, emojiToolbarButton] { button.tintColor = KeyboardPalette.secondaryText }
+        // The gear's ring is the toolbar; its hole shows the logo's backing, if any.
+        let toolbarColor = KeyboardPalette.skin == nil ? KeyboardPalette.background : KeyboardPalette.key
+        brandGear.ringColor = toolbarColor
+        brandGear.holeColor = Self.brandKeyHasBacking ? KeyboardPalette.key : toolbarColor
         // Builds installed from Scripts/install_device.sh try the logo on the
         // same floating backing; a skin's own brand image keeps none.
         brandButton.backgroundColor = Self.brandKeyHasBacking && brandArtwork.image == nil ? KeyboardPalette.key : .clear
