@@ -19,6 +19,9 @@ extension KeyboardView {
             item.0.previewHold = previewHold
             item.0.accessibilityLabel = label
             item.0.accessibilityIdentifier = "vime.cheonjiin." + identifier
+            // Touch calibration learns each key by its first stroke or jamo,
+            // apart from the 2-beolsik keys (see hitCalibrationKorean).
+            item.0.correctionLetter = stroke
             letterKeys.append(item.0)
             return item
         }
@@ -73,6 +76,7 @@ extension KeyboardView {
         }
         punctuation.0.accessibilityLabel = String(localized: "标点")
         punctuation.0.accessibilityIdentifier = "vime.cheonjiin.punctuation"
+        punctuation.0.correctionLetter = "."
         let symbols = key(String(localized: "符号"), utility: true, weight: 1) { [weak self] in self?.openSymbolPanel(mode: .symbols) }
         symbols.0.accessibilityIdentifier = "vime.key.symbols"
         rows = [[next, vowel(0), vowel(1), vowel(2), deleteKey(weight: 1)],

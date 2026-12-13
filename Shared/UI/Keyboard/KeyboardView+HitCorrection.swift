@@ -107,21 +107,30 @@ extension KeyboardView {
         }
     }
 
+    /// The pads (Chinese nine-key, kana, 천지인) learn in the same buckets as
+    /// the letter rows: their keys are named by digits, kana and Korean
+    /// strokes, which no letter key uses. 천지인 stays out of the 2-beolsik
+    /// bucket, whose jamo keys share some of its characters.
+    private var hitCalibrationPad: Bool { flickGridActive || chineseNineKeyActive }
+    private var hitCalibrationProlongedRow: Bool { !hitCalibrationPad && lettersRowHasProlongedKey }
+    private var hitCalibrationKorean: Bool { !hitCalibrationPad && koreanLayoutActive }
+
     func hitCalibrationModel(for letter: Character) -> KeyHitCalibration.EffectiveModel {
-        guard panel == .keyboard, page == .letters, !flickGridActive, !chineseNineKeyActive, !bopomofoActive else {
+        guard panel == .keyboard, page == .letters, !bopomofoActive else {
             return .init(dx: 0, dy: 0, varX: KeyHitCalibration.defaultVarX, varY: KeyHitCalibration.defaultVarY, weight: 0, count: 0)
         }
         return hitCalibration.effectiveModel(for: letter, in: hitCalibrationBucket,
-                                             prolongedRow: lettersRowHasProlongedKey,
-                                             korean: koreanLayoutActive)
+                                             prolongedRow: hitCalibrationProlongedRow,
+                                             korean: hitCalibrationKorean,
+                                             pad: hitCalibrationPad)
     }
 
     func recordCalibratedLetterTap(_ outcome: KeyboardTouchSurface.LetterTapOutcome) {
-        guard panel == .keyboard, page == .letters, !flickGridActive, !chineseNineKeyActive, !bopomofoActive else { return }
+        guard panel == .keyboard, page == .letters, !bopomofoActive else { return }
         let now = Date().timeIntervalSince1970
         let bucket = hitCalibrationBucket
-        let prolongedRow = lettersRowHasProlongedKey
-        let korean = koreanLayoutActive
+        let prolongedRow = hitCalibrationProlongedRow
+        let korean = hitCalibrationKorean
 
         // Check if this tap corrects the earliest backspaced key in a 1–3 key rollback.
         if let entry = hitCalibrationTracker.deletedStack.last,
