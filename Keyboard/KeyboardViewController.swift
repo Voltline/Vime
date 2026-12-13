@@ -56,6 +56,9 @@ class KeyboardViewController: UIInputViewController {
         super.viewDidLoad()
         Self.liveControllers.add(self)
         logLifecycle("loaded")
+        if Self.compensatesHostPadding, let own = Bundle.main.bundleIdentifier {
+            KeyboardHostPadding.SessionTracker.shared.startObserving(own: own)
+        }
         VimeExtensionAudit.start()
         VimeExtensionAudit.recordLifecycle(event: .viewDidLoad)
         keyboard.hasFullAccess = hasFullAccess
@@ -159,7 +162,7 @@ class KeyboardViewController: UIInputViewController {
             let snapshot = keyboardPreferencesSnapshot()
             let doc = stableDocumentIdentifier(textDocumentProxy)
             let procAge = KeyboardHostPadding.currentProcessAge()
-            let padding = KeyboardHostPadding.SessionTracker.shared.beginShowing(
+            let decision = KeyboardHostPadding.SessionTracker.shared.beginShowingDecision(
                 pid: ProcessInfo.processInfo.processIdentifier,
                 document: doc,
                 currentAndNext: snapshot.list,
@@ -167,8 +170,11 @@ class KeyboardViewController: UIInputViewController {
                 switchedAgo: snapshot.switchedAgo,
                 processStartedAgo: procAge
             )
-            if let padding { keyboard.hostTopPadding = padding }
-            (view as? KeyboardInputView)?.readsHostPadding = padding == nil
+            if let padding = decision.padding { keyboard.hostTopPadding = padding }
+            if let input = view as? KeyboardInputView {
+                input.readsHostPadding = decision.padding == nil
+                input.trustsCachedHostPadding = decision.trustCachedFull
+            }
         }
         hostAttached = true
         // Before the clear below, which is the first command of this showing.
