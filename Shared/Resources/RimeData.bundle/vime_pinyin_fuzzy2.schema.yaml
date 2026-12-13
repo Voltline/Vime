@@ -1,10 +1,10 @@
 __build_info:
   rime_version: vime
   timestamps:
-    default: 1797076835
+    default: 1797166006
     default.custom: 0
     vime_pinyin_fuzzy2.custom: 0
-    vime_pinyin_fuzzy2.schema: 1797076835
+    vime_pinyin_fuzzy2.schema: 1797166006
 engine:
   filters:
     - simplifier
