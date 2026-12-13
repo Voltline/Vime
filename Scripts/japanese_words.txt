@@ -1,0 +1,39 @@
+# Curated modern Japanese words and proper nouns missing or misranked in
+# azooKey's default dictionary. Merged into Shared/Resources/SupplementalLexicon.json
+# by Scripts/build_language_resources.py.
+# One entry per line: surface, a tab, its hiragana reading. Keep each section
+# sorted by (reading, surface).
+
+## Technology, AI and services
+アモデイ	あもでい
+オープンウェイトモデル	おーぷんうぇいつもでる
+ジェンスン・フアン	じぇんすんふあん
+タイムズカー	たいむずかー
+デバンキング	でばんきんぐ
+パープレキシティ	ぱーぷれきしてぃ
+ワンタイムキー	わんたいむきー
+
+## Everyday, media and general gaming terms
+カプヌ	かぷぬ
+コンプリートエディション	こんぷりーとえでぃしょん
+ソウルライクアクション	そうるらいくあくしょん
+ナオキマン	なおきまん
+ファイナルトレイラー	ふぁいなるとれいらー
+プレイレポ	ぷれいれぽ
+ライフシム	らいふしむ
+
+## Games, anime and manga
+アケアカ	あけあか
+エデンズゼロ	えでんずぜろ
+ゴジバト	ごじばと
+シガンシナ	しがんしな
+ゼンレスゾーンゼロ	ぜんれすぞーんぜろ
+デュエルモンスターズ	でゅえるもんすたーず
+トリッカル	とりっかる
+ヴァンサバ	ばんさば
+ビッコミ	びっこみ
+プラグマタ	ぷらぐまた
+ホロウナイト	ほろうないと
+魔法少女ノ魔女裁判	まほうしょうじょのまじょさいばん
+マリッジトキシン	まりっじときしん
+ルパパト	るぱぱと
