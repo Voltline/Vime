@@ -13,6 +13,8 @@ extension KeyboardView {
             item.0.showsPreview = previewsEnabled
             item.0.previewHold = previewHold
             item.0.accessibilityIdentifier = "vime.kana." + KeyboardKanaLayout.identifiers[index]
+            // Touch calibration learns each key by its first kana.
+            item.0.correctionLetter = outputs[0].first
             letterKeys.append(item.0)
             return item
         }
@@ -63,6 +65,7 @@ extension KeyboardView {
         }
         modifier.0.accessibilityLabel = String(localized: "浊音、半浊音和小写")
         modifier.0.accessibilityIdentifier = "vime.kana.modifier"
+        modifier.0.correctionLetter = "゛"
         let marks = japaneseMarks(KeyboardKanaLayout.punctuation)
         let punctuation = key(marks[0] + marks[1] + "?!", weight: 1) {}
         punctuation.0.flickOutputs = marks
@@ -75,6 +78,7 @@ extension KeyboardView {
         punctuation.0.action = { [weak button = punctuation.0] in button?.flickAction?(.center) }
         punctuation.0.accessibilityLabel = String(localized: "标点")
         punctuation.0.accessibilityIdentifier = "vime.kana.punctuation"
+        punctuation.0.correctionLetter = "、"
         rows = [[next, kana(0), kana(1), kana(2), deleteKey(weight: 1)],
                 [reverse, kana(3), kana(4), kana(5), space],
                 [letters, kana(6), kana(7), kana(8), enter],
