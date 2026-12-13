@@ -54,6 +54,8 @@ typedef struct {
     /// NULL for a table word that carries none.
     char *commitWord;
     char *commitCode;
+    /// The caret as an offset into `input`; its length when at the end.
+    int32_t inputCaret;
 } VimeRimeSnapshot;
 
 typedef struct {
@@ -101,6 +103,10 @@ bool vime_rime_process_key(VimeRimeSession session, int32_t keycode, int32_t mas
 bool vime_rime_select_candidate(VimeRimeSession session, size_t index);
 bool vime_rime_set_input(VimeRimeSession session, const char *input);
 void vime_rime_clear(VimeRimeSession session);
+/// Moves the caret to `position` in the raw input (clamped to its length):
+/// later keys and BackSpace act there, and the candidates cover the input
+/// before it. Selecting the candidate that reaches it sends it to the end.
+void vime_rime_set_caret(VimeRimeSession session, size_t position);
 /// Commits the whole composition with its current selections.
 bool vime_rime_commit_composition(VimeRimeSession session);
 bool vime_rime_is_composing(VimeRimeSession session);

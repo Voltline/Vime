@@ -346,6 +346,10 @@ bool vime_rime_set_input(VimeRimeSession session, const char *input) {
     return guarded([&] { return bool(api()->set_input(session, input)); });
 }
 
+void vime_rime_set_caret(VimeRimeSession session, size_t position) {
+    guarded([&] { api()->set_caret_pos(session, position); return true; });
+}
+
 void vime_rime_clear(VimeRimeSession session) {
     guarded([&] { api()->clear_composition(session); return true; });
 }
@@ -408,6 +412,7 @@ VimeRimeSnapshot vime_rime_snapshot(VimeRimeSession session, int32_t candidateLi
             snapshot.cursor = context.composition.cursor_pos;
             snapshot.selectionStart = context.composition.sel_start;
             snapshot.selectionEnd = context.composition.sel_end;
+            snapshot.inputCaret = int32_t(api()->get_caret_pos(session));
         }
         snapshot.pageSize = context.menu.page_size;
         if (context.menu.num_candidates > 0)
