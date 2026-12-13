@@ -121,7 +121,8 @@ extension KeyboardView {
         }
         return hitCalibration.effectiveModel(for: letter, in: hitCalibrationBucket,
                                              prolongedRow: hitCalibrationProlongedRow,
-                                             korean: hitCalibrationKorean)
+                                             korean: hitCalibrationKorean,
+                                             pad: hitCalibrationPad)
     }
 
     func recordCalibratedLetterTap(_ outcome: KeyboardTouchSurface.LetterTapOutcome) {

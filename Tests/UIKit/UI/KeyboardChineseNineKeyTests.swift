@@ -65,7 +65,7 @@ final class KeyboardChineseNineKeyTests: XCTestCase {
         let gap = CGPoint(x: two.frame.maxX + (three.frame.minX - two.frame.maxX) * 0.75, y: two.frame.midY)
         XCTAssertTrue(surface.resolvedKey(at: gap) === three, "untrained, the gap's right part is 3's")
         let bucket = keyboard.hitCalibrationBucket
-        for _ in 0..<60 {
+        for _ in 0..<200 {
             calibration.learnCommittedTap(letter: "2", point: CGPoint(x: two.frame.midX + two.frame.width * 0.22, y: two.frame.midY),
                                           body: two.frame, bucket: bucket)
         }
