@@ -118,10 +118,18 @@ extension KeyboardView {
         header.isHidden = state.hidesHeader
         undoButton.isHidden = state.hidesUndo
         brandButton.isHidden = state.hidesBrand
-        modeButton.isHidden = state.hidesMode
+        // The user's toolbar buttons show only while the toolbar is idle;
+        // dismiss leaves then too when the user took it out of the list.
+        let items = toolbarItems
+        let idle = !state.strip && panel == .keyboard && page == .letters && !emojiSearchActive
+        modeButton.isHidden = state.hidesMode || !items.contains(.script)
+        for item in [KeyboardToolbarItem.edit, .clipboard, .emoji] {
+            toolbarButton(for: item)?.isHidden = !idle || !items.contains(item)
+        }
         modeButton.accessibilityLabel = traits.primaryVariantAccessibilityLabel
         candidateScroll.isHidden = state.hidesCandidateScroll
-        expandButton.isHidden = state.showsClipboard
+        expandButton.isHidden = state.showsClipboard || (idle && !composing && !items.contains(.dismiss))
+        brandGear.isHidden = !showsBrandGear || brandButton.isHidden || brandArtwork.image != nil
         showsNextWordClose = state.showsNextWords || (emojiSearchActive && panel == .keyboard)
         modeButton.setTitle(traits.modeLabel, for: .normal)
         accessibilityValue = composing ? String(localized: "输入中：\(session.markedText?.text ?? "")") : traits.modeLabel
@@ -262,4 +270,15 @@ extension KeyboardView {
     static let chevronUp = UIImage(systemName: "chevron.up")
     static let chevronDown = UIImage(systemName: "chevron.down")
     static let closeMark = UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 11, weight: .medium))
+
+    /// The toolbar button that shows `item`; dismiss is the expand button.
+    func toolbarButton(for item: KeyboardToolbarItem) -> UIButton? {
+        switch item {
+        case .script: modeButton
+        case .edit: editToolbarButton
+        case .clipboard: clipboardToolbarButton
+        case .emoji: emojiToolbarButton
+        case .dismiss: expandButton
+        }
+    }
 }

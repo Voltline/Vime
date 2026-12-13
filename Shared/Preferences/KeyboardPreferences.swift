@@ -56,7 +56,7 @@ struct KeyboardPreferences {
         return cachedSharedStore
     }
     private static let sharedKeys = ["vime.sound", "vime.hapticLevel", "vime.hapticIntensity", "vime.hapticPreset", "vime.keySound", "vime.nineKeyNumbers", "vime.kanaLayout", "vime.koreanTenKey",
-        "vime.prolongedKey", "vime.japaneseNumberForms", "vime.previews", "vime.previewHold", "vime.theme", "vime.candidateRanking", "vime.phraseSuggestions", "vime.clipboardSuggestions", "vime.autoPairBrackets", "vime.autoCapitalize", "vime.doubleSpacePeriod", "vime.englishContractions", "vime.undoConversionOnBackspace", "vime.fullWidthSpace", "vime.liveConversion", "vime.textReplacements", "vime.englishCompletion", "vime.glideTyping", "vime.deleteSwipeSwapped", "vime.oneHanded", "vime.customSkinID", "vime.skinRevision", "vime.numberSymbols", "vime.keyLayout", "vime.customKeyboards", "vime.customKeyboard", "vime.inputLanguage",
+        "vime.prolongedKey", "vime.japaneseNumberForms", "vime.previews", "vime.previewHold", "vime.theme", "vime.candidateRanking", "vime.phraseSuggestions", "vime.clipboardSuggestions", "vime.autoPairBrackets", "vime.autoCapitalize", "vime.doubleSpacePeriod", "vime.englishContractions", "vime.undoConversionOnBackspace", "vime.fullWidthSpace", "vime.liveConversion", "vime.textReplacements", "vime.englishCompletion", "vime.glideTyping", "vime.deleteSwipeSwapped", "vime.toolbarItems", "vime.brandGearBadge", "vime.oneHanded", "vime.customSkinID", "vime.skinRevision", "vime.numberSymbols", "vime.keyLayout", "vime.customKeyboards", "vime.customKeyboard", "vime.inputLanguage",
         "vime.chineseInputEnabled", "vime.japaneseInputEnabled", "vime.koreanInputEnabled", "vime.pinyinLookupInJapanese", "vime.katakanaEnglish", "vime.koreanEnglish", "vime.traditionalChinese", "vime.traditionalChineseTraditionalLayouts", "vime.taiwanTraditional", "vime.chineseLanguageModel", "vime.chineseModelVersion", "vime.japaneseModelVersion",
         "vime.fuzzyRetroflex", "vime.fuzzyNasal", "vime.fuzzyInitials", "vime.chinesePunctuation", "vime.japaneseFullWidthSymbols", "vime.japanesePunctuation", "vime.correctionSpellingHints", "vime.chineseRadicalLookup",
         "vime.chineseDateFormat", "vime.chineseTimeFormat", "vime.chineseLayout", "vime.shuangpinScheme"]
@@ -127,6 +127,8 @@ struct KeyboardPreferences {
         let chineseTimeFormat: ChineseSpecialConversions.TimeFormat
         let chineseLayout: ChineseKeyboardLayout
         let shuangpinScheme: ShuangpinScheme
+        var toolbarItems: [KeyboardToolbarItem] = KeyboardToolbarItem.defaults
+        var brandGearBadge = false
     }
     var snapshot: Snapshot {
         Snapshot(heightFactor: heightFactor, keyCornerRadius: keyCornerRadius, sound: sound, hapticIntensity: hapticIntensity, hapticPreset: hapticPreset, keySound: keySound,
@@ -148,7 +150,7 @@ struct KeyboardPreferences {
             chinesePunctuation: chinesePunctuation, japaneseFullWidthSymbols: japaneseFullWidthSymbols, japanesePunctuation: japanesePunctuation,
             correctionSpellingHints: correctionSpellingHints, chineseRadicalLookup: chineseRadicalLookup,
             chineseDateFormat: chineseDateFormat, chineseTimeFormat: chineseTimeFormat, chineseLayout: chineseLayout,
-            shuangpinScheme: shuangpinScheme)
+            shuangpinScheme: shuangpinScheme, toolbarItems: toolbarItems, brandGearBadge: brandGearBadge)
     }
     var heightFactor: Double {
         get {
@@ -514,6 +516,20 @@ struct KeyboardPreferences {
     /// caret swipe people know stays until they choose glide typing.
     /// The delete key's swipes swapped: up deletes character by character and
     /// left clears the composition or the line. Off: left steps, up clears.
+    /// The toolbar's trailing buttons; unset, the default (script, dismiss).
+    var toolbarItems: [KeyboardToolbarItem] {
+        get { KeyboardToolbarItem.items(from: defaults.stringArray(forKey: "vime.toolbarItems")) }
+        nonmutating set {
+            let value = KeyboardToolbarItem.items(from: newValue.map(\.rawValue))
+            if value == KeyboardToolbarItem.defaults { defaults.removeObject(forKey: "vime.toolbarItems") }
+            else { defaults.set(value.map(\.rawValue), forKey: "vime.toolbarItems") }
+        }
+    }
+    /// A small gear on the toolbar's V, so it does not read as a collapse arrow.
+    var brandGearBadge: Bool {
+        get { defaults.bool(forKey: "vime.brandGearBadge") }
+        nonmutating set { defaults.set(newValue, forKey: "vime.brandGearBadge") }
+    }
     var deleteSwipeSwapped: Bool {
         get { defaults.bool(forKey: "vime.deleteSwipeSwapped") }
         nonmutating set { defaults.set(newValue, forKey: "vime.deleteSwipeSwapped") }
