@@ -278,7 +278,7 @@ public struct KeyboardPreferences {
     /// Traditional Chinese in Taiwan forms and words (软件 as 軟體, OpenCC
     /// s2twp) rather than OpenCC's standard forms. Off by default. 注音 is in
     /// Taiwan forms either way; 仓颉, 速成 and 粤拼 keep their own.
-    var taiwanTraditional: Bool {
+    public var taiwanTraditional: Bool {
         get { defaults.bool(forKey: "vime.taiwanTraditional") }
         nonmutating set { defaults.set(newValue, forKey: "vime.taiwanTraditional") }
     }

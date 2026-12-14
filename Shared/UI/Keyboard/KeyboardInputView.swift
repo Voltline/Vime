@@ -1,4 +1,5 @@
 import UIKit
+import VimeCore
 
 /// The actual input view must enable Apple's standard input clicks, rather than
 /// only a descendant view.

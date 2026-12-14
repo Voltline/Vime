@@ -1,4 +1,5 @@
 import SwiftUI
+import VimeCore
 
 /// The row on the Customize page that opens the toolbar editor.
 struct KeyboardToolbarItemsRow: View {

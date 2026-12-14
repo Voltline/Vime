@@ -1,4 +1,5 @@
 import UIKit
+import VimeCore
 
 /// Noninteractive pull track that grows out of the held delete key, upward
 /// or leftward, with a caption beside or above it. Clearing, the track fills

@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import Darwin
+import VimeCore
 
 /// After a system keyboard, iOS keeps that keyboard's top padding in the
 /// host's keyboard shell (17 pt after English, 21 after emoji) and draws it

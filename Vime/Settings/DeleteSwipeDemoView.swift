@@ -1,4 +1,5 @@
 import SwiftUI
+import VimeCore
 
 /// Looping demo of the delete key's two swipes, under the setting that
 /// picks their directions. Ten seconds a loop: stepwise delete takes three

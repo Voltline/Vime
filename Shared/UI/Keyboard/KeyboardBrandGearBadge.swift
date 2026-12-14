@@ -1,4 +1,5 @@
 import UIKit
+import VimeCore
 
 /// The optional gear on the toolbar's V (`vime.brandGearBadge`): the eight
 /// rounded teeth of the Vime-Engine mark, in the logo blue, at the top

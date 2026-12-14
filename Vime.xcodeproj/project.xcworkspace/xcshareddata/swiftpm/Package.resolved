@@ -1,5 +1,5 @@
 {
-  "originHash" : "f6b69cb9805202d71c0ac72358f133cb700b50e13debaefca476acf4ec189cac",
+  "originHash" : "4e7bc456b5cb00b995c06d7605a05f4e009e5520be9f3c80187d22f3ff7b199c",
   "pins" : [
     {
       "identity" : "azookeykanakanjiconverter",
@@ -32,8 +32,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-collections",
       "state" : {
-        "revision" : "98ef3c98609a1e31b7e157b5b619579001a789d6",
-        "version" : "1.7.1"
+        "revision" : "1fafba0208bc3daf47ecd707fc41d2f40c4337e7",
+        "version" : "1.7.7"
       }
     },
     {
