@@ -27,7 +27,8 @@ App 与键盘扩展均链接 `VimeCore`，其中包含 C++ 原生引擎（`Nativ
 
 键盘可以改用原生引擎：每种语言一个 `NativeInputSession`，共用进程内的 `NativeEngine.bundled()`。
 
-- 开关为 `vime.nativeEngine`，默认关闭，只对本机生效，不进备份。设置的“转换与联想”页底部“预览”分组在键盘带有词库时显示。切换后键盘就地换用另一引擎，正在输入的内容先提交。
+- 开关为 `vime.nativeEngine`，默认开启，只对本机生效，不进备份。用户可在设置的「引擎与日志」中关闭，改用原引擎；键盘不会自行降级。只有词库缺失或校验失败时才用原引擎，并在诊断日志中记为 `engine_fallback`。切换后键盘就地换用另一引擎，正在输入的内容先提交。
+- 诊断日志（`KeyboardDiagnosticLog`，`vime.diagnosticLog`，默认开启）按进程写入 App Group 的 `Vime/Diagnostics`。内容包括设备与设置、内存和 CPU 采样、按键与候选耗时、原生命令的耗时和错误、候选位置、生命周期与内存事件、键盘显示中被系统结束的进程，以及 MetricKit 报告。不记录输入的文字，总量上限 64 MiB。用户在同一页面导出 zip 并手动分享。
 - 词库 `native.vdict` 由 `Scripts/build_native_dictionary.sh` 生成，包含中日韩英全部布局和本仓库的补充词表，约 90 MiB，只随键盘扩展打包。宿主读取的辅助表（外来语、联想屏蔽、学习排除、韩语词表等）沿用 `Shared/Resources` 中的文件，拆字表 `vime_radical.dict.yaml` 放在词库旁。两份生成文件暂不入库：缺少词库时设置不显示开关，键盘继续使用原引擎。
 - 个人词库在扩展的 App Group 中，App 使用自己的副本，与 Rime 学习词库的划分相同。原引擎的学习数据不会自动迁入（见 `Native/README.md` 的迁移工具）。
 - 宿主代码不再按会话类型判断语言。`KeyboardView+Engines.swift` 提供主语言、天地人键盘和韩语纠错所需的组字状态。
