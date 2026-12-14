@@ -1,0 +1,139 @@
+# 五笔, from Tests/UIKit/Chinese/ChineseWubiTests.swift (engine cases replayed through the session)
+
+== wubi-01 单码与四码出字 g | ChineseWubiTests.testCodesTypeTheirCharactersAndWords
+lang zh
+layout wubi
+type g
+=top 一
+
+== wubi-02 q 出我 | ChineseWubiTests.testCodesTypeTheirCharactersAndWords
+lang zh
+layout wubi
+type q
+=top 我
+
+== wubi-03 k 出中 | ChineseWubiTests.testCodesTypeTheirCharactersAndWords
+lang zh
+layout wubi
+type k
+=top 中
+
+== wubi-04 wqiy 出你 | ChineseWubiTests.testCodesTypeTheirCharactersAndWords
+lang zh
+layout wubi
+type wqiy
+=top 你
+
+== wubi-05 khlg 出中国 | ChineseWubiTests.testCodesTypeTheirCharactersAndWords
+lang zh
+layout wubi
+type khlg
+=top 中国
+
+== wubi-06 四码唯一自动上屏 icpb 汉字 | ChineseWubiTests.testCodesTypeTheirCharactersAndWords
+lang zh
+layout wubi
+type icpb
+=wrote 汉字
+=composing no
+
+== wubi-07 四码唯一自动上屏 ltif 输入法 | ChineseWubiTests.testCodesTypeTheirCharactersAndWords
+lang zh
+layout wubi
+type ltif
+=wrote 输入法
+=composing no
+
+== wubi-08 四码唯一自动上屏 iawn 港 | ChineseWubiTests.testCodesTypeTheirCharactersAndWords
+lang zh
+layout wubi
+type iawn
+=wrote 港
+=composing no
+
+== wubi-09 第五码先上屏首选再开新字 | ChineseWubiTests.testFifthKeyCommitsThroughTheSession
+lang zh
+layout wubi
+type wqiyk
+=wrote 你
+=marked k
+=top 中
+
+== wubi-10 没有整词的满码不上屏 ppqqk | ChineseWubiTests.testFifthCodeKeyCommitsTheFirstCandidate
+lang zh
+layout wubi
+type ppqqk
+=wrote ""
+
+== wubi-11 繁体开关转换简体码表 | ChineseWubiTests.testTraditionalOptionConvertsTheSimplifiedTable
+lang zh
+layout wubi
+set traditional
+type khlg
+=top 中國
+=lacks 中国
+
+== wubi-12 简繁键切换后出繁体 | ChineseWubiTests.testScriptToggleTurnsWubiTraditional
+lang zh
+layout wubi
+variant
+type khlg
+=top 中國
+
+== wubi-13 编辑区显示字母，回车上屏字母 | ChineseWubiTests.testPreeditShowsLettersAndReturnCommitsThem
+lang zh
+layout wubi
+type wqiy
+=marked wqiy
+=top 你
+enter
+=wrote wqiy
+=composing no
+
+== wubi-14 z 加拼音反查，候选标五笔码 | ChineseWubiTests.testZLookupShowsTheCodeAndCommitsTheCharacter
+lang zh
+layout wubi
+type zguo
+=marked zguo
+=composing yes
+=annotated 国 lgyi
+pick 国
+=wrote 国
+=composing no
+
+== wubi-15 z 反查繁体 | ChineseWubiTests.testZAndPinyinLooksUpACharacterWithItsCode
+lang zh
+layout wubi
+set traditional
+type zguo
+=composing yes
+=annotated 國 lgyi
+
+== wubi-16 更长的拼音继续反查不上屏 | ChineseWubiTests.testZAndPinyinLooksUpACharacterWithItsCode
+lang zh
+layout wubi
+type zguojia
+=composing yes
+=wrote ""
+=rawletters zguojia
+
+== wubi-17 上屏后按拼音词典联想（简体） | ChineseWubiTests.testCommittedWordGetsSuggestionsInTheChosenScript
+lang zh
+layout wubi
+set suggestions
+type iawn
+=wrote 港
+waitsuggest
+=has 口
+=lacks 灣
+
+== wubi-18 上屏后按拼音词典联想（繁体） | ChineseWubiTests.testCommittedWordGetsSuggestionsInTheChosenScript
+lang zh
+layout wubi
+set traditional
+set suggestions
+type iawn
+=wrote 港
+waitsuggest
+=has 口
+=lacks 湾

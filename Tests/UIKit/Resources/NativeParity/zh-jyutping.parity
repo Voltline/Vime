@@ -1,0 +1,72 @@
+# 粤拼, from Tests/UIKit/Chinese/ChineseJyutpingSessionTests.swift (traditional by default)
+
+== jp-01 带声调粤拼，数字是声调 | ChineseJyutpingSessionTests.testTonedAndTonelessJyutpingType
+lang zh
+layout jyutping
+set traditional
+type nei5hou2
+=marked nei5 hou2
+=top 你好
+pickat 0
+=wrote 你好
+type m4goi1
+=top 唔該
+pickat 0
+=wrote 你好唔該
+
+== jp-02 声调可省 | ChineseJyutpingSessionTests.testTonedAndTonelessJyutpingType
+lang zh
+layout jyutping
+set traditional
+type mgoi
+=top 唔該
+
+== jp-03 未组字时数字就是数字 | ChineseJyutpingSessionTests.testADigitWithNothingComposedIsADigit
+lang zh
+layout jyutping
+set traditional
+type 5
+=wrote 5
+=composing no
+
+== jp-04 简体字形 | ChineseJyutpingSessionTests.testSimplifiedAndHongKongForms
+lang zh
+layout jyutping
+set traditional off
+type mgoi
+=top 唔该
+
+== jp-05 香港字形 因為 | ChineseJyutpingSessionTests.testSimplifiedAndHongKongForms
+lang zh
+layout jyutping
+set traditional
+type janwai
+=has 因為 3
+
+== jp-06 粤拼 neihou 简体 | ChineseJyutpingSessionTests.testSwitchingBackToPinyinTypesMandarin
+lang zh
+layout jyutping
+set traditional off
+type neihou
+=top 你好
+
+== jp-07 上屏后按粤拼词表联想（繁体） | ChineseJyutpingSessionTests.testSuggestionsContinueFromTheCantoneseTable
+lang zh
+layout jyutping
+set traditional
+set suggestions
+type dimgaai
+pickat 0
+waitsuggest
+=hasmatch .
+=lacks 么
+
+== jp-08 上屏后按粤拼词表联想（简体） | ChineseJyutpingSessionTests.testSuggestionsContinueFromTheCantoneseTable
+lang zh
+layout jyutping
+set traditional off
+set suggestions
+type dimgaai
+pickat 0
+waitsuggest
+=hasmatch .

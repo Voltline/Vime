@@ -1,0 +1,108 @@
+# 仓颉 and 速成, from Tests/UIKit/Chinese/ChineseCangjieSessionTests.swift (traditional, as the old test)
+
+== cj-01 编辑区显示字根，首选港，无音节栏 | ChineseCangjieSessionTests.testCangjieComposeSelectBackspaceAndSwitchBackToPinyin
+lang zh
+layout cangjie
+set traditional
+type etcu
+=marked 水廿金山
+=top 港
+=railempty
+bs
+=marked 水廿金
+type u
+=top 港
+pickat 0
+=wrote 港
+=composing no
+
+== cj-02 仓颉上屏后按拼音词典联想（繁体） | ChineseCangjieSessionTests.testCangjieWordGetsSuggestionsInTheChosenScript
+lang zh
+layout cangjie
+set traditional
+set suggestions
+type etcu
+pickat 0
+waitsuggest
+=has 口
+=lacks 湾
+
+== cj-03 仓颉上屏后联想（简体） | ChineseCangjieSessionTests.testCangjieWordGetsSuggestionsInTheChosenScript
+lang zh
+layout cangjie
+set traditional off
+set suggestions
+type etcu
+pickat 0
+waitsuggest
+=has 口
+=lacks 灣
+
+== cj-04 速成字根显示，空格选首选 | ChineseCangjieSessionTests.testQuickComposeAndSpaceSelectsLead
+lang zh
+layout quick
+set traditional
+type eu
+=marked 水山
+=has 港 9
+space
+=wrotematch ^.+$
+=composing no
+
+== cj-05 回车上屏字母而非字根 | ChineseCangjieSessionTests.testReturnCommitsRawLettersAndSpaceWithNoCandidatesDoesNotCommitLetters
+lang zh
+layout cangjie
+set traditional
+type etcu
+=marked 水廿金山
+enter
+=wrote etcu
+=composing no
+
+== cj-06 速成无候选时空格不上屏字母 | ChineseCangjieSessionTests.testReturnCommitsRawLettersAndSpaceWithNoCandidatesDoesNotCommitLetters
+lang zh
+layout quick
+set traditional
+type xxxx
+=empty
+space
+=wrote ""
+=composing yes
+
+== cj-07 五码唯一自动上屏 | ChineseCangjieSessionTests.testFiveCodeAutoSelectCommitsCleanlyWithoutSessionConflict
+lang zh
+layout cangjie
+set traditional
+type yrhh
+=marked 卜口竹竹
+=wrote ""
+type i
+=wrote 謝
+=composing no
+
+== cj-08 五码自动上屏后紧接下一字 | ChineseCangjieSessionTests.testFiveCodeAutoSelectCommitsCleanlyWithoutSessionConflict
+lang zh
+layout cangjie
+set traditional
+type yrhhia
+=wrote 謝
+=composing yes
+=marked 日
+=top 日
+
+== cj-09 v 不开数字模式 | ChineseCangjieSessionTests.testVKeyDoesNotOpenNumericModeInCangjie
+lang zh
+layout cangjie
+set traditional
+type v
+=marked 女
+type 1
+=marked v1
+
+== cj-10 简繁键切到简体 | ChineseCangjieSessionTests.testScriptToggleTurnsCangjieSimplified
+lang zh
+layout cangjie
+set traditional
+variant
+type wirm
+=top 国

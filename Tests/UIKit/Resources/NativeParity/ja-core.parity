@@ -1,0 +1,205 @@
+# 日语罗马字, from Tests/UIKit/Input/KeyboardCoreTests.swift and KeyboardLiveConversionTests.swift
+
+== ja-01 罗马字转假名 | KeyboardCoreTests.testRomajiAndVisibleKanaDeletion
+lang ja
+type nihongo
+=composition にほんご
+reset
+type shi
+=composition し
+reset
+type si
+=composition し
+reset
+type tsu
+=composition つ
+reset
+type kya
+=composition きゃ
+reset
+type gakkou
+=composition がっこう
+reset
+type sonnna
+=composition そんな
+reset
+type ko-hi-
+=composition こーひー
+
+== ja-02 退格按显示的假名删 | KeyboardCoreTests.testRomajiAndVisibleKanaDeletion
+lang ja
+type sonnna
+bs
+=composition そん
+bs
+=composition そ
+bs
+=composing no
+bs
+=wrote ""
+
+== ja-03 nn 作为一个ん删掉 | KeyboardCoreTests.testRomajiAndVisibleKanaDeletion
+lang ja
+type nn
+=composition ん
+bs
+=composing no
+
+== ja-04 shi 一次删完，kya 先删成き | KeyboardCoreTests.testRomajiAndVisibleKanaDeletion
+lang ja
+type shi
+bs
+=composing no
+type kya
+bs
+=composition き
+bs
+=composing no
+
+== ja-05 未成假名的字母一个个删 | KeyboardCoreTests.testRomajiAndVisibleKanaDeletion
+lang ja
+type sh
+bs
+=composition s
+type hi
+=composition し
+
+== ja-06 首选：日本語 | KeyboardCoreTests.testEngineRankingAndSentenceConversion
+lang ja
+type nihongo
+=top 日本語
+
+== ja-07 首选：何を，候选不重复 | KeyboardCoreTests.testEngineRankingAndSentenceConversion
+lang ja
+type naniwo
+=top 何を
+=count 何を 1
+
+== ja-08 首选：今日 | KeyboardCoreTests.testEngineRankingAndSentenceConversion
+lang ja
+type kyou
+=top 今日
+
+== ja-09 整句转换 | KeyboardCoreTests.testEngineRankingAndSentenceConversion
+lang ja
+type watashihanihongowobenkyoushiteimasu
+=has 私は日本語を勉強しています
+
+== ja-10 空格选词、回车确认，再回车换行 | KeyboardCoreTests.testConfirmationModeAndLongVowel
+lang ja
+type nihongo
+space
+=marked 日本語
+enter
+=wrote 日本語
+enter
+=wrote "日本語\u{A}"
+
+== ja-11 标点先上屏假名 | KeyboardCoreTests.testConfirmationModeAndLongVowel
+lang ja
+type kan
+literal 。
+=wrote かん。
+
+== ja-12 片假名长音 | KeyboardCoreTests.testConfirmationModeAndLongVowel
+lang ja
+variant
+type koーhiー
+=composition コーヒー
+enter
+=wrote コーヒー
+
+== ja-13 片假名模式下转换后退格回到片假名 | KeyboardCoreTests.testConfirmationModeAndLongVowel
+lang ja
+variant
+type nihongo
+space
+bs
+=composition ニホンゴ
+
+== ja-14 实时转换关：编辑区显示假名 | KeyboardLiveConversionTests.testOffKeepsTheKanaPreeditAndCommit
+lang ja
+type toukyou
+=marked とうきょう
+enter
+=wrote とうきょう
+
+== ja-15 实时转换：编辑区显示首选，回车上屏，↩ 可撤回 | KeyboardLiveConversionTests.testPreeditShowsTheFirstCandidateAndReturnCommitsIt
+lang ja
+set live
+type toukyou
+=marked 東京
+=top 東京
+enter
+=wrote 東京
+=composing no
+=reconvertible 東京
+reconvert
+=wrote ""
+=marked 東京
+
+== ja-16 实时转换：空格到下一个，退格回来 | KeyboardLiveConversionTests.testSpaceMovesPastTheShownConversionAndBackspaceReturns
+lang ja
+set live
+type toukyou
+space
+=markedmatch ^(?!東京$)
+bs
+=marked 東京
+
+== ja-17 实时转换：选中后继续打字先上屏 | KeyboardLiveConversionTests.testTypingAfterASelectionCommitsItFirst
+lang ja
+set live
+type toukyou
+space
+type e
+=wrotematch ^.+$
+=composition え
+
+== ja-18 实时转换：末尾 n 显示转换，n 仍可编辑 | KeyboardLiveConversionTests.testTrailingNShowsItsConversion
+lang ja
+set live
+type nihon
+=marked 日本
+=composition にほn
+enter
+=wrote 日本
+type nihona
+=composition にほな
+=markedmatch ^[^n]*$
+
+== ja-19 实时转换：未定辅音跟在转换后 | KeyboardLiveConversionTests.testAnUnresolvedConsonantFollowsTheKnownConversion
+lang ja
+set live
+type toukyout
+=marked 東京t
+enter
+=wrote 東京t
+
+== ja-20 实时转换：片假名模式不转换 | KeyboardLiveConversionTests.testKatakanaModeIsNotConverted
+lang ja
+set live
+variant
+type toukyou
+=marked トウキョウ
+enter
+=wrote トウキョウ
+
+== ja-21 实时转换：缩小范围后回车只上屏该段 | KeyboardLiveConversionTests.testRangeControlsShowTheirUnitAndReturnCommitsIt
+lang ja
+set live
+type watashinonamae
+range -1
+enter
+=wrotematch ^.+$
+=composing yes
+
+== ja-22 异步：回车等结果再上屏 東京都 | KeyboardLiveConversionTests.testReturnBeforeTheResultCommitsTheConversion
+lang ja
+set live
+set async
+paste toukyouto
+enter
+wait 1000
+=wrote 東京都
+=composing no

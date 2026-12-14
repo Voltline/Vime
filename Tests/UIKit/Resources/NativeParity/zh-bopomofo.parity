@@ -1,0 +1,106 @@
+# 注音, from Tests/UIKit/Chinese/ChineseBopomofoTests.swift (ChineseBopomofoSessionTests)
+
+== bpmf-01 符号组字、按音节分隔、回车上屏符号 | ChineseBopomofoSessionTests.testSymbolsCompose
+lang zh
+layout bopomofo
+type ㄋㄧˇㄏㄠˇ
+=top 你好
+=marked ㄋㄧˇ ㄏㄠˇ
+enter
+=wrote ㄋㄧˇㄏㄠˇ
+
+== bpmf-02 数字键上的符号按符号显示（ㄅㄨ） | ChineseBopomofoSessionTests.testSymbolsTypedOnDigitKeysShowAsSymbols
+lang zh
+layout bopomofo
+type ㄅㄨ
+=marked ㄅㄨ
+enter
+=wrote ㄅㄨ
+
+== bpmf-03 数字键上的符号按符号显示（ㄓㄜ） | ChineseBopomofoSessionTests.testSymbolsTypedOnDigitKeysShowAsSymbols
+lang zh
+layout bopomofo
+type ㄓㄜ
+=marked ㄓㄜ
+enter
+=wrote ㄓㄜ
+
+== bpmf-04 声调可省 | ChineseBopomofoSessionTests.testTonesAreOptional
+lang zh
+layout bopomofo
+type ㄓㄨㄥㄍㄨㄛ
+=has 中国 3
+
+== bpmf-05 ㄒㄧㄢ 是一个音节，前三没有西安 | ChineseBopomofoSessionTests.testToneSplitsSyllables
+lang zh
+layout bopomofo
+type ㄒㄧㄢ
+=lacks 西安 3
+
+== bpmf-06 声调切开音节：ㄒㄧ˙ㄢ 出西安 | ChineseBopomofoSessionTests.testToneSplitsSyllables
+lang zh
+layout bopomofo
+type ㄒㄧ˙ㄢ
+=has 西安 3
+
+== bpmf-07 声母简写 ㄓㄍ 出中国 | ChineseBopomofoSessionTests.testInitialsAbbreviate
+lang zh
+layout bopomofo
+type ㄓㄍ
+=has 中国 5
+
+== bpmf-08 数字不开人民币 | ChineseBopomofoSessionTests.testDigitDoesNotOpenNumbers
+lang zh
+layout bopomofo
+type ㄒ1
+=marked ㄒ1
+
+== bpmf-09 繁体：頭髮 | ChineseBopomofoSessionTests.testTraditionalCharacters
+lang zh
+layout bopomofo
+set traditional
+type ㄊㄡˊㄈㄚˇ
+=top 頭髮
+pickat 0
+=wrote 頭髮
+=composing no
+
+== bpmf-10 繁体用台湾用语：軟體不出軟件 | ChineseBopomofoSessionTests.testTraditionalUsesTaiwanPhrasing
+lang zh
+layout bopomofo
+set traditional
+type ㄖㄨㄢˇㄐㄧㄢˋ
+=has 軟體 3
+=lacks 軟件
+
+== bpmf-11 退格一次删一个符号，声调单独删 | ChineseBopomofoSessionTests.testBackspaceTakesOneSymbol
+lang zh
+layout bopomofo
+type ㄋㄧˇㄏㄠ
+bs
+=marked ㄋㄧˇ ㄏ
+bs
+=marked ㄋㄧˇ
+bs
+=marked ㄋㄧ
+bs 2
+=composing no
+
+== bpmf-12 空格选首选 | ChineseBopomofoSessionTests.testSpaceTakesTheLead
+lang zh
+layout bopomofo
+type ㄋㄧˇㄏㄠˇ
+space
+=wrote 你好
+=composing no
+
+== bpmf-13 先选首词，剩下的继续选 | ChineseBopomofoSessionTests.testChoosingTheFirstWordLeavesTheRest
+lang zh
+layout bopomofo
+type ㄓㄨㄥㄍㄨㄛˊㄖㄣˊ
+pick 中国
+=composing yes
+=has 人 3
+pick 人
+=wrote 中国人
+=composing no

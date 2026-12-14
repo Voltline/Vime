@@ -1,0 +1,136 @@
+# 双拼, from Tests/UIKit/Chinese/ChineseShuangpinTests.swift (ChineseShuangpinSessionTests)
+
+== sp-01 小鹤键位出字并显示拼音，回车上屏按键 | ChineseShuangpinSessionTests.testKeysComposeAndShowPinyin
+lang zh
+layout shuangpin:flypy
+type nihc
+=top 你好
+=marked ni hao
+=railempty
+enter
+=wrote nihc
+=composing no
+
+== sp-02 拼不出音节时按原样显示 | ChineseShuangpinSessionTests.testKeysThatSpellNoSyllablesShowAsTyped
+lang zh
+layout shuangpin:flypy
+type github
+=marked github
+enter
+=wrote github
+
+== sp-03 英文词混入：github 首选 GitHub | ChineseShuangpinSessionTests.testEnglishWordsMixIn
+lang zh
+layout shuangpin:flypy
+type github
+=top GitHub
+
+== sp-04 能拼出音节时中文在前 | ChineseShuangpinSessionTests.testEnglishWordsMixIn
+lang zh
+layout shuangpin:flypy
+type nihc
+=top 你好
+
+== sp-05 单键显示声母 | ChineseShuangpinSessionTests.testALoneKeyShowsItsInitial
+lang zh
+layout shuangpin:flypy
+type vsu
+=marked zhong sh
+
+== sp-06 v 是 zh，数字接在后面不开人民币 | ChineseShuangpinSessionTests.testVTypesZhNotNumbers
+lang zh
+layout shuangpin:flypy
+type v1
+=marked v1
+
+== sp-07 vsgo 前三有中国 | ChineseShuangpinSessionTests.testVTypesZhNotNumbers
+lang zh
+layout shuangpin:flypy
+type vsgo
+=has 中国 3
+
+== sp-08 自然码 | ChineseShuangpinSessionTests.testZiranma
+lang zh
+layout shuangpin:ziranma
+type nihk
+=top 你好
+=marked ni hao
+
+== sp-09 微软双拼分号是 ing | ChineseShuangpinSessionTests.testMicrosoftTypesIngOnTheSemicolon
+lang zh
+layout shuangpin:mspy
+type bzj;
+=has 北京 3
+=marked bei jing
+
+== sp-10 微软双拼单独分号当标点 | ChineseShuangpinSessionTests.testMicrosoftTypesIngOnTheSemicolon
+lang zh
+layout shuangpin:mspy
+type ;
+=composing no
+=wrotematch .+
+
+== sp-11 搜狗双拼 | ChineseShuangpinSessionTests.testOtherSchemesType
+lang zh
+layout shuangpin:sogou
+type nihk
+=top 你好
+
+== sp-12 智能 ABC | ChineseShuangpinSessionTests.testOtherSchemesType
+lang zh
+layout shuangpin:abc
+type nihk
+=top 你好
+
+== sp-13 拼音加加 | ChineseShuangpinSessionTests.testOtherSchemesType
+lang zh
+layout shuangpin:pyjj
+type nihd
+=top 你好
+
+== sp-14 智能 ABC 的 a 是 zh | ChineseShuangpinSessionTests.testOtherSchemesType
+lang zh
+layout shuangpin:abc
+type asgo
+=has 中国 3
+
+== sp-15 拼音加加 an 双写 af | ChineseShuangpinSessionTests.testOtherSchemesType
+lang zh
+layout shuangpin:pyjj
+type afqc
+=has 安全 3
+=marked an quan
+
+== sp-16 拼音加加 an 写 of | ChineseShuangpinSessionTests.testOtherSchemesType
+lang zh
+layout shuangpin:pyjj
+type ofqc
+=has 安全 3
+=marked an quan
+
+== sp-17 小鹤 ü 键 jvzi | ChineseShuangpinSessionTests.testJuQuXuYuAlsoGoOnTheUmlautKey
+lang zh
+layout shuangpin:flypy
+type jvzi
+=has 句子 3
+=marked ju zi
+
+== sp-18 微软 ü 键 jyzi | ChineseShuangpinSessionTests.testJuQuXuYuAlsoGoOnTheUmlautKey
+lang zh
+layout shuangpin:mspy
+type jyzi
+=has 句子 3
+=marked ju zi
+
+== sp-19 智能 ABC ü 键 jvzi | ChineseShuangpinSessionTests.testJuQuXuYuAlsoGoOnTheUmlautKey
+lang zh
+layout shuangpin:abc
+type jvzi
+=has 句子 3
+=marked ju zi
+
+== sp-20 小鹤 yvyj 语言 | ChineseShuangpinSessionTests.testJuQuXuYuAlsoGoOnTheUmlautKey
+lang zh
+layout shuangpin:flypy
+type yvyj
+=has 语言 3

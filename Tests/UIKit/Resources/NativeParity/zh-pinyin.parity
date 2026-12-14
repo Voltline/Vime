@@ -1,0 +1,502 @@
+# 全拼, from Tests/UIKit/Chinese/ChineseInputSessionTests.swift
+
+== py-01 字母立即回显，选词只上屏一次 | ChineseInputSessionTests.testLettersEchoAtOnceAndChoosingCommitsOnce
+lang zh
+type ni
+=marked ni
+=composing yes
+type hao
+=raw nihao
+=top 你好
+pick 你好
+=wrote 你好
+=composing no
+=marked ""
+=empty
+
+== py-02 快速按键保持顺序 | ChineseInputSessionTests.testRapidKeysKeepTheirOrder
+lang zh
+type women
+bs
+type n
+=raw women
+=top 我们
+
+== py-03 标点先上屏组字 | ChineseInputSessionTests.testPunctuationCommitsTheCompositionFirst
+lang zh
+type nihao
+literal ，
+=wrote 你好，
+=composing no
+type !
+=wrote 你好，!
+
+== py-04 分段选词后全部确认 | ChineseInputSessionTests.testPartialSelectionThenConfirmAll
+lang zh
+type nihaoma
+pick 你好
+=composing yes
+=top 吗
+confirmAll
+=wrote 你好吗
+=marked ""
+
+== py-05 空格选词、回车上屏字母（含隔音符） | ChineseInputSessionTests.testSpaceSelectsAndReturnCommitsTheLetters
+lang zh
+type zhongwen
+space
+=wrote 中文
+type xi'an
+=marked xi'an
+enter
+=wrote 中文xi'an
+space
+=wrote "中文xi'an "
+enter
+=wrote "中文xi'an \u{A}"
+bs
+=wrote "中文xi'an "
+
+== py-06 上屏后联想下一词，选联想上屏 | ChineseInputSessionTests.testCommittedWordsOfferWhatFollowsThem
+lang zh
+set suggestions
+type dianhua
+space
+=wrote 电话
+waitsuggest
+=has 号码
+pick 号码
+=wrote 电话号码
+
+== py-07 标点后不出联想 | ChineseInputSessionTests.testCommittedWordsOfferWhatFollowsThem
+lang zh
+set suggestions
+type women
+literal ，
+=wrote 我们，
+waitsuggest
+=empty
+
+== py-08 联想关闭时不出联想 | ChineseInputSessionTests.testCommittedWordsOfferWhatFollowsThem
+lang zh
+type women
+space
+waitsuggest
+=empty
+
+== py-09 联想出现后退格删字并收起联想 | ChineseInputSessionTests.testCommittedWordsOfferWhatFollowsThem
+lang zh
+set suggestions
+type women
+space
+waitsuggest
+=hasmatch .
+bs
+=wrote 我
+=empty
+
+== py-10 纠错拼音提示关闭时不标注 | ChineseInputSessionTests.testCorrectedPinyinShowsOnlyWhenTurnedOn
+lang zh
+type shenem
+waitcorrection 什么
+=corrected 什么
+
+== py-11 大写进组字不上屏 | ChineseInputSessionTests.testCapitalJoinsTheCompositionAndWaitsToBeChosen
+lang zh
+type niN
+=composing yes
+=wrote ""
+=wrotematch ^$
+
+== py-12 大写词原样留在句中：今天用Vime打字 | ChineseInputSessionTests.testCapitalWordStaysAsTypedInTheSentence
+lang zh
+type jintianyongVimedazi
+waittop 今天用Vime打字
+=top 今天用Vime打字
+space
+=wrote 今天用Vime打字
+=composing no
+
+== py-13 大写词开头：Vime很好用 | ChineseInputSessionTests.testCapitalWordStaysAsTypedInTheSentence
+lang zh
+type Vimehenhaoyong
+waittop Vime很好用
+space
+=wrote Vime很好用
+=composing no
+
+== py-14 大写缩写：我用GPT写作业 | ChineseInputSessionTests.testCapitalWordStaysAsTypedInTheSentence
+lang zh
+type woyongGPTxiezuoye
+waittop 我用GPT写作业
+space
+=wrote 我用GPT写作业
+
+== py-15 回车按键入的大小写上屏 | ChineseInputSessionTests.testReturnEntersCapitalsAsTyped
+lang zh
+type woyongVime
+enter
+=wrote woyongVime
+=composing no
+
+== py-16 退格删掉大写，再打小写 v 仍是小写 | ChineseInputSessionTests.testBackspaceTakesTheCapitalBack
+lang zh
+type haoV
+bs
+type v
+=wrotematch ^$
+=composing yes
+
+== py-17 跨音节错拼 shenem → 什么，排第 2–3 | ChineseInputSessionTests.testTyposAcrossSyllablesOfferTheMeantPhrase
+lang zh
+type shenem
+waitcorrection 什么
+=corrected 什么
+=at 什么 1-2
+=count 什么 1
+pick 什么
+=wrote 什么
+=composing no
+
+== py-18 错拼 keiy → 可以 | ChineseInputSessionTests.testTyposAcrossSyllablesOfferTheMeantPhrase
+lang zh
+type keiy
+waitcorrection 可以
+=corrected 可以
+=at 可以 1-2
+=count 可以 1
+
+== py-19 错拼 gongzo → 工作 | ChineseInputSessionTests.testTyposAcrossSyllablesOfferTheMeantPhrase
+lang zh
+type gongzo
+waitcorrection 工作
+=corrected 工作
+=at 工作 1-2
+
+== py-20 错拼 maoai → 貌似 | ChineseInputSessionTests.testTyposAcrossSyllablesOfferTheMeantPhrase
+lang zh
+type maoai
+waitcorrection 貌似
+=corrected 貌似
+=at 貌似 1-2
+
+== py-21 错拼 wixiang → 我想 | ChineseInputSessionTests.testTyposAcrossSyllablesOfferTheMeantPhrase
+lang zh
+type wixiang
+waitcorrection 我想
+=corrected 我想
+=at 我想 1-2
+
+== py-22 改动输入后纠错消失 | ChineseInputSessionTests.testTyposAcrossSyllablesOfferTheMeantPhrase
+lang zh
+type keiy
+waitcorrection
+bs
+wait 400
+=nocorrection
+
+== py-23 未完成或拼对的输入不纠错 nihaom | ChineseInputSessionTests.testTyposAcrossSyllablesOfferTheMeantPhrase
+lang zh
+type nihaom
+wait 500
+=nocorrection
+
+== py-24 不纠错 zhongg | ChineseInputSessionTests.testTyposAcrossSyllablesOfferTheMeantPhrase
+lang zh
+type zhongg
+wait 500
+=nocorrection
+
+== py-25 不纠错 shenme | ChineseInputSessionTests.testTyposAcrossSyllablesOfferTheMeantPhrase
+lang zh
+type shenme
+wait 500
+=nocorrection
+
+== py-26 不纠错 nihao | ChineseInputSessionTests.testTyposAcrossSyllablesOfferTheMeantPhrase
+lang zh
+type nihao
+wait 500
+=nocorrection
+
+== py-27 不纠错 woxiangshuo | ChineseInputSessionTests.testTyposAcrossSyllablesOfferTheMeantPhrase
+lang zh
+type woxiangshuo
+wait 500
+=nocorrection
+
+== py-28 句中英文词，后面的拼音继续转换 | ChineseInputSessionTests.testLettersNoPinyinTakesKeepTheSentenceGoing
+lang zh
+type jinxingvimedexiugai
+waitprefix 进行vime
+=topmatch ^进行vime.*修改$
+space
+=wrotematch ^进行vime.*修改$
+
+== py-29 词前的简拼仍是拼音 | ChineseInputSessionTests.testAbbreviatedPinyinBeforeAWordStaysPinyin
+lang zh
+type wsmzhegeshurufavime
+waittop 为什么这个输入法vime
+=top 为什么这个输入法vime
+space
+=wrote 为什么这个输入法vime
+
+== py-30 选了开头后，英文词的读法只算剩下的 | ChineseInputSessionTests.testAWordAfterAChosenStartKeepsWhatWasChosen
+lang zh
+type wsmzhegeshurufavime
+waitprefix 为什么
+pick 为什么
+=composing yes
+waittop 这个输入法vime
+=top 这个输入法vime
+=lacksmatch ^(wsm|为什么)
+space
+=wrote 为什么这个输入法vime
+
+== py-31 选到英文词前，剩下以词开头仍能继续 | ChineseInputSessionTests.testAWordRightAfterAChosenStartStillGoesOn
+lang zh
+type woxianzailaishishizhegezuixindevimehaiyoumeiyouzhezhong
+waitprefix 我现在来试试这个最新的
+pick 我现在来试试这个最新的
+=top vime还有没有这种
+space
+=wrote 我现在来试试这个最新的vime还有没有这种
+
+== py-32 选了开头，候选只算剩下：用vime打字 | ChineseInputSessionTests.testAChosenStartLeavesOnlyTheRest
+lang zh
+type woxianzaiyongvimedazi
+pick 我现在
+wait 400
+=lacksmatch ^我现在
+pick 用vime打字
+=wrote 我现在用vime打字
+=composing no
+
+== py-33 选了开头，纠错只算剩下：什么 | ChineseInputSessionTests.testAChosenStartLeavesOnlyTheRest
+lang zh
+type woxianzaishenem
+pick 我现在
+wait 400
+=lacksmatch ^我现在
+pick 什么
+=wrote 我现在什么
+=composing no
+
+== py-34 重置后丢弃未完成结果 | ChineseInputSessionTests.testResetDropsPendingWorkAndMovesTheEpoch
+lang zh
+paste nihao
+reset
+wait 200
+=composing no
+=empty
+=marked ""
+
+== py-35 切英文保留候选，打字母先上屏拼音 | ChineseInputSessionTests.testEnglishPreservesCandidatesAndCommitsLettersOnTypingOrToggleBack
+lang zh
+type zhongwen
+english
+=lang en
+=composing yes
+=hasmatch .
+=comma ,
+type A
+=wrote zhongwenA
+=composing no
+type b
+=wrote zhongwenAb
+space
+=wrote "zhongwenAb "
+english
+=lang zh
+=comma ，
+
+== py-36 英文态退格仍保留中文候选，空格上屏首选 | ChineseInputSessionTests.testEnglishPreservesCandidatesAndCommitsLettersOnTypingOrToggleBack
+lang zh
+type zhongwen
+english
+bs
+=composing yes
+=raw zhongwe
+=hasmatch .
+space
+=wrotematch ^\p{Han}+$
+=composing no
+=lang en
+
+== py-37 英文态回车上屏字母 | ChineseInputSessionTests.testEnglishPreservesCandidatesAndCommitsLettersOnTypingOrToggleBack
+lang zh
+type nihao
+english
+enter
+=wrote nihao
+=composing no
+
+== py-38 组字时切回中文上屏字母 | ChineseInputSessionTests.testEnglishPreservesCandidatesAndCommitsLettersOnTypingOrToggleBack
+lang zh
+type nihao
+english
+=composing yes
+english
+=wrote nihao
+=lang zh
+=composing no
+=empty
+
+== py-39 音节栏：xianren 选 xi 只列 xi 开头 | ChineseInputSessionTests.testPickingTheLeadingSyllable
+lang zh
+type xianren
+=railstart xian xia xi
+=current xian
+syllable xi
+=raw xi'anren
+=current xi
+=railstart xian xia xi
+=has 西
+=lacks 先
+=lacks 现
+
+== py-40 音节栏：选 xia 整列都守 xia | ChineseInputSessionTests.testPickingTheLeadingSyllable
+lang zh
+type xianren
+syllable xia
+=raw xia'nren
+=has 下
+=has 夏
+=lacks 西安
+=lacks 喜爱
+=lacks 西
+
+== py-41 音节栏：选回 xian | ChineseInputSessionTests.testPickingTheLeadingSyllable
+lang zh
+type xianren
+syllable xia
+syllable xian
+=raw xian'ren
+=has 先
+=lacks 西安
+=lacks 西
+=lacks 下
+
+== py-42 音节栏：选 xi 后选西，剩下的继续 | ChineseInputSessionTests.testPickingTheLeadingSyllable
+lang zh
+type xianren
+syllable xi
+pick 西
+=wrote ""
+=composing yes
+=current an
+=railstart an a
+
+== py-43 音节栏：xianshi 逐段选，单读音也有栏 | ChineseInputSessionTests.testPickingTheLeadingSyllable
+lang zh
+type xianshi
+syllable xi
+pick 西
+pick 安
+=wrote ""
+=current shi
+
+== py-44 选了开头后再点音节，先上屏开头 | ChineseInputSessionTests.testPickingTheLeadingSyllable
+lang zh
+type xianren
+syllable xi
+pick 西
+syllable a
+=wrote 西
+=raw a'nren
+=current a
+
+== py-45 音节栏给近音纠正 zi→zhi | ChineseInputSessionTests.testSyllableColumnOffersCorrections
+lang zh
+type zifu
+=rail zhi
+syllable zhi
+=raw zhi'fu
+=current zhi
+=has 支付
+syllable zi
+=raw zi'fu
+=has 字符
+
+== py-46 zhanlue 选战后打数字保留已选 | ChineseInputSessionTests.testPartialPickBeforeLueKeepsTheChosenText
+lang zh
+type zhanlue
+pick 战
+=composing yes
+type 1
+=markedmatch ^战
+
+== py-47 中英来回切换，数字只上屏一次 | ChineseInputSessionTests.testLanguageRoundTripCommitsTheDigitLiteralOnce
+lang zh
+type wo123
+english
+english
+=wrote wo123
+=composing no
+
+== py-48 组字中打数字按字面保留，退格恢复中文候选 | ChineseInputSessionTests.testDigitsMidCompositionKeepLiteralAlphanumericAndRestoreOnBackspace
+lang zh
+type wozhengzaiceshi
+=topmatch (测试|正在)
+type 123
+=wrote ""
+=marked wozhengzaiceshi123
+=first wozhengzaiceshi123
+type ab
+=marked wozhengzaiceshi123ab
+=first wozhengzaiceshi123ab
+bs 5
+=composing yes
+=topmatch (测试|正在)
+type 123
+space
+=wrote wozhengzaiceshi123
+=composing no
+
+== py-49 字面缓冲遇标点先上屏 | ChineseInputSessionTests.testDigitsMidCompositionKeepLiteralAlphanumericAndRestoreOnBackspace
+lang zh
+type ceshi9
+literal 。
+=wrote ceshi9。
+=composing no
+
+== py-50 分段选后打数字保留已选和剩余字母 | ChineseInputSessionTests.testDigitsAfterPartialSelectionKeepChosenPrefixAndRemainingLetters
+lang zh
+type wozhengzaiceshi
+pick 我正在
+=composing yes
+type 123
+=marked 我正在ceshi123
+=first 我正在ceshi123
+bs 3
+=markedmatch ^我正在
+=lacks 我正在ceshi123
+type 123
+pickat 0
+=wrote 我正在ceshi123
+=composing no
+
+== py-51 长按出单字：你好拆成你、好 | ChineseInputSessionTests.testCandidateScrollCancelsButtonTouchesAndDisablesLongPressOnNonForgettableCandidates
+lang zh
+type nihao
+=characters 你好 你 好
+
+== py-52 可拆音节选中后高亮留在所选 dia | ChineseInputSessionTests.testPickingSplittableLeadingSyllableKeepsHighlightOnPickedSyllable
+lang zh
+type dianhua
+=rail dia
+syllable dia
+=current dia
+
+== py-53 可拆音节 xia | ChineseInputSessionTests.testPickingSplittableLeadingSyllableKeepsHighlightOnPickedSyllable
+lang zh
+type xianren
+syllable xia
+=current xia
+
+== py-54 可拆音节 jia | ChineseInputSessionTests.testPickingSplittableLeadingSyllableKeepsHighlightOnPickedSyllable
+lang zh
+type jianguo
+=rail jia
+syllable jia
+=current jia

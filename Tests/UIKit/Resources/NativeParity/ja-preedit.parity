@@ -1,0 +1,256 @@
+# 日语编辑区、n 的读法、标点, from KeyboardPreeditTests, KeyboardNInterpretationTests, JapanesePunctuationTests
+
+== jpre-01 编辑区假名与未定罗马字 | KeyboardPreeditTests.testKanaPreeditAndAmbiguousRomanSuffixes
+lang ja
+type n
+=marked n
+reset
+type kan
+=marked かn
+reset
+type kanna
+=marked かんあ
+reset
+type konnichiha
+=marked こんいちは
+reset
+type kannya
+=marked かんや
+reset
+type nanim
+=marked なにm
+=raw nanim
+
+== jpre-02 单个 n 回车上屏ん | KeyboardPreeditTests.testKanaPreeditAndAmbiguousRomanSuffixes
+lang ja
+type n
+enter
+=wrote ん
+=marked ""
+
+== jpre-03 kana 不冻结 n，片假名来回切 | KeyboardPreeditTests.testKanaPreeditAndAmbiguousRomanSuffixes
+lang ja
+type kana
+=marked かな
+variant
+=marked カナ
+variant
+=marked かな
+bs
+=marked か
+english
+=marked か
+paste Hello
+=wrote kaHello
+=marked ""
+
+== jpre-04 切英文保留候选，打字母先上屏罗马字 | KeyboardPreeditTests.testToggleEnglishPreservesCandidatesAndCommitsRawOnTypingOrToggleBack
+lang ja
+type nihon
+=marked にほn
+english
+=lang en
+=composing yes
+=hasmatch .
+type a
+=wrote nihona
+=composing no
+=empty
+type b
+space
+=wrote "nihonab "
+
+== jpre-05 英文态退格保留日文候选，空格上屏首选 | KeyboardPreeditTests.testToggleEnglishPreservesCandidatesAndCommitsRawOnTypingOrToggleBack
+lang ja
+type nihon
+english
+bs
+=marked にほ
+=hasmatch .
+space
+=wrotematch ^[^a-z ]+$
+=composing no
+=lang en
+
+== jpre-06 英文态回车上屏假名 | KeyboardPreeditTests.testToggleEnglishPreservesCandidatesAndCommitsRawOnTypingOrToggleBack
+lang ja
+type kana
+english
+enter
+=wrote かな
+
+== jpre-07 组字时切回日文上屏罗马字 | KeyboardPreeditTests.testToggleEnglishPreservesCandidatesAndCommitsRawOnTypingOrToggleBack
+lang ja
+type tokyo
+english
+=composing yes
+english
+=wrote tokyo
+=lang ja
+=composing no
+=empty
+
+== jpre-08 直接假名输入后打英文先上屏假名 | KeyboardPreeditTests.testToggleEnglishPreservesCandidatesAndCommitsRawOnTypingOrToggleBack
+lang ja
+paste こん
+english
+type a
+=wrote こんa
+
+== jpre-09 kanna 退格先到かん再到か | KeyboardPreeditTests.testDoubleNBatchInsertionAndKanaDeletion
+lang ja
+paste kanna
+bs
+=marked かん
+bs
+=marked か
+
+== jpre-10 末尾单个 n 仍可编辑：kan + ya | KeyboardPreeditTests.testDoubleNBatchInsertionAndKanaDeletion
+lang ja
+paste kan
+paste ya
+=marked かにゃ
+
+== jpre-11 撇号结束 n：kan'i 簡易 | KeyboardPreeditTests.testApostropheEndsNBeforeAVowel
+lang ja
+type kan'i
+=marked かんい
+=has 簡易 5
+
+== jpre-12 撇号：shin'you 信用 | KeyboardPreeditTests.testApostropheEndsNBeforeAVowel
+lang ja
+type shin'you
+=marked しんよう
+=has 信用 5
+
+== jpre-13 撇号：gen'in 原因 | KeyboardPreeditTests.testApostropheEndsNBeforeAVowel
+lang ja
+type gen'in
+=marked げんいn
+=has 原因 5
+
+== jpre-14 删ん连撇号一起删 | KeyboardPreeditTests.testApostropheEndsNBeforeAVowel
+lang ja
+paste kan
+paste '
+=marked かん
+bs
+=marked か
+
+== jpre-15 其他假名后的撇号按原样 | KeyboardPreeditTests.testApostropheEndsNBeforeAVowel
+lang ja
+paste ka'
+=marked か'
+
+== jpre-16 打字时末尾 n 读作ん：nihon 日本 | KeyboardPreeditTests.testTrailingNReadsAsNWhileTyping
+lang ja
+type nihon
+=has 日本 5
+=lacksmatch \p{Hiragana}n|\p{Han}n
+=markedmatch n$
+pickat 0
+=wrotematch ^[^n]+$
+
+== jpre-17 末尾 n：hon 本 | KeyboardPreeditTests.testTrailingNReadsAsNWhileTyping
+lang ja
+type hon
+=has 本 5
+
+== jpre-18 末尾 n：ten 天 | KeyboardPreeditTests.testTrailingNReadsAsNWhileTyping
+lang ja
+type ten
+=has 天 5
+
+== jpre-19 末尾 n：jikan 時間 | KeyboardPreeditTests.testTrailingNReadsAsNWhileTyping
+lang ja
+type jikan
+=has 時間 5
+
+== jpre-20 末尾 n：watashinohon 私の本 | KeyboardPreeditTests.testTrailingNReadsAsNWhileTyping
+lang ja
+type watashinohon
+=has 私の本 5
+
+== jpre-21 末尾 n：gohan ご飯 | KeyboardPreeditTests.testTrailingNReadsAsNWhileTyping
+lang ja
+type gohan
+=has ご飯 5
+
+== jpre-22 n 的原读法保留在编辑区 | KeyboardNInterpretationTests.testLiteralPreeditKeepsOriginalNReading
+lang ja
+type renai
+=marked れない
+reset
+type rennai
+=marked れんあい
+reset
+type konna
+=marked こんあ
+reset
+type konichiha
+=marked こにちは
+reset
+type nya
+=marked にゃ
+
+== jpre-23 n 的另一读法作为候选：renai 恋愛 | KeyboardNInterpretationTests.testNAlternativesAreCandidatesNotInputRewrites
+lang ja
+type renai
+=has 恋愛
+pick 恋愛
+=wrote 恋愛
+=marked ""
+
+== jpre-24 rennai 首选恋愛 | KeyboardNInterpretationTests.testNAlternativesAreCandidatesNotInputRewrites
+lang ja
+type rennai
+=top 恋愛
+
+== jpre-25 konna 首选こんな | KeyboardNInterpretationTests.testNAlternativesAreCandidatesNotInputRewrites
+lang ja
+type konna
+=marked こんあ
+=top こんな
+
+== jpre-26 konichiha 首选こんにちは | KeyboardNInterpretationTests.testNAlternativesAreCandidatesNotInputRewrites
+lang ja
+type konichiha
+=top こんにちは
+
+== jpre-27 konnichiha 首选こんにちは | KeyboardNInterpretationTests.testNAlternativesAreCandidatesNotInputRewrites
+lang ja
+type konnichiha
+=top こんにちは
+
+== jpre-28 回车确认原读法，不选纠正 | KeyboardNInterpretationTests.testReturnConfirmsLiteralReadingWithoutSelectingCorrection
+lang ja
+type konna
+enter
+=wrote こんあ
+type rennai
+enter
+=wrote こんあれんあい
+
+== jpre-29 全角逗号句号风格 | JapanesePunctuationTests.testTheSessionTypesTheChosenStyle
+lang ja
+set punctuation=comma
+=comma ，
+type hai，
+=marked はい，
+enter
+=wrote はい，
+literal 。
+=wrote はい，。
+type sou、
+=marked そう、
+
+== jrec-01 选中日文重新转换：今日は天気がいい | KeyboardReconversionTests.testJapaneseReadings
+lang ja
+reconvertsel 今日は天気がいい
+=composing yes
+=composition きょうはてんきがいい
+
+== jrec-02 选中日文重新转换：生ビール保留长音 | KeyboardReconversionTests.testWrittenKanaKeepTheirLongMark
+lang ja
+reconvertsel 生ビール
+=composition なまびーる

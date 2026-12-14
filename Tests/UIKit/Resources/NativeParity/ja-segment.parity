@@ -1,0 +1,178 @@
+# 日语分段转换与撤回, from Tests/UIKit/Input/KeyboardSegmentedConversionTests.swift
+
+== jseg-01 缩小范围后回车只上屏该段，剩余保留 | KeyboardSegmentedConversionTests.testRangeConfirmationWithoutSpaceKeepsRemainder
+lang ja
+type toukyouhantenn
+range -4
+enter
+=wrotematch ^.+$
+=raw hantenn
+=marked はんてん
+
+== jseg-02 异步：结果未到时回车只上屏所选假名 | KeyboardSegmentedConversionTests.testPendingRangeConfirmationConsumesOnlySelectedKana
+lang ja
+set async
+paste toukyouhantenn
+range -4
+enter
+wait 1000
+=raw hantenn
+=marked はんてん
+
+== jseg-03 明确确认时 kan 的 n 也定为ん | KeyboardSegmentedConversionTests.testPendingRangeConfirmationConsumesOnlySelectedKana
+lang ja
+type kan
+range 0
+enter
+=wrote かん
+=composing no
+
+== jseg-04 分段选天安，剩下はんてん，删改后选飯店 | KeyboardSegmentedConversionTests.testPartialCommitPreservesRomanRemainderAndLearning
+lang ja
+type tennanhantenn
+range -4
+pick 天安
+=wrote 天安
+=marked はんてん
+=raw hantenn
+bs
+=marked はんて
+type nn
+=marked はんてん
+pick 飯店
+=wrote 天安飯店
+=composing no
+
+== jseg-05 分段选東京，剩下はんてん | KeyboardSegmentedConversionTests.testPartialCommitPreservesRomanRemainderAndLearning
+lang ja
+type toukyouhantenn
+range -4
+pick 東京
+=wrote 東京
+=raw hantenn
+=marked はんてん
+
+== jseg-06 不调范围，候选里直接有東京前缀 | KeyboardSegmentedConversionTests.testAutomaticPrefixCandidateKeepsSuffixMarked
+lang ja
+type toukyouhantenn
+pick 東京
+=wrote 東京
+=raw hantenn
+=marked はんてん
+pick 飯店
+=wrote 東京飯店
+=composing no
+
+== jseg-07 不调范围，候选里有天安前缀 | KeyboardSegmentedConversionTests.testExpandedMenuOffersTiananWithoutRangeAdjustment
+lang ja
+type tennanhantenn
+pick 天安
+=wrote 天安
+=marked はんてん
+pick 飯店
+=wrote 天安飯店
+
+== jseg-08 单字前缀天，剩下あんはんてん | KeyboardSegmentedConversionTests.testExpandedSingleWordCandidateKeepsAllFollowingKanaMarked
+lang ja
+type tennanhantenn
+pick 天
+=wrote 天
+=raw anhantenn
+=marked あんはんてん
+pick 安
+=raw hantenn
+=marked はんてん
+pick 飯店
+=wrote 天安飯店
+
+== jseg-09 邻键纠错 dedu → です | KeyboardSegmentedConversionTests.testShortNeighborCorrectionsAndCorrectInputProtection
+lang ja
+type dedu
+=has です
+
+== jseg-10 拼对的不纠错 desu | KeyboardSegmentedConversionTests.testShortNeighborCorrectionsAndCorrectInputProtection
+lang ja
+type desu
+=nocorrection
+
+== jseg-11 拼对的不纠错 kega | KeyboardSegmentedConversionTests.testShortNeighborCorrectionsAndCorrectInputProtection
+lang ja
+type kega
+=nocorrection
+
+== jseg-12 けが排在怪我前 | KeyboardSegmentedConversionTests.testOrthographyAndSupplementalDictionaryAreSelectable
+lang ja
+type kega
+=has けが
+=has 怪我
+=before けが 怪我
+
+== jseg-13 补充词典：リア充 | KeyboardSegmentedConversionTests.testOrthographyAndSupplementalDictionaryAreSelectable
+lang ja
+type riajuu
+=has リア充
+
+== jseg-14 hashi 前两字有十五个以上候选 | KeyboardSegmentedConversionTests.testCandidateTimingAndUncappedPool
+lang ja
+type hashi
+=hasmatch . 15
+
+== jseg-15 撤回默认关：转换后退格正常删字 | KeyboardSegmentedConversionTests.testBackspaceRightAfterConversionRestoresItsReading
+lang ja
+type nihongo
+pick 日本語
+=composing no
+=reconvertible 日本語
+bs
+=wrote 日本
+=reconvertible ""
+
+== jseg-16 ↩ 把转换退回读音 | KeyboardSegmentedConversionTests.testBackspaceRightAfterConversionRestoresItsReading
+lang ja
+type nihongo
+pick 日本語
+reconvert
+=wrote ""
+=marked にほんご
+=reconvertible ""
+
+== jseg-17 关掉联想行同时丢掉 ↩ | KeyboardSegmentedConversionTests.testBackspaceRightAfterConversionRestoresItsReading
+lang ja
+type nihongo
+pick 日本語
+dismiss
+=reconvertible ""
+=wrote 日本語
+
+== jseg-18 撤回开：一次退格回到读音，再退格编辑读音 | KeyboardSegmentedConversionTests.testBackspaceRightAfterConversionRestoresItsReading
+lang ja
+set undo
+type nihongo
+pick 日本語
+bs
+=wrote ""
+=marked にほんご
+bs
+=composing yes
+
+== jseg-19 撤回开：中间有空格就不再撤回 | KeyboardSegmentedConversionTests.testBackspaceRightAfterConversionRestoresItsReading
+lang ja
+set undo
+type nihongo
+pick 日本語
+space
+bs
+=wrote 日本語
+bs
+=wrote 日本
+=composing no
+
+== jseg-20 撤回开：宿主文本变了不改写 | KeyboardSegmentedConversionTests.testBackspaceRightAfterConversionRestoresItsReading
+lang ja
+set undo
+type nihongo
+pick 日本語
+hostinsert x
+bs
+=wrote 日本語
+=composing no

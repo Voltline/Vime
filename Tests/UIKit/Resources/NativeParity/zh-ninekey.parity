@@ -1,0 +1,53 @@
+# 九宫格, from Tests/UIKit/Chinese/ChineseNineKeyTests.swift
+
+== t9-01 首选与音节间隔 | ChineseNineKeyTests.testDigitsShowPinyinAndCandidates
+lang zh
+layout nineKey
+type 64426
+=top 你好
+=marked ni hao
+=rail ni
+
+== t9-02 回车上屏拼音 | ChineseNineKeyTests.testReturnCommitsThePinyin
+lang zh
+layout nineKey
+type 64426
+enter
+=wrote nihao
+=composing no
+
+== t9-03 选音节后收窄，退格取回 | ChineseNineKeyTests.testPickedSyllableNarrowsAndBackspaceTakesItBack
+lang zh
+layout nineKey
+type 94664486
+=rail xiong
+syllable xiong
+=raw xiong'486
+=lacks 中国 5
+=lacks 中
+=lacks 种
+=lacks 印尼
+=rail gu
+bs 3
+=rawletters xiong
+bs
+=raw 94664
+
+== t9-04 两键简拼：首选仍是单字，前四项有双字词 | ChineseNineKeyTests.testInitialsFindAWord
+lang zh
+layout nineKey
+type 94
+=top 一
+=hasmatch ^\p{Han}{2}$ 4
+pickmatch ^\p{Han}{2}$ 4
+=wrotematch ^\p{Han}{2}$
+=composing no
+
+== t9-05 切回全拼，数字不当拼音 | ChineseNineKeyTests.testFullPinyinAgain
+lang zh
+layout fullPinyin
+type nihao
+=top 你好
+=marked ni hao
+literal 6
+=wroteSuffix 6
