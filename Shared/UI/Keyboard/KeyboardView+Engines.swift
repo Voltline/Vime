@@ -31,7 +31,7 @@ extension KeyboardInputSession {
 }
 
 /// The 천지인 pad's actions, from either Korean engine.
-protocol CheonjiinInput: KeyboardInputSession {
+@MainActor protocol CheonjiinInput: KeyboardInputSession {
     func typeCheonjiin(_ key: Character) -> [KeyboardEdit]
     func typeCheonjiinPunctuation() -> [KeyboardEdit]
     /// The next-character key: ends a consonant's cycle so the same key
