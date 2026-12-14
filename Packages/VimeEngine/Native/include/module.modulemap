@@ -1,0 +1,4 @@
+module CVimeEngine {
+    header "vime/vime.h"
+    export *
+}

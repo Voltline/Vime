@@ -1,30 +1,45 @@
-# VimeEngine
+# Vime-Engine
 
-Vime 的共享输入引擎。Swift 包可单独检出，App 和键盘界面留在各自宿主。当前为本地迁移试验，尚未承诺稳定的 Swift ABI。
+Vime-Engine 是 [Vime iOS](https://github.com/Voltline/Vime) 和 [Vime Android](https://github.com/Voltline/Vime-Android) 的共享输入引擎。它接收按键和输入框上下文，生成预编辑文本、候选词和上屏指令。两端客户端负责绘制键盘、操作系统输入框，以及交付模型和预编译词库。
 
-| 入口 | 用途 |
+## 文档
+
+| 想了解什么 | 从这里开始 |
 | --- | --- |
-| `VimeCore` | 中日韩英输入会话、学习、候选、推理、按键语义、设置格式与宿主编辑协议 |
-| `VimeDictionary` | 只供需要随包安装 azooKey 默认词典的宿主使用。iOS 仅键盘扩展链接它 |
-| `Sources/VimeCore/Android` | Android 专用 JSON 会话和文件适配，按 `os(Android)` 编译 |
-| `AndroidSupport` | 仅在 Android 链接的兼容模块及 INT8 推理实现 |
-| `Dependencies` | VimeRime 和 VimeSentencePiece 两个本地包，各自附上游来源与许可 |
+| 一次按键怎样变成候选，选中前缀后为什么还能继续输入 | [输入流程与架构](Docs/Architecture.md) |
+| 怎样编译、接入 iOS 或 Android、准备资源、排查两端候选差异 | [宿主接入与验证](Docs/Integration.md) |
+| 如何独立实现转换、词典、排序和学习，逐步移除 Rime 与 azooKey | [自研引擎重写计划](Docs/Rewrite.md) |
+| 如何编译并逐键回放 C++20 原型，验证 Swift 和 Kotlin 调用 | [Vime Native](Native/README.md) |
 
-## 测试
+## 当前实现
 
-使用与两端一致的 Swift 6.4 工具链和 macOS 15 或以上版本。在包根目录运行以下命令。
+| 语言 | 输入能力 | 主要入口 |
+| --- | --- | --- |
+| 中文 | 全拼、九宫格、双拼、注音、仓颉、速成、五笔、粤拼。通过 Rime 查词和组句，结合上下文排序 | [ChineseInputSession](Sources/VimeCore/Chinese/ChineseInputSession.swift) |
+| 日语 | 假名与罗马字输入、文节转换、纠错、再转换和联想。使用 azooKey 做假名汉字转换 | [KeyboardSession](Sources/VimeCore/Input/KeyboardSession.swift) |
+| 韩语 | 两套式、天地人组字、补全、纠错和词频学习 | [KoreanInputSession](Sources/VimeCore/Korean/KoreanInputSession.swift) |
+| 英文 | 直输、缩写、补全和滑行输入 | [输入组件](Sources/VimeCore/Input)与各语言会话 |
+
+三个会话共用 [KeyboardInputSession](Sources/VimeCore/Input/KeyboardInputSession.swift)。Swift 包提供 `VimeCore` 和 `VimeDictionary` 两个库产品。前者提供引擎接口，后者引入 azooKey 默认词典，供 iOS 键盘扩展链接。
+
+## 快速开始
+
+在 macOS 15 或更高版本上使用 Swift 6.4 工具链。首次运行需要下载 SwiftPM 依赖。独立包测试可直接运行。
 
 ```sh
-swift test
-VIME_RIME_DATA=/absolute/path/to/RimeData.bundle swift test --package-path Dependencies/VimeRime
+git clone https://github.com/Voltline/Vime-Engine.git
+cd Vime-Engine
+swift test --disable-automatic-resolution -j 4
 ```
 
-第一条只需要源码和 SwiftPM 依赖。第二条使用宿主的预编译词库，包放在 iOS 工程的 Packages 目录中时可省去环境变量。涉及真实模型、候选排序、设置和键盘生命周期的测试仍由两端运行。切换路径后请重新解析本地依赖。
+中文原生集成测试单独使用客户端预编译的词库。将下面的路径替换为本地词库目录。
 
-## 宿主约定
+```sh
+VIME_RIME_DATA=/path/to/RimeData.bundle swift test --package-path Dependencies/VimeRime
+```
 
-- iOS 通过 `import VimeCore` 访问接口。键盘扩展提供 RimeData、Core ML 模型与大词表，App 在扩展包内查找它们。小型资源、本地化和 App Group 权限由宿主管理。仅显式启用 `VIME_EVAL` 的 iOS 测评构建包含 `ChineseEvaluation`。传输和界面都在 App 内。
-- Android 用本地 SwiftPM 依赖链接 VimeCore。宿主保留 C 入口、JNI、主线程调度和资源解包，启动时把数据目录交给引擎。按输入框策略禁用学习的会话不能写入学习记录。
-- 引擎源码不携带模型和用户数据。不要在核心引入 UIKit、SwiftUI 或宿主的视图类型。引擎、词典、模型与本地化的兼容性需由发布者一起验证。
+日常开发使用 `dev`，稳定版本使用 `main`。[持续集成](.github/workflows/tests.yml) 在 macOS 上运行独立包测试。两端接入时使用本地路径包，并记录引擎提交、依赖锁和资源版本。
 
-本次试验从 Vime 的 c288d77 和 Vime-Android 的 789de36 提取。上游依赖及贡献者许可随源码保留。分发时请同时查看 LICENSE、LICENSE-EXCEPTION 与两端宿主的第三方声明。
+## 许可
+
+采用 [GPL-3.0 或更高版本](LICENSE)，附有[额外许可](LICENSE-EXCEPTION)。第三方组件保留各自的许可声明，参见 [VimeRime](Dependencies/VimeRime/UPSTREAM.md) 与 [VimeSentencePiece](Dependencies/VimeSentencePiece/UPSTREAM.md) 的来源记录。

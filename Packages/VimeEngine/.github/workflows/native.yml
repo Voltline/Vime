@@ -1,0 +1,33 @@
+name: Native engine
+
+on:
+  push:
+    branches: [dev, feat/native-engine]
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify the standalone engine from a clean source archive
+        run: bash Native/evaluation/standalone.sh "$RUNNER_TEMP/standalone"
+      - name: Save dependency and ABI evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.os }}
+          path: |
+            ${{ runner.temp }}/standalone/evidence.json
+            ${{ runner.temp }}/standalone/targets.dot
+            ${{ runner.temp }}/standalone/build/*.map
+            ${{ runner.temp }}/standalone/comparison.json
+          if-no-files-found: error

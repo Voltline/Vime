@@ -1,0 +1,397 @@
+#include <vime/host.h>
+#include <vime/vime.h>
+#include "exclusions.hpp"
+#include "korean_next.hpp"
+#include "false_friends.hpp"
+#include "katakana_english.hpp"
+#include "radical.hpp"
+#include "sent_message.hpp"
+#include "template.hpp"
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <memory>
+#include <string>
+#include <string_view>
+
+#define CHECK(x) do { if (!(x)) { std::cerr << __LINE__ << ": " #x "\n"; std::exit(1); } } while (false)
+
+namespace fs = std::filesystem;
+
+static bool contains(const std::string &s, std::string_view sub) { return s.find(sub) != s.npos; }
+
+static void test_templates() {
+    std::tm tm{};
+    tm.tm_year = 2026 - 1900;
+    tm.tm_mon = 12 - 1;
+    tm.tm_mday = 13;
+    tm.tm_hour = 9;
+    tm.tm_min = 5;
+    tm.tm_sec = 7;
+    tm.tm_wday = 0; // Sunday
+    CHECK(vime::phrase_template::contains_variable("hello {date}"));
+    CHECK(!vime::phrase_template::contains_variable("hello {world}"));
+    CHECK(vime::phrase_template::expand("Today: {date} {time}", tm, false) == "Today: 2026-12-13 09:05");
+    CHECK(vime::phrase_template::expand("{date:yyyy年M月d日(E)}", tm, true) == "2026年12月13日(日)");
+    CHECK(vime::phrase_template::expand("{date:yyyy年M月d日(EEEE)} {time:a h:mm}", tm, false) ==
+          "2026年12月13日(星期日) 上午 9:05");
+    CHECK(vime::phrase_template::expand("{unknown} {date:}", tm, false) == "{unknown} {date:}");
+}
+
+static void test_katakana_english() {
+    vime::KatakanaEnglishTable table;
+    table.parse("H\tタクシー\ttaxi\nH\tコンピューター\tcomputer\nT\ttaxi\tタクシー\nT\tgame\tゲーム\n");
+    CHECK(!table.empty());
+    CHECK(table.hint("タクシー") == "taxi");
+    CHECK(table.first_katakana("Taxi") == "タクシー");
+    CHECK(table.first_katakana("game") == "ゲーム");
+    CHECK(!vime::KatakanaEnglishTable::is_plausible_romaji("たxい"));
+    CHECK(!vime::KatakanaEnglishTable::is_plausible_romaji("こmぷてr"));
+    CHECK(vime::KatakanaEnglishTable::is_plausible_romaji("げめ"));
+    CHECK(vime::KatakanaEnglishTable::is_plausible_romaji("まいl"));
+}
+
+static void test_exclusions_unit() {
+    auto bytes = vime::ExclusionList::encode_table({"alpha", "abc"}, {"xab"});
+    vime::ExclusionList list;
+    CHECK(list.load_bytes(bytes.data(), bytes.size()));
+    CHECK(list.matches("alpha"));
+    CHECK(list.matches("my ALPHA word"));
+    CHECK(list.matches("ＡＬＰＨＡ"));
+    CHECK(list.matches("abc"));
+    // Everyday word "xab" (0..3) cuts through short match "abc" (1..4, len <= 3).
+    CHECK(!list.matches("xabc"));
+    CHECK(!list.matches("normal"));
+}
+
+static void test_host_integration(const char *demo_vdict) {
+    auto tmp = fs::temp_directory_path() / "vime-native-feature-test";
+    std::error_code ec;
+    fs::remove_all(tmp, ec);
+    fs::create_directories(tmp);
+    struct Cleanup {
+        fs::path dir;
+        ~Cleanup() { std::error_code e; fs::remove_all(dir, e); }
+    } cleanup{tmp};
+
+    auto dict_copy = tmp / "native.vdict";
+    fs::copy_file(demo_vdict, dict_copy, fs::copy_options::overwrite_existing);
+    {
+        std::ofstream out(tmp / "KatakanaEnglish.tsv", std::ios::binary);
+        out << "H\tタクシー\ttaxi\nH\tコンピューター\tcomputer\nT\ttaxi\tタクシー\nT\tcomputer\tコンピューター\nT\tgame\tゲーム\n";
+    }
+    {
+        std::ofstream out(tmp / "PinyinFalseFriends.tsv", std::ios::binary);
+        out << "# test false friend\n図書館\t图书馆示例\t本屋\tほんや\n";
+    }
+    {
+        std::ofstream out(tmp / "vime_radical.dict.yaml", std::ios::binary);
+        out << "---\nname: vime_radical\n...\n你\tren er\n好\tnv zi\n";
+    }
+    {
+        auto bytes = vime::ExclusionList::encode_table({"尼"}, {});
+        std::ofstream out(tmp / "LearningExclusions.bin", std::ios::binary);
+        out.write(reinterpret_cast<const char *>(bytes.data()), std::streamsize(bytes.size()));
+    }
+    {
+        auto bytes = vime::ExclusionList::encode_table({"去北京交通广播"}, {});
+        std::ofstream out(tmp / "PredictionBlocklist.bin", std::ios::binary);
+        out.write(reinterpret_cast<const char *>(bytes.data()), std::streamsize(bytes.size()));
+    }
+    {
+        auto bytes = vime::ExclusionList::encode_table({"한글"}, {});
+        std::ofstream out(tmp / "PredictionBlocklistKorean.bin", std::ios::binary);
+        out.write(reinterpret_cast<const char *>(bytes.data()), std::streamsize(bytes.size()));
+    }
+
+    {
+        // VKL1 with one continuation. A truncated table must fail closed.
+        std::string word = "감사합니다";
+        std::vector<uint8_t> bytes(64, 0);
+        auto put = [&](size_t offset, uint64_t value, size_t width = 4) {
+            for (size_t i = 0; i < width; ++i) bytes[offset+i] = uint8_t(value >> (8*i));
+        };
+        put(0, 0x314c4b56); put(4, 1); put(8, 1); put(12, 1);
+        put(16, 32); put(20, 48); put(24, 64); put(38, word.size(), 2);
+        std::string previous = "정말";
+        put(48, vime::ExclusionList::siphash24(reinterpret_cast<const uint8_t *>(previous.data()),
+            previous.size(), 0x564B4C314B4F5230ULL, 0x9E3779B97F4A7C15ULL), 8);
+        bytes.insert(bytes.end(), word.begin(), word.end());
+        vime::KoreanNext table;
+        CHECK(!table.load(std::span(bytes).first(bytes.size() - 1)));
+        CHECK(table.load(bytes));
+        std::ofstream out(tmp / "KoreanLexicon.bin", std::ios::binary);
+        out.write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
+    }
+
+    // Prepare a personal store with a {date} template shortcut in Chinese and Japanese.
+    auto store_path = (tmp / "user.vusr").string();
+    {
+        vime_store *raw = nullptr;
+        CHECK(vime_store_open(store_path.c_str(), &raw) == VIME_OK);
+        vime_user_event ev[2]{};
+        ev[0] = {1, VIME_ZH, VIME_REGISTERED, "rqmb", "rq mb", "日期:{date}", 1};
+        ev[1] = {2, VIME_JA, VIME_SHORTCUT, "ひづけ", "ひづけ", "日付:{date:yyyy/MM/dd}", 1};
+        uint32_t applied = 0;
+        CHECK(vime_store_apply(raw, ev, 2, &applied) == VIME_OK && applied == 2);
+        vime_store_close(raw);
+    }
+
+    std::unique_ptr<vime_host, decltype(&vime_host_close)> host(
+        vime_host_open_with_store(dict_copy.c_str(), nullptr, store_path.c_str()), vime_host_close);
+    CHECK(host);
+    auto send = [&](const char *action, const char *arg = "", int value = 0, int extra = 0,
+                    uint64_t token = 0, int status = 0) {
+        auto raw = vime_host_send(host.get(), action, value, extra, arg, token);
+        CHECK(raw);
+        std::string json = raw;
+        CHECK(json.starts_with("{\"status\":" + std::to_string(status) + ","));
+        return json;
+    };
+
+    // 1. User dictionary {date} template expansion in Chinese and Japanese.
+    send("startInput");
+    send("privateInput", "", 0);
+    send("setMode", "", 0, 0);
+    send("setDate", "", 20261213);
+    auto zh_tpl = send("type", "rqmb");
+    CHECK(contains(zh_tpl, "\"text\":\"日期:2026-12-13\""));
+    CHECK(contains(send("select", "", 0), "\"insert\":\"日期:2026-12-13\""));
+
+    send("setMode", "", 1, 0);
+    send("setDate", "", 20261213);
+    auto ja_tpl = send("type", "hiduke");
+    CHECK(contains(ja_tpl, "\"text\":\"日付:2026/12/13\""));
+    CHECK(contains(send("select", "", 0), "\"insert\":\"日付:2026/12/13\""));
+
+    // 2. Japanese time & year/era special candidates (いま / ことし / きょねん / らいねん).
+    CHECK(contains(send("type", "ima"), ":"));
+    send("clearComposition");
+    auto kotoshi = send("type", "kotoshi");
+    CHECK(contains(kotoshi, "\"text\":\"2026年\"") && contains(kotoshi, "\"text\":\"令和8年\""));
+    send("clearComposition");
+    auto kyonen = send("type", "kyonen");
+    CHECK(contains(kyonen, "\"text\":\"2025年\"") && contains(kyonen, "\"text\":\"令和7年\""));
+    send("clearComposition");
+    auto rainen = send("type", "rainen");
+    CHECK(contains(rainen, "\"text\":\"2027年\"") && contains(rainen, "\"text\":\"令和9年\""));
+    send("clearComposition");
+
+    // 3. Japanese KatakanaEnglish loanword candidate + hint.
+    send("configure", "", VIME_PREF_KATAKANA);
+    auto computer = send("type", "computer");
+    CHECK(contains(computer, "\"candidates\":[{\"text\":\"コンピューター\""));
+    CHECK(contains(computer, "\"hint\":\"computer\""));
+    CHECK(contains(send("select", "", 0), "\"insert\":\"コンピューター\""));
+    auto taxi = send("type", "taxi");
+    CHECK(contains(taxi, "\"text\":\"タクシー\"") && contains(taxi, "\"hint\":\"taxi\""));
+    send("clearComposition");
+    send("configure", "", 0);
+    auto comp_off = send("type", "computer");
+    CHECK(!contains(comp_off, "コンピューター"));
+    send("clearComposition");
+
+    // 4. Learning exclusions suppress learning under VIME_PREF_REGION_CN without blocking typing.
+    send("setMode", "", 0, 0);
+    send("configure", "", 0);
+    send("type", "ni");
+    auto learn_ok = send("select", "", 1); // "尼"
+    CHECK(contains(learn_ok, "\"insert\":\"尼\"") && contains(learn_ok, "\"learningRevision\":"));
+    send("configure", "", VIME_PREF_REGION_CN);
+    send("type", "ni");
+    auto learn_suppressed = send("select", "", 1); // "尼"
+    CHECK(contains(learn_suppressed, "\"insert\":\"尼\"") && !contains(learn_suppressed, "\"learningRevision\":"));
+
+    // 5. Prediction blocklist filters unasked Korean completion while preserving direct assembly.
+    send("setMode", "", 2, 0);
+    auto ko = send("type", "ㅎㅏㄴ");
+    CHECK(contains(ko, "\"text\":\"한\"") && !contains(ko, "\"text\":\"한글\""));
+    send("clearComposition");
+
+    // 6. Chinese lunar calendar (nl / nongli), including leap month and traditional 臘/閏.
+    send("setMode", "", 0, 0);
+    send("configure", "", 0);
+    send("setDate", "", 20261213);
+    CHECK(contains(send("type", "nl"), "\"text\":\"丙午年冬月初五\""));
+    send("clearComposition");
+    send("setDate", "", 20250725);
+    CHECK(contains(send("type", "nongli"), "\"text\":\"乙巳年闰六月初一\""));
+    send("clearComposition");
+    send("configure", "", VIME_PREF_TRADITIONAL);
+    CHECK(contains(send("type", "nl"), "\"text\":\"乙巳年閏六月初一\""));
+    send("clearComposition");
+    send("setDate", "", 20270205);
+    CHECK(contains(send("type", "nl"), "\"text\":\"丙午年臘月廿九\""));
+    send("clearComposition");
+
+    // 7. Chinese full-pinyin abbreviations (VIME_INITIALS) and mixed English (VIME_MIXED_ENGLISH).
+    send("configure", "", 0);
+    CHECK(contains(send("type", "nh"), "\"text\":\"你好\""));
+    send("clearComposition");
+    CHECK(contains(send("type", "nihaohello"), "\"text\":\"你好hello\""));
+    send("clearComposition");
+
+    // 8. Japanese pinyin ruby reading + false friends annotation & equivalent overlay.
+    send("setMode", "", 1, 0);
+    send("configure", "", VIME_PREF_PINYIN_KANJI | VIME_PREF_NO_JA_NUMBERS);
+    auto ff = send("type", "tushuguan");
+    CHECK(contains(ff, "\"text\":\"図書館\"") && contains(ff, "\"ruby\":\"としょかん\"") &&
+          contains(ff, "\"note\":\"图书馆示例\""));
+    CHECK(contains(ff, "\"text\":\"本屋\"") && contains(ff, "\"note\":\"日文对应\"") &&
+          contains(ff, "\"ruby\":\"ほんや\""));
+    CHECK(!contains(ff, "\"convertsNumbers\":true"));
+    send("clearComposition");
+
+    // 9. Post-composition next-word suggestions (Japanese) + selection + dismissSuggestions.
+    send("configure", "", VIME_PREF_SUGGESTIONS);
+    send("type", "nihon");
+    auto after_nihon = send("select", "", 0);
+    CHECK(contains(after_nihon, "\"insert\":\"日本\"") && contains(after_nihon, "\"composing\":false") &&
+          contains(after_nihon, "\"strip\":true") && contains(after_nihon, "\"text\":\"を\"") &&
+          contains(after_nihon, "\"suggestion\":true"));
+    CHECK(contains(send("select", "", 0), "\"insert\":\"を\""));
+    send("type", "nihon");
+    send("select", "", 0);
+    auto dismissed = send("dismissSuggestions");
+    CHECK(contains(dismissed, "\"candidates\":[]") && contains(dismissed, "\"strip\":false"));
+
+    // Suggestions must not invalidate reconvertCommit / backspace-undo receipt.
+    send("configure", "", VIME_PREF_SUGGESTIONS | VIME_PREF_UNDO_CONVERSION);
+    send("type", "nihon");
+    auto with_sug = send("select", "", 0);
+    CHECK(contains(with_sug, "\"reconvert\":\"にほn\"") && contains(with_sug, "\"text\":\"を\""));
+    send("setLeftContext", "日本");
+    auto undone = send("backspace");
+    CHECK(contains(undone, "\"delete\":2") && contains(undone, "\"preedit\":\"にほn\"") &&
+          contains(undone, "\"composing\":true"));
+    send("clearComposition");
+
+    // 10. Chinese u-mode radical lookup with reading note and VIME_PREF_NO_RADICAL toggle.
+    send("setMode", "", 0, 0);
+    send("configure", "", 0);
+    auto rad = send("type", "urener");
+    CHECK(contains(rad, "\"text\":\"你\"") && contains(rad, "\"note\":\"ni\"") &&
+          contains(rad, "\"text\":\"urener\"") && contains(rad, "\"syllables\":[]"));
+    auto revision = [](const std::string &frame) {
+        constexpr std::string_view key = "\"revision\":";
+        auto pos = frame.find(key);
+        CHECK(pos != frame.npos);
+        return std::stoull(frame.substr(pos + key.size()));
+    };
+    auto token = revision(rad);
+    CHECK(token && revision(send("state")) == token);
+    send("rankBegin", "", 1000000, 0, token, VIME_UNSUPPORTED);
+    CHECK(contains(send("select", "", 0, 0, token), "\"insert\":\"你\""));
+    token = revision(send("type", "urener"));
+    auto rad_off = send("configure", "", VIME_PREF_NO_RADICAL);
+    CHECK(revision(rad_off) != token);
+    send("select", "", 0, 0, token, VIME_STALE);
+    CHECK(!contains(rad_off, "\"text\":\"你\"") && contains(rad_off, "\"text\":\"urener\""));
+    send("clearComposition");
+
+    // Inline emoji share the same displayed indices on the strip and in the grid.
+    auto single = send("type", "xian");
+    CHECK(contains(single, "⏩") && !contains(send("expandedCandidates", "", 4), "⏩"));
+    send("clearComposition");
+    auto hello = send("type", "nihao");
+    CHECK(contains(hello, "🙋") && hello.find("👋") < hello.find("尼号") && hello.find("尼号") < hello.find("🙋"));
+    CHECK(!contains(send("expandedCandidates", "", 5), "🙋"));
+    CHECK(contains(send("select", "", 4, 0, revision(hello)), "\"insert\":\"尼号\""));
+    hello = send("type", "nihao");
+    CHECK(contains(send("select", "", 3, 0, revision(hello)), "\"insert\":\"👋\""));
+    send("type", "nihao");
+    CHECK(!contains(send("setCaret", "", 2), "👋"));
+    send("clearComposition");
+
+    // Context can come from the editor or from consecutive local selections.
+    send("configure", "", VIME_PREF_SUGGESTIONS);
+    auto transport = [&]() {
+        send("type", "jiaotong");
+        return send("select");
+    };
+    auto first = [](const std::string &frame, const std::string &word) {
+        return contains(frame, "\"candidates\":[{\"text\":\"" + word + "\"");
+    };
+    CHECK(first(transport(), "运输"));
+    send("type", "jiaotong");
+    send("setLeftContext", "前往上海jiaotong");
+    auto contextual = send("select");
+    CHECK(first(contextual, "大学") && contains(contextual, "\"text\":\"运输\""));
+    CHECK(contains(send("select", "", 0, 0, revision(contextual)), "\"insert\":\"大学\""));
+    send("type", "shanghai");
+    auto city = send("select");
+    CHECK(first(city, "交通"));
+    auto line = send("select", "", 0, 0, revision(city));
+    CHECK(first(line, "大学") && contains(line, "\"insert\":\"交通\""));
+    send("select", "", 0, 0, revision(city), VIME_STALE);
+    CHECK(contains(send("select", "", 0, 0, revision(line)), "\"insert\":\"大学\""));
+    send("setLeftContext", "上海");
+    send("backspace");
+    CHECK(first(transport(), "运输"));
+    send("setLeftContext", "上海。");
+    CHECK(first(transport(), "运输"));
+    send("setLeftContext", "北京");
+    auto radio = transport();
+    CHECK(first(radio, "运输") && contains(radio, "\"text\":\"广播\""));
+    send("setLeftContext", "去北京");
+    CHECK(!contains(transport(), "\"text\":\"广播\""));
+    send("setLeftContext", "上海");
+    send("hostChanged");
+    CHECK(first(transport(), "运输"));
+    send("setLeftContext", "上海");
+    send("privateInput", "", 1);
+    CHECK(contains(transport(), "\"candidates\":[]"));
+    send("privateInput", "", 0);
+    CHECK(first(transport(), "运输"));
+    send("configure", "", 0);
+    CHECK(contains(transport(), "\"candidates\":[]"));
+
+    // Korean word boundaries, next-word selection and privacy.
+    send("startInput");
+    send("setMode", "", 2);
+    send("configure", "", VIME_PREF_SUGGESTIONS);
+    send("type", "ㅈㅓㅇㅁㅏㄹ");
+    auto secret = send("space");
+    CHECK(contains(secret, "\"insert\":\"정말 \"") && contains(secret, "\"candidates\":[]"));
+    send("privateInput", "", 0);
+    auto restore_source = send("type", "ㅈㅓㅇㅁㅏㄹ");
+    send("space");
+    send("restore", "정말", 0, 0, revision(restore_source), VIME_STALE);
+    auto restored = send("restore", "정말 ", 0, 0, revision(restore_source));
+    CHECK(contains(restored, "\"delete\":3") && contains(restored, "\"preedit\":\"정말\""));
+    auto source = send("state");
+    auto suggested = send("space");
+    CHECK(contains(suggested, "\"text\":\"감사합니다\"") && contains(suggested, "\"learningRevision\""));
+    CHECK(revision(suggested) != revision(source));
+    send("select", "", 0, 0, revision(source), VIME_STALE);
+    CHECK(contains(send("select", "", 0, 0, revision(suggested)), "\"insert\":\"감사합니다 \""));
+    send("type", "ㅎㅏㄴㄱㅡㄹ");
+    CHECK(contains(send("enter"), R"("edits":[{"insert":"한글"},{"return":true}])"));
+    send("type", "ㅗㄷㅣㅣㅐ");
+    auto english = send("select", "", 1);
+    CHECK(contains(english, "\"insert\":\"hello \"") && !contains(english, "\"learningRevision\""));
+    send("configure", "", 0);
+    send("type", "ㅈㅓㅇㅁㅏㄹ");
+    CHECK(contains(send("space"), "\"candidates\":[]"));
+
+    // 11. SentMessage tracks last sent chat message and clears on ownDeletion or doc change.
+    vime::SentMessage sent;
+    auto t0 = std::chrono::steady_clock::now();
+    sent.observe("chat1", "第一句。今天去哪儿？", "", false, t0);
+    sent.observe("chat1", "", "", false, t0 + std::chrono::seconds(1));
+    CHECK(sent.generation_context(t0 + std::chrono::seconds(2)) == "今天去哪儿，");
+    CHECK(sent.generation_context(t0 + std::chrono::seconds(700)).empty());
+    sent.observe("chat2", "另一条", "", false, t0 + std::chrono::seconds(3));
+    CHECK(sent.generation_context(t0 + std::chrono::seconds(4)).empty());
+    sent.observe("chat2", "", "", true, t0 + std::chrono::seconds(5)); // ownDeletion must not count as sent
+    CHECK(sent.generation_context(t0 + std::chrono::seconds(6)).empty());
+}
+
+int main(int argc, char **argv) {
+    CHECK(argc == 2);
+    test_templates();
+    test_katakana_english();
+    test_exclusions_unit();
+    test_host_integration(argv[1]);
+}

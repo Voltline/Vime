@@ -1,0 +1,282 @@
+{
+  "radical_pinyin.dict.yaml": {
+    "repo": "mirtlecn/rime-radical-pinyin",
+    "ref": "87e73d7182916f3db9dbc0b6a4d18a78a775b298",
+    "sha256": "298bb907aff1d17fdc34e097f35dcfd3547e8a28d2640fa2c87340ce7e2ce058",
+    "license": "GPL-3.0"
+  },
+  "kTGHZ2013.txt": {
+    "repo": "mozillazg/pinyin-data",
+    "ref": "fe29ad32bdf352b31a02b9936e537f575432e9a6",
+    "sha256": "83be5ecdfe0b8fcc1202ae45882a2f983c013db87ba68369d94a4dad775382bb",
+    "license": "MIT"
+  },
+  "kMandarin_8105.txt": {
+    "repo": "mozillazg/pinyin-data",
+    "ref": "fe29ad32bdf352b31a02b9936e537f575432e9a6",
+    "sha256": "3538219db8ef4809e8de51c82655aedabacbc54f92acbe6a0e6925156f845f76",
+    "license": "MIT"
+  },
+  "pinyin.txt": {
+    "repo": "mozillazg/phrase-pinyin-data",
+    "ref": "4afa3226ce53c9138b939e83c3bb294dbe0da511",
+    "sha256": "5d4d86b1337bb2fca95bc5135564a821bfdb40597481ee3e3871bf52d4668622",
+    "license": "MIT"
+  },
+  "essay-zh-hans.txt": {
+    "repo": "rime/rime-essay-simp",
+    "ref": "dc06d4c96ae72ad46b29e3aa824a5d1e8f721fd0",
+    "sha256": "93fc191743fc2b9b454a5cee0dde102afef1a566f4e7b32289f82580e4d8f3ac",
+    "license": "LGPL-3.0"
+  },
+  "cangjie5.base.dict.yaml": {
+    "repo": "rime/rime-cangjie",
+    "ref": "fcb3d7dd94ac1304663d575727d24d8107f6b082",
+    "sha256": "0b7a801720bbf04cea06c55577c159e2e67b9bbb763bf00026a8520497772799",
+    "license": "LGPL-3.0; GPL base table (chinesecj.com)"
+  },
+  "quick5.supplement.dict.yaml": {
+    "repo": "rime/rime-quick",
+    "ref": "207d1efcc0dc9574510b61be861544edcf993736",
+    "sha256": "c7e38622084f4be1c64a240f64e41ec5571da22563e60ea14028945e3f76a4b7",
+    "license": "LGPL-3.0"
+  },
+  "essay.txt": {
+    "repo": "rime/rime-essay",
+    "ref": "d95eeae056df429ecf993038c325a216f0b28c5b",
+    "sha256": "e7068093fad10a6d86b3a68f1067df474a01383b212bfa9836c6b99adac26ecb",
+    "license": "LGPL-3.0"
+  },
+  "wubi86.dict.yaml": {
+    "repo": "rime/rime-wubi",
+    "ref": "152a0d3f3efe40cae216d1e3b338242446848d07",
+    "sha256": "f833d86b72341fe82e069a425b6625f29ef85f1bc0f34f6fb7975fe514888b5a",
+    "license": "LGPL-3.0"
+  },
+  "jyut6ping3.chars.dict.yaml": {
+    "repo": "rime/rime-cantonese",
+    "ref": "259f0e48bba840c3a2e0d117539e96937f3d89bc",
+    "sha256": "9b053a594c80eae76545bcdd83239884a49b1ba48b89ca0ab9e8daac79f33013",
+    "license": "CC-BY-4.0"
+  },
+  "jyut6ping3.words.dict.yaml": {
+    "repo": "rime/rime-cantonese",
+    "ref": "259f0e48bba840c3a2e0d117539e96937f3d89bc",
+    "sha256": "54d174ad2bb997e4a678b7b076b84e4dc5914481b32467cdea3b43e88b7d5474",
+    "license": "CC-BY-4.0"
+  },
+  "essay-cantonese.txt": {
+    "repo": "rime/rime-cantonese",
+    "ref": "259f0e48bba840c3a2e0d117539e96937f3d89bc",
+    "sha256": "d08836175f598219f43c2f2f9e12e12711212dbefe08d57b2eddb7a9d9f22a5d",
+    "license": "CC-BY-4.0"
+  },
+  "HKVariantsPhrases.txt": {
+    "repo": "BYVoid/OpenCC",
+    "ref": "025f371dc76b598d77384fbdab90c937471844d8",
+    "path": "data/dictionary/HKVariantsPhrases.txt",
+    "license": "Apache-2.0",
+    "sha256": "e23019c35405065d7ea174fe7487e0bde064b1af56532b3986033c9bb98e555c"
+  },
+  "TWVariants.txt": {
+    "repo": "BYVoid/OpenCC",
+    "ref": "025f371dc76b598d77384fbdab90c937471844d8",
+    "path": "data/dictionary/TWVariants.txt",
+    "license": "Apache-2.0",
+    "sha256": "e187278e119c427ca561180ac5da5b20e9f8681190458f35c327ce499e95a6a5"
+  },
+  "STPhrases.txt": {
+    "repo": "BYVoid/OpenCC",
+    "ref": "025f371dc76b598d77384fbdab90c937471844d8",
+    "path": "data/dictionary/STPhrases.txt",
+    "license": "Apache-2.0",
+    "sha256": "f6eab5e5c6dd7640597878d3dfc6599ee1279d2bc91561eadd8e114194e2925a"
+  },
+  "TWPhrases.txt": {
+    "repo": "BYVoid/OpenCC",
+    "ref": "025f371dc76b598d77384fbdab90c937471844d8",
+    "path": "data/dictionary/TWPhrases.txt",
+    "license": "Apache-2.0",
+    "sha256": "bcb435b744ee3e522beb9b18fcc5486a36ed4763c6aa642ce18112fb5d604e31"
+  },
+  "TSCharacters.txt": {
+    "repo": "BYVoid/OpenCC",
+    "ref": "025f371dc76b598d77384fbdab90c937471844d8",
+    "path": "data/dictionary/TSCharacters.txt",
+    "license": "Apache-2.0",
+    "sha256": "737c21c66f55a419dd6956cb3089476cdefc5a36877452631617696df1e5d925"
+  },
+  "STCharacters.txt": {
+    "repo": "BYVoid/OpenCC",
+    "ref": "025f371dc76b598d77384fbdab90c937471844d8",
+    "path": "data/dictionary/STCharacters.txt",
+    "license": "Apache-2.0",
+    "sha256": "a0ca1601c70648cf48b33c3c6210ccbecc5c7eead4b4c3daf76587ba2c03582b"
+  },
+  "HKVariants.txt": {
+    "repo": "BYVoid/OpenCC",
+    "ref": "025f371dc76b598d77384fbdab90c937471844d8",
+    "path": "data/dictionary/HKVariants.txt",
+    "license": "Apache-2.0",
+    "sha256": "e5cd4345303224587102f2c9e4d2b67d2b7e349c6ce9152e4a118f4656cf7302"
+  },
+  "EnglishGlideLexicon.txt": {
+    "repo": "Voltline/Vime",
+    "ref": "c288d771ee2648c40734bd2ccf8c6e740d870127",
+    "path": "Shared/Resources/EnglishGlideLexicon.txt",
+    "license": "CC-BY-SA-4.0",
+    "sha256": "258580cdfdd277e17685e1398ce7d7af3f3ba7c983c77bc5fb325481440ac8f2"
+  },
+  "connection_single_column.txt": {
+    "repo": "google/mozc",
+    "ref": "c7538e6f8ee56ff94789494106ad5d6d658cd4f6",
+    "path": "src/data/dictionary_oss/connection_single_column.txt",
+    "license": "Mozc BSD-3-Clause; NAIST IPAdic and ICOT terms",
+    "sha256": "68823a1f6617372ccb89afdbcb334d7a0bcfa82c9c5dda03fc1f80f1cab5c48e"
+  },
+  "id.def": {
+    "repo": "google/mozc",
+    "ref": "c7538e6f8ee56ff94789494106ad5d6d658cd4f6",
+    "path": "src/data/dictionary_oss/id.def",
+    "license": "Mozc BSD-3-Clause; NAIST IPAdic and ICOT terms",
+    "sha256": "07a05a268c3783b7e02b36e4aa591555a2dd19a1f3c93891576740761c154f2d"
+  },
+  "suffix.txt": {
+    "repo": "google/mozc",
+    "ref": "c7538e6f8ee56ff94789494106ad5d6d658cd4f6",
+    "path": "src/data/dictionary_oss/suffix.txt",
+    "license": "Mozc BSD-3-Clause; NAIST IPAdic and ICOT terms",
+    "sha256": "37ace4c057615a10c2e06e19e57010916390b0709f0156d1ee17ce82f3272dd9"
+  },
+  "dictionary00.txt": {
+    "repo": "google/mozc",
+    "ref": "c7538e6f8ee56ff94789494106ad5d6d658cd4f6",
+    "path": "src/data/dictionary_oss/dictionary00.txt",
+    "license": "Mozc BSD-3-Clause; NAIST IPAdic and ICOT terms",
+    "sha256": "9e07ce292932c4fff327ed8cb06274c09acca556bd8bdf7c7ef1f6173eae3b61"
+  },
+  "dictionary01.txt": {
+    "repo": "google/mozc",
+    "ref": "c7538e6f8ee56ff94789494106ad5d6d658cd4f6",
+    "path": "src/data/dictionary_oss/dictionary01.txt",
+    "license": "Mozc BSD-3-Clause; NAIST IPAdic and ICOT terms",
+    "sha256": "836fd5fd8399510de0d8ef7b33be913cca6bbaee7b712cc8045fba03f4c75a89"
+  },
+  "dictionary02.txt": {
+    "repo": "google/mozc",
+    "ref": "c7538e6f8ee56ff94789494106ad5d6d658cd4f6",
+    "path": "src/data/dictionary_oss/dictionary02.txt",
+    "license": "Mozc BSD-3-Clause; NAIST IPAdic and ICOT terms",
+    "sha256": "93943858d0cfd092b849a78def6901eaf228177e1ac5663544e865a3a1e45a9e"
+  },
+  "dictionary03.txt": {
+    "repo": "google/mozc",
+    "ref": "c7538e6f8ee56ff94789494106ad5d6d658cd4f6",
+    "path": "src/data/dictionary_oss/dictionary03.txt",
+    "license": "Mozc BSD-3-Clause; NAIST IPAdic and ICOT terms",
+    "sha256": "cb9f1b0b4a7550d682d86244a021cd17e0b15366328819e69135b5f183a1a24b"
+  },
+  "dictionary04.txt": {
+    "repo": "google/mozc",
+    "ref": "c7538e6f8ee56ff94789494106ad5d6d658cd4f6",
+    "path": "src/data/dictionary_oss/dictionary04.txt",
+    "license": "Mozc BSD-3-Clause; NAIST IPAdic and ICOT terms",
+    "sha256": "9fdc4e3948d03463de13ab5782adffbc11dd06e934cb80138c5920029cd3d2f6"
+  },
+  "dictionary05.txt": {
+    "repo": "google/mozc",
+    "ref": "c7538e6f8ee56ff94789494106ad5d6d658cd4f6",
+    "path": "src/data/dictionary_oss/dictionary05.txt",
+    "license": "Mozc BSD-3-Clause; NAIST IPAdic and ICOT terms",
+    "sha256": "199e3b0f050b691823ae7ba943090d437f51af6436b27c5f3dc69cafa12000e4"
+  },
+  "dictionary06.txt": {
+    "repo": "google/mozc",
+    "ref": "c7538e6f8ee56ff94789494106ad5d6d658cd4f6",
+    "path": "src/data/dictionary_oss/dictionary06.txt",
+    "license": "Mozc BSD-3-Clause; NAIST IPAdic and ICOT terms",
+    "sha256": "b95b14f7770ae2a824bc8e9fad8b03c1bc45c504f93a36554b8b56daa0368d2a"
+  },
+  "dictionary07.txt": {
+    "repo": "google/mozc",
+    "ref": "c7538e6f8ee56ff94789494106ad5d6d658cd4f6",
+    "path": "src/data/dictionary_oss/dictionary07.txt",
+    "license": "Mozc BSD-3-Clause; NAIST IPAdic and ICOT terms",
+    "sha256": "7f53649b529d4c8c495d3a8dd9c4d489dfe7696080f7423107ff01331174be48"
+  },
+  "dictionary08.txt": {
+    "repo": "google/mozc",
+    "ref": "c7538e6f8ee56ff94789494106ad5d6d658cd4f6",
+    "path": "src/data/dictionary_oss/dictionary08.txt",
+    "license": "Mozc BSD-3-Clause; NAIST IPAdic and ICOT terms",
+    "sha256": "50a31bb5fc1646721b00be371a5695dffab1292bda143e1e59cc70cbbdd8643f"
+  },
+  "dictionary09.txt": {
+    "repo": "google/mozc",
+    "ref": "c7538e6f8ee56ff94789494106ad5d6d658cd4f6",
+    "path": "src/data/dictionary_oss/dictionary09.txt",
+    "license": "Mozc BSD-3-Clause; NAIST IPAdic and ICOT terms",
+    "sha256": "4e5fcd4cbfbf11395166a37b506f547fc54d20edc0884f5184ecd3fc705f0d9a"
+  },
+  "JPShinjitaiCharacters.txt": {
+    "repo": "BYVoid/OpenCC",
+    "ref": "025f371dc76b598d77384fbdab90c937471844d8",
+    "path": "data/dictionary/JPShinjitaiCharacters.txt",
+    "license": "Apache-2.0",
+    "sha256": "12cec7250b873ef52b36d8f92218d4f92c0aaf5d8cd7c58fe42d9785bdcdc43a"
+  },
+  "ja-annotations.xml": {
+    "repo": "unicode-org/cldr",
+    "ref": "04675a30359efd9b9f734674d62cf36b01f7bac8",
+    "path": "common/annotations/ja.xml",
+    "license": "Unicode-3.0",
+    "sha256": "74b6889ca7ad882b547e388a1e36a576ab4bdf00d12f59381eea286be44b15d3"
+  },
+  "ja-annotationsDerived.xml": {
+    "repo": "unicode-org/cldr",
+    "ref": "04675a30359efd9b9f734674d62cf36b01f7bac8",
+    "path": "common/annotationsDerived/ja.xml",
+    "license": "Unicode-3.0",
+    "sha256": "9e0c15fb0eeae7c7dd088cd082bcf55580a156a0e6b569f2ebc251b7b06c628f"
+  },
+  "EmojiCatalog.json": {
+    "repo": "Voltline/Vime",
+    "ref": "c288d771ee2648c40734bd2ccf8c6e740d870127",
+    "path": "Shared/Resources/EmojiCatalog.json",
+    "license": "Unicode-3.0",
+    "sha256": "92b3ed8b5425925c77f9f2cc8b1962e7cf60fe39a62c0cb864bd6ec8ae276cf9"
+  },
+  "ChineseEmojiHans.tsv": {
+    "repo": "Voltline/Vime",
+    "ref": "c288d771ee2648c40734bd2ccf8c6e740d870127",
+    "path": "Shared/Resources/ChineseEmojiHans.tsv",
+    "license": "Unicode-3.0",
+    "sha256": "26c88b7ebe8d9c2a70cc6d82cee6129bc6de63a5d0cb26a3ad978a44a5788cbb"
+  },
+  "ChineseEmojiHant.tsv": {
+    "repo": "Voltline/Vime",
+    "ref": "c288d771ee2648c40734bd2ccf8c6e740d870127",
+    "path": "Shared/Resources/ChineseEmojiHant.tsv",
+    "license": "Unicode-3.0",
+    "sha256": "d6850d775ebc59915504c06cc1b236af857ff6219bd75b65d956f5d661c8fa70"
+  },
+  "ChineseEmojiPinyin.tsv": {
+    "repo": "Voltline/Vime",
+    "ref": "c288d771ee2648c40734bd2ccf8c6e740d870127",
+    "path": "Shared/Resources/ChineseEmojiPinyin.tsv",
+    "license": "Unicode-3.0 and MIT",
+    "sha256": "8cc0f5ef86d810dbcd24f4b5b928302359d6514896b960b8f365d5eb80629405"
+  },
+  "wordfreq-3.1.1-py3-none-any.whl": {
+    "package": "wordfreq",
+    "version": "3.1.1",
+    "license": "CC-BY-SA-4.0",
+    "sha256": "4b1c6ecffc6198be3396d5cf871c4423ca71c907c231348d352dd54d62b97473"
+  },
+  "python_mecab_ko_dic-2.1.1.post2-py3-none-any.whl": {
+    "package": "python_mecab_ko_dic",
+    "version": "2.1.1.post2",
+    "license": "Apache-2.0",
+    "sha256": "ef8f4e80c8976f1340a7264abb0c96f384fe059fd897584aeba0151753c6ae9b"
+  }
+}

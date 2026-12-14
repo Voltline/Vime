@@ -1,0 +1,84 @@
+"""Standalone migration round trip, including abort before the transaction."""
+from pathlib import Path
+import json
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from migrate import migrate
+
+with tempfile.TemporaryDirectory() as directory:
+    root = Path(directory)
+    store = root / "user.vusr"
+    binary = Path(sys.argv[1])
+    def source(name, value):
+        path = root / name
+        path.write_text(value if isinstance(value, str) else json.dumps(value))
+        return path
+
+    files = [
+        ("zh", source("phrases.json", dict(version=1, entries=[
+            dict(pinyin="wei mai", text="微脉")]))),
+        ("learned", source("history.txt", "# pinyin\n行\thang\t3\n行\txing\t2\n")),
+        ("learned", source("pending.txt", "行\thang\t-1\n")),
+        ("ja", source("entries.json", dict(version=1, entries=[
+            dict(reading="カナ", surface="仮名", kind="word"),
+            dict(reading="かな", surface="カナです", kind="shortcut")]))),
+        ("ko", source("personal.json", dict(version=1, words=[
+            dict(surface="한글", jamo="ㅎㅏㄴㄱㅡㄹ", count=2),
+            dict(surface="한글", jamo="ㅎㅏㄴㄱㅡㄹ", count=3)], bigrams=[dict(prevHash=20)])))
+    ]
+    report = migrate(files, binary, store, True)
+    assert not store.exists() and report["events"] == 8 and report["would_apply"] == 8
+    assert not Path(str(store) + ".lock").exists()
+    assert report["unmapped_context_hashes"] == 1 and report["merged"] == 1
+    assert report["registered"] == 2 and report["shortcuts"] == 1
+    assert migrate(files, binary, store)["applied"] == 8
+    prior = store.read_text()
+    assert "\thang\t" not in prior and "\txing\txing\t行\n" in prior
+    assert "\twm\twei mai\t微脉\n" in prior and "\tweimai\twei mai\t微脉\n" in prior
+    assert "\tかな\tかな\t仮名\n" in prior and "\tかな\tかな\tカナです\n" in prior
+    assert "21\t2048\t3\t" in prior and "한글" in prior
+    assert migrate(files, binary, store)["replayed"] == 8 and store.read_text() == prior
+    corrupt = source("corrupt.json", dict(version=5))
+    try:
+        migrate([("learned", source("new.txt", "新\txin\t5\n")), ("ja", corrupt)], binary, store)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("unknown archive accepted")
+    assert store.read_text() == prior and not list(root.glob("*.tmp.*"))
+
+    # The same entry in an export and several pending files is a series of
+    # absolute counts, including a delete and later, lower re-registration.
+    snapshot = [
+        ("learned", source("base.tsv", "行\txing\t8\n绿茶\tlu: cha\t4\n")),
+        ("learned", source("pending-1.tsv", "行\txing\t3\n绿茶\tlü’cha\t7\n")),
+        ("learned", source("pending-2.tsv", "行\txing\t11\n绿茶\tlv cha\t7\n")),
+    ]
+    preview = migrate(snapshot, binary, store, True)
+    assert preview["would_apply"] == 6 and store.read_text() == prior
+    assert migrate(snapshot, binary, store)["applied"] == 6
+    merged = store.read_text()
+    assert "1\t2048\t11\t" in merged and "1\t2048\t7\t" in merged
+    assert merged.count("\tlvcha\tlv cha\t绿茶\n") == 1
+    assert migrate(snapshot, binary, store, True)["would_apply"] == 0
+    pending = ("learned", source("pending-3.tsv", "行\txing\t-1\n行\txing\t1\n绿茶\tlv cha\t-1\n"))
+    assert migrate(snapshot + [pending], binary, store)["applied"] == 3
+    deleted = store.read_text()
+    assert "1\t2048\t1\t" in deleted and "绿茶" not in deleted
+    assert migrate(snapshot, binary, store)["replayed"] == 6
+    assert store.read_text() == deleted
+    # The direct ABI/CLI still accepts deltas, independently of snapshot merges.
+    subprocess.run([binary, store], input="VIME-EVENTS\t1\n19\t1\t2048\t2\txing\txing\t行\n",
+                   encoding="utf-8", check=True, stdout=subprocess.PIPE)
+    assert "1\t2048\t3\t19\txing\txing\t行\n" in store.read_text()
+    broken = source("broken.vusr", "truncated")
+    try:
+        migrate(snapshot, binary, broken, True)
+    except subprocess.CalledProcessError:
+        pass
+    else:
+        raise AssertionError("preview missed corrupt destination")
+    assert broken.read_text() == "truncated" and not Path(str(broken) + ".lock").exists()

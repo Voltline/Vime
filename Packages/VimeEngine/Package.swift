@@ -12,6 +12,8 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "AndroidSupport"),
+        // The C++ engine; Apple hosts reach it through NativeInputSession.
+        .package(path: "Native"),
         .package(path: "Dependencies/VimeRime"),
         .package(path: "Dependencies/VimeSentencePiece"),
         .package(url: "https://github.com/azooKey/AzooKeyKanaKanjiConverter",
@@ -29,10 +31,12 @@ let package = Package(
                 .product(name: "VimeRime", package: "VimeRime"),
                 .product(name: "VimeSentencePiece", package: "VimeSentencePiece"),
                 .product(name: "KanaKanjiConverterModule", package: "AzooKeyKanaKanjiConverter"),
+                .product(name: "VimeNative", package: "Native", condition: .when(platforms: [.iOS, .macOS])),
             ] + androidShims.map {
                 .product(name: $0, package: "AndroidSupport", condition: .when(platforms: [.android]))
             },
             swiftSettings: [.swiftLanguageMode(.v5), .enableUpcomingFeature("MemberImportVisibility")]),
-        .testTarget(name: "VimeCoreTests", dependencies: ["VimeCore"]),
+        // The old engines answer beside the native one in the parity tests.
+        .testTarget(name: "VimeCoreTests", dependencies: ["VimeCore", "VimeDictionary"]),
     ]
 )

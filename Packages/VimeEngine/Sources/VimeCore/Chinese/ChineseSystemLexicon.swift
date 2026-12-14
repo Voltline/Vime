@@ -14,6 +14,15 @@ public nonisolated enum ChineseSystemLexicon {
 
     private static let lock = NSLock()
     nonisolated(unsafe) private static var storage = Storage()
+    nonisolated(unsafe) private static var updates = 0
+
+    /// Counts updates, so a copy of the lexicon knows when it is stale.
+    static var revision: Int { lock.withLock { updates } }
+
+    /// Replacements and contact names by the letters that spell them.
+    static var snapshot: (replacements: [String: [String]], contacts: [String: [String]]) {
+        lock.withLock { (storage.replacementsByCode, storage.contactsByCode) }
+    }
 
     static let maximumReplacements = 1024
     static let maximumContacts = 2048
@@ -95,11 +104,12 @@ public nonisolated enum ChineseSystemLexicon {
 
         lock.withLock {
             storage = Storage(replacementsByCode: repMap, contactsByCode: contactMap)
+            updates += 1
         }
     }
 
     static func clear() {
-        lock.withLock { storage = Storage() }
+        lock.withLock { storage = Storage(); updates += 1 }
     }
 
     /// System text replacements matching `letters` (placed with user phrases at the lead).

@@ -1,0 +1,4 @@
+module CVimeHost {
+    header "vime/host.h"
+    export *
+}

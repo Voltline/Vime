@@ -6,6 +6,10 @@ import KanaKanjiConverterModule
 public nonisolated enum JapaneseSystemShortcuts {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var current: [DicdataElement] = []
+    nonisolated(unsafe) private static var updates = 0
+
+    /// Counts updates, so a copy of the shortcuts knows when it is stale.
+    static var revision: Int { lock.withLock { updates } }
 
     static var entries: [DicdataElement] { lock.withLock { current } }
 
@@ -22,6 +26,6 @@ public nonisolated enum JapaneseSystemShortcuts {
             }), seen.insert(reading + "\0" + phrase).inserted else { return nil }
             return DicdataElement(word: phrase, ruby: reading, cid: CIDData.固有名詞.cid, mid: MIDData.一般.mid, value: -8)
         }.prefix(JapaneseUserDictionaryStore.maximumEntries)
-        lock.withLock { current = Array(values) }
+        lock.withLock { current = Array(values); updates += 1 }
     }
 }

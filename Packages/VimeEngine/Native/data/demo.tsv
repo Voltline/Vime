@@ -1,0 +1,137 @@
+# language	reading	text	cost
+zh	ni	你	2
+zh	ni	尼	8
+zh	hao	好	3
+zh	hao	号	9
+zh	ni hao	你好	1
+zh	hai	还	2
+zh	shi	世	3
+zh	jie	界	3
+zh	shi jie	世界	1
+zh	shang hai	上海	1
+zh	jiao tong	交通	1
+zh	shang hai jiao tong	上海交通	2
+zh	jiao tong yun shu	交通运输	2
+zh	jiao tong da xue	交通大学	3
+zh	shang hai jiao tong tai	上海交通台	3
+zh	shang hai jiao tong da xue	上海交通大学	4
+zh	bei jing jiao tong guang bo	北京交通广播	3
+zh	bei jing jiao tong da xue	北京交通大学	18421
+zh	xi	西	2
+zh	an	安	2
+zh	xian	先	2
+zh	xian	县	6
+zh	xi an	西安	3
+ja	かな	仮名	2
+ja	かな	かな	4
+ja	へんかん	変換	2
+ja	きょう	今日	1
+ja	きょう	京	4
+ja	は	は	1
+ja	かんじ	漢字	2
+ja	かんじ	感じ	3
+ja	にほん	日本	2
+ja	こんにちは	こんにちは	1
+ja	がっこう	学校	1
+ja	ざっし	雑誌	2
+ja	きょ	虚	2
+ja	き	木	2
+jpinyin	としょかん	図書館	3456	tushuguan
+jpinyin	にほん	日本	3000	riben
+emoji	ねこ	🐈	1
+emoji	你好	👋	1
+emoji	你好	🙋	2
+emoji	先	⏩	1
+emoji	cat	🐈	1
+emoji	catface	🐱	2
+jaNext	は	は	3	0	0
+jaNext	を	を	1	0	0
+ja	ご	語	1
+nineKey	ni	你	2	64
+nineKey	mi	米	3	64
+nineKey	hao	好	3	426
+nineKey	ni hao	你好	1	64 426
+nineKey	mi hao	米号	6	64 426
+shuangpin	ni hao	你好	1	ni hc
+bopomofo	ni hao	你好	1	ㄋㄧ ㄏㄠ
+cangjie	onf	你	1
+quick	onf	你	1	of
+wubi	wqi	你	1
+jyutping	nei5 hou2	你好	1	nei hou
+jyutping	nei5	你	2	nei
+jyutping	hou2	好	3	hou
+jyutping	si1	詩	1	si
+jyutping	si2	史	2	si
+jyutping	si3	試	3	si
+jyutping	si4	時	4	si
+jyutping	si5	市	5	si
+jyutping	si6	事	6	si
+zh	zhong	中	1
+zh	guo	国	2
+zh	zhong guo	中国	1
+zh	li fa	理发	1
+zh	ruan jian	软件	1
+s2t	国	國	0
+t2s	國	国	0
+s2t	发	發	0
+s2t	理发	理髮	0
+s2t	软	軟	0
+tw	軟件	軟體	0
+latin	swift	Swift	100
+latin	hello	hello	80
+latin	world	world	70
+latin	dont	don't	65
+latin	well	well	55
+latin	good	good	60
+latin	is	is	48
+latin	us	us	64
+korean	한글	한글	100	ㅎㅏㄴㄱㅡㄹ
+koNoun	한글	한글	100	ㅎㅏㄴㄱㅡㄹ
+korean	사랑	사랑	110	ㅅㅏㄹㅏㅇ
+initials	ni hao	你好	1	n h
+initials	ni hao ma	你好吗	2	n h m
+initials	ni hui ma	你会吗	1	n h m
+initials	zhong guo	中国	1	z g
+nineKey	gan	敢	5	426
+spCode	ni	ni	0	abc
+spCode	hao	hk	0	abc
+spCode	shi	vi	0	abc
+spCode	jie	jx	0	abc
+spCode	xi	xi	0	abc
+spCode	an	oj	0	abc
+spCode	xian	xw	0	abc
+spCode	ni	ni	0	flypy
+spCode	hao	hc	0	flypy
+spCode	shi	ui	0	flypy
+spCode	jie	jp	0	flypy
+spCode	xi	xi	0	flypy
+spCode	an	an	0	flypy
+spCode	xian	xm	0	flypy
+spCode	ni	ni	0	mspy
+spCode	hao	hk	0	mspy
+spCode	shi	ui	0	mspy
+spCode	jie	jx	0	mspy
+spCode	xi	xi	0	mspy
+spCode	an	oj	0	mspy
+spCode	xian	xm	0	mspy
+spCode	ni	ni	0	pyjj
+spCode	hao	hd	0	pyjj
+spCode	shi	ii	0	pyjj
+spCode	jie	jm	0	pyjj
+spCode	xi	xi	0	pyjj
+spCode	an	of	0	pyjj
+spCode	xian	xj	0	pyjj
+spCode	ni	ni	0	sogou
+spCode	hao	hk	0	sogou
+spCode	shi	ui	0	sogou
+spCode	jie	jx	0	sogou
+spCode	xi	xi	0	sogou
+spCode	an	oj	0	sogou
+spCode	xian	xm	0	sogou
+spCode	ni	ni	0	ziranma
+spCode	hao	hk	0	ziranma
+spCode	shi	ui	0	ziranma
+spCode	jie	jx	0	ziranma
+spCode	xi	xi	0	ziranma
+spCode	an	an	0	ziranma
+spCode	xian	xm	0	ziranma
