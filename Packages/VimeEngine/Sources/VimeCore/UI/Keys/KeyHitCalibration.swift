@@ -145,6 +145,12 @@ public nonisolated final class KeyHitCalibration: @unchecked Sendable {
     static let shrinkageKappa = 8.0
     /// Minimum samples before a key contributes any nonzero offset (prevents 1–2 tap noise).
     static let minSamples = 3
+    /// The pads (nine-key, kana, 천지인) have large keys and learn slowly:
+    /// more taps before any offset, a third of the weight for the same taps,
+    /// and half the largest offset.
+    static let padShrinkageKappa = 24.0
+    static let padMinSamples = 10
+    static let padOffsetScale = 0.5
     /// Steady-state EMA learning rate for normal committed taps.
     static let commitAlpha = 0.05
     /// Stronger EMA learning rate for explicit neighbor-backspace self-corrections.
@@ -207,7 +213,8 @@ public nonisolated final class KeyHitCalibration: @unchecked Sendable {
     // MARK: - Query
 
     /// Effective per-key anisotropic 2D Gaussian parameters after single-key shrinkage toward `(0, 0)`.
-    public func effectiveModel(for letter: Character, in bucket: LayoutBucket, prolongedRow: Bool = false, korean: Bool = false) -> EffectiveModel {
+    public func effectiveModel(for letter: Character, in bucket: LayoutBucket, prolongedRow: Bool = false, korean: Bool = false,
+                        pad: Bool = false) -> EffectiveModel {
         let key = String(letter).lowercased()
         lock.lock()
         let stats = snapshot.buckets[bucket.storageKey(prolongedRow: prolongedRow, korean: korean)]?[key]
@@ -215,7 +222,7 @@ public nonisolated final class KeyHitCalibration: @unchecked Sendable {
         guard let stats else {
             return EffectiveModel(dx: 0, dy: 0, varX: Self.defaultVarX, varY: Self.defaultVarY, weight: 0, count: 0)
         }
-        return Self.effectiveModel(from: stats)
+        return Self.effectiveModel(from: stats, pad: pad)
     }
 
     /// Effective normalized `(dx, dy)` offset for `letter` in `bucket`.
@@ -409,16 +416,17 @@ public nonisolated final class KeyHitCalibration: @unchecked Sendable {
 
     // MARK: - Helpers
 
-    private static func effectiveModel(from stats: KeyStats) -> EffectiveModel {
-        guard stats.count >= minSamples else {
+    private static func effectiveModel(from stats: KeyStats, pad: Bool = false) -> EffectiveModel {
+        guard stats.count >= (pad ? padMinSamples : minSamples) else {
             return EffectiveModel(dx: 0, dy: 0, varX: defaultVarX, varY: defaultVarY, weight: 0, count: stats.count)
         }
-        let weight = Double(stats.count) / (Double(stats.count) + shrinkageKappa)
+        let weight = Double(stats.count) / (Double(stats.count) + (pad ? padShrinkageKappa : shrinkageKappa))
+        let scale = pad ? padOffsetScale : 1
         let effVarX = defaultVarX + weight * (stats.varX - defaultVarX)
         let effVarY = defaultVarY + weight * (stats.varY - defaultVarY)
         return EffectiveModel(
-            dx: stats.dx * weight,
-            dy: stats.dy * weight,
+            dx: stats.dx * weight * scale,
+            dy: stats.dy * weight * scale,
             varX: effVarX,
             varY: effVarY,
             weight: weight,

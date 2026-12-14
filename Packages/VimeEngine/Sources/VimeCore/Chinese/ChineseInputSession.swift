@@ -107,6 +107,7 @@ public final class ChineseInputSession: KeyboardInputSession {
     private var exclusionsActive: Bool
     private var expanded = false
     private var traditional = false
+    private var taiwanTraditional = false
     private var fuzzyPinyin = FuzzyPinyin()
     /// Digits 2–9 spell pinyin (vime_t9); the reading shown comes from the
     /// lead candidate's spelling, and syllables are picked from the rail.
@@ -237,6 +238,15 @@ public final class ChineseInputSession: KeyboardInputSession {
     static let syllableGap = "\u{2006}"
 
     public var markedText: KeyboardPreedit? {
+        guard let caret = state.caret, let layout = caretLayout,
+              let stop = layout.stops.first(where: { $0.key == caret }),
+              let preedit = KeyboardPreedit(text: layout.text, selectedRange: NSRange(location: stop.display, length: 0))
+        else { return plainMarkedText }
+        return preedit
+    }
+
+    /// The marked text with the caret at its end.
+    private var plainMarkedText: KeyboardPreedit? {
         if let text = literalText { return KeyboardPreedit(text: text) }
         if !vBuffer.isEmpty { return KeyboardPreedit(text: vBuffer) }
         guard isComposing else { return nil }
@@ -249,6 +259,12 @@ public final class ChineseInputSession: KeyboardInputSession {
             let (chosen, rest) = Self.unchosen(state, keys: true).map { ($0.chosen, String(state.preedit.dropFirst($0.chosen.count))) }
                 ?? ("", state.preedit.isEmpty ? state.input : state.preedit)
             let displayedEcho = (keyed as? ChineseShapeLayout)?.display(code: echo) ?? echo
+            // 双拼 keys that spell no syllables (an English word, mostly)
+            // show as typed rather than read as broken pinyin.
+            if let shuangpin = keyed as? ShuangpinScheme, let typed = shuangpinTypedKeys,
+               shuangpin.syllables(ofKeys: typed.rest.lowercased()) == nil {
+                return KeyboardPreedit(text: typed.chosen + typed.rest + echo)
+            }
             return KeyboardPreedit(text: chosen + keyed.readings(ofPreedit: rest).joined(separator: Self.syllableGap) + displayedEcho)
         }
         // Rime's 拆字 preedit leaves out the u prefix; the letters show as typed.
@@ -377,6 +393,12 @@ public final class ChineseInputSession: KeyboardInputSession {
         lastCommitUndo = nil
         inputStartedAt = KeyboardPerformance.start()
         typedAt = inputStartedAt
+        if let caret = state.caret, echo.isEmpty {
+            // Typed inside the input: no echo to show at the end, Rime inserts at its caret.
+            let at = Self.letters(String(state.input.prefix(caret))).count
+            cased.insert(contentsOf: text.filter { $0 != "'" }, at: cased.index(cased.startIndex, offsetBy: min(at, cased.count)))
+            return edits + run(.type(rimeText))
+        }
         echo += text
         cased += text.filter { $0 != "'" }
         enqueue(.type(rimeText), echo: text.count)
@@ -401,6 +423,13 @@ public final class ChineseInputSession: KeyboardInputSession {
                 refreshLiteralBufferCandidates()
             }
             return []
+        }
+        if let caret = state.caret, isComposing, echo.isEmpty {
+            guard caret > 0 else { return [] }
+            let before = state.input[state.input.index(state.input.startIndex, offsetBy: caret - 1)]
+            let at = Self.letters(String(state.input.prefix(caret))).count
+            if before != "'", at > 0, at <= cased.count { cased.remove(at: cased.index(cased.startIndex, offsetBy: at - 1)) }
+            return run(.backspace)
         }
         // A picked syllable with nothing after it goes back to its digits.
         if nineKey, isComposing, echo.isEmpty, candidatesAreCurrent, open.chosen.isEmpty,
@@ -765,6 +794,13 @@ public final class ChineseInputSession: KeyboardInputSession {
         traditional = enabled
         clearGeneration()
         enqueue(.setTraditional(enabled))
+    }
+
+    public func setTaiwanTraditional(_ enabled: Bool) {
+        guard enabled != taiwanTraditional else { return }
+        taiwanTraditional = enabled
+        clearGeneration()
+        enqueue(.setTaiwanForms(enabled))
     }
 
     public func setFuzzyPinyin(_ groups: FuzzyPinyin) {
@@ -1202,7 +1238,7 @@ public final class ChineseInputSession: KeyboardInputSession {
                 ChineseCandidateRanking.warmUp()
             }
         }
-        guard !splits.isEmpty || (warm && slots.canReorder) else {
+        guard next.caret == nil, !splits.isEmpty || (warm && slots.canReorder) else {
             mixed = []
             mixedPlacement = .none
             stitchedLead = false
@@ -1406,15 +1442,18 @@ public final class ChineseInputSession: KeyboardInputSession {
         generation += 1
         self.order = order
         shownCandidates = candidates
-        phrases = userPhrases()
-        specials = specialConversionCandidates()
-        contactCandidates = systemContactCandidates()
+        // With the caret inside, the list is Rime's for the input before it;
+        // the other sources read the whole input.
+        let whole = state.caret == nil
+        phrases = whole ? userPhrases() : []
+        specials = whole ? specialConversionCandidates() : []
+        contactCandidates = whole ? systemContactCandidates() : []
         let words = ChineseCandidateList.slots(
             rime: candidates.map(\.text), order: order, corrections: corrections.map(\.candidate.text),
             correctionLeads: correctionLeads, mixed: mixed.count, placement: mixedPlacement,
             phrases: phrases.map(\.text), specials: specials.map(\.text), contacts: contactCandidates,
             generated: generatedCandidates, generatedLeads: generatedLeads)
-        emojiCandidates = wordEmoji(words.prefix(Self.emojiWords), candidates: candidates)
+        emojiCandidates = whole ? wordEmoji(words.prefix(Self.emojiWords), candidates: candidates) : []
         let slots = ChineseCandidateList.inserting(emoji: emojiCandidates.count, into: words)
         self.slots = slots
         // Keep the continuity/stitch anchor aligned with the actual displayed lead
@@ -1472,7 +1511,7 @@ public final class ChineseInputSession: KeyboardInputSession {
             }
         }
         markLateCorrection()
-        guard !isRadicalLookup else { return }
+        guard !isRadicalLookup, whole else { return }
         scheduleCorrections()
         scheduleSentenceCorrection()
         scheduleSentenceGeneration()
@@ -1494,6 +1533,144 @@ public final class ChineseInputSession: KeyboardInputSession {
         if let lateMark, presentations.first?.text == lateMark.text {
             presentations[0].lateCorrection = lateMark.mark
         }
+    }
+
+    // MARK: Caret inside the composition
+
+    /// A place the caret may stand in the marked text: its UTF-16 offset
+    /// there and the offset in Rime's input it stands for.
+    struct CaretStop: Equatable {
+        let display: Int
+        let key: Int
+    }
+
+    public func moveCaret(toPreeditOffset offset: Int) -> [KeyboardEdit]? {
+        guard !english, literalBuffer == nil, vBuffer.isEmpty, state.isComposing || !echo.isEmpty else { return nil }
+        let edits = settle()
+        guard state.isComposing, echo.isEmpty, let layout = caretLayout,
+              let stop = layout.stops.min(by: { abs($0.display - offset) < abs($1.display - offset) }) else { return nil }
+        let end = state.input.count
+        let target = min(stop.key, end)
+        guard target != (state.caret ?? end) else { return edits }
+        // What read the whole input no longer fits the list.
+        clearCorrections()
+        clearGeneration()
+        var result = edits + run(.setCaret(target))
+        // A caret the marked text cannot show goes back to the end.
+        if state.caret != nil, caretLayout == nil { result += run(.setCaret(end)) }
+        return result
+    }
+
+    /// The marked text and where the caret may stand in it: after the text
+    /// chosen so far, never inside it; between letters where the display
+    /// shows the keys one for one; and between syllables where it reads
+    /// them (双拼). Nil when no caret can be placed: literal and `v`
+    /// buffers, letters Rime has yet to process, or a display the keys
+    /// cannot be lined up with.
+    private var caretLayout: (text: String, stops: [CaretStop])? {
+        guard literalBuffer == nil, vBuffer.isEmpty, echo.isEmpty, !english, state.isComposing,
+              let (chosen, rest) = Self.unchosen(state, digits: nineKey, keys: keyed != nil) else { return nil }
+        let keys = Array(state.input)
+        let firstKey = keys.count - Self.suffix(of: state.input, spelling: rest.count).count
+        guard firstKey >= 0 else { return nil }
+        let start = chosen.utf16.count
+        if let keyed, shuangpinTypedKeys.map({ (keyed as? ShuangpinScheme)?.syllables(ofKeys: $0.rest.lowercased()) != nil }) ?? true {
+            return keyedCaretLayout(keyed, chosen: chosen, keys: keys, firstKey: firstKey)
+        }
+        guard let text = plainMarkedText?.text, text.hasPrefix(chosen) else { return nil }
+        let matches: (Character, Character) -> Bool = { shown, key in
+            if NineKeyPinyin.isDigit(key) { return shown.isLetter }
+            let (a, b) = (shown.lowercased(), String(key).lowercased())
+            return a == b || (["u", "v", "ü"].contains(a) && ["u", "v"].contains(b))
+        }
+        guard let stops = Self.alignedCaretStops(String(text.dropFirst(chosen.count)), keys: keys[firstKey...],
+                                                 start: start, firstKey: firstKey, matches: matches) else { return nil }
+        return (text, stops)
+    }
+
+    /// Stops for a display that shows each key as one character, syllables
+    /// apart: a key and the character shown for it move on together, a gap
+    /// stands between keys, and a break typed may show as a gap or not at all.
+    static func alignedCaretStops(_ display: String, keys: ArraySlice<Character>, start: Int, firstKey: Int,
+                                  matches: (Character, Character) -> Bool) -> [CaretStop]? {
+        var stops = [CaretStop(display: start, key: firstKey)]
+        var offset = start
+        var key = keys.startIndex
+        for shown in display {
+            if shown == " " || String(shown) == syllableGap {
+                if key < keys.endIndex, keys[key] == "'" { key += 1 }
+            } else {
+                if key < keys.endIndex, keys[key] == "'", shown != "'" { key += 1 }
+                guard key < keys.endIndex, shown == keys[key] || matches(shown, keys[key]) else { return nil }
+                key += 1
+            }
+            offset += shown.utf16.count
+            stops.append(CaretStop(display: offset, key: key))
+        }
+        while key < keys.endIndex, keys[key] == "'" { key += 1 }
+        guard key == keys.endIndex else { return nil }
+        return stops
+    }
+
+    /// 双拼, 注音, 粵拼 and shape codes: Rime's preedit spells the codes
+    /// syllable by syllable, each shown as its reading. With the caret inside,
+    /// Rime spells only the input before it; the keys after it are read here.
+    private func keyedCaretLayout(_ keyed: any ChineseKeyedLayout, chosen: String, keys: [Character],
+                                  firstKey: Int) -> (text: String, stops: [CaretStop])? {
+        let preedit = state.preedit.isEmpty ? state.input : state.preedit
+        let separators: (Character) -> Bool = { $0 == " " || $0 == "'" }
+        let codes = preedit.dropFirst(chosen.count).split(whereSeparator: separators).map(String.init)
+        // Where each code's keys start in the input.
+        var key = firstKey
+        var pieces: [(code: String, start: Int)] = []
+        for code in codes {
+            while key < keys.count, keys[key] == "'" { key += 1 }
+            pieces.append((code, key))
+            key += code.count
+        }
+        guard key == keys.count || (key < keys.count && keys[key...].allSatisfy { $0 == "'" }) else { return nil }
+        if let caret = state.caret {
+            // Rime runs the keys after the caret into the code before them.
+            var split: [(code: String, start: Int)] = []
+            for piece in pieces {
+                let end = piece.start + piece.code.count
+                guard piece.start < caret, caret < end else { split.append(piece); continue }
+                let cut = piece.code.index(piece.code.startIndex, offsetBy: caret - piece.start)
+                split += [(String(piece.code[..<cut]), piece.start), (String(piece.code[cut...]), caret)]
+            }
+            // 双拼 keys go two to a syllable.
+            if keyed is ShuangpinScheme {
+                split = split.flatMap { piece -> [(code: String, start: Int)] in
+                    guard piece.start >= caret, piece.code.count > 2 else { return [piece] }
+                    return stride(from: 0, to: piece.code.count, by: 2).map { offset in
+                        let from = piece.code.index(piece.code.startIndex, offsetBy: offset)
+                        let to = piece.code.index(from, offsetBy: min(2, piece.code.count - offset))
+                        return (String(piece.code[from..<to]), piece.start + offset)
+                    }
+                }
+            }
+            pieces = split
+        }
+        var text = chosen
+        var stops = [CaretStop(display: text.utf16.count, key: firstKey)]
+        for (index, piece) in pieces.enumerated() {
+            if index > 0 {
+                text += Self.syllableGap
+                stops.append(CaretStop(display: text.utf16.count, key: piece.start))
+            }
+            let reading = keyed.readings(ofPreedit: piece.code).joined(separator: Self.syllableGap)
+            if reading.count == piece.code.count, !reading.contains(Self.syllableGap) {
+                for offset in 1..<max(1, reading.count) {
+                    stops.append(CaretStop(display: text.utf16.count + reading.prefix(offset).utf16.count, key: piece.start + offset))
+                }
+            }
+            text += reading
+            stops.append(CaretStop(display: text.utf16.count, key: piece.start + piece.code.count))
+        }
+        if let last = stops.last, last.key < keys.count { stops.append(CaretStop(display: last.display, key: keys.count)) }
+        // At the end, the display is the one shown without a caret.
+        if state.caret == nil, text != plainMarkedText?.text { return nil }
+        return (text, stops)
     }
 
     // MARK: The open input
@@ -1785,7 +1962,21 @@ public final class ChineseInputSession: KeyboardInputSession {
         return cleared + [.insert(text)]
     }
 
+    /// 双拼: the text chosen so far and the keys typed after it, cased as
+    /// typed. Rime's preedit may respell keys (jv as ju), so only its count
+    /// of keys is taken.
+    private var shuangpinTypedKeys: (chosen: String, rest: String)? {
+        guard keyed is ShuangpinScheme else { return nil }
+        let preedit = state.preedit.isEmpty ? state.input : state.preedit
+        let chosen = String(preedit.prefix { !$0.isASCII })
+        let count = preedit.dropFirst(chosen.count).filter { $0.isASCII && $0 != " " && $0 != "'" }.count
+        return (chosen, String(casedInput.suffix(count)))
+    }
+
     private var typedLiteralBase: String {
+        // Return commits the 双拼 keys as typed: mixed with English, the
+        // pinyin they read as was rarely what was meant.
+        if let typed = shuangpinTypedKeys { return typed.chosen + typed.rest }
         if let keyed {
             let chosen = Self.unchosen(state, keys: true)?.chosen ?? ""
             let rest = String((state.preedit.isEmpty ? state.input : state.preedit).dropFirst(chosen.count))

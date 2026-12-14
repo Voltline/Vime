@@ -60,13 +60,18 @@ extension KeyboardView {
         apply(edits + [.insert(text)])
     }
 
-    func openClipboardHistory() {
+    func openClipboardHistory(fromToolbar: Bool = false) {
+        clipboardHistoryFromToolbar = fromToolbar
+        if fromToolbar {
+            emojiSearchActive = false
+            confirmComposition()
+        }
         panel = .clipboardHistory
         if clipboardHistoryPanel == nil {
             let view = ClipboardHistoryPanel()
             view.onBack = { [weak self] in
                 guard let self else { return }
-                self.playFeedback(); self.panel = .settings; self.refresh()
+                self.playFeedback(); self.panel = self.clipboardHistoryFromToolbar ? .keyboard : .settings; self.refresh()
             }
             view.onSelect = { [weak self] entry in self?.selectClipboardHistory(entry) }
             view.onTogglePin = { [weak self] entry in self?.toggleClipboardPin(entry) }

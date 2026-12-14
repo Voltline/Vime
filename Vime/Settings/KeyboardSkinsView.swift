@@ -127,6 +127,7 @@ struct KeyboardSkinsView: View {
             .accessibilityIdentifier("vime.skin.height")
             KeyboardFontRow()
             KeyboardKeyLayoutRow()
+            KeyboardToolbarItemsRow()
             if UIDevice.current.userInterfaceIdiom == .phone { KeyboardCustomKeyboardsRow() }
             if theme != .custom { cornerRadiusRow }
         }

@@ -57,6 +57,9 @@ class KeyboardViewController: UIInputViewController {
         super.viewDidLoad()
         Self.liveControllers.add(self)
         logLifecycle("loaded")
+        if Self.compensatesHostPadding, let own = Bundle.main.bundleIdentifier {
+            KeyboardHostPadding.SessionTracker.shared.startObserving(own: own)
+        }
         VimeExtensionAudit.start()
         VimeExtensionAudit.recordLifecycle(event: .viewDidLoad)
         keyboard.hasFullAccess = hasFullAccess
@@ -145,22 +148,34 @@ class KeyboardViewController: UIInputViewController {
         }
     }
 
-    /// Which keyboard this showing switched from, as the system's keyboard
-    /// preferences record it; nil when they say nothing we can read.
-    private var keyboardSwitch: KeyboardHostPadding.Switch? {
-        guard let own = Bundle.main.bundleIdentifier else { return nil }
+    /// Reads the system keyboard switcher's current/next list and update date.
+    private func keyboardPreferencesSnapshot() -> (list: [String]?, switchedAgo: TimeInterval?) {
         let preferences = UserDefaults(suiteName: "com.apple.keyboard.preferences")
         let list = preferences?.array(forKey: "KeyboardsCurrentAndNext") as? [String]
         let switchedAgo = (preferences?.object(forKey: "KeyboardInputModeUpdateDate") as? Date).map { Date().timeIntervalSince($0) }
-        return KeyboardHostPadding.Switch(currentAndNext: list, own: own, switchedAgo: switchedAgo)
+        return (list, switchedAgo)
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         if Self.compensatesHostPadding {
-            let padding = KeyboardHostPadding.padding(after: keyboardSwitch)
-            if let padding { keyboard.hostTopPadding = padding }
-            (view as? KeyboardInputView)?.readsHostPadding = padding == nil
+            let own = Bundle.main.bundleIdentifier ?? ""
+            let snapshot = keyboardPreferencesSnapshot()
+            let doc = stableDocumentIdentifier(textDocumentProxy)
+            let procAge = KeyboardHostPadding.currentProcessAge()
+            let decision = KeyboardHostPadding.SessionTracker.shared.beginShowingDecision(
+                pid: ProcessInfo.processInfo.processIdentifier,
+                document: doc,
+                currentAndNext: snapshot.list,
+                own: own,
+                switchedAgo: snapshot.switchedAgo,
+                processStartedAgo: procAge
+            )
+            if let padding = decision.padding { keyboard.hostTopPadding = padding }
+            if let input = view as? KeyboardInputView {
+                input.readsHostPadding = decision.padding == nil
+                input.trustsCachedHostPadding = decision.trustCachedFull
+            }
         }
         hostAttached = true
         // Before the clear below, which is the first command of this showing.
@@ -246,6 +261,11 @@ class KeyboardViewController: UIInputViewController {
     override func viewWillDisappear(_ animated: Bool) {
         logLifecycle("disappearing")
         VimeExtensionAudit.recordLifecycle(event: .viewWillDisappear)
+        if Self.compensatesHostPadding, let own = Bundle.main.bundleIdentifier {
+            let list = UserDefaults(suiteName: "com.apple.keyboard.preferences")?.array(forKey: "KeyboardsCurrentAndNext") as? [String]
+            KeyboardHostPadding.SessionTracker.shared.endShowing(
+                pid: ProcessInfo.processInfo.processIdentifier, currentAndNext: list, own: own)
+        }
         keyboard.stopInteractions()
         clipboardVisible = false
         keyboard.setClipboardActive(false)
@@ -354,6 +374,11 @@ class KeyboardViewController: UIInputViewController {
 
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
+        if Self.compensatesHostPadding, let own = Bundle.main.bundleIdentifier,
+           KeyboardHostPadding.SessionTracker.shared.observedCurrent != own {
+            let list = UserDefaults(suiteName: "com.apple.keyboard.preferences")?.array(forKey: "KeyboardsCurrentAndNext") as? [String]
+            KeyboardHostPadding.SessionTracker.shared.noteCurrentInputMode(list, own: own)
+        }
         hostTextDidChange(updatingTraits: true)
     }
 
@@ -468,7 +493,7 @@ class KeyboardViewController: UIInputViewController {
         }
     }
 
-    private func documentIdentity(_ proxy: any UITextDocumentProxy) -> String {
+    private func stableDocumentIdentifier(_ proxy: any UITextDocumentProxy) -> String? {
         // Read the Objective-C object before bridging: a disconnected UIKit
         // proxy sometimes returns nil despite the Swift UUID signature.
         if let object = proxy as? NSObject,
@@ -476,7 +501,11 @@ class KeyboardViewController: UIInputViewController {
            let identifier = object.perform(Self.documentIdentifierSelector)?.takeUnretainedValue() as? NSUUID {
             return identifier.uuidString
         }
-        return String(describing: ObjectIdentifier(proxy as AnyObject))
+        return nil
+    }
+
+    private func documentIdentity(_ proxy: any UITextDocumentProxy) -> String {
+        stableDocumentIdentifier(proxy) ?? String(describing: ObjectIdentifier(proxy as AnyObject))
     }
 
     private func moveCursor(horizontal: Int, vertical: Int) {

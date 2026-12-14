@@ -130,6 +130,11 @@ public protocol KeyboardInputSession: AnyObject {
     /// dakuten and small kana). nil: nothing to edit; type a new character.
     func replaceLastKana(_ transform: (Character) -> Character?) -> [KeyboardEdit]?
     func chooseCandidate(_ token: CandidateSelectionToken) -> [KeyboardEdit]
+    /// The user put the caret at `offset` (UTF-16) in `markedText`: later
+    /// keys and BackSpace act there, the composition staying open. Nil when
+    /// the session keeps its caret at the end (the host then does as before);
+    /// otherwise edits to apply, usually none, and `markedText` shows the caret.
+    func moveCaret(toPreeditOffset offset: Int) -> [KeyboardEdit]?
     /// Chinese: the syllables the open input can start with, for the
     /// expanded panel's column; empty when none spells a syllable.
     var leadingSyllables: [String] { get }
@@ -156,6 +161,8 @@ public protocol KeyboardInputSession: AnyObject {
     func setKatakanaEnglishEnabled(_ enabled: Bool)
     /// Chinese mode shows traditional characters.
     func setTraditionalChinese(_ enabled: Bool)
+    /// Chinese traditional characters in Taiwan forms and words.
+    func setTaiwanTraditional(_ enabled: Bool)
     /// Chinese mode lets the Chinese model reorder candidates.
     func setChineseLanguageModel(_ enabled: Bool)
     /// Chinese mode also reads these similar sounds (zi for zhi).
@@ -204,6 +211,7 @@ public protocol KeyboardInputSession: AnyObject {
 
 public extension KeyboardInputSession {
     var publishesCandidatesSynchronously: Bool { false }
+    func moveCaret(toPreeditOffset offset: Int) -> [KeyboardEdit]? { nil }
     func retryLanguageModel(requestID: String) {}
     func noteDeletedBackward(count: Int) {}
     func setUndoesCommitOnBackspace(_ enabled: Bool) {}
@@ -214,6 +222,7 @@ public extension KeyboardInputSession {
     func setPinyinLookupEnabled(_ enabled: Bool) {}
     func setKatakanaEnglishEnabled(_ enabled: Bool) {}
     func setTraditionalChinese(_ enabled: Bool) {}
+    func setTaiwanTraditional(_ enabled: Bool) {}
     func setChineseLanguageModel(_ enabled: Bool) {}
     func setFuzzyPinyin(_ groups: FuzzyPinyin) {}
     func setChineseLayout(_ layout: ChineseKeyboardLayout, shuangpin: ShuangpinScheme) {}

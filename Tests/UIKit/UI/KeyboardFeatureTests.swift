@@ -201,6 +201,62 @@ final class KeyboardFeatureTests: XCTestCase {
         XCTAssertEqual(text.text, "first\nsuffi", "An ordinary short backspace still deletes once")
     }
 
+    func testDeleteKeyLeftSwipeDeletesStepByStepAndGivesBack() throws {
+        let (keyboard, surface, text, window) = try fixture()
+        defer { keyboard.preferences.deleteSwipeSwapped = false; keyboard.stopInteractions(); window.isHidden = true }
+        keyboard.preferences.deleteSwipeSwapped = false
+        keyboard.leftContextProvider = { (text.text as NSString).substring(to: text.selectedRange.location) }
+        let region = try XCTUnwrap(surface.regions.first { $0.key.repeats })
+        let center = CGPoint(x: region.body.midX, y: region.body.midY)
+        let step = KeyboardTouchSurface.deleteStep * surface.scale
+        let prompt = try XCTUnwrap(descendants(keyboard).first { $0.accessibilityIdentifier == "vime.delete.prompt" } as? KeyboardDeletePrompt)
+        text.text = "hello👋🏽"; text.selectedRange = NSRange(location: text.text.utf16.count, length: 0)
+        surface.beginPress(id: 1, at: center)
+        let start = CGPoint(x: center.x - 24 * surface.scale, y: center.y)
+        surface.movePress(id: 1, to: start)
+        XCTAssertEqual(text.text, "hello", "The swipe starts by deleting one character, an emoji whole")
+        XCTAssertFalse(prompt.isHidden)
+        XCTAssertEqual(prompt.direction, .left)
+        XCTAssertEqual(prompt.purpose, .steps)
+        let reach = prompt.reach
+        surface.movePress(id: 1, to: CGPoint(x: start.x - 2 * step, y: start.y))
+        XCTAssertEqual(text.text, "hel")
+        XCTAssertEqual(prompt.stepsCaption, String(localized: "删除 \("lo👋🏽")"), "The caption shows what was taken, in order")
+        XCTAssertGreaterThan(prompt.reach, reach, "The track follows the finger")
+        keyboard.layoutIfNeeded(); attachAppearance(keyboard, name: "delete-steps-left")
+        surface.movePress(id: 1, to: CGPoint(x: start.x - step, y: start.y))
+        XCTAssertEqual(text.text, "hell", "Sliding back gives the latest one back")
+        surface.movePress(id: 1, to: CGPoint(x: start.x + 4 * step, y: start.y))
+        XCTAssertEqual(text.text, "hello👋🏽", "Sliding past the start gives back no more than was taken")
+        surface.movePress(id: 1, to: CGPoint(x: start.x + 2 * step, y: start.y))
+        surface.endPress(id: 1, at: CGPoint(x: start.x + 2 * step, y: start.y))
+        XCTAssertEqual(text.text, "hell", "Steps count from where the finger turned, as the caret; release adds no backspace")
+        XCTAssertTrue(prompt.isHidden)
+        // An upward swipe still clears the line.
+        text.text = "first\nsecond"; text.selectedRange = NSRange(location: text.text.utf16.count, length: 0)
+        let up = CGPoint(x: center.x, y: center.y - 40 * surface.scale)
+        surface.beginPress(id: 2, at: center); surface.movePress(id: 2, to: up); surface.endPress(id: 2, at: up)
+        XCTAssertEqual(text.text, "first\n")
+
+        // Swapped: left clears the line, up steps.
+        keyboard.preferences.deleteSwipeSwapped = true
+        text.text = "first\nsecond"; text.selectedRange = NSRange(location: text.text.utf16.count, length: 0)
+        let left = CGPoint(x: center.x - 40 * surface.scale, y: center.y)
+        surface.beginPress(id: 3, at: center); surface.movePress(id: 3, to: left)
+        XCTAssertFalse(prompt.isHidden)
+        XCTAssertEqual(prompt.direction, .left, "Swapped, the clearing track runs left")
+        XCTAssertEqual(prompt.purpose, .clear)
+        keyboard.layoutIfNeeded(); attachAppearance(keyboard, name: "delete-clear-left")
+        surface.endPress(id: 3, at: left)
+        XCTAssertEqual(text.text, "first\n")
+        surface.beginPress(id: 4, at: center); surface.movePress(id: 4, to: up)
+        XCTAssertEqual(text.text, "first\n", "Swiping up starts the steps without deleting")
+        surface.movePress(id: 4, to: CGPoint(x: up.x - 2 * step, y: up.y))
+        keyboard.layoutIfNeeded(); attachAppearance(keyboard, name: "delete-steps-up")
+        surface.endPress(id: 4, at: CGPoint(x: up.x - 2 * step, y: up.y))
+        XCTAssertEqual(text.text, "firs")
+    }
+
     func testKatakanaPanelExclusivityAndSymbolExit() async throws {
         let session = KeyboardSession()
         let (keyboard, surface, text, window) = try fixture(session: session)

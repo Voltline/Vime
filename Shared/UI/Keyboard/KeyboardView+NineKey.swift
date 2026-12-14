@@ -36,6 +36,8 @@ extension KeyboardView {
             item.0.previewHold = previewHold
             item.0.accessibilityLabel = title
             item.0.accessibilityIdentifier = "vime.nineKey.\(digit)"
+            // Touch calibration learns each key by its digit: no letter key has one.
+            item.0.correctionLetter = Character(String(digit))
             letterKeys.append(item.0)
             return item
         }
@@ -50,6 +52,7 @@ extension KeyboardView {
         }
         breakKey.0.action = { [weak button = breakKey.0] in button?.flickAction?(.center) }
         breakKey.0.accessibilityIdentifier = "vime.nineKey.1"
+        breakKey.0.correctionLetter = "1"
         breakKey.0.accessibilityLabel = String(localized: "标点")
         nineKeyBreakKey = breakKey.0
         let retype = key(String(localized: "重输"), utility: true) { [weak self] in

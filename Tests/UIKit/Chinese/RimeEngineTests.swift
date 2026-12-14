@@ -196,6 +196,31 @@ final class RimeEngineTests: XCTestCase {
         _ = other.sendAndWait(.clear)
     }
 
+    func testTaiwanFormsFollowTheStyle() throws {
+        let engine = try engine()
+        defer {
+            _ = engine.sendAndWait(.setTaiwanForms(false)); _ = engine.sendAndWait(.setTraditional(false))
+            _ = engine.sendAndWait(.clear)
+        }
+        _ = engine.sendAndWait(.setTraditional(true))
+        XCTAssertEqual(engine.sendAndWait(.type("ruanjian")).candidates.first?.text, "軟件")
+        XCTAssertEqual(engine.activeOpenCCConfig, "s2t.json")
+        // The style changes words too, and an open composition follows it.
+        XCTAssertEqual(engine.sendAndWait(.setTaiwanForms(true)).candidates.first?.text, "軟體")
+        XCTAssertEqual(engine.activeOpenCCConfig, "s2twp.json")
+        XCTAssertEqual(engine.sendAndWait(.select(0)).commit, "軟體")
+        // Simplified stays simplified whatever the style.
+        _ = engine.sendAndWait(.setTraditional(false))
+        XCTAssertEqual(engine.sendAndWait(.type("ruanjian")).candidates.first?.text, "软件")
+        _ = engine.sendAndWait(.clear)
+        // 双拼 has the Taiwan forms too.
+        _ = engine.sendAndWait(.setTraditional(true))
+        _ = engine.sendAndWait(.setLayoutSchema(ShuangpinScheme.flypy.schema))
+        XCTAssertEqual(engine.sendAndWait(.type("rrjm")).candidates.first?.text, "軟體")
+        _ = engine.sendAndWait(.clear)
+        _ = engine.sendAndWait(.setLayoutSchema(nil))
+    }
+
     func testFuzzyPinyinFollowsTheSettings() throws {
         let engine = try engine()
         defer { _ = engine.sendAndWait(.setFuzzy([])); _ = engine.sendAndWait(.clear) }

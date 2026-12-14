@@ -90,6 +90,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         session.setKatakanaEnglishEnabled(next.katakanaEnglish)
         session.setKoreanEnglishEnabled(next.koreanEnglish)
         session.setTraditionalChinese(next.traditionalChinese)
+        session.setTaiwanTraditional(next.taiwanTraditional)
         session.setChineseLanguageModel(next.chineseLanguageModel)
         session.setFuzzyPinyin(next.fuzzyPinyin)
         // A Chinese custom keyboard types full pinyin, whatever the Chinese layout.
@@ -127,6 +128,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             for key in letterKeys { key.showsPreview = next.previews; key.previewHold = next.previewHold }
         }
         if next.theme != previous?.theme || next.customSkinID != previous?.customSkinID || next.skinRevision != previous?.skinRevision { applyTheme() }
+        if next.toolbarItems != previous?.toolbarItems || next.brandGearBadge != previous?.brandGearBadge { refresh() }
         settingsPanel?.update(hasFullAccess: hasFullAccess)
     }
     /// Enabled primary languages in canonical left-to-right order (`あ`, `中`, `한`).
@@ -272,6 +274,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         session.setKatakanaEnglishEnabled(preferences.katakanaEnglish)
         session.setKoreanEnglishEnabled(preferences.koreanEnglish)
         session.setTraditionalChinese(preferences.traditionalChinese)
+        session.setTaiwanTraditional(preferences.taiwanTraditional)
         session.setChineseLanguageModel(preferences.chineseLanguageModel)
         session.setFuzzyPinyin(preferences.fuzzyPinyin)
         session.setChineseLayout(preferences.chineseLayout, shuangpin: preferences.shuangpinScheme)
@@ -550,6 +553,16 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     let modeButton = KeyboardToolbarButton(type: .custom)
     let undoButton = KeyboardToolbarButton(type: .system)
     let expandButton = KeyboardToolbarButton(type: .system)
+    /// The buttons the user may add to the toolbar (`vime.toolbarItems`).
+    let editToolbarButton = KeyboardToolbarButton(type: .system)
+    let clipboardToolbarButton = KeyboardToolbarButton(type: .system)
+    let emojiToolbarButton = KeyboardToolbarButton(type: .system)
+    let brandGear = KeyboardBrandGearBadge()
+    /// The clipboard history was opened from the toolbar: its back button
+    /// returns to the keys, not to the quick settings.
+    var clipboardHistoryFromToolbar = false
+    var toolbarItems: [KeyboardToolbarItem] { appliedPreferences?.toolbarItems ?? preferences.toolbarItems }
+    var showsBrandGear: Bool { appliedPreferences?.brandGearBadge ?? preferences.brandGearBadge }
     /// Fills the strip beside one-handed keys and restores full width.
     let oneHandedButton = UIButton(type: .system)
     let divider = UIView()
@@ -560,6 +573,13 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var panelLimit = 40
     let gestureHint = UILabel()
     let deletePrompt = KeyboardDeletePrompt()
+    /// What the delete key's stepwise swipe took, the latest last, so a
+    /// step back gives it back (KeyboardView+Keys).
+    var deleteStepsTaken: [DeleteStepItem] = []
+    /// The composition's keys still left while the stepwise swipe works on
+    /// a composition, nil otherwise. Kept here, as Chinese applies a
+    /// backspace after the call returns.
+    var deleteStepsKeys: String?
     let previewOverlay = UIView()
     let keysContainer = KeyboardTouchSurface()
     let panelScroll = KeyboardCandidateScrollView()
@@ -746,6 +766,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         brandButton.accessibilityIdentifier = "vime.brand.settings"
         brandButton.accessibilityLabel = String(localized: "键盘设置")
         brandButton.addTarget(self, action: #selector(toggleSettings), for: .touchUpInside)
+        header.addSubview(brandGear)
         addSubview(globeButton)
         globeButton.setImage(Self.footerGlobe, for: .normal)
         globeButton.accessibilityLabel = String(localized: "切换系统键盘")
@@ -795,6 +816,21 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         expandButton.backgroundColor = KeyboardPalette.key
         expandButton.addTarget(self, action: #selector(headerArrow), for: .touchUpInside)
         expandButton.accessibilityLabel = String(localized: "展开候选词")
+        for (button, symbol, label, identifier, action) in [
+            (editToolbarButton, "character.cursor.ibeam", String(localized: "文本编辑"), "vime.toolbar.edit",
+             UIAction { [weak self] _ in self?.openEditPanel() }),
+            (clipboardToolbarButton, "doc.on.clipboard", String(localized: "剪贴板历史"), "vime.toolbar.clipboard",
+             UIAction { [weak self] _ in self?.openClipboardHistory(fromToolbar: true) }),
+            (emojiToolbarButton, "face.smiling", String(localized: "表情"), "vime.toolbar.emoji",
+             UIAction { [weak self] _ in self?.toggleEmoji() })] {
+            header.addSubview(button)
+            button.setImage(UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .medium)),
+                            for: .normal)
+            button.accessibilityLabel = label
+            button.accessibilityIdentifier = identifier
+            button.addAction(action, for: .touchUpInside)
+            button.isHidden = true
+        }
         addSubview(divider)
         addSubview(oneHandedButton)
         oneHandedButton.isHidden = true
@@ -870,9 +906,30 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
                 self.onEdit?([.moveCursor(horizontal: 0, vertical: 0)])
                 self.isMovingCursor = true
             }
+            if gesture == .deleteSteps {
+                self.deleteStepsTaken = []
+                self.deleteStepsKeys = self.session.isComposing ? self.session.raw : nil
+                self.session.invalidateLearningFeedback()
+            } else if gesture == nil {
+                self.deleteStepsTaken = []
+                self.deleteStepsKeys = nil
+            }
             for row in self.rows { for (key, _) in row { key.alpha = gesture == .horizontalCursor || gesture == .spaceCursor ? 0 : 1 } }
             self.gestureHint.text = gesture == .spaceCursor ? String(localized: "上下左右移动光标") : String(localized: "左右移动光标")
-            self.gestureHint.isHidden = gesture == nil || gesture == .deleteLine || gesture == .glide
+            self.gestureHint.isHidden = gesture != .horizontalCursor && gesture != .spaceCursor
+            // The delete key's track: up or left, clearing or stepping.
+            if gesture == .deleteLine || gesture == .deleteSteps {
+                let swapped = self.preferences.deleteSwipeSwapped
+                let steps = gesture == .deleteSteps
+                self.deletePrompt.purpose = steps ? .steps : .clear
+                self.deletePrompt.direction = steps != swapped ? .left : .up
+                self.deletePrompt.reach = 0
+                self.deletePrompt.stepsCaption = self.deleteStepsHint
+                self.deletePrompt.isHidden = false
+                self.layoutIfNeeded(); self.bringSubviewToFront(self.deletePrompt)
+            } else {
+                self.deletePrompt.isHidden = true
+            }
             self.bringSubviewToFront(self.gestureHint)
         }
         keysContainer.letterPrior = { [weak self] held in self?.hitCorrectionPrior(held: held) }
@@ -890,10 +947,12 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             self.onEdit?([.moveCursor(horizontal: x, vertical: y)])
             self.playFeedback(.cursorTick)
         }
+        keysContainer.deleteSwipeSwapped = { [weak self] in self?.preferences.deleteSwipeSwapped ?? false }
+        keysContainer.onDeleteStep = { [weak self] in self?.stepDelete($0) }
+        keysContainer.onDeleteStepsReach = { [weak self] in self?.deletePrompt.reach = $0 }
         keysContainer.onDeletePressChange = { [weak self] held in
-            guard let self else { return }
-            self.deletePrompt.isHidden = !held
-            self.layoutIfNeeded(); self.bringSubviewToFront(self.deletePrompt)
+            guard let self, !held else { return }
+            self.deletePrompt.isHidden = true
         }
         keysContainer.onDeleteArmedChange = { [weak self] in self?.deletePrompt.armed = $0 }
         keysContainer.onDeleteLine = { [weak self] in
@@ -911,7 +970,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             self.apply(composing ? [] : [.deleteToLineStart])
         }
         divider.isHidden = true
-        for button in [brandButton, modeButton, undoButton, expandButton] {
+        for button in [brandButton, modeButton, undoButton, expandButton, editToolbarButton, clipboardToolbarButton, emojiToolbarButton] {
             button.addTarget(self, action: #selector(toolbarFeedback), for: .touchDown)
         }
         configureGlobe()
@@ -953,7 +1012,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             // Each target is at least 44 pt, reaches halfway across the 8 pt gap
             // to its neighbour, and spans the header's full height, so no tap
             // between two controls or above and below them is lost.
-            let controls = [globeButton, brandButton, undoButton, modeButton, expandButton, shortenRange, lengthenRange, wholeRange]
+            let controls = [globeButton, brandButton, undoButton, modeButton, expandButton, editToolbarButton, clipboardToolbarButton,
+                            emojiToolbarButton, shortenRange, lengthenRange, wholeRange]
             // Only controls that sit in the header compete: the footer's globe
             // shares its x range with the brand button but lies below the keys.
             // Frames are compared in this view's space, since the globe and the
@@ -1021,11 +1081,21 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         brandArtwork.frame = brandButton.bounds.insetBy(dx: 2, dy: 2)
         brandButton.layer.cornerRadius = diameter / 2
         brandButton.imageView?.isHidden = brandArtwork.image != nil
-        modeButton.frame = metrics.trailingToolbarFrame(index: 1)
-        // Undo sits beside the kana toggle, or takes its place when Chinese hides it.
-        undoButton.frame = metrics.trailingToolbarFrame(index: modeButton.isHidden ? 1 : 2)
+        brandGear.frame = KeyboardBrandGearBadge.frame(for: brandButton.frame)
+        // Dismiss stands rightmost; the user's buttons follow leftwards in
+        // their order, and undo comes after the visible ones.
         expandButton.frame = metrics.trailingToolbarFrame(index: 0)
-        for button in [undoButton, modeButton, expandButton] { button.layer.cornerRadius = diameter / 2 }
+        // Without dismiss, the user's buttons take the rightmost place.
+        var slot = expandButton.isHidden ? 0 : 1
+        for item in KeyboardToolbarItem.trailingOrder(toolbarItems) {
+            guard let button = toolbarButton(for: item), !button.isHidden else { continue }
+            button.frame = metrics.trailingToolbarFrame(index: slot)
+            slot += 1
+        }
+        undoButton.frame = metrics.trailingToolbarFrame(index: slot)
+        for button in [undoButton, modeButton, expandButton, editToolbarButton, clipboardToolbarButton, emojiToolbarButton] {
+            button.layer.cornerRadius = diameter / 2
+        }
         // A toolbar globe keeps its place beside every toolbar state.
         let stripLeft = globeInToolbar ? metrics.leadingToolbarFrame(index: 0).midX + 22 + 2
             : aligned ? metrics.contentLeft : 4 * xScale

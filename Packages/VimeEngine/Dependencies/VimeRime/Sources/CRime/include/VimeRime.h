@@ -58,6 +58,8 @@ typedef struct {
     /// NULL for a table word that carries none.
     char *commitWord;
     char *commitCode;
+    /// The caret as an offset into `input`; its length when at the end.
+    int32_t inputCaret;
 } VimeRimeSnapshot;
 
 typedef struct {
@@ -105,6 +107,10 @@ bool vime_rime_process_key(VimeRimeSession session, int32_t keycode, int32_t mas
 bool vime_rime_select_candidate(VimeRimeSession session, size_t index);
 bool vime_rime_set_input(VimeRimeSession session, const char *input);
 void vime_rime_clear(VimeRimeSession session);
+/// Moves the caret to `position` in the raw input (clamped to its length):
+/// later keys and BackSpace act there, and the candidates cover the input
+/// before it. Selecting the candidate that reaches it sends it to the end.
+void vime_rime_set_caret(VimeRimeSession session, size_t position);
 /// Commits the whole composition with its current selections.
 bool vime_rime_commit_composition(VimeRimeSession session);
 bool vime_rime_is_composing(VimeRimeSession session);
@@ -121,14 +127,15 @@ void vime_rime_snapshot_free(VimeRimeSnapshot *snapshot);
 
 /// Phrases of the session's dictionary that begin with `word` read as `code`
 /// (from a snapshot or an earlier continuation), likeliest first, at most
-/// `limit`. `traditional` converts their text as the simplifier would.
+/// `limit`. A non-NULL `opencc_config` (e.g. "s2t.json") converts their
+/// text as the simplifier with that config would.
 VimeRimeContinuations vime_rime_continuations(VimeRimeSession session, const char *word, const char *code,
-                                              int32_t limit, bool traditional);
+                                              int32_t limit, const char *opencc_config);
 /// Phrases continuing `word` (simplified characters) in `session`'s
 /// dictionary, spelled from the readings of its characters, for a word typed
 /// without pinyin, such as by 仓颉 or 速成. As vime_rime_continuations.
 VimeRimeContinuations vime_rime_text_continuations(VimeRimeSession session, const char *word,
-                                                   int32_t limit, bool traditional);
+                                                   int32_t limit, const char *opencc_config);
 void vime_rime_continuations_free(VimeRimeContinuations *continuations);
 
 /// Every single-character entry of a compiled table (`*.table.bin`) as
@@ -144,10 +151,10 @@ void vime_rime_opencc_set_shared_data(const char *shared);
 /// is set, `config` is invalid, or conversion fails. Free with
 /// vime_rime_string_free.
 char *vime_rime_opencc_convert(const char *config, const char *text);
-/// The `simplifier/opencc_config` of `session`'s active schema (e.g.
-/// "s2t.json" or "s2tw.json"), or NULL when unavailable. Free with
-/// vime_rime_string_free.
-char *vime_rime_schema_opencc_config(VimeRimeSession session);
+/// The `<name_space>/opencc_config` of `session`'s active schema (e.g.
+/// "s2t.json" or "s2twp.json"; NULL `name_space` reads "simplifier"), or NULL
+/// when unavailable. Free with vime_rime_string_free.
+char *vime_rime_schema_opencc_config(VimeRimeSession session, const char *name_space);
 void vime_rime_string_free(char *text);
 
 /// Writes the entries of the user dictionary database at `database` (a

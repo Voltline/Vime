@@ -56,8 +56,8 @@ public struct KeyboardPreferences {
         return cachedSharedStore
     }
     private static let sharedKeys = ["vime.sound", "vime.hapticLevel", "vime.hapticIntensity", "vime.hapticPreset", "vime.keySound", "vime.nineKeyNumbers", "vime.kanaLayout", "vime.koreanTenKey",
-        "vime.prolongedKey", "vime.japaneseNumberForms", "vime.previews", "vime.previewHold", "vime.theme", "vime.candidateRanking", "vime.phraseSuggestions", "vime.clipboardSuggestions", "vime.autoPairBrackets", "vime.autoCapitalize", "vime.doubleSpacePeriod", "vime.englishContractions", "vime.undoConversionOnBackspace", "vime.fullWidthSpace", "vime.liveConversion", "vime.textReplacements", "vime.englishCompletion", "vime.glideTyping", "vime.oneHanded", "vime.customSkinID", "vime.skinRevision", "vime.numberSymbols", "vime.keyLayout", "vime.customKeyboards", "vime.customKeyboard", "vime.inputLanguage",
-        "vime.chineseInputEnabled", "vime.japaneseInputEnabled", "vime.koreanInputEnabled", "vime.pinyinLookupInJapanese", "vime.katakanaEnglish", "vime.koreanEnglish", "vime.traditionalChinese", "vime.traditionalChineseTraditionalLayouts", "vime.chineseLanguageModel", "vime.chineseModelVersion", "vime.japaneseModelVersion",
+        "vime.prolongedKey", "vime.japaneseNumberForms", "vime.previews", "vime.previewHold", "vime.theme", "vime.candidateRanking", "vime.phraseSuggestions", "vime.clipboardSuggestions", "vime.autoPairBrackets", "vime.autoCapitalize", "vime.doubleSpacePeriod", "vime.englishContractions", "vime.undoConversionOnBackspace", "vime.fullWidthSpace", "vime.liveConversion", "vime.textReplacements", "vime.englishCompletion", "vime.glideTyping", "vime.deleteSwipeSwapped", "vime.toolbarItems", "vime.brandGearBadge", "vime.oneHanded", "vime.customSkinID", "vime.skinRevision", "vime.numberSymbols", "vime.keyLayout", "vime.customKeyboards", "vime.customKeyboard", "vime.inputLanguage",
+        "vime.chineseInputEnabled", "vime.japaneseInputEnabled", "vime.koreanInputEnabled", "vime.pinyinLookupInJapanese", "vime.katakanaEnglish", "vime.koreanEnglish", "vime.traditionalChinese", "vime.traditionalChineseTraditionalLayouts", "vime.taiwanTraditional", "vime.chineseLanguageModel", "vime.chineseModelVersion", "vime.japaneseModelVersion",
         "vime.fuzzyRetroflex", "vime.fuzzyNasal", "vime.fuzzyInitials", "vime.chinesePunctuation", "vime.japaneseFullWidthSymbols", "vime.japanesePunctuation", "vime.correctionSpellingHints", "vime.chineseRadicalLookup",
         "vime.chineseDateFormat", "vime.chineseTimeFormat", "vime.chineseLayout", "vime.shuangpinScheme"]
     public var store: UserDefaults { defaults }
@@ -113,6 +113,7 @@ public struct KeyboardPreferences {
         public let katakanaEnglish: Bool
         public let koreanEnglish: Bool
         public let traditionalChinese: Bool
+        public let taiwanTraditional: Bool
         public let chineseLanguageModel: Bool
         let chineseModelVersion: ChineseLanguageModel.Version
         let japaneseModelVersion: JapaneseLanguageModelV6.Version
@@ -126,6 +127,8 @@ public struct KeyboardPreferences {
         public let chineseTimeFormat: ChineseSpecialConversions.TimeFormat
         public let chineseLayout: ChineseKeyboardLayout
         public let shuangpinScheme: ShuangpinScheme
+        public var toolbarItems: [KeyboardToolbarItem] = KeyboardToolbarItem.defaults
+        public var brandGearBadge = false
     }
     public var snapshot: Snapshot {
         Snapshot(heightFactor: heightFactor, keyCornerRadius: keyCornerRadius, sound: sound, hapticIntensity: hapticIntensity, hapticPreset: hapticPreset, keySound: keySound,
@@ -143,11 +146,11 @@ public struct KeyboardPreferences {
             inputLanguage: inputLanguage, chineseInputEnabled: chineseInputEnabled, japaneseInputEnabled: japaneseInputEnabled,
             koreanInputEnabled: koreanInputEnabled,
             pinyinLookupInJapanese: pinyinLookupInJapanese, katakanaEnglish: katakanaEnglish, koreanEnglish: koreanEnglish, traditionalChinese: traditionalChinese,
-            chineseLanguageModel: chineseLanguageModel, chineseModelVersion: chineseModelVersion, japaneseModelVersion: japaneseModelVersion, fuzzyPinyin: fuzzyPinyin,
+            taiwanTraditional: taiwanTraditional, chineseLanguageModel: chineseLanguageModel, chineseModelVersion: chineseModelVersion, japaneseModelVersion: japaneseModelVersion, fuzzyPinyin: fuzzyPinyin,
             chinesePunctuation: chinesePunctuation, japaneseFullWidthSymbols: japaneseFullWidthSymbols, japanesePunctuation: japanesePunctuation,
             correctionSpellingHints: correctionSpellingHints, chineseRadicalLookup: chineseRadicalLookup,
             chineseDateFormat: chineseDateFormat, chineseTimeFormat: chineseTimeFormat, chineseLayout: chineseLayout,
-            shuangpinScheme: shuangpinScheme)
+            shuangpinScheme: shuangpinScheme, toolbarItems: toolbarItems, brandGearBadge: brandGearBadge)
     }
     public var heightFactor: Double {
         get {
@@ -271,6 +274,13 @@ public struct KeyboardPreferences {
     }
     static func traditionalChineseKey(for layout: ChineseKeyboardLayout) -> String {
         layout.traditionalByDefault ? "vime.traditionalChineseTraditionalLayouts" : "vime.traditionalChinese"
+    }
+    /// Traditional Chinese in Taiwan forms and words (软件 as 軟體, OpenCC
+    /// s2twp) rather than OpenCC's standard forms. Off by default. 注音 is in
+    /// Taiwan forms either way; 仓颉, 速成 and 粤拼 keep their own.
+    var taiwanTraditional: Bool {
+        get { defaults.bool(forKey: "vime.taiwanTraditional") }
+        nonmutating set { defaults.set(newValue, forKey: "vime.taiwanTraditional") }
     }
     /// Chinese input lets the local Chinese model reorder Rime's candidates.
     /// Separate from candidateRanking, which is Japanese's.
@@ -504,6 +514,26 @@ public struct KeyboardPreferences {
     /// English letters: dragging across the keys types a word, instead of
     /// a sideways swipe on a letter moving the caret. Off by default, so the
     /// caret swipe people know stays until they choose glide typing.
+    /// The delete key's swipes swapped: up deletes character by character and
+    /// left clears the composition or the line. Off: left steps, up clears.
+    /// The toolbar's trailing buttons; unset, the default (script, dismiss).
+    public var toolbarItems: [KeyboardToolbarItem] {
+        get { KeyboardToolbarItem.items(from: defaults.stringArray(forKey: "vime.toolbarItems")) }
+        nonmutating set {
+            let value = KeyboardToolbarItem.items(from: newValue.map(\.rawValue))
+            if value == KeyboardToolbarItem.defaults { defaults.removeObject(forKey: "vime.toolbarItems") }
+            else { defaults.set(value.map(\.rawValue), forKey: "vime.toolbarItems") }
+        }
+    }
+    /// A small gear on the toolbar's V, so it does not read as a collapse arrow.
+    public var brandGearBadge: Bool {
+        get { defaults.bool(forKey: "vime.brandGearBadge") }
+        nonmutating set { defaults.set(newValue, forKey: "vime.brandGearBadge") }
+    }
+    public var deleteSwipeSwapped: Bool {
+        get { defaults.bool(forKey: "vime.deleteSwipeSwapped") }
+        nonmutating set { defaults.set(newValue, forKey: "vime.deleteSwipeSwapped") }
+    }
     public var glideTyping: Bool {
         get { defaults.object(forKey: "vime.glideTyping") as? Bool ?? false }
         nonmutating set { defaults.set(newValue, forKey: "vime.glideTyping") }
