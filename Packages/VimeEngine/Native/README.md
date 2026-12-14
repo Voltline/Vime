@@ -448,6 +448,8 @@ simlease history --agent vime-native-host --limit 2
 - 模型重排沿用键盘自带的中文、日语模型：中文由 `setChineseLanguageModel` 开关，日语跟随 `updateIntelligence` 的排序模式，形码和粤拼不重排。每次按键后在模型队列打分，300 毫秒内返回且期间没有新按键才重排。顺序按旧会话的规则定：词典顺序作先验，每下移一位扣 `placePenalty` 对数概率（中文 1.0，日语 0.05）。结果以整级代价调整交给宿主，避开词典代价与 256 倍模型分的量纲差。重排前列表上的点击按文字映射到新位置。
 - 天地人用 `typeCheonjiin`、`endCheonjiinCycle` 和 `typeCheonjiinPunctuation`。日语 `togglePrimaryVariant` 切换片假名模式：预编辑、首选和回车都是片假名。假名键盘的连按、浊音和小写经 `replaceLastKana` 交给宿主的 `replaceLastKana` 命令重建读音。
 - 系统文本替换与联系人沿用键盘已经填好的 `ChineseSystemLexicon` 和 `JapaneseSystemShortcuts`：它们变化后，下一条命令前由 `NativeEngine` 以 `systemLexicon` 交给宿主，只存内存。中文全拼和双拼按整段拼音匹配，替换排最前，联系人排在前两个词之后；日语按整段假名匹配。
+- 与旧会话一致的几处行为：全拼预编辑在音节间显示 U+2006 间隔，由 `vime_syllable_breaks` 按首选读音对齐按键，宿主帧的 `preedit` 与 `caret` 计入间隔，`moveCaret` 的偏移同样计入；`vime_preedit()` 仍只含字母。罗马字退格删掉最后一个显示的假名（きょ→き、って→っ），未成假名的字母逐个删；转换中退格先回到读音。中文拼写纠错常开，`correctionSpellingHints` 只决定是否在候选上显示纠正后的拼音。至少 4 个字母、首选读不通或只能靠简拼读通时才纠错，纠错默认排在首选之后；首选需要在句中截短音节（`beiwozhaodoa` 里把 `d` 读作“到”）时，最好的纠错排第一。整句纠错把差一处的完整音节拼法整句解码，最多 8 个。组合中的阿拉伯数字接在拼音后。
+- 同样对齐旧会话的还有：全拼里大写字母开头的词原样留在句中（`woyongGPT` → 我用GPT），回车按键入的大小写上屏；九宫格回车上屏显示的拼音；日语缩短转换范围后回车只上屏该段，实时转换时首次空格选该段首选；分段选词后，剩余输入的日期、系统词典、表情和以词定字照常出现，选中后保留已选部分，注册词和快捷词同样保留；重新转换后编辑读音，“原文”在组字结束前一直可用；全拼重新转换在 a/e/o 开头的音节前补隔音符（西安 → `xi'an`）；假名键盘 ↶ 之后同键继续轮换，无轮换且未组字时 → 右移光标。
 - 选区再转换需要设置 `selectedTextProvider`。宿主按表记反查读音，任何中文布局都不必切回全拼；未设置时日语和全拼改为键入读音。
 - 中文开启模型时，上屏后由 `ChineseModelSuggestions` 重排词典联想并补上模型自己的下一词，0.12 秒内返回且期间没有新命令才以 `setSuggestions` 替换列表。
 

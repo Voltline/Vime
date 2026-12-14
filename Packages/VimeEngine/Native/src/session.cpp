@@ -98,6 +98,72 @@ struct Frame {
     }
 };
 
+// Every start of a Mandarin syllable (z, zh, zho, zhon, zhong).
+static const std::unordered_set<std::string> &pinyin_openings() {
+    static const auto found = [] {
+        std::unordered_set<std::string> all;
+        for (auto syllable : pinyin::mandarin_syllables())
+            for (size_t n = 1; n <= syllable.size(); ++n) all.emplace(syllable.substr(0, n));
+        return all;
+    }();
+    return found;
+}
+
+// Lays a reading (ni hao) over the letters typed for it: a syllable typed in
+// full takes its letters, an abbreviated one those it shares, the last one
+// the rest. Returns the piece ends, or nothing when they do not line up.
+// `inner_abbreviation` tells whether a syllable before the last was cut.
+static std::vector<size_t> lay_reading(std::string_view typed, std::string_view reading,
+                                       bool *inner_abbreviation = nullptr) {
+    std::vector<size_t> ends;
+    size_t pos = 0;
+    if (inner_abbreviation) *inner_abbreviation = false;
+    while (!reading.empty()) {
+        const auto space = reading.find(' ');
+        const auto syllable = reading.substr(0, space);
+        reading = space == reading.npos ? std::string_view() : reading.substr(space + 1);
+        while (pos < typed.size() && typed[pos] == '\'') ++pos;
+        if (syllable.empty() || pos >= typed.size() || typed[pos] != syllable[0]) return {};
+        size_t taken = 1;
+        if (reading.empty()) taken = typed.size() - pos;
+        else {
+            while (taken < syllable.size() && pos + taken < typed.size() && typed[pos + taken] == syllable[taken])
+                ++taken;
+            // Short of the syllable, or a piece that is none (go in go n).
+            if (inner_abbreviation && (taken < syllable.size() || !pinyin::mandarin_syllables().contains(syllable)))
+                *inner_abbreviation = true;
+        }
+        pos += taken;
+        ends.push_back(pos);
+    }
+    return ends;
+}
+
+// Typed letters cut into the fewest full syllables, the last possibly
+// unfinished; nothing when they do not read so.
+static std::vector<size_t> pinyin_pieces(std::string_view typed) {
+    const auto &syllables = pinyin::mandarin_syllables();
+    constexpr size_t none = SIZE_MAX;
+    std::vector<size_t> count(typed.size() + 1, none), from(typed.size() + 1, 0);
+    count[0] = 0;
+    for (size_t end = 1; end <= typed.size(); ++end)
+        for (size_t n = 6; n >= 1; --n) {
+            if (n > end || count[end - n] == none) continue;
+            const auto piece = typed.substr(end - n, n);
+            const bool fits = syllables.contains(piece) ||
+                              (end == typed.size() && pinyin_openings().contains(std::string(piece)));
+            if (fits && count[end - n] + 1 < count[end]) {
+                count[end] = count[end - n] + 1;
+                from[end] = end - n;
+            }
+        }
+    if (count[typed.size()] == none) return {};
+    std::vector<size_t> ends;
+    for (size_t at = typed.size(); at; at = from[at]) ends.push_back(at);
+    std::reverse(ends.begin(), ends.end());
+    return ends;
+}
+
 struct Composition {
     uint32_t options = 0;
     std::optional<Caret> caret;
@@ -379,6 +445,18 @@ struct Composition {
             if (prefixes.empty()) continue;
             const std::string_view query(begin, size_t(std::end(keys) - begin));
             const bool free = i - 1 >= unlocked();
+            if (std::any_of(query.begin(), query.end(), [](char c) { return c >= 'A' && c <= 'Z'; })) {
+                // As in the old session: a word that starts with a capital
+                // (Vime, GPT) stays as typed inside the sentence; no reading
+                // takes a capital.
+                if (query.front() >= 'A' && query.front() <= 'Z' && free && !required && letters <= 12) {
+                    const uint32_t cost = 1000 + 3000 * uint32_t(letters);
+                    frames.back().offer(prefixes.front(), {language, query, query, query, cost, 0}, VIME_MIXED_ENGLISH);
+                    for (size_t p = 1; p < prefixes.size(); ++p)
+                        frames.back().offer(prefixes[p], {language, query, query, query, cost, 0}, VIME_MIXED_ENGLISH);
+                }
+                continue;
+            }
             if ((options & VIME_INITIALS) && free && letters >= 2 && letters <= 24) {
                 auto abbreviation = [&](const Word &word) {
                     auto &paths = frames.back().paths;
@@ -423,11 +501,118 @@ struct Composition {
                 return true;
             });
         }
-        if ((options & VIME_SPELLING) && size() <= 14 && locked.empty()) {
-            for (auto correction : corrections(dictionary, std::string_view(raw).substr(0, frames.back().byte_end))) {
-                correction.word.cost += correction.penalty;
-                frames.back().offer(frames.front().paths.front(), correction.word, VIME_SPELLING);
+        const auto typed = std::string_view(raw).substr(0, frames.back().byte_end);
+        const bool capitals = std::any_of(typed.begin(), typed.end(), [](char c) { return c >= 'A' && c <= 'Z'; });
+        if ((options & VIME_SPELLING) && size() <= 14 && locked.empty() && typed.size() >= 4 && !capitals) {
+            // As in the old session: input read poorly (no reading of all of
+            // it, or one through abbreviations, or none as syllables) gets
+            // corrections, and a correction never takes the first place.
+            auto &paths = frames.back().paths;
+            const bool readable = reads_as_pinyin(typed, true);
+            if (paths.empty() || (paths.front().flags & VIME_INITIALS) || !readable) {
+                // A best reading that cuts a syllable short inside letters
+                // that read as no syllables (d for dao in beiwozhaodoa)
+                // misreads a typo: then the best correction leads.
+                bool cut = false;
+                if (!paths.empty() && !readable) lay_reading(typed, paths.front().reading, &cut);
+                // Room for the corrections until they are placed; the list
+                // is cut back to the beam below.
+                for (auto correction : corrections(dictionary, typed)) {
+                    correction.word.cost += correction.penalty;
+                    frames.back().offer(frames.front().paths.front(), correction.word, VIME_SPELLING, beam + 16);
+                }
+                if (!readable) sentence_corrections(dictionary, language, typed);
+                // Move the corrections together, keeping their own order, to
+                // just behind the best reading, or just ahead of it.
+                const auto plain = std::find_if(paths.begin(), paths.end(),
+                                                [](const Path &p) { return !(p.flags & VIME_SPELLING); });
+                const auto best = std::find_if(paths.begin(), paths.end(),
+                                               [](const Path &p) { return p.flags & VIME_SPELLING; });
+                if (plain != paths.end() && best != paths.end()) {
+                    const int64_t target = int64_t(plain->cost) + (cut ? -1 : 1);
+                    const int64_t shift = cut ? target - int64_t(best->cost)
+                                              : std::max<int64_t>(0, target - int64_t(best->cost));
+                    if (shift) {
+                        for (auto &path : paths)
+                            if (path.flags & VIME_SPELLING)
+                                path.cost = uint32_t(std::clamp<int64_t>(int64_t(path.cost) + shift, 0, UINT32_MAX));
+                        std::stable_sort(paths.begin(), paths.end());
+                    }
+                }
+                if (paths.size() > beam) paths.resize(beam);
             }
+        }
+    }
+
+    // Whether letters read as full pinyin syllables, the last one possibly
+    // unfinished when `open_end`.
+    static bool reads_as_pinyin(std::string_view text, bool open_end) {
+        const auto &syllables = pinyin::mandarin_syllables();
+        const auto &openings = pinyin_openings();
+        std::vector<bool> reach(text.size() + 1);
+        reach[0] = true;
+        for (size_t end = 1; end <= text.size(); ++end)
+            for (size_t n = 1; n <= 6 && n <= end && !reach[end]; ++n)
+                reach[end] = reach[end - n] && syllables.contains(text.substr(end - n, n));
+        if (reach[text.size()]) return true;
+        if (!open_end) return false;
+        for (size_t n = 1; n <= 5 && n <= text.size(); ++n)
+            if (reach[text.size() - n] && openings.contains(std::string(text.substr(text.size() - n)))) return true;
+        return false;
+    }
+
+    // Whole readings one edit from a typo inside a sentence (beiwozhaodoa),
+    // which the word lookup above cannot reach: each full-syllable spelling
+    // is decoded as a sentence, as the old session had Rime do.
+    void sentence_corrections(const Dictionary &dictionary, uint32_t language, std::string_view input) {
+        if (language != VIME_ZH || input.size() < 4 || input.size() > 14 ||
+            input.find_first_not_of("abcdefghijklmnopqrstuvwxyz") != input.npos) return;
+        static constexpr std::string_view rows[]{"qwertyuiop", "asdfghjkl", "zxcvbnm"};
+        std::vector<std::pair<std::string, uint32_t>> spellings;
+        auto add = [&](std::string spelling, uint32_t penalty) {
+            if (spellings.size() >= 8 || !reads_as_pinyin(spelling, true)) return;
+            for (const auto &item : spellings) if (item.first == spelling) return;
+            spellings.emplace_back(std::move(spelling), penalty);
+        };
+        const std::string original(input);
+        for (size_t i = 0; i + 1 < original.size(); ++i) {
+            if (original[i] == original[i + 1]) continue;
+            auto key = original;
+            std::swap(key[i], key[i + 1]);
+            add(key, 2000);
+        }
+        for (size_t i = 0; i < original.size(); ++i)
+            for (auto row : rows) {
+                const auto pos = row.find(original[i]);
+                if (pos == row.npos) continue;
+                for (auto adjacent : {pos - 1, pos + 1}) {
+                    if (adjacent >= row.size()) continue;
+                    auto key = original;
+                    key[i] = row[adjacent];
+                    add(key, 3200);
+                }
+            }
+        for (size_t i = 0; i < original.size(); ++i) add(std::string(original).erase(i, 1), 4200);
+        for (size_t i = 0; i <= original.size(); ++i)
+            for (char c : std::string_view("aeiouhngr")) add(std::string(original).insert(i, 1, c), 3800);
+        for (const auto &[spelling, penalty] : spellings) {
+            Composition decoded;
+            // Initials stay on: a spelling may end in an unfinished syllable.
+            decoded.options = options & ~(VIME_SPELLING | VIME_MIXED_ENGLISH);
+            decoded.raw = spelling;
+            for (unsigned char c : spelling) decoded.extend(dictionary, language, c);
+            if (decoded.frames.back().paths.empty()) continue;
+            auto path = decoded.frames.back().paths.front();
+            path.cost += penalty;
+            path.flags |= VIME_SPELLING;
+            path.widths.clear(); // they count the corrected letters, not the typed ones
+            auto &paths = frames.back().paths;
+            const auto same = std::find_if(paths.begin(), paths.end(), [&](const Path &p) { return p.text == path.text; });
+            if (same != paths.end()) {
+                if (same->cost <= path.cost) continue;
+                paths.erase(same);
+            }
+            paths.insert(std::lower_bound(paths.begin(), paths.end(), path), std::move(path));
         }
     }
 
@@ -498,7 +683,9 @@ struct Composition {
         bool boundary = !size() || frames.back().separator;
         for (char32_t c : keys) {
             const bool mark = separator(language, c);
-            if (mark ? (boundary && !editing) : !is_key(language, c)) return VIME_INVALID_INPUT;
+            // A capital composes in full pinyin too, kept as typed.
+            const bool capital = language == VIME_ZH && (options & VIME_MIXED_ENGLISH) && c >= 'A' && c <= 'Z';
+            if (mark ? (boundary && !editing) : !is_key(language, c) && !capital) return VIME_INVALID_INPUT;
             boundary = mark;
         }
         const size_t old = frames.size();
@@ -1199,6 +1386,18 @@ std::string vime::chinese_literal(const vime_session *s) {
     return c.caret ? c.caret->prefix + c.raw : c.raw;
 }
 
+std::string vime::chinese_chosen(const vime_session *s) {
+    const auto &c = s->composition;
+    return c.caret ? c.caret->prefix : std::string{};
+}
+
+size_t vime::chinese_open_keys(const vime_session *s) {
+    const auto &c = s->composition;
+    std::u32string keys;
+    decode(c.caret && !c.caret->prefix.empty() ? c.raw : c.caret ? c.caret->original : c.raw, keys);
+    return keys.size();
+}
+
 vime_status vime::adjust_range(vime_session *s, int delta) {
     if (s->language != VIME_JA && s->language != VIME_ROMAJI) return VIME_UNSUPPORTED;
     const auto &c = s->composition;
@@ -1532,6 +1731,22 @@ vime_status vime_reconvert(vime_session *s, const char *surface) {
             }
         }
         if (keys.empty()) return VIME_INVALID_INPUT;
+        if (s->language == VIME_ZH) {
+            // Keep the syllables the word was read with where the letters
+            // alone read otherwise: 西安 returns xi'an, not xian (先).
+            std::string reading = retype(*s->dictionary, VIME_ZH, surface, true);
+            std::string separated;
+            bool start = true;
+            for (char c : reading) {
+                if (c == ' ') { start = true; continue; }
+                if (start && !separated.empty() && (c == 'a' || c == 'e' || c == 'o')) separated += '\'';
+                separated += c;
+                start = false;
+            }
+            std::string letters = separated;
+            std::erase(letters, '\'');
+            if (letters == keys) keys = std::move(separated);
+        }
         return vime_type(s, keys.data(), keys.size());
     });
 }
@@ -1577,6 +1792,66 @@ void vime_reset(vime_session *session) {
 
 const char *vime_preedit(const vime_session *session) {
     return session ? session->composition.display().c_str() : nullptr;
+}
+
+uint32_t vime_syllable_breaks(const vime_session *session, uint32_t *offsets, uint32_t capacity) {
+    if (!session || session->language != VIME_ZH) return 0;
+    const auto &c = session->composition;
+    const auto &shown = c.display();
+    if (c.hangul || c.japanese || !c.size() || !shown.ends_with(c.raw)) return 0;
+    const uint32_t base = utf16_length(shown) - uint32_t(c.raw.size());
+    size_t end = c.size();
+    while (end && c.frames[end].paths.empty()) --end;
+    if (!end) return 0;
+    // A reading that does not line up (fuzzy, a correction) leaves the
+    // letters together rather than split them wrongly.
+    const std::string_view raw = c.raw;
+    const auto typed = raw.substr(0, c.frames[end].byte_end);
+    const std::string_view reading = c.frames[end].paths.front().reading;
+    // A reading that cuts a syllable short inside (go n for gon read as guo
+    // ni) gives way to the syllables the letters themselves spell.
+    bool cut = false;
+    auto ends = lay_reading(typed, reading, &cut);
+    if (ends.empty() || cut) {
+        if (auto own = pinyin_pieces(typed); !own.empty()) ends = std::move(own);
+    }
+    if (ends.empty() && typed.find('\'') == typed.npos) {
+        // A correction of swapped or neighbouring letters keeps the length:
+        // cut the typed letters as its syllables (bei wo zhao doa le yi g).
+        size_t pos = 0;
+        for (size_t from = 0; from < reading.size();) {
+            auto space = reading.find(' ', from);
+            if (space == reading.npos) {
+                if (pos < typed.size() && typed.size() <= pos + (reading.size() - from)) ends.push_back(typed.size());
+                else ends.clear();
+                break;
+            }
+            pos += space - from;
+            ends.push_back(pos);
+            from = space + 1;
+        }
+    }
+    if (ends.empty()) return 0;
+    if (ends.back() < raw.size()) ends.push_back(raw.size());
+    // Initials read as words of their own stay with what follows when
+    // together they start a syllable: zh, not z h; be, not b e.
+    std::vector<size_t> kept;
+    for (size_t i = 0; i + 1 < ends.size(); ++i) {
+        size_t from = kept.empty() ? 0 : kept.back();
+        auto piece = raw.substr(from, ends[i] - from);
+        auto joined = raw.substr(from, ends[i + 1] - from);
+        const bool consonants = piece.find_first_of("aeiouv") == piece.npos;
+        if (consonants && joined.find('\'') == joined.npos && pinyin_openings().contains(std::string(joined)))
+            continue;
+        kept.push_back(ends[i]);
+    }
+    uint32_t count = 0;
+    for (auto at : kept) {
+        if (at >= raw.size() || raw[at] == '\'' || (at && raw[at - 1] == '\'')) continue;
+        if (offsets && count < capacity) offsets[count] = base + uint32_t(at);
+        ++count;
+    }
+    return std::min(count, capacity);
 }
 
 const char *vime_chinese_keys(const vime_session *session) {
@@ -1687,8 +1962,7 @@ vime_status vime_backspace(vime_session *session) {
         return VIME_OK;
     });
     if (buffer.japanese && !buffer.caret) return guarded([&] {
-        auto keys = buffer.japanese->keys;
-        keys.pop_back();
+        auto keys = backspace_keys(*buffer.japanese, session->language == VIME_ROMAJI);
         auto status = buffer.reshape(*session->dictionary, session->language, std::move(keys));
         if (status == VIME_OK) session->changed();
         return status;

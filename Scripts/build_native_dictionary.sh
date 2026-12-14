@@ -41,6 +41,8 @@ echo "Compiling the language pack" >&2
 python3 -B "$native/tools/language_pack.py" "$work/all.vdict" --cache "$cache" --compiler "$work/vime-dictc" \
     --layouts zh nineKey shuangpin bopomofo cangjie quick wubi jyutping ja korean english \
     --zh-supplement Scripts/rime_words.txt --zh-glyphs Scripts/ios_han_glyphs.txt \
+    --zh-downweight-hashes Scripts/rime_downweights.sha256 \
+    --zh-soft-downweight-hashes Scripts/rime_soft_downweights.sha256 \
     --ja-supplement Scripts/japanese_words.txt --ja-supplement Shared/Resources/SupplementalLexicon.json \
     --ja-orthography Shared/Resources/OrthographyPreferences.json "$@"
 

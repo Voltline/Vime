@@ -159,6 +159,22 @@ static void test_host_integration(const char *demo_vdict) {
     CHECK(contains(zh_tpl, "\"text\":\"日期:2026-12-13\""));
     CHECK(contains(send("select", "", 0), "\"insert\":\"日期:2026-12-13\""));
 
+    // A registered word after chosen words keeps them (你 then 日期:…).
+    auto index_of = [](const std::string &json, const std::string &text) {
+        int n = 0;
+        for (size_t at = json.find("\"candidates\":["); (at = json.find("{\"text\":", at)) != json.npos; ++at, ++n)
+            if (json.compare(at + 8, text.size() + 2, "\"" + text + "\"") == 0) return n;
+        return -1;
+    };
+    auto both = send("type", "nirqmb");
+    const int lead = index_of(both, "你");
+    if (lead < 0) std::cerr << both.substr(0, 600) << '\n';
+    CHECK(lead >= 0);
+    auto rest = send("select", "", lead);
+    const int phrase = index_of(rest, "日期:2026-12-13");
+    CHECK(phrase >= 0);
+    CHECK(contains(send("select", "", phrase), "\"insert\":\"你日期:2026-12-13\""));
+
     send("setMode", "", 1, 0);
     send("setDate", "", 20261213);
     auto ja_tpl = send("type", "hiduke");

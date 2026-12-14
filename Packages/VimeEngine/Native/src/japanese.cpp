@@ -169,6 +169,32 @@ bool transcribe(KanaInput &input, bool romaji) {
     return true;
 }
 
+std::u32string backspace_keys(const KanaInput &input, bool romaji) {
+    auto keys = input.keys;
+    if (!romaji || input.kana.empty()) {
+        if (!keys.empty()) keys.pop_back();
+        return keys;
+    }
+    const char32_t last = input.kana.back();
+    const bool typing = (last >= U'a' && last <= U'z') || last == U'ü' || last == U'\'' ||
+                        (last == U'ん' && input.display != encode(input.kana));
+    if (typing) {
+        keys.pop_back();
+        return keys;
+    }
+    // Keep the longest run of keys that still spells the kana before it.
+    const size_t keep = input.kana.size() - 1;
+    for (size_t j = keep + 1; j-- > 0;) {
+        if (j && input.ends[j] == 0) continue;
+        KanaInput prefix;
+        prefix.keys = input.keys.substr(0, input.ends[j]);
+        if (!transcribe(prefix, true) || prefix.kana != input.kana.substr(0, j) ||
+            prefix.display != encode(prefix.kana)) continue;
+        return prefix.keys + input.kana.substr(j, keep - j);
+    }
+    return input.kana.substr(0, keep);
+}
+
 std::string to_halfwidth_katakana(std::u32string_view kana) {
     static constexpr std::u32string_view table[86] = {
         U"ｧ",  U"ｱ",  U"ｨ",  U"ｲ",  U"ｩ",  U"ｳ",  U"ｪ",  U"ｴ",  U"ｫ",  U"ｵ",

@@ -135,7 +135,7 @@ static void romaji(vime_dictionary *d) {
     CHECK(vime_set_range(s, 2) == VIME_OUT_OF_RANGE);
     CHECK(vime_set_range(s, 4) == VIME_OK && get(s).consumed == 4);
     CHECK(select(s, get(s)) == "今日" && vime_preedit(s) == "は"sv);
-    CHECK(vime_backspace(s) == VIME_OK && vime_preedit(s) == "h"sv);
+    // A finished kana goes whole, as in the old session.
     CHECK(vime_backspace(s) == VIME_OK && vime_preedit(s) == ""sv);
     CHECK(vime_reconvert(s, "仮名変換") == VIME_OK);
     CHECK(select(s, get(s)) == "仮名変換");
@@ -159,9 +159,15 @@ static void romaji(vime_dictionary *d) {
         compare_prefix(std::string_view(keys).substr(0, i + 1));
     }
     CHECK(vime_type(s, "n", 1) == VIME_INVALID_INPUT);
-    for (size_t i = keys.size(); i; --i) {
-        CHECK(vime_backspace(s) == VIME_OK);
-        compare_prefix(std::string_view(keys).substr(0, i - 1));
+    // Each delete takes the last kana shown. The reference types all the
+    // keys afresh and deletes as often.
+    for (size_t erased = 1; *vime_preedit(s); ++erased) {
+        CHECK(vime_backspace(s) == VIME_OK && erased <= keys.size());
+        vime_reset(fresh);
+        type(fresh, keys);
+        for (size_t i = 0; i < erased; ++i) CHECK(vime_backspace(fresh) == VIME_OK);
+        CHECK(vime_preedit(s) == std::string_view(vime_preedit(fresh)));
+        CHECK(vime_candidate_count(s) == vime_candidate_count(fresh));
     }
     vime_session_destroy(s);
     vime_session_destroy(fresh);

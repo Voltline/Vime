@@ -1,4 +1,5 @@
 #include "dictionary.hpp"
+#include "japanese.hpp"
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
@@ -84,7 +85,13 @@ static void exercise(vime_dictionary *d, uint32_t layout, std::string_view input
             if (!*vime_preedit(live.get())) break;
             CHECK(erased < keys.size() * 2);
         } else {
-            keys.pop_back();
+            if (layout == VIME_ROMAJI) {
+                // Romaji deletes the last kana shown, not the last key.
+                vime::KanaInput shown;
+                shown.keys = keys;
+                CHECK(vime::transcribe(shown, true));
+                keys = vime::backspace_keys(shown, true);
+            } else keys.pop_back();
             typed = vime::encode(keys);
             verify();
         }

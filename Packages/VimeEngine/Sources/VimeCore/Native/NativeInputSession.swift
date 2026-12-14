@@ -305,7 +305,10 @@ public final class NativeInputSession: KeyboardInputSession {
     }
 
     public var isComposing: Bool { frame?.composing == true }
-    public var composition: String { isComposing ? frame?.preedit ?? "" : "" }
+    /// The marked text without the gaps shown between pinyin syllables.
+    public var composition: String {
+        isComposing ? (frame?.preedit ?? "").replacingOccurrences(of: "\u{2006}", with: "") : ""
+    }
     public var raw: String { composition }
     public var markedText: KeyboardPreedit? {
         guard let frame, frame.composing else { return nil }
@@ -356,7 +359,12 @@ public final class NativeInputSession: KeyboardInputSession {
     }
 
     public func acceptsCompositionSymbol(_ text: String) -> Bool {
-        isComposing && inputTraits.compositionInputSymbols.contains(text)
+        guard isComposing else { return false }
+        if inputTraits.compositionInputSymbols.contains(text) { return true }
+        // Digits join Chinese input (nihao1, v123), as in the old session;
+        // nine-key has its own digits.
+        return frame?.language == "chinese" && frame?.chineseLayout != "nineKey"
+            && !text.isEmpty && text.unicodeScalars.allSatisfy { ("0"..."9").contains($0) }
     }
 
     /// Moves the caret inside the marked text, in UTF-16 units of it.
@@ -439,21 +447,24 @@ public final class NativeInputSession: KeyboardInputSession {
     /// The actions a long press offers: characters to type one by one, and
     /// whether the word was learned and can be forgotten.
     private func actions(for token: CandidateSelectionToken) -> NativeFrame? {
-        guard token.sessionID == sessionID else { return nil }
-        let source: (frame: NativeFrame, panel: String)?
-        if let expanded, token.generation == expanded.generation { source = (expanded.frame, "expanded") }
-        else if token.generation == generation, let frame { source = (frame, "") }
-        else { source = nil }
-        guard let source else { return nil }
+        guard let source = source(of: token) else { return nil }
         return try? host.send("candidateActions", value: Int32(token.index), text: source.panel,
                               revision: source.frame.revision)
     }
 
+    /// The list a token was taken from, while it is still the one shown; a
+    /// token from an older list acts on nothing, as in the old session.
+    private func source(of token: CandidateSelectionToken) -> (frame: NativeFrame, panel: String)? {
+        guard token.sessionID == sessionID else { return nil }
+        if let expanded, token.generation == expanded.generation { return (expanded.frame, "expanded") }
+        if token.generation == generation, let frame { return (frame, "") }
+        return nil
+    }
+
     public func forgettableCandidate(_ token: CandidateSelectionToken) -> String? { actions(for: token)?.forget }
     public func forgetCandidate(_ token: CandidateSelectionToken) {
-        let panel = expanded.map { token.generation == $0.generation ? "expanded" : "" } ?? ""
-        let revision = panel.isEmpty ? frame?.revision ?? 0 : expanded?.frame.revision ?? 0
-        run("forgetCandidate", value: Int32(token.index), text: panel, revision: revision)
+        guard let source = source(of: token) else { return }
+        run("forgetCandidate", value: Int32(token.index), text: source.panel, revision: source.frame.revision)
     }
 
     public func candidateCharacters(_ token: CandidateSelectionToken) -> [String]? {
@@ -462,10 +473,9 @@ public final class NativeInputSession: KeyboardInputSession {
     }
 
     public func chooseCharacter(_ token: CandidateSelectionToken, at offset: Int) -> [KeyboardEdit] {
-        let isExpanded = expanded.map { token.generation == $0.generation } ?? false
-        let revision = isExpanded ? expanded?.frame.revision ?? 0 : frame?.revision ?? 0
-        return run("chooseCharacter", value: Int32(token.index), text: (isExpanded ? "expanded:" : "") + String(offset),
-                   revision: revision)
+        guard let source = source(of: token) else { return [] }
+        return run("chooseCharacter", value: Int32(token.index),
+                   text: (source.panel.isEmpty ? "" : "expanded:") + String(offset), revision: source.frame.revision)
     }
 
     // MARK: Japanese conversion

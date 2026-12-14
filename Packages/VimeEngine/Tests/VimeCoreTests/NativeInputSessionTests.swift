@@ -50,6 +50,52 @@ final class NativeInputSessionTests: XCTestCase {
         XCTAssertNil(session.markedText)
     }
 
+    /// Behaviour the old sessions had: kana delete whole, a conversion
+    /// undoes first, pinyin shows its syllables apart, a typo inside a
+    /// sentence is corrected, and digits join the pinyin.
+    func testMatchesTheOldSessions() throws {
+        let engine = try engine()
+        let japanese = NativeInputSession(language: .japanese, engine: engine)
+        japanese.reset(preservingContext: false)
+        _ = japanese.type("t"); _ = japanese.type("e")
+        _ = japanese.backspace()
+        XCTAssertEqual(japanese.markedText?.text ?? "", "")
+        for key in ["k", "y", "o"] { _ = japanese.type(key) }
+        _ = japanese.backspace()
+        XCTAssertEqual(japanese.markedText?.text, "き")
+        japanese.reset(preservingContext: false)
+        for key in ["k", "y", "o", "u"] { _ = japanese.type(key) }
+        _ = japanese.space()
+        _ = japanese.backspace()
+        XCTAssertEqual(japanese.markedText?.text, "きょう")
+
+        let chinese = NativeInputSession(language: .chinese, engine: engine)
+        chinese.reset(preservingContext: false)
+        for key in "nihaoshijie" { _ = chinese.type(String(key)) }
+        XCTAssertEqual(chinese.markedText?.text, "ni\u{2006}hao\u{2006}shi\u{2006}jie")
+        XCTAssertEqual(chinese.composition, "nihaoshijie")
+        XCTAssertTrue(chinese.acceptsCompositionSymbol("1"))
+        chinese.reset(preservingContext: false)
+        for key in "beiwozhaodoa" { _ = chinese.type(String(key)) }
+        XCTAssertEqual(chinese.stripPresentations.first?.text, "被我找到")
+        XCTAssertEqual(chinese.stripPresentations.first?.source, .typoCorrection)
+        chinese.reset(preservingContext: false)
+        for key in "nih" { _ = chinese.type(String(key)) }
+        XCTAssertNotEqual(chinese.stripPresentations.first?.source, .typoCorrection)
+        // A capital composes and stays as typed.
+        chinese.reset(preservingContext: false)
+        for key in "woyongGPT" { _ = chinese.type(String(key)) }
+        XCTAssertEqual(chinese.stripPresentations.first?.text, "我用GPT")
+        chinese.reset(preservingContext: false)
+        _ = chinese.type("N"); _ = chinese.type("i")
+        XCTAssertEqual(chinese.enter(), [.insert("Ni")])
+        // 九宫格 Return commits the pinyin shown.
+        chinese.setChineseLayout(.nineKey, shuangpin: .flypy)
+        chinese.reset(preservingContext: false)
+        _ = chinese.type("64426")
+        XCTAssertEqual(chinese.enter(), [.insert("nihao")])
+    }
+
     func testDiagnosticLogKeepsTimingsButNothingTyped() throws {
         let logs = folder.appendingPathComponent("logs")
         KeyboardDiagnosticLog.directoryOverride = logs

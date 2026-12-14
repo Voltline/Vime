@@ -33,4 +33,8 @@ std::vector<JapaneseChoice> supplemental_prefix(const Dictionary &dict, const Ka
                                                 uint32_t consumed_keys, uint32_t options,
                                                 uint32_t date);
 bool transcribe(KanaInput &input, bool romaji);
+// The keys left after deleting the last kana shown. Romaji still being
+// typed loses one letter; a finished kana goes whole, the rest of its
+// unit kept as kana (きょ to き, って to っ).
+std::u32string backspace_keys(const KanaInput &input, bool romaji);
 } // namespace vime

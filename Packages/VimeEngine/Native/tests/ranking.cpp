@@ -131,6 +131,18 @@ static void compare(vime_dictionary *d, uint32_t language, std::string_view inpu
         ends.push_back(end);
         check();
     }
+    // Romaji deletes whole kana, so the reference replays the same deletes.
+    for (size_t erased = 1; language == VIME_ROMAJI && *vime_preedit(s); ++erased) {
+        CHECK(vime_backspace(s) == VIME_OK && erased <= input.size());
+        vime_session *fresh;
+        CHECK(vime_session_create(d, language, &fresh) == VIME_OK);
+        CHECK(vime_type(fresh, input.data(), input.size()) == VIME_OK);
+        for (size_t i = 0; i < erased; ++i) CHECK(vime_backspace(fresh) == VIME_OK);
+        vime_trim(s);
+        equivalent(s, fresh);
+        vime_session_destroy(fresh);
+    }
+    if (language == VIME_ROMAJI) ends.resize(1);
     while (ends.size() > 1) {
         CHECK(vime_backspace(s) == VIME_OK);
         // A completed Korean syllable is a single erase unit once the

@@ -149,6 +149,11 @@ vime_status vime_reconvert(vime_session *session, const char *surface);
 vime_status vime_restore(vime_session *session, uint64_t selected_revision, const char *inserted);
 void vime_reset(vime_session *session);
 const char *vime_preedit(const vime_session *session);
+/* Full pinyin only: UTF-16 offsets in vime_preedit() where the best reading
+   starts another syllable, for a renderer that spaces the letters apart
+   (ni|hao, ni|h). Explicit separators are left alone. Writes at most
+   capacity offsets, ascending, and returns how many there are. */
+uint32_t vime_syllable_breaks(const vime_session *session, uint32_t *offsets, uint32_t capacity);
 /* Chinese raw input including keys behind a held selection. NULL otherwise. */
 const char *vime_chinese_keys(const vime_session *session);
 /* Offsets are UTF-16 code units from the start of vime_preedit(), including

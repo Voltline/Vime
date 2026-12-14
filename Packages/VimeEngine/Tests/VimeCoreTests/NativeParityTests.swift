@@ -67,8 +67,13 @@ final class NativeParityTests: XCTestCase {
                 if token.hasPrefix("#"), let n = Int(token.dropFirst()) {
                     let list = session.stripPresentations
                     edits = n < list.count ? list[n].selectionToken.map(session.chooseCandidate) ?? [] : []
-                } else {
+                } else if token.unicodeScalars.allSatisfy({ CharacterSet.letters.contains($0) || $0 == "'" || $0 == "-" })
+                            || session.acceptsCompositionSymbol(token) {
                     edits = session.type(token)
+                } else {
+                    // Punctuation and digits the composition does not take,
+                    // as KeyboardView.insertSymbol sends them.
+                    edits = session.insertLiteral(token)
                 }
             }
             session.didApplyEdits(edits)

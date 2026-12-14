@@ -198,6 +198,34 @@ def load_zh_supplements(paths):
     return entries
 
 
+DOWNWEIGHT_SALT = "vime-rime-downweight:"
+
+
+def load_zh_downweight_hashes(hard_paths, soft_paths):
+    """Salted word hashes, as the app's Rime build commits them, to the cost
+    each adds: a hard one 6000, a soft one the log of its frequency factor."""
+    penalties = {}
+    for path in soft_paths or ():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line and not line.startswith("#"):
+                digest, factor = line.split("\t")
+                penalties[digest] = round(1000 * math.log(1 / float(factor)))
+    for path in hard_paths or ():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line and not line.startswith("#"):
+                penalties[line.strip()] = 6000
+    return penalties
+
+
+def downweight_penalty(word, words, hashes):
+    if word in words:
+        return 6000
+    if not hashes:
+        return 0
+    digest = hashlib.sha256((DOWNWEIGHT_SALT + word).encode("utf-8")).hexdigest()[:16]
+    return hashes.get(digest, 0)
+
+
 def load_zh_downweights(paths):
     words = set()
     for path in paths or ():
@@ -249,7 +277,7 @@ def load_ja_orthography(path):
     return penalties
 
 
-def mandarin(source, supplements=(), downweights=None, glyph_ranges=None):
+def mandarin(source, supplements=(), downweights=None, glyph_ranges=None, downweight_hashes=None):
     frequencies = counts(source("essay-zh-hans.txt"))
     frequencies.update(time_phrases(frequencies, counts(source("essay.txt")), translations(source("TSCharacters.txt"))))
     downweights = downweights or set()
@@ -285,7 +313,7 @@ def mandarin(source, supplements=(), downweights=None, glyph_ranges=None):
             continue
         syllables = phrases.get(word) or tuple(readings.get(c) for c in word)
         if all(syllables):
-            penalty = 6000 if word in downweights else 0
+            penalty = downweight_penalty(word, downweights, downweight_hashes)
             emitted.add((word, syllables))
             yield word, syllables, cost(n) + penalty
     for word, syllables, freq in supplements:
@@ -293,7 +321,7 @@ def mandarin(source, supplements=(), downweights=None, glyph_ranges=None):
             continue
         if (word, syllables) in emitted:
             continue
-        penalty = 6000 if word in downweights else 0
+        penalty = downweight_penalty(word, downweights, downweight_hashes)
         yield word, syllables, cost(max(freq, frequencies.get(word, 0))) + penalty
 
 
@@ -468,7 +496,7 @@ def korean(source):
 
 
 def records(layouts, source, scheme, zh_supplements=(), zh_downweights=None,
-            zh_glyphs=None, ja_supplements=(), ja_orthography=None):
+            zh_glyphs=None, ja_supplements=(), ja_orthography=None, zh_downweight_hashes=None):
     if "korean" in layouts:
         yield from korean(source)
     readings = {} if "ja" in layouts else None
@@ -495,7 +523,7 @@ def records(layouts, source, scheme, zh_supplements=(), zh_downweights=None,
         yield from english(source)
     if layouts.intersection(ZH):
         phonetics = set()
-        for text, syllables, weight in mandarin(source, zh_supplements, zh_downweights, zh_glyphs):
+        for text, syllables, weight in mandarin(source, zh_supplements, zh_downweights, zh_glyphs, zh_downweight_hashes):
             reading = " ".join(syllables)
             if "zh" in layouts:
                 yield "zh", reading, text, weight, ""
@@ -593,6 +621,8 @@ def main():
     parser.add_argument("--scheme", choices=FINALS, default="flypy")
     parser.add_argument("--zh-supplement", type=Path, action="append", default=[])
     parser.add_argument("--zh-downweights", type=Path, action="append", default=[])
+    parser.add_argument("--zh-downweight-hashes", type=Path, action="append", default=[])
+    parser.add_argument("--zh-soft-downweight-hashes", type=Path, action="append", default=[])
     parser.add_argument("--zh-glyphs", type=Path)
     parser.add_argument("--ja-supplement", type=Path, action="append", default=[])
     parser.add_argument("--ja-orthography", type=Path)
@@ -601,6 +631,7 @@ def main():
     args = parser.parse_args()
     zh_supplements = load_zh_supplements(args.zh_supplement)
     zh_downweights = load_zh_downweights(args.zh_downweights)
+    zh_downweight_hashes = load_zh_downweight_hashes(args.zh_downweight_hashes, args.zh_soft_downweight_hashes)
     zh_glyphs = load_glyph_ranges(args.zh_glyphs)
     ja_supplements = load_ja_supplements(args.ja_supplement)
     ja_orthography = load_ja_orthography(args.ja_orthography)
@@ -614,7 +645,7 @@ def main():
     with tempfile.NamedTemporaryFile("w", encoding="utf-8") as tmp:
         for layout, reading, text, weight, keys in records(
                 set(args.layouts), source, args.scheme, zh_supplements, zh_downweights,
-                zh_glyphs, ja_supplements, ja_orthography):
+                zh_glyphs, ja_supplements, ja_orthography, zh_downweight_hashes):
             if len(reading if layout == "ja" else keys or reading) > 64 or len(text.encode()) > 255 or len(reading.encode()) > 255:
                 stats["too_long"] += 1
                 continue
