@@ -378,7 +378,14 @@ jstring request(JNIEnv *env, const char *command, jint value = 0, jint extra = 0
         }
         if (key == "glide") return result(env, vime::AndroidJSON(env, argument).glide(host).c_str());
         if (key == "selectionReading") {
-            auto selected = text(env, vime::AndroidJSON(env, argument).string("text"));
+            vime::AndroidJSON json(env, argument);
+            auto selected = text(env, json.string("text"));
+            // Android 10+ reads the selection with ICU too; the host falls
+            // back to that simplified text and pinyin.
+            auto simplified = json.optional_string(json.root, "simplified", text).value_or("");
+            auto pinyin = json.optional_string(json.root, "pinyin", text).value_or("");
+            if (!simplified.empty() || !pinyin.empty())
+                vime_host_send(host, "selectionFallback", 0, 0, (simplified + "\t" + pinyin).c_str(), 0);
             auto frame = vime_host_send(host, "selectionReading", value, 0, selected.c_str(), 0);
             // The caller only replaces a selection when the response is not {}.
             if (!frame || !std::string_view(frame).starts_with("{\"status\":0,")) return env->NewStringUTF("{}");

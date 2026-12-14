@@ -255,6 +255,16 @@ int main(int argc, char **argv) {
     send("backspace");
     // Editing the reading keeps 原文 until the input ends.
     CHECK(contains(send("restoreSelection", "你好"), "\"insert\":\"你好\""));
+    // A selection the dictionary does not know reads as the platform did:
+    // its simplified text, then its pinyin; 原文 stays the selection.
+    send("selectionReading", "㐀㐁", 1, 0, 0, 3);
+    send("selectionFallback", "你好\t");
+    CHECK(contains(send("selectionReading", "㐀㐁", 1), "\"reading\":\"ni hao\""));
+    CHECK(contains(send("restoreSelection", "㐀㐁"), "\"insert\":\"㐀㐁\""));
+    send("selectionFallback", "\tni hao");
+    auto spelled = send("selectionReading", "㐀㐁", 1);
+    CHECK(contains(spelled, "\"text\":\"你好\""));
+    CHECK(contains(send("restoreSelection", "㐀㐁"), "\"insert\":\"㐀㐁\""));
     send("startInput");
     send("type", "nihao");
     auto page = send("expandedCandidates", "", 1);

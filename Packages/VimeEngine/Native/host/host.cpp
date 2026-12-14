@@ -696,6 +696,7 @@ struct vime_host {
     std::string inserted, decoder_commit, original_selection, last_reading;
     // A reconverted selection not yet edited, which keeps its own text first.
     bool reconverted = false;
+    std::pair<std::string, std::string> selection_fallback;
     bool commit_matches = false;
     /// Japanese types katakana: the preedit, the first candidate and Return.
     bool katakana_mode = false;
@@ -1255,14 +1256,43 @@ struct vime_host {
             if (active() == 3) reset();
             return VIME_OK;
         }
+        if (cmd == "selectionFallback") {
+            // What the platform read a selection as (Android: ICU's
+            // simplified text and pinyin), for the next selectionReading.
+            const std::string_view both(text);
+            const auto tab = both.find('\t');
+            selection_fallback = {std::string(both.substr(0, tab)),
+                                  tab == both.npos ? std::string{} : std::string(both.substr(tab + 1))};
+            return VIME_OK;
+        }
         if (cmd == "selectionReading") {
+            auto fallback = std::exchange(selection_fallback, {});
             if (private_input || composing() || active() > 1) return VIME_UNSUPPORTED;
             auto [surface, reading] = selection_reading(s, text);
+            // The dictionary does not know it: the platform's simplified
+            // text, then its pinyin. The original stays what was selected.
+            if (reading.empty() && active() == 0 && !fallback.first.empty())
+                std::tie(surface, reading) = selection_reading(s, fallback.first.c_str());
+            std::string spelled;
+            if (reading.empty() && active() == 0 && !fallback.second.empty()) {
+                for (char c : fallback.second) {
+                    if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
+                    if (c >= 'a' && c <= 'z') spelled += c;
+                    else if (c == ' ' && !spelled.empty() && spelled.back() != '\'') spelled += '\'';
+                    else if (c != ' ') { spelled.clear(); break; }
+                }
+                while (!spelled.empty() && spelled.back() == '\'') spelled.pop_back();
+                if (!spelled.empty()) {
+                    reading = fallback.second;
+                    surface.clear();
+                }
+            }
             if (reading.empty()) return VIME_INVALID_INPUT;
             if (value) {
                 auto status = prepare();
                 if (status != VIME_OK) return status;
                 status = active() == 1 ? vime_type(s, reading.c_str(), reading.size()) :
+                         surface.empty() ? vime_type(s, spelled.c_str(), spelled.size()) :
                                              vime_reconvert(s, surface.c_str());
                 if (status != VIME_OK) return status;
                 original_selection = text;
