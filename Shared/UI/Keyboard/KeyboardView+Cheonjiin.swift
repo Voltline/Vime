@@ -13,7 +13,7 @@ extension KeyboardView {
             let item = key(title, weight: 1) { [weak self] in
                 guard let self else { return }
                 KeyboardPerformance.record(.touchUpToType, since: self.keysContainer.releaseStartedAt)
-                guard let session = self.session as? KoreanInputSession else { return }
+                guard let session = self.session as? CheonjiinInput else { return }
                 self.apply(session.typeCheonjiin(stroke))
             }
             item.0.showsPreview = previewsEnabled
@@ -37,12 +37,10 @@ extension KeyboardView {
                           label: cycle.map { KoreanLayout.voiceOverLabel(for: $0) }.joined(separator: " "))
         }
         let next = symbol("arrow.right", label: String(localized: "下一个字"), weight: 1) { [weak self] in
-            guard let self, let session = self.session as? KoreanInputSession else { return }
+            guard let self, let session = self.session as? CheonjiinInput else { return }
             // Ends a consonant's cycle so its key starts a new one; with
             // nothing to end, moves the caret like the kana pad.
-            if !session.endCheonjiinCycle() && !session.isComposing {
-                self.apply([.moveCursor(horizontal: 1, vertical: 0)])
-            }
+            self.apply(session.cheonjiinNext())
         }
         next.0.accessibilityIdentifier = "vime.cheonjiin.next"
         let emoji = symbol("face.smiling", label: String(localized: "表情"), weight: 1) { [weak self] in self?.tapEmojiKey() }
@@ -66,7 +64,7 @@ extension KeyboardView {
         // A tap cycles . , ? ! like a consonant key; swipes (hinted on the
         // key) enter one mark at once.
         let punctuation = key(".", weight: 1) { [weak self] in
-            guard let self, let session = self.session as? KoreanInputSession else { return }
+            guard let self, let session = self.session as? CheonjiinInput else { return }
             self.apply(session.typeCheonjiinPunctuation())
         }
         punctuation.0.flickOutputs = Self.cheonjiinPunctuation

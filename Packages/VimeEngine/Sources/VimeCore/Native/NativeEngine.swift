@@ -18,6 +18,8 @@ public final class NativeEngine {
     private let eventIDs: () -> UInt64
     /// The revisions of the system lexicon the host was last given.
     private var systemLexiconRevision: [Int]?
+    /// The emoji skin tones the host was last given.
+    private var emojiTones: [String: String] = [:]
 
     /// - Parameters:
     ///   - dictionary: `native.vdict`, with the host's tables beside it.
@@ -33,6 +35,14 @@ public final class NativeEngine {
     }
 
     func nextEventID() -> UInt64 { eventIDs() }
+
+    /// Gives the host the skin tone last chosen for each emoji, when changed.
+    func syncEmojiTones(_ tones: [String: String]) {
+        guard tones != emojiTones else { return }
+        emojiTones = tones
+        let lines = tones.sorted { $0.key < $1.key }.map { "\($0.key)\t\($0.value)\n" }.joined()
+        _ = try? host.send("emojiTones", text: lines)
+    }
 
     /// Gives the host the system's text replacements and contact names, as
     /// the keyboard last supplied them to the old engines' stores, when

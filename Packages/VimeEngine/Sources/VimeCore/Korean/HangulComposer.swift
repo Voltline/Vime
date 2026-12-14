@@ -112,6 +112,23 @@ public nonisolated struct HangulComposer: Equatable, Sendable {
         case vowel(jung: Int)
         case syllable(cho: Int, jung: Int, jong: Int)
 
+        /// The syllable a composition's last character leaves open, for an
+        /// engine that reports only the composed text: a precomposed
+        /// syllable, or a lone consonant or vowel.
+        public init?(endOf composition: String) {
+            guard let last = composition.unicodeScalars.last else { return nil }
+            let value = Int(last.value) - 0xAC00
+            if (0 ..< 11172).contains(value) {
+                self = .syllable(cho: value / 588, jung: value % 588 / 28, jong: value % 28)
+            } else if let cho = HangulComposer.choseongIndex[Character(last)] {
+                self = .consonant(cho: cho)
+            } else if let jung = HangulComposer.jungseongIndex[Character(last)] {
+                self = .vowel(jung: jung)
+            } else {
+                return nil
+            }
+        }
+
         var rendered: String {
             switch self {
             case .consonant(let cho):

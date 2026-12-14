@@ -72,3 +72,7 @@ __pycache__/
 # Merge leftovers; synchronized folders would copy them into the app
 *.orig
 *.rej
+
+# Built by Scripts/build_native_dictionary.sh; not checked in yet.
+Shared/Resources/native.vdict
+Shared/Resources/vime_radical.dict.yaml

@@ -738,7 +738,7 @@ extension KeyboardView {
                     // applies it later (raw lags behind several quick steps),
                     // so its last key is the one taken.
                     let taken: String
-                    if session is ChineseInputSession {
+                    if session.appliesBackspaceLater {
                         taken = String(keys.last!)
                     } else if after.count < keys.count, keys.hasPrefix(after) {
                         taken = String(keys.dropFirst(after.count))

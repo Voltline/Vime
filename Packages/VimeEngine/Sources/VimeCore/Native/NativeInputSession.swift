@@ -58,6 +58,9 @@ public final class NativeInputSession: KeyboardInputSession {
     /// The host's selected text, which a reconversion reopens. Without it a
     /// reconversion types the reading where the layout can.
     public var selectedTextProvider: (() -> String?)?
+    /// The skin tone last chosen for each emoji (KeyboardPreferences.emojiTones),
+    /// which Chinese emoji candidates take.
+    public var emojiTonesProvider: () -> [String: String] = { [:] }
     public var learningContextProvider: (() -> KeyboardLearningContext?)?
 
     public init(language: KeyboardInputLanguage, engine: NativeEngine) {
@@ -181,6 +184,7 @@ public final class NativeInputSession: KeyboardInputSession {
     /// Points the shared host at this session's language and layout.
     private func activate() {
         engine.syncSystemLexicon()
+        engine.syncEmojiTones(emojiTonesProvider())
         guard engine.owner !== self else { return }
         engine.owner = self
         // Each step stands alone: a scheme the dictionary lacks must not

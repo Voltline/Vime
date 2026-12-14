@@ -84,6 +84,7 @@
 				Resources/JapaneseLexicon.tsv,
 				Resources/KatakanaEnglish.tsv,
 				Resources/KoreanLexicon.bin,
+				Resources/native.vdict,
 				Resources/PinyinKanjiLookup.bin,
 				Resources/PinyinKanjiLookupSource.json,
 				Resources/RimeData.bundle,
@@ -94,6 +95,7 @@
 				Resources/VimeJapaneseTokenizerV6.model,
 				Resources/VimeLMManifestJaKVBatchV4-fp32kv.json,
 				Resources/VimeLMManifestZhV2KVBatchV4-fp32kv.json,
+				Resources/vime_radical.dict.yaml,
 			);
 			target = B2ED4C073071EF7600C73DB0 /* Vime */;
 		};
@@ -117,6 +119,8 @@
 				Resources/VimeJapaneseTokenizerV6.model,
 				Resources/VimeLMManifestJaKVBatchV4-fp32kv.json,
 				Resources/VimeLMManifestZhV2KVBatchV4-fp32kv.json,
+				Resources/native.vdict,
+				Resources/vime_radical.dict.yaml,
 			);
 			target = D10000000000000000000004 /* VimeKeyboardTests */;
 		};

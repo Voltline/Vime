@@ -59,7 +59,7 @@ public struct KeyboardPreferences {
         "vime.prolongedKey", "vime.japaneseNumberForms", "vime.previews", "vime.previewHold", "vime.theme", "vime.candidateRanking", "vime.phraseSuggestions", "vime.clipboardSuggestions", "vime.autoPairBrackets", "vime.autoCapitalize", "vime.doubleSpacePeriod", "vime.englishContractions", "vime.undoConversionOnBackspace", "vime.fullWidthSpace", "vime.liveConversion", "vime.textReplacements", "vime.englishCompletion", "vime.glideTyping", "vime.deleteSwipeSwapped", "vime.toolbarItems", "vime.brandGearBadge", "vime.oneHanded", "vime.customSkinID", "vime.skinRevision", "vime.numberSymbols", "vime.keyLayout", "vime.customKeyboards", "vime.customKeyboard", "vime.inputLanguage",
         "vime.chineseInputEnabled", "vime.japaneseInputEnabled", "vime.koreanInputEnabled", "vime.pinyinLookupInJapanese", "vime.katakanaEnglish", "vime.koreanEnglish", "vime.traditionalChinese", "vime.traditionalChineseTraditionalLayouts", "vime.taiwanTraditional", "vime.chineseLanguageModel", "vime.chineseModelVersion", "vime.japaneseModelVersion",
         "vime.fuzzyRetroflex", "vime.fuzzyNasal", "vime.fuzzyInitials", "vime.chinesePunctuation", "vime.japaneseFullWidthSymbols", "vime.japanesePunctuation", "vime.correctionSpellingHints", "vime.chineseRadicalLookup",
-        "vime.chineseDateFormat", "vime.chineseTimeFormat", "vime.chineseLayout", "vime.shuangpinScheme"]
+        "vime.chineseDateFormat", "vime.chineseTimeFormat", "vime.chineseLayout", "vime.shuangpinScheme", "vime.nativeEngine"]
     public var store: UserDefaults { defaults }
     /// Settings a backup carries: the user's choices, not the skin in use
     /// (skins travel on their own), model versions or per-device state. Nor
@@ -67,7 +67,7 @@ public struct KeyboardPreferences {
     /// turning it off deletes the history and pinned entries.
     static let backupKeys: [String] = sharedKeys.filter {
         !["vime.customSkinID", "vime.skinRevision", "vime.chineseModelVersion", "vime.japaneseModelVersion", "vime.hapticLevel",
-          "vime.clipboardSuggestions"].contains($0)
+          "vime.clipboardSuggestions", "vime.nativeEngine"].contains($0)
     } + ["vime.emojiTones", "vime.heightFactor", "vime.keyCornerRadius"]
     public struct Snapshot: Equatable {
         public let heightFactor: Double
@@ -129,6 +129,7 @@ public struct KeyboardPreferences {
         public let shuangpinScheme: ShuangpinScheme
         public var toolbarItems: [KeyboardToolbarItem] = KeyboardToolbarItem.defaults
         public var brandGearBadge = false
+        public var nativeEngine = false
     }
     public var snapshot: Snapshot {
         Snapshot(heightFactor: heightFactor, keyCornerRadius: keyCornerRadius, sound: sound, hapticIntensity: hapticIntensity, hapticPreset: hapticPreset, keySound: keySound,
@@ -150,7 +151,8 @@ public struct KeyboardPreferences {
             chinesePunctuation: chinesePunctuation, japaneseFullWidthSymbols: japaneseFullWidthSymbols, japanesePunctuation: japanesePunctuation,
             correctionSpellingHints: correctionSpellingHints, chineseRadicalLookup: chineseRadicalLookup,
             chineseDateFormat: chineseDateFormat, chineseTimeFormat: chineseTimeFormat, chineseLayout: chineseLayout,
-            shuangpinScheme: shuangpinScheme, toolbarItems: toolbarItems, brandGearBadge: brandGearBadge)
+            shuangpinScheme: shuangpinScheme, toolbarItems: toolbarItems, brandGearBadge: brandGearBadge,
+            nativeEngine: nativeEngine)
     }
     public var heightFactor: Double {
         get {
@@ -281,6 +283,14 @@ public struct KeyboardPreferences {
     public var taiwanTraditional: Bool {
         get { defaults.bool(forKey: "vime.taiwanTraditional") }
         nonmutating set { defaults.set(newValue, forKey: "vime.taiwanTraditional") }
+    }
+    /// Typing goes through the native engine (NativeInputSession) instead
+    /// of Rime, azooKey and the Korean session, where the keyboard carries
+    /// its dictionary. A preview setting for this device: off by default and
+    /// left out of backups.
+    public var nativeEngine: Bool {
+        get { defaults.bool(forKey: "vime.nativeEngine") }
+        nonmutating set { defaults.set(newValue, forKey: "vime.nativeEngine") }
     }
     /// Chinese input lets the local Chinese model reorder Rime's candidates.
     /// Separate from candidateRanking, which is Japanese's.

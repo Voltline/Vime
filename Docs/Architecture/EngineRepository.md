@@ -1,6 +1,6 @@
 # 输入引擎独立试验
 
-2026-12-12 在独立工作树中从 Vime `c288d77` 和 Vime-Android `789de36` 提取。独立 Git 仓库的初始快照为 `3ec8b44`，目前仅在本机，iOS 工程保留同一源码树的[本地 Swift 包](../../Packages/VimeEngine/README.md)，可以单独检出本分支构建。正式仓库和发布版本尚未切换。
+2026-12-12 在独立工作树中从 Vime `c288d77` 和 Vime-Android `789de36` 提取，现为 [Vime-Engine](https://github.com/Voltline/Vime-Engine) 仓库。iOS 工程保留同一源码树的[本地 Swift 包](../../Packages/VimeEngine/README.md)，可以单独检出本分支构建。2026-12-14 追平 Vime dev `79855910`，内嵌快照为 Vime-Engine `feat/sync-ios-dev` 的 `c620723`。正式仓库和发布版本尚未切换。
 
 ## 代码边界
 
@@ -12,7 +12,7 @@
 | `Shared`、`Keyboard`、`Vime` | UIKit、SwiftUI、剪贴板、字体、皮肤、系统交互、App 与扩展入口 |
 | `Vime-Android/engine` | C 入口、JNI、动态库产品和引擎指纹。Kotlin 仍加载 `libVimeEngine.so` |
 
-App 与键盘扩展均链接 `VimeCore`。只有扩展链接 `VimeDictionary`，带入 azooKey 默认词典。azooKey 的版本由包清单指定。会话之间仍有相互依赖，暂时共用一个 Swift 模块。宿主使用显式导入和 public 接口，只有测试目标能访问内部实现。
+App 与键盘扩展均链接 `VimeCore`，其中包含 C++ 原生引擎（`Native/` 的 `VimeNative`）。只有扩展链接 `VimeDictionary`，带入 azooKey 默认词典。azooKey 的版本由包清单指定。会话之间仍有相互依赖，暂时共用一个 Swift 模块。宿主使用显式导入和 public 接口，只有测试目标能访问内部实现。
 
 原来的安卓补丁已纳入源码。禁止学习的输入框在中日韩会话和异步工作队列中传递该策略，日语时间转换只在 Android 使用宿主时区。韩英词表异步加载完成后检查当前组合状态。迁移没有改动键位存档格式。
 
@@ -22,6 +22,15 @@ App 与键盘扩展均链接 `VimeCore`。只有扩展链接 `VimeDictionary`，
 - 重新生成 Rime 依赖请使用 `Scripts/vendor_rime.py`。同步更新了词库、拼音生成和测试选择脚本。独立包内的 Rime 测试用 `VIME_RIME_DATA` 指向预编译的 RimeData.bundle。
 - 中文测评由 App 处理设备连接、传输和状态显示，`ChineseEvaluation` 仅随 `VIME_EVAL` 构建。发布包沿用原有归档保护。
 - 引擎可在没有 App 源码的目录执行 `swift test`。在 iOS 根目录执行 `Scripts/test.sh --module zh,ja,ko` 检查宿主集成。完整测试和模拟器租用遵循[测试流程](../Process/Testing.md)。安卓使用 `scripts/verify_engine.py` 核对源码，再做交叉编译、设备回归和候选顺序比对。
+
+## 原生引擎接入
+
+键盘可以改用原生引擎：每种语言一个 `NativeInputSession`，共用进程内的 `NativeEngine.bundled()`。
+
+- 开关为 `vime.nativeEngine`，默认关闭，只对本机生效，不进备份。设置的“转换与联想”页底部“预览”分组在键盘带有词库时显示。切换后键盘就地换用另一引擎，正在输入的内容先提交。
+- 词库 `native.vdict` 由 `Scripts/build_native_dictionary.sh` 生成，包含中日韩英全部布局和本仓库的补充词表，约 90 MiB，只随键盘扩展打包。宿主读取的辅助表（外来语、联想屏蔽、学习排除、韩语词表等）沿用 `Shared/Resources` 中的文件，拆字表 `vime_radical.dict.yaml` 放在词库旁。两份生成文件暂不入库：缺少词库时设置不显示开关，键盘继续使用原引擎。
+- 个人词库在扩展的 App Group 中，App 使用自己的副本，与 Rime 学习词库的划分相同。原引擎的学习数据不会自动迁入（见 `Native/README.md` 的迁移工具）。
+- 宿主代码不再按会话类型判断语言。`KeyboardView+Engines.swift` 提供主语言、天地人键盘和韩语纠错所需的组字状态。
 
 ## 依赖版本
 

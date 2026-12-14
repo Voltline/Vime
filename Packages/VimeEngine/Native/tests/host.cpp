@@ -527,6 +527,13 @@ int main(int argc, char **argv) {
     }
     send("setMode", "", 0, 0);
 
+    // Emoji candidates come in the skin tone last chosen for them.
+    send("emojiTones", "👋\t👋🏽\n");
+    auto toned = send("type", "nihao");
+    CHECK(contains(toned, "\"text\":\"👋🏽\"") && !contains(toned, "\"text\":\"👋\""));
+    send("clearComposition");
+    send("emojiTones", "");
+
     // The client's model may replace the next-word list after a commit.
     send("configure", "", VIME_PREF_SUGGESTIONS);
     auto nihao = send("type", "nihao");

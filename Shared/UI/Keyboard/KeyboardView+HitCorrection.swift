@@ -10,9 +10,8 @@ extension KeyboardView {
         case .japanese: return KeyHitCorrection.romajiPrior(after: session.raw + held)
         case .chinese: return chinesePrior(after: session.raw + held)
         case .korean:
-            guard let koreanSession = session as? KoreanInputSession else { return nil }
-            let jamos = HangulComposer.decomposeToJamo(koreanSession.composition) + Array(held)
-            return KoreanKeyPrior.prior(afterJamos: jamos, activeState: koreanSession.activeSyllableState)
+            let jamos = HangulComposer.decomposeToJamo(session.composition) + Array(held)
+            return KoreanKeyPrior.prior(afterJamos: jamos, activeState: session.activeHangulSyllable)
         case .english:
             // An address, a user name or a field with autocorrection off
             // takes letters as tapped, not nudged toward English words.

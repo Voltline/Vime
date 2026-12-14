@@ -426,6 +426,9 @@ struct vime_host {
         bool empty() const { return replacements.empty() && contacts.empty() && shortcuts.empty(); }
     } system_lexicon;
 
+    /// The skin tone last chosen for each emoji, base form to toned form.
+    std::unordered_map<std::string, std::string> emoji_tones;
+
     /// Lines of `kind TAB key TAB text`: r for a Chinese replacement spelled
     /// in letters, c for a contact name by its pinyin, j for a Japanese
     /// replacement by its kana.
@@ -599,6 +602,8 @@ struct vime_host {
             for (size_t i = 0; i < emoji_list.size(); ++i) {
                 // One exact lead emoji may follow three words. Keep eight words before the rest.
                 const size_t pos = std::min(items.size(), i == 0 && promote_first ? 3u : 8 + i);
+                // In the skin tone last chosen for it.
+                if (auto toned = emoji_tones.find(emoji_list[i]); toned != emoji_tones.end()) emoji_list[i] = toned->second;
                 items.insert(items.begin() + pos, DisplayItem{true, 0, std::move(emoji_list[i]), "", 0, VIME_LITERAL, ""});
             }
         }
@@ -1167,6 +1172,18 @@ struct vime_host {
             return configure(value);
         }
         if (cmd == "systemLexicon") return set_system_lexicon(text);
+        if (cmd == "emojiTones") {
+            // Lines of `base TAB toned`.
+            emoji_tones.clear();
+            for (std::string_view rest = text; !rest.empty();) {
+                auto end = rest.find('\n');
+                auto line = rest.substr(0, end);
+                rest = end == rest.npos ? std::string_view{} : rest.substr(end + 1);
+                if (auto tab = line.find('\t'); tab != line.npos && tab && tab + 1 < line.size())
+                    emoji_tones[std::string(line.substr(0, tab))] = std::string(line.substr(tab + 1));
+            }
+            return VIME_OK;
+        }
         if (cmd == "setSuggestions") {
             // The client's model reorders the next-word list, one word a
             // line. A list that has moved on since is not replaced.

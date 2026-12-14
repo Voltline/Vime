@@ -16,6 +16,17 @@ final class CompositionTests: XCTestCase {
         XCTAssertEqual(composer.text, "한그")
     }
 
+    func testActiveSyllableFollowsTheComposedText() {
+        // What HangulComposer itself reports after the same jamo.
+        for jamos in ["ㄱ", "ㅏ", "ㄱㅏ", "ㅎㅏㄴ", "ㅎㅏㄴㄱ", "ㄱㅘ", "ㄲ"] {
+            var composer = HangulComposer()
+            for jamo in jamos { composer.input(jamo) }
+            XCTAssertEqual(HangulComposer.ActiveSyllable(endOf: composer.text), composer.activeState, jamos)
+        }
+        XCTAssertNil(HangulComposer.ActiveSyllable(endOf: ""))
+        XCTAssertNil(HangulComposer.ActiveSyllable(endOf: "a"))
+    }
+
     func testEnglishWarmupPublishesLoadedWords() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".bundle")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

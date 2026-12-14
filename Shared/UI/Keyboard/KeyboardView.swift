@@ -72,7 +72,11 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         // The keys are rebuilt at most once below, whatever asked for it.
         var needsRebuild = false, switched = false
         if followsInputLanguage, let previous, next.inputLanguage != previous.inputLanguage {
-            switchSession(to: Self.session(for: next.inputLanguage)) // Rebuilds with the new layout already.
+            switchSession(to: Self.session(for: next.inputLanguage, native: next.nativeEngine)) // Rebuilds with the new layout already.
+            switched = true
+        } else if followsInputLanguage, let previous, next.nativeEngine != previous.nativeEngine {
+            // The same language through the other engine.
+            switchSession(to: Self.session(for: next.inputLanguage, native: next.nativeEngine))
             switched = true
         } else if next.chineseInputEnabled != previous?.chineseInputEnabled
                     || next.japaneseInputEnabled != previous?.japaneseInputEnabled
@@ -141,11 +145,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     }
 
     /// The primary language owned by the current session (even while temporarily in English).
-    var activePrimaryLanguage: KeyboardInputLanguage {
-        if session is ChineseInputSession { return .chinese }
-        if session is KoreanInputSession { return .korean }
-        return .japanese
-    }
+    var activePrimaryLanguage: KeyboardInputLanguage { session.primaryLanguage }
 
     /// Other enabled primary languages reachable by swiping up on the language key,
     /// preserving canonical left-to-right order (`あ`, `中`, `한`):
@@ -251,19 +251,6 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         }
     }
 
-    /// Creates the input session for the given primary language.
-    /// Never loads Chinese Rime or Korean lexicon data unless that language is selected.
-    static func session(for language: KeyboardInputLanguage) -> any KeyboardInputSession {
-        switch language {
-        case .chinese:
-            return ChineseInputSession.bundled() ?? KeyboardSession(asynchronousCandidates: true)
-        case .korean:
-            return KoreanInputSession()
-        case .japanese, .english:
-            return KeyboardSession(asynchronousCandidates: true)
-        }
-    }
-
     /// Connects a session to this view and applies the current preferences.
     private func bind(_ session: any KeyboardInputSession) {
         session.setCandidatePresentationPreparation { KeyboardCandidateTextMetrics.prepare($0, first: $1) }
@@ -284,6 +271,10 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         session.setLiveConversion(preferences.liveConversion)
         session.setJapanesePunctuation(preferences.japanesePunctuation)
         (session as? ChineseInputSession)?.emojiTonesProvider = { [weak self] in self?.preferences.emojiTones ?? [:] }
+        if let native = session as? NativeInputSession {
+            native.emojiTonesProvider = { [weak self] in self?.preferences.emojiTones ?? [:] }
+            native.selectedTextProvider = { [weak self] in self?.selectedTextProvider?() }
+        }
         applyNeuralRetry()
         session.onCommittedEdits = { [weak self] batch in
             guard let self, batch.hostEpoch == self.session.hostEpoch else { return }
@@ -685,11 +676,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var bopomofoActive = false
     /// The language whose layout the settings panel offers.
     var layoutLanguage: KeyboardInputLanguage? {
-        switch session {
-        case is ChineseInputSession: .chinese
-        case is KoreanInputSession: .korean
-        default: .japanese
-        }
+        session.primaryLanguage
     }
     /// The shape code layout (仓颉, 速成, 五笔) whose roots the letter keys show.
     /// The 26-key pinyin layouts, whose held vowels offer the four tones.
@@ -717,7 +704,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
 
     override convenience init(frame: CGRect) {
         let preferences = KeyboardPreferences()
-        self.init(frame: frame, session: Self.session(for: preferences.inputLanguage), preferences: preferences,
+        self.init(frame: frame, session: Self.session(for: preferences.inputLanguage, native: preferences.nativeEngine), preferences: preferences,
                   followsInputLanguage: true)
     }
 
