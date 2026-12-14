@@ -18,6 +18,7 @@ final class KeyboardLanguageSwitchTests: XCTestCase {
     private func keyboard() throws -> (KeyboardView, KeyboardPreferences) {
         try XCTSkipIf(RimeEngine.bundledData == nil, "RimeData.bundle is not bundled")
         let preferences = KeyboardPreferences(defaults: try XCTUnwrap(UserDefaults(suiteName: suite)))
+        preferences.nativeEngine = false // These cover the older engines.
         let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 440, height: 350),
                                     session: KeyboardView.session(for: preferences.inputLanguage), preferences: preferences)
         keyboard.followsInputLanguage = true
@@ -59,6 +60,7 @@ final class KeyboardLanguageSwitchTests: XCTestCase {
 
     func testLeavingALanguageReleasesItsModels() throws {
         let preferences = KeyboardPreferences(defaults: try XCTUnwrap(UserDefaults(suiteName: suite)))
+        preferences.nativeEngine = false // These cover the older engines.
         let leaving = ModelHoldingSession()
         let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 440, height: 350), session: leaving,
                                     preferences: preferences)
@@ -178,6 +180,7 @@ final class KeyboardLanguageSwitchTests: XCTestCase {
 
     func testChineseInputIsOnByDefaultWithPinyinLookup() throws {
         let preferences = KeyboardPreferences(defaults: try XCTUnwrap(UserDefaults(suiteName: suite)))
+        preferences.nativeEngine = false // These cover the older engines.
         XCTAssertTrue(preferences.chineseInputEnabled)
         XCTAssertTrue(preferences.pinyinLookupInJapanese)
     }
@@ -277,6 +280,7 @@ final class KeyboardLanguageSwitchTests: XCTestCase {
 
     func testPinyinLookupDependsOnChineseInput() throws {
         let preferences = KeyboardPreferences(defaults: try XCTUnwrap(UserDefaults(suiteName: suite)))
+        preferences.nativeEngine = false // These cover the older engines.
         preferences.chineseInputEnabled = false
         XCTAssertFalse(preferences.pinyinLookupInJapanese, "part of Chinese input")
         preferences.chineseInputEnabled = true

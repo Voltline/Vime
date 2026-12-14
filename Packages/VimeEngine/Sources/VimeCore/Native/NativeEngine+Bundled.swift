@@ -19,11 +19,19 @@ extension NativeEngine {
         let store = personalStoreDirectory()
         try? fileManager.createDirectory(at: caches, withIntermediateDirectories: true)
         try? fileManager.createDirectory(at: store, withIntermediateDirectories: true)
+        let started = ProcessInfo.processInfo.systemUptime
+        let size = (try? dictionary.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Double.init) ?? -1
         do {
             shared = try NativeEngine(dictionary: dictionary, privateCache: caches,
                                       personalStore: store.appendingPathComponent("personal.vusr"))
+            var fields = KeyboardDiagnosticLog.memory()
+            fields["ms"] = (ProcessInfo.processInfo.systemUptime - started) * 1000
+            fields["dictionaryMiB"] = size / 1_048_576
+            KeyboardDiagnosticLog.record(.engineOpened, fields)
         } catch {
             openFailed = true
+            KeyboardDiagnosticLog.record(.engineOpenFailed, ["ms": (ProcessInfo.processInfo.systemUptime - started) * 1000,
+                                                             "dictionaryMiB": size / 1_048_576])
         }
         return shared
     }

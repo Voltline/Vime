@@ -17,6 +17,8 @@ struct VimeApp: App {
         if ZhEvalRunner.isRequested { return }
 #endif
         VimeExtensionAudit.configureFromLaunchArguments()
+        KeyboardDiagnosticLog.start(.app)
+        DiagnosticMetricsCollector.shared.start()
         Task { await StorefrontRecorder.record() }
 #if DEBUG || VIME_EXTENSION_AUDIT
         // Reproducible settings for opt-in tests of the installed extension.

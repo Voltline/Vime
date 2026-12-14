@@ -55,6 +55,9 @@ class KeyboardViewController: UIInputViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        // Before the keyboard view exists, so opening the engine is logged.
+        KeyboardDiagnosticLog.start(.keyboard, header: ["fullAccess": hasFullAccess])
+        KeyboardDiagnosticLog.record(.viewDidLoad, KeyboardDiagnosticLog.memory())
         Self.liveControllers.add(self)
         logLifecycle("loaded")
         if Self.compensatesHostPadding, let own = Bundle.main.bundleIdentifier {
@@ -198,6 +201,10 @@ class KeyboardViewController: UIInputViewController {
         }
         logLifecycle("appearing")
         VimeExtensionAudit.recordLifecycle(event: .viewWillAppear)
+        KeyboardDiagnosticLog.setVisible(true)
+        KeyboardDiagnosticLog.record(.viewWillAppear, KeyboardDiagnosticLog.memory(),
+                                     tags: ["engine": keyboard.usesNativeEngine ? "native" : "legacy",
+                                            "language": keyboard.activePrimaryLanguage.rawValue])
         host.abandon()
         consumedLineContext = nil
         keyboard.resetComposition()
@@ -261,6 +268,7 @@ class KeyboardViewController: UIInputViewController {
     override func viewWillDisappear(_ animated: Bool) {
         logLifecycle("disappearing")
         VimeExtensionAudit.recordLifecycle(event: .viewWillDisappear)
+        KeyboardDiagnosticLog.record(.viewWillDisappear, KeyboardDiagnosticLog.memory())
         if Self.compensatesHostPadding, let own = Bundle.main.bundleIdentifier {
             let list = UserDefaults(suiteName: "com.apple.keyboard.preferences")?.array(forKey: "KeyboardsCurrentAndNext") as? [String]
             KeyboardHostPadding.SessionTracker.shared.endShowing(
@@ -302,6 +310,8 @@ class KeyboardViewController: UIInputViewController {
             input.detachKeyboard()
         }
         VimeExtensionAudit.recordLifecycle(event: .viewDidDisappear)
+        KeyboardDiagnosticLog.record(.viewDidDisappear, KeyboardDiagnosticLog.memory())
+        KeyboardDiagnosticLog.setVisible(false)
         logLifecycle("hidden-cleanup-enqueued")
     }
 
@@ -309,6 +319,8 @@ class KeyboardViewController: UIInputViewController {
         super.didReceiveMemoryWarning()
         logLifecycle("memory-warning")
         VimeExtensionAudit.recordLifecycle(event: .memoryWarning)
+        KeyboardDiagnosticLog.record(.memoryWarning, KeyboardDiagnosticLog.memory(),
+                                     tags: ["engine": keyboard.usesNativeEngine ? "native" : "legacy"])
         keyboard.handleMemoryPressure()
         scheduleModelResume()
     }

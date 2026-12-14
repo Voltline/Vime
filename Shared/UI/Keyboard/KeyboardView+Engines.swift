@@ -56,9 +56,18 @@ extension KeyboardView {
     /// data unless that language is selected.
     static func session(for language: KeyboardInputLanguage,
                         native: Bool = false) -> any KeyboardInputSession {
-        if native, let engine = NativeEngine.bundled() {
-            return NativeInputSession(language: language == .english ? .japanese : language, engine: engine)
+        if native {
+            if let engine = NativeEngine.bundled() {
+                KeyboardDiagnosticLog.record(.sessionCreated, tags: ["engine": "native", "language": language.rawValue])
+                return NativeInputSession(language: language == .english ? .japanese : language, engine: engine)
+            }
+            // The keyboard never turns the setting off itself. Only a
+            // dictionary that is missing or fails its check lands here, and
+            // the log says so, since nothing could be typed otherwise.
+            KeyboardDiagnosticLog.record(.engineFallback, tags: ["language": language.rawValue,
+                "reason": NativeEngine.bundledDictionary == nil ? "missing_dictionary" : "open_failed"])
         }
+        KeyboardDiagnosticLog.record(.sessionCreated, tags: ["engine": "legacy", "language": language.rawValue])
         switch language {
         case .chinese:
             return ChineseInputSession.bundled() ?? KeyboardSession(asynchronousCandidates: true)

@@ -76,14 +76,34 @@ public final class NativeInputSession: KeyboardInputSession {
     private func run(_ command: String, value: Int32 = 0, extra: Int32 = 0, text: String = "",
                      revision: UInt64 = 0) -> [KeyboardEdit] {
         activate()
+        let started = ProcessInfo.processInfo.systemUptime
         do {
-            let edits = accept(try host.send(command, value: value, extra: extra, text: text, revision: revision))
+            let next = try host.send(command, value: value, extra: extra, text: text, revision: revision)
+            Self.log(command, since: started, candidates: next.candidates.count)
+            let edits = accept(next)
             scheduleRanking()
             return edits
         } catch {
+            Self.log(command, since: started, error: error)
             refreshState()
             return []
         }
+    }
+
+    /// The command's name and time for the diagnostic log; never its text.
+    private static func log(_ command: String, since started: TimeInterval, candidates: Int? = nil, error: Error? = nil) {
+        guard KeyboardDiagnosticLog.isActive else { return }
+        var status: Int32?
+        switch error as? NativeSession.Failure {
+        case nil: status = error == nil ? nil : -9
+        case .stale: status = 5
+        case .engine(let code): status = code
+        case .dictionary: status = -1
+        case .request: status = -2
+        case .invalidText: status = -3
+        }
+        KeyboardDiagnosticLog.nativeCommand(command, milliseconds: (ProcessInfo.processInfo.systemUptime - started) * 1000,
+                                            status: status, candidates: candidates)
     }
 
     /// Keeps `next` as the current frame and returns its edits.
@@ -370,6 +390,7 @@ public final class NativeInputSession: KeyboardInputSession {
     public func chooseCandidate(_ token: CandidateSelectionToken) -> [KeyboardEdit] {
         guard token.sessionID == sessionID else { return [] }
         if let expanded, token.generation == expanded.generation {
+            KeyboardDiagnosticLog.count("select.expanded.index.\(min(token.index, 50) / 10 * 10)")
             return run("selectExpanded", value: Int32(token.index), revision: expanded.frame.revision)
         }
         var index = token.index
@@ -382,11 +403,18 @@ public final class NativeInputSession: KeyboardInputSession {
         }
         guard let frame, frame.candidates.indices.contains(index) else { return [] }
         activate()
+        // Which position was chosen, and from which list: no text.
+        KeyboardDiagnosticLog.count("select.\(frame.composing ? "composition" : "suggestion").index.\(min(index, 10))")
+        if rankedFrom != nil { KeyboardDiagnosticLog.count("select.modelRanked") }
+        let started = ProcessInfo.processInfo.systemUptime
         do {
-            let edits = accept(try host.select(index, in: frame))
+            let next = try host.select(index, in: frame)
+            Self.log("select", since: started, candidates: next.candidates.count)
+            let edits = accept(next)
             scheduleRanking()
             return edits
         } catch {
+            Self.log("select", since: started, error: error)
             refreshState()
             return []
         }
@@ -574,7 +602,10 @@ public final class NativeInputSession: KeyboardInputSession {
         try? host.didApply(pending.frame, accepted: false, eventID: 0)
     }
 
-    public func handleMemoryPressure() { run("handleMemoryPressure") }
+    public func handleMemoryPressure() {
+        run("handleMemoryPressure")
+        KeyboardDiagnosticLog.record(.memoryPressureHandled, KeyboardDiagnosticLog.memory(), tags: ["engine": "native"])
+    }
     public func releaseInactiveResources() { run("releaseInactiveResources") }
     public func setCandidatePresentationPreparation(_ prepare: @escaping @Sendable (CandidatePresentation, Bool) -> Void) {
         self.prepare = prepare

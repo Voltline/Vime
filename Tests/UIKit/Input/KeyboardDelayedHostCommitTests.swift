@@ -3,6 +3,21 @@ import UIKit
 
 @MainActor
 final class KeyboardDelayedHostCommitTests: XCTestCase {
+    // These cover the older engines' delayed host commits.
+    private var previousNativeEngine: Any?
+
+    override func setUp() {
+        super.setUp()
+        let store = KeyboardPreferences().store
+        previousNativeEngine = store.object(forKey: "vime.nativeEngine")
+        store.set(false, forKey: "vime.nativeEngine")
+    }
+
+    override func tearDown() {
+        KeyboardPreferences().store.set(previousNativeEngine, forKey: "vime.nativeEngine")
+        super.tearDown()
+    }
+
     func testCalculationReplacementReceiptsPreserveNewInputAcrossQueuedHostStages() throws {
         let preferences = KeyboardPreferences(), previousLayout = preferences.nineKeyNumbers
         let previousSymbols = preferences.numberSymbols

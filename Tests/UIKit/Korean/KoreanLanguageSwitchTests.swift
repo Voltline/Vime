@@ -16,7 +16,9 @@ final class KoreanLanguageSwitchTests: XCTestCase {
     }
 
     private func makePreferences() throws -> KeyboardPreferences {
-        KeyboardPreferences(defaults: try XCTUnwrap(UserDefaults(suiteName: suite)))
+        let preferences = KeyboardPreferences(defaults: try XCTUnwrap(UserDefaults(suiteName: suite)))
+        preferences.nativeEngine = false // These cover the older engines.
+        return preferences
     }
 
     private func makeKeyboard(_ preferences: KeyboardPreferences) -> KeyboardView {

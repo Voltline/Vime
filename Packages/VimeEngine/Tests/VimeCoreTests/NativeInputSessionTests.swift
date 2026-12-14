@@ -50,6 +50,39 @@ final class NativeInputSessionTests: XCTestCase {
         XCTAssertNil(session.markedText)
     }
 
+    func testDiagnosticLogKeepsTimingsButNothingTyped() throws {
+        let logs = folder.appendingPathComponent("logs")
+        KeyboardDiagnosticLog.directoryOverride = logs
+        defer { KeyboardDiagnosticLog.stop(); KeyboardDiagnosticLog.directoryOverride = nil }
+        KeyboardDiagnosticLog.start(.keyboard)
+        XCTAssertTrue(KeyboardDiagnosticLog.isActive)
+        KeyboardDiagnosticLog.setVisible(true)
+        let session = NativeInputSession(language: .chinese, engine: try engine())
+        session.reset(preservingContext: false)
+        _ = session.type("nihao")
+        _ = session.chooseCandidate(try token("你好", in: session))
+        _ = session.type("zhongwen")
+        _ = session.backspace()
+        KeyboardDiagnosticLog.record(.memoryWarning, KeyboardDiagnosticLog.memory())
+        KeyboardDiagnosticLog.flush()
+
+        let text = try KeyboardDiagnosticLog.files().filter { $0.pathExtension == "jsonl" }
+            .map { try String(contentsOf: $0, encoding: .utf8) }.joined()
+        let lines = text.split(separator: "\n").map { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] }
+        XCTAssertFalse(lines.contains { $0 == nil }, "every line is JSON")
+        let kinds = Set(lines.compactMap { $0?["t"] as? String })
+        XCTAssertTrue(kinds.isSuperset(of: ["header", "event", "sample", "timing"]), "\(kinds)")
+        let timing = try XCTUnwrap(lines.compactMap { $0 }.last { $0["t"] as? String == "timing" })
+        let native = try XCTUnwrap(timing["native"] as? [String: [String: Double]])
+        XCTAssertEqual(native["type"]?["count"], 2)
+        XCTAssertEqual(native["select"]?["count"], 1)
+        XCTAssertNotNil((timing["counters"] as? [String: Int])?["select.composition.index.0"] ?? (timing["counters"] as? [String: Int])?.keys.first { $0.hasPrefix("select.composition.index.") }.map { _ in 1 })
+        XCTAssertTrue(text.contains("memory_warning"))
+        for typed in ["nihao", "你好", "zhongwen", "中文", "zhong", "中"] {
+            XCTAssertFalse(text.contains(typed), "the log holds \(typed)")
+        }
+    }
+
     func testJapaneseKatakanaModeAndKanaEdits() throws {
         let session = NativeInputSession(language: .japanese, engine: try engine())
         session.reset(preservingContext: false)

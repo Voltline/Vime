@@ -71,6 +71,12 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         }
         // The keys are rebuilt at most once below, whatever asked for it.
         var needsRebuild = false, switched = false
+        if let previous, previous.chineseLayout != next.chineseLayout || previous.shuangpinScheme != next.shuangpinScheme
+            || previous.kanaLayout != next.kanaLayout {
+            KeyboardDiagnosticLog.record(.layoutChanged, tags: ["chineseLayout": next.chineseLayout.rawValue,
+                "shuangpin": next.shuangpinScheme.rawValue, "kana": String(next.kanaLayout),
+                "koreanTenKey": String(preferences.koreanTenKey)])
+        }
         if followsInputLanguage, let previous, next.inputLanguage != previous.inputLanguage {
             switchSession(to: Self.session(for: next.inputLanguage, native: next.nativeEngine)) // Rebuilds with the new layout already.
             switched = true
@@ -309,6 +315,9 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     /// Replaces the input language's session. What was being typed goes to
     /// the host first; the old session sends nothing afterwards.
     func switchSession(to next: any KeyboardInputSession) {
+        KeyboardDiagnosticLog.record(.sessionSwitched, tags: [
+            "from": session.primaryLanguage.rawValue, "fromEngine": session is NativeInputSession ? "native" : "legacy",
+            "to": next.primaryLanguage.rawValue, "toEngine": next is NativeInputSession ? "native" : "legacy"])
         apply(session.confirmAll())
         session.finishLearningFeedback()
         session.reset()

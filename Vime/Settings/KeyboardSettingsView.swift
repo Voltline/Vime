@@ -58,6 +58,9 @@ struct KeyboardSettingsView: View {
                     .accessibilityIdentifier("vime.settings.diagnostics")
                 Divider().padding(.leading, 16)
 #endif
+                NavigationLink { EngineDiagnosticsView() } label: { SettingsListRow(title: "引擎与日志") }
+                    .accessibilityIdentifier("vime.settings.engineDiagnostics")
+                Divider().padding(.leading, 16)
                 NavigationLink { AboutVimeView() } label: { SettingsListRow(title: "关于 Vime", value: summary.appVersion) }
                     .accessibilityIdentifier("vime.settings.about")
             }
@@ -468,7 +471,6 @@ struct KeyboardInputSettingsView: View {
     @AppStorage private var japaneseFullWidthSymbols: Bool
     @AppStorage private var japanesePunctuation: JapanesePunctuationStyle
     @AppStorage private var correctionSpellingHints: Bool
-    @AppStorage private var nativeEngine: Bool
     @AppStorage private var radicalLookup: Bool
     @AppStorage private var chineseDateFormat: String
     @AppStorage private var chineseTimeFormat: String
@@ -491,7 +493,6 @@ struct KeyboardInputSettingsView: View {
         _japaneseFullWidthSymbols = AppStorage(wrappedValue: prefs.japaneseFullWidthSymbols, "vime.japaneseFullWidthSymbols", store: prefs.store)
         _japanesePunctuation = AppStorage(wrappedValue: prefs.japanesePunctuation, "vime.japanesePunctuation", store: prefs.store)
         _correctionSpellingHints = AppStorage(wrappedValue: prefs.correctionSpellingHints, "vime.correctionSpellingHints", store: prefs.store)
-        _nativeEngine = AppStorage(wrappedValue: prefs.nativeEngine, "vime.nativeEngine", store: prefs.store)
         _radicalLookup = AppStorage(wrappedValue: prefs.chineseRadicalLookup, "vime.chineseRadicalLookup", store: prefs.store)
         _ranking = AppStorage(wrappedValue: prefs.candidateRanking, "vime.candidateRanking", store: prefs.store)
         _suggestions = AppStorage(wrappedValue: prefs.phraseSuggestions, "vime.phraseSuggestions", store: prefs.store)
@@ -635,13 +636,6 @@ struct KeyboardInputSettingsView: View {
                 Toggle(isOn: $englishContractions) { Text("自动补上撇号"); Text("按空格时把 dont 改成 don't、i 改成 I；紧接着按删除可撤销") }
                     .accessibilityIdentifier("vime.settings.englishContractions")
             } header: { LanguageHeader(glyph: "A", title: "英文") }
-            // Only builds that carry the native dictionary offer it.
-            if NativeEngine.bundledDictionary != nil {
-                Section {
-                    Toggle(isOn: $nativeEngine) { Text("新输入引擎"); Text("中日韩共用一套本地引擎。学习数据与原引擎分开保存") }
-                        .accessibilityIdentifier("vime.settings.nativeEngine")
-                } header: { Text("预览") }
-            }
         }
         .appReadableList()
         // Rows that depend on a switch open and close with it.
