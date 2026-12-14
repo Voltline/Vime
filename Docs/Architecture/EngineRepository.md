@@ -1,6 +1,6 @@
 # 输入引擎独立试验
 
-2026-12-12 在独立工作树中从 Vime `c288d77` 和 Vime-Android `789de36` 提取，现为 [Vime-Engine](https://github.com/Voltline/Vime-Engine) 仓库。iOS 工程保留同一源码树的[本地 Swift 包](../../Packages/VimeEngine/README.md)，可以单独检出本分支构建。2026-12-14 追平 Vime dev `79855910`，内嵌快照为 Vime-Engine `feat/sync-ios-dev` 的 `c620723`。正式仓库和发布版本尚未切换。
+2026-12-12 在独立工作树中从 Vime `c288d77` 和 Vime-Android `789de36` 提取，现为 [Vime-Engine](https://github.com/Voltline/Vime-Engine) 仓库。iOS 工程保留同一源码树的[本地 Swift 包](../../Packages/VimeEngine/README.md)，可以单独检出本分支构建。2026-12-14 追平 Vime dev `79855910`，内嵌快照为 Vime-Engine `feat/native-engine` 的 `acaa591`。正式仓库和发布版本尚未切换。
 
 ## 代码边界
 
