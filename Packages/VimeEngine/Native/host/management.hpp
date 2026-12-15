@@ -1,5 +1,6 @@
 #pragma once
 #include "chinese.hpp"
+#include "exclusions.hpp"
 #include "json.hpp"
 #include "personal.hpp"
 #include "presentation.hpp"
@@ -68,7 +69,8 @@ inline std::string spelling(std::string_view reading, bool initials = false) {
     return out;
 }
 
-inline std::string import_learned(Personal &store, const vime_dictionary *dictionary, std::string_view encoded) {
+inline std::string import_learned(Personal &store, const vime_dictionary *dictionary, std::string_view encoded,
+                                  const ExclusionList *exclusions = nullptr) {
     auto bytes = unbase64(encoded, 4 * 1024 * 1024);
     std::string_view source = bytes;
     if (source.starts_with("\xEF\xBB\xBF")) source.remove_prefix(3);
@@ -88,7 +90,7 @@ inline std::string import_learned(Personal &store, const vime_dictionary *dictio
             auto parsed = std::from_chars(number.data(), end, count);
             valid = valid && parsed.ec == std::errc{} && parsed.ptr == end && count;
         }
-        if (!valid) { ++skipped; continue; }
+        if (!valid || (exclusions && exclusions->matches(surface))) { ++skipped; continue; }
         auto &row = rows[{VIME_ZH, spelling(reading), reading, std::string(surface), VIME_LEARNED}];
         row.count = std::max(row.count, std::min(1000u, count));
     }
@@ -113,8 +115,9 @@ struct LearnedRequest {
     }
 
     std::string run(Personal &store, const vime_dictionary *dictionary,
-                    bool ja_ready = false, bool zh_ready = false) const {
-        if (language == "zh" && operation == "import") return import_learned(store, dictionary, data);
+                    bool ja_ready = false, bool zh_ready = false,
+                    const ExclusionList *exclusions = nullptr) const {
+        if (language == "zh" && operation == "import") return import_learned(store, dictionary, data, exclusions);
         if (language != "zh" && language != "ja" && language != "ko" &&
             !(language == "all" && (operation == "summary" || operation == "clear"))) throw VIME_INVALID_INPUT;
         if (operation == "clear" || operation == "forget") {

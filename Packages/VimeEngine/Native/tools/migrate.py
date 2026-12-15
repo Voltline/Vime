@@ -87,6 +87,7 @@ def migrate(inputs, binary, output, dry_run=False):
             for item in row[3:]:
                 if not item or len(item.encode()) > 1024 or any(ord(c) < 32 or ord(c) == 127 for c in item):
                     raise ValueError("Invalid user field")
+            # keys is capped at 128 Unicode scalars (matching personal.cpp max_input; up to 1024 UTF-8 bytes above).
             if len(row[3]) > 128 or not -2147483648 <= row[2] <= 1000000:
                 raise ValueError("Input exceeds store limits")
             payload = "\t".join(map(str, row))

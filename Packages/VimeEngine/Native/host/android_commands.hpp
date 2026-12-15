@@ -19,9 +19,11 @@ struct Management {
 };
 Management management(vime_host *host);
 void reload_management(vime_host *host);
+class Personal;
 struct LearnedRequest;
 std::string learned_words(vime_host *host, const LearnedRequest &request,
                           bool ja_ready = false, bool zh_ready = false);
+std::string import_scel(vime_host *host, Personal &store, std::string_view bytes);
 using SwipeMap = std::map<char, std::string>;
 std::string resolve_tap(vime_host *host, double x, double y, unsigned bucket, char32_t touched,
                         std::span<const KeyBody> keys, bool prior, std::string_view held, int interval);

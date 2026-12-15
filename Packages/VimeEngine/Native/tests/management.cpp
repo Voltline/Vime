@@ -73,6 +73,31 @@ int main(int argc, char **argv) {
     try { CellDictionary{scel}.merge(store, dict); CHECK(false); }
     catch (decltype(VIME_INVALID_INPUT) status) { CHECK(status == VIME_INVALID_INPUT); }
     CHECK(store.words().size() == 4);
+    {
+        auto blocked = ExclusionList::encode_table({"尼好"}, {});
+        ExclusionList exclusions;
+        CHECK(exclusions.load_bytes(blocked.data(), blocked.size()));
+        Personal filtered("");
+        const auto imp = LearnedRequest{"import", "zh", "", "", base64("尼好\tni hao\t5\n好你\thao ni\t5\n")}
+                             .run(filtered, dict, false, false, &exclusions);
+        CHECK(imp == "{\"added\":1,\"skipped\":1}");
+        CHECK(filtered.words().size() == 1);
+        std::string scel2(0x2628, '\0');
+        auto p16 = [&](size_t pos, unsigned value) { scel2[pos] = char(value); scel2[pos + 1] = char(value >> 8); };
+        p16(0, 0x1540);
+        p16(0x130, U'词');
+        p16(0x1540, 2);
+        p16(0x1544, 1); p16(0x1546, 4); p16(0x1548, 'n'); p16(0x154a, 'i');
+        p16(0x154c, 2); p16(0x154e, 6); p16(0x1550, 'h'); p16(0x1552, 'a'); p16(0x1554, 'o');
+        for (unsigned v : {1u, 4u, 1u, 2u, 4u, unsigned(U'你'), unsigned(U'好'), 0u,
+                           1u, 4u, 1u, 2u, 4u, unsigned(U'尼'), unsigned(U'好'), 0u}) {
+            scel2.resize(scel2.size() + 2);
+            p16(scel2.size() - 2, v);
+        }
+        const auto mrg = CellDictionary{scel2}.merge(filtered, dict, &exclusions);
+        CHECK(mrg == "{\"name\":\"词\",\"added\":1,\"skipped\":1}");
+        CHECK(filtered.words().size() == 2);
+    }
     using V = plist::Value;
     V object{V::Map{
         {"vime.sound", V{true}}, {"offset", V{int64_t(-199)}}, {"vime.heightFactor", V{1.07}},

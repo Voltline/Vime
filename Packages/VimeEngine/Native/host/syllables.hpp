@@ -36,7 +36,7 @@ inline std::vector<std::string> exact_leading(std::string_view raw) {
     auto letters = strip_breaks(raw);
     if (letters.empty()) return {};
     for (char ch : letters) if (ch < 'a' || ch > 'z') return {};
-    const auto &valid = mandarin_syllables();
+    const auto &valid = mandarin_input_syllables();
     std::vector<std::string> result;
     const size_t max_len = std::min<size_t>(6, letters.size());
     for (size_t len = max_len; len >= 1; --len) {
@@ -93,7 +93,7 @@ inline std::vector<std::string> corrected_leading(std::string_view syllable,
     std::vector<std::string> found;
     std::unordered_set<std::string> seen(excluding.begin(), excluding.end());
     seen.emplace(syllable);
-    const auto &valid = mandarin_syllables();
+    const auto &valid = mandarin_input_syllables();
     auto add = [&](std::string spelling) {
         if (found.size() >= limit || !valid.contains(spelling) || !has_vowel(spelling)) return;
         if (seen.insert(spelling).second) found.push_back(std::move(spelling));

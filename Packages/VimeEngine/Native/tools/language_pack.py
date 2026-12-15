@@ -55,6 +55,48 @@ def toneless(syllable):
     return "".join(c for c in nfd if "a" <= c <= "z")
 
 
+def double_pinyin_alternate(syllable, scheme):
+    if scheme == "pyjj" and syllable[0] in "ae":
+        return syllable[0] + (syllable if len(syllable) == 1 else FINALS[scheme][syllable])
+    if syllable in ("ju", "qu", "xu", "yu"):
+        return syllable[0] + FINALS[scheme]["v"]
+    if scheme == "mspy" and syllable in ("lve", "nve"):
+        return syllable[0] + "v"
+    return ""
+
+
+_JYUT_RULES = (
+    (re.compile(r"^jy?([aeiou])"), r"y\1"),
+    (re.compile(r"^jyu"), "ju"),
+    (re.compile(r"yu(?!ng|k)"), "y"),
+    (re.compile(r"(g|k)u(?!ng|k)"), r"\1wu"),
+    (re.compile(r"eoi(?=\d)"), "eoy"),
+    (re.compile(r"eo"), "oe"),
+    (re.compile(r"oe"), "eo"),
+    (re.compile(r"aa(?=\d)"), "a"),
+)
+
+
+@lru_cache(None)
+def jyutping_forms(part):
+    forms = [part]
+    seen = {part}
+    for pat, repl in _JYUT_RULES:
+        for cur in list(forms):
+            nxt = pat.sub(repl, cur)
+            if nxt != cur and nxt not in seen:
+                seen.add(nxt)
+                forms.append(nxt)
+    out = []
+    out_seen = set()
+    for form in forms:
+        plain = re.sub("[1-6]", "", form)
+        if plain and plain not in out_seen:
+            out_seen.add(plain)
+            out.append(plain)
+    return tuple(out)
+
+
 @lru_cache(None)
 def double_pinyin(syllable, scheme):
     finals = FINALS[scheme]
@@ -548,6 +590,9 @@ def records(layouts, source, scheme, zh_supplements=(), zh_downweights=None,
                     code = double_pinyin(syllable, name)
                     if len(code) == 2:
                         yield "spCode", syllable, code, 0, name
+                    alt = double_pinyin_alternate(syllable, name)
+                    if len(alt) == 2 and alt != code:
+                        yield "spCode", syllable, alt, 1, name
     if layouts.intersection(("cangjie", "quick")):
         freq = counts(source("essay.txt"))
         shapes = {}
@@ -577,12 +622,49 @@ def records(layouts, source, scheme, zh_supplements=(), zh_downweights=None,
                     yield mode, " ".join(parts), text, cost(n), " ".join(parts)
     if "wubi" in layouts:
         for text, code, weight in table(source("wubi86.dict.yaml")):
-            if re.fullmatch("[a-z]+", code):
+            if re.fullmatch("[a-z]+", code) and not code.startswith("z"):
                 yield "wubi", code, text, cost(int(weight) / 100 if weight.isdigit() else 1), ""
     if "jyutping" in layouts:
         freq = counts(source("essay-cantonese.txt"))
         general = counts(source("essay.txt"))
         chars = {}
+        emitted_jyut = set()
+
+        def emit_jyutping(reading, text, total_cost):
+            parts = reading.split()
+            canonical = " ".join(re.sub("[1-6]", "", p) for p in parts)
+            if (text, reading, canonical) not in emitted_jyut:
+                emitted_jyut.add((text, reading, canonical))
+                yield "jyutping", reading, text, total_cost, canonical
+            if len(parts) <= 5:
+                per_forms = [jyutping_forms(p) for p in parts]
+                # Full-syllable variants derived from Rime speller algebra (eo/oe, aa/a, y/jy, etc.)
+                alt_keys = []
+                if len(parts) == 1:
+                    alt_keys.extend(per_forms[0][1:])
+                elif total_cost <= 14500:
+                    all_alt = " ".join(f[1] if len(f) > 1 else f[0] for f in per_forms)
+                    if all_alt != canonical:
+                        alt_keys.append(all_alt)
+                    if len(parts) == 2 and total_cost <= 12500:
+                        for idx, forms in enumerate(per_forms):
+                            if len(forms) > 1:
+                                variant = " ".join(f[0] if i != idx else forms[1] for i, f in enumerate(per_forms))
+                                if variant != canonical and variant not in alt_keys:
+                                    alt_keys.append(variant)
+                                    break
+                for variant in alt_keys:
+                    if (text, reading, variant) not in emitted_jyut:
+                        emitted_jyut.add((text, reading, variant))
+                        yield "jyutping", reading, text, total_cost + 200, variant
+                if (len(parts) == 2 and total_cost <= 11500) or (len(parts) >= 3 and total_cost <= 12800):
+                    init_canon = " ".join(f[0][0] for f in per_forms)
+                    init_y = " ".join(("y" if any(s.startswith("y") for s in f) else f[0][0]) for f in per_forms)
+                    for abbr in (init_canon, init_y):
+                        if abbr and (text, abbr) not in emitted_jyut:
+                            emitted_jyut.add((text, abbr))
+                            yield "jyutping", reading, text, total_cost + 4500, abbr
+
         for name in ("jyut6ping3.chars.dict.yaml", "jyut6ping3.words.dict.yaml"):
             for text, reading, weight in table(source(name)):
                 if not re.fullmatch(r"[a-z]+[1-6]( [a-z]+[1-6])*", reading):
@@ -603,14 +685,14 @@ def records(layouts, source, scheme, zh_supplements=(), zh_downweights=None,
                     # an arbitrary concatenation of independently common Hanzi.
                     independent = sum(cost(freq.get(c, 1)) for c in text)
                     weight = min(weight, max(1, independent - round(1000 * math.log(2))))
-                yield "jyutping", reading, text, weight + penalty, re.sub("[1-6]", "", reading)
+                yield from emit_jyutping(reading, text, weight + penalty)
         for text, frequency in freq.items():
             if 2 <= len(text) <= 6 and all(c in chars for c in text):
                 reading = " ".join(chars[c][1] for c in text)
                 # The regional corpus dominates; written Chinese supplies
                 # a weaker prior for place names and less frequent phrases.
                 weight = cost(frequency + general.get(text, 0) / 5)
-                yield "jyutping", reading, text, weight, re.sub("[1-6]", "", reading)
+                yield from emit_jyutping(reading, text, weight)
 
 
 def main():

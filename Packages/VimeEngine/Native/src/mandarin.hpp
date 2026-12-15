@@ -1,6 +1,8 @@
 #pragma once
+#include <string>
 #include <string_view>
 #include <unordered_set>
+#include <vector>
 
 namespace vime::pinyin {
 inline const std::unordered_set<std::string_view> &mandarin_syllables() {
@@ -34,6 +36,40 @@ inline const std::unordered_set<std::string_view> &mandarin_syllables() {
         "zhi", "zhong", "zhou", "zhu", "zhua", "zhuai", "zhuan", "zhuang", "zhui", "zhun", "zhuo", "zi", "zong", "zou",
         "zu", "zuan", "zui", "zun", "zuo"
     };
+    return table;
+}
+
+inline const std::unordered_set<std::string_view> &mandarin_input_syllables() {
+    static const std::vector<std::string> derived = [] {
+        std::vector<std::string> out;
+        auto has_ch_sh_zh = [](std::string_view s) {
+            return s.starts_with("zh") || s.starts_with("ch") || s.starts_with("sh");
+        };
+        for (auto syl : mandarin_syllables()) {
+            if (syl.size() >= 3 && syl.ends_with("ui"))
+                out.push_back(std::string(syl.substr(0, syl.size() - 2)) + "uei");
+            else if (syl.size() >= 3 && syl.ends_with("iu"))
+                out.push_back(std::string(syl.substr(0, syl.size() - 2)) + "iou");
+            else if (syl.size() >= 3 && syl.ends_with("un")) {
+                const auto ini = has_ch_sh_zh(syl) ? syl.substr(0, 2) : syl.substr(0, 1);
+                if (ini.size() + 2 == syl.size() && ini[0] != 'j' && ini[0] != 'q' &&
+                    ini[0] != 'x' && ini[0] != 'y') {
+                    out.push_back(std::string(ini) + "uen");
+                }
+            }
+        }
+        return out;
+    }();
+    static const auto table = [] {
+        auto merged = mandarin_syllables();
+        for (std::string_view extra : {
+                 "lue", "nue", "jv", "jvan", "jve", "jvn", "qv", "qvan", "qve", "qvn",
+                 "xv", "xvan", "xve", "xvn", "yv", "yvan", "yve", "yvn"
+             })
+            merged.insert(extra);
+        for (const auto &s : derived) merged.insert(s);
+        return merged;
+    }();
     return table;
 }
 } // namespace vime::pinyin

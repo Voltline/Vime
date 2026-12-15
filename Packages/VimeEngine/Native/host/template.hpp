@@ -70,6 +70,7 @@ inline std::string format_pattern(const std::tm &tm, std::string_view pattern, b
                 out += (run == 2) ? pad(year % 100, 2) : pad(year, run >= 4 ? int(run) : 1);
                 break;
             case 'M':
+            case 'L':
                 out += (run >= 2) ? pad(month, 2) : std::to_string(month);
                 break;
             case 'd':
@@ -81,11 +82,18 @@ inline std::string format_pattern(const std::tm &tm, std::string_view pattern, b
             case 'h':
                 out += (run >= 2) ? pad(hour12, 2) : std::to_string(hour12);
                 break;
+            case 'K':
+                out += (run >= 2) ? pad(hour24 % 12, 2) : std::to_string(hour24 % 12);
+                break;
             case 'm':
                 out += (run >= 2) ? pad(minute, 2) : std::to_string(minute);
                 break;
             case 's':
                 out += (run >= 2) ? pad(second, 2) : std::to_string(second);
+                break;
+            case 'G':
+                if (japanese) out += (year >= 2019) ? "令和" : "西暦";
+                else out += "公元";
                 break;
             case 'E':
                 if (run >= 4) out += japanese ? ja_long_days[wday] : zh_long_days[wday];

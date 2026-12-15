@@ -129,6 +129,7 @@ public struct NativeFrame: Decodable, Sendable {
     public let learningRevision: UInt64?
     public let forget: String?
     public let reconvert: String?
+    public let suppressEnglish: Bool?
     public var selectedRange: NSRange { NSRange(location: caret, length: 0) }
 }
 

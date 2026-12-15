@@ -1,4 +1,5 @@
 #pragma once
+#include "exclusions.hpp"
 #include "registry.hpp"
 
 namespace vime {
@@ -48,7 +49,8 @@ struct CellDictionary {
         auto part = take(2);
         return uint8_t(part[0]) | uint32_t(uint8_t(part[1])) << 8;
     }
-    std::string merge(Personal &store, const vime_dictionary *dictionary) {
+    std::string merge(Personal &store, const vime_dictionary *dictionary,
+                      const ExclusionList *exclusions = nullptr) {
         if (bytes.size() <= 0x2628 || !bytes.starts_with(std::string_view("\x40\x15\0\0", 4))) throw VIME_INVALID_INPUT;
         auto name = utf16(bytes.substr(0x130, 0x338 - 0x130), true, true);
         size_t start = bytes[4] == 0x45 ? 0x26c4 : 0x2628;
@@ -87,7 +89,8 @@ struct CellDictionary {
                 auto value = utf16(take(u16()), true);
                 take(u16()); // per-word metadata
                 std::u32string chars;
-                if (!valid || key.size() > max_input || !decode(value, chars) || chars.size() != length / 2) {
+                if (!valid || key.size() > max_input || !decode(value, chars) || chars.size() != length / 2 ||
+                    (exclusions && exclusions->matches(value))) {
                     ++skipped;
                     continue;
                 }

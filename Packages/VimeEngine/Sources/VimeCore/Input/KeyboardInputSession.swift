@@ -161,6 +161,16 @@ public protocol KeyboardInputSession: AnyObject {
     func setKatakanaEnglishEnabled(_ enabled: Bool)
     /// Chinese mode shows traditional characters.
     func setTraditionalChinese(_ enabled: Bool)
+    /// Chinese traditional layouts (注音/仓颉/速成/粤拼) keep their own traditional script choice.
+    func setTraditionalLayouts(_ enabled: Bool)
+    /// Chinese mode swaps ASCII vs full-width punctuation marks.
+    func setChinesePunctuation(_ enabled: Bool)
+    /// Japanese mode uses full-width symbols by default.
+    func setJapaneseFullWidthSymbols(_ enabled: Bool)
+    /// Japanese number page holds digits as marked text for conversion.
+    func setJapaneseNumberForms(_ enabled: Bool)
+    /// Applies China-mainland learning exclusion policy.
+    func setRegionCN(_ enabled: Bool)
     /// Chinese traditional characters in Taiwan forms and words.
     func setTaiwanTraditional(_ enabled: Bool)
     /// Chinese mode lets the Chinese model reorder candidates.
@@ -222,6 +232,11 @@ public extension KeyboardInputSession {
     func setPinyinLookupEnabled(_ enabled: Bool) {}
     func setKatakanaEnglishEnabled(_ enabled: Bool) {}
     func setTraditionalChinese(_ enabled: Bool) {}
+    func setTraditionalLayouts(_ enabled: Bool) {}
+    func setChinesePunctuation(_ enabled: Bool) {}
+    func setJapaneseFullWidthSymbols(_ enabled: Bool) {}
+    func setJapaneseNumberForms(_ enabled: Bool) {}
+    func setRegionCN(_ enabled: Bool) {}
     func setTaiwanTraditional(_ enabled: Bool) {}
     func setChineseLanguageModel(_ enabled: Bool) {}
     func setFuzzyPinyin(_ groups: FuzzyPinyin) {}

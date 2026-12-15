@@ -1,5 +1,7 @@
 #include "chinese.hpp"
 #include "mandarin.hpp"
+#include <array>
+#include <cmath>
 
 namespace vime {
 bool chinese_layout(uint32_t language) {
@@ -10,44 +12,80 @@ void lookup_mixed_initials(const Dictionary &dict, std::string_view keys, uint64
                            const Dictionary::Visitor &visit) {
     // Prefer a whole syllable to a shorter split. An explicit apostrophe is
     // a hard boundary, recorded from the right in the input key mask.
-    constexpr size_t limit = 6;
+    constexpr size_t limit = 8;
+    const std::string_view original_keys = keys;
     std::string_view parts[limit];
     char initials_key[limit];
     size_t count = 0;
-    size_t full = 0, abbreviated = 0;
-    const auto &valid = pinyin::mandarin_syllables();
+    size_t full = 0, abbreviated = 0, last_abbr = limit;
+    bool has_multi = false;
+    const auto &valid = pinyin::mandarin_input_syllables();
+    auto is_opening = [&](std::string_view p) {
+        if (p == "zh" || p == "ch" || p == "sh") return true;
+        for (auto s : valid) if (s.size() > p.size() && s.starts_with(p)) return true;
+        return false;
+    };
     while (!keys.empty()) {
         if (count == limit) return;
-        size_t width = 1;
-        while (width < keys.size() && width < 6 && !(required & (uint64_t{1} << (keys.size() - width))))
-            ++width;
+        size_t max_w = 1;
+        while (max_w < keys.size() && max_w < 6 && !(required & (uint64_t{1} << (keys.size() - max_w))))
+            ++max_w;
+        size_t width = max_w;
         while (width > 1 && !valid.contains(keys.substr(0, width))) --width;
-        if (width > 1) ++full;
-        else if (!valid.contains(keys.substr(0, 1))) ++abbreviated;
+        if (width > 1) {
+            ++full;
+        } else {
+            size_t pref = std::min<size_t>(max_w, 5);
+            while (pref > 1 && !is_opening(keys.substr(0, pref))) --pref;
+            if (pref > 1) {
+                width = pref;
+                has_multi = true;
+                last_abbr = count;
+                ++abbreviated;
+            } else {
+                if (!valid.contains(keys.substr(0, 1))) {
+                    last_abbr = count;
+                    ++abbreviated;
+                }
+            }
+        }
         parts[count] = keys.substr(0, width);
         initials_key[count++] = keys.front();
         keys.remove_prefix(width);
     }
-    if (!full || !abbreviated) return;
-    // Bound work for common two-letter codes. Verify every full syllable:
+    if (!abbreviated || (!full && (!has_multi || count < 2))) return;
+    // Bound work for common initial codes. Verify every syllable prefix:
     // the initials alone would also match unrelated readings.
     unsigned scanned = 0;
-    dict.lookup(initials, {initials_key, count}, false, false, [&](const Word &word) {
-        if (++scanned > 128) return false;
+    auto check_word = [&](const Word &word, unsigned cap) -> bool {
+        if (++scanned > cap) return false;
         auto reading = word.reading;
         for (size_t i = 0; i < count; ++i) {
             const auto end = reading.find(' ');
             if ((end == reading.npos) != (i + 1 == count)) return true;
             const auto part = parts[i];
-            if (!reading.starts_with(part)) return true;
-            if ((part.size() > 1 || valid.contains(part)) && reading.substr(0, end) != part) return true;
+            const auto syl = reading.substr(0, end);
+            if (!syl.starts_with(part)) return true;
+            if (part.size() > 1 && valid.contains(part) && syl != part) return true;
+            if (part.size() == 1 && (part[0] == 'z' || part[0] == 'c' || part[0] == 's') &&
+                !valid.contains(part) && syl.size() > 1 && syl[1] == 'h' && !full)
+                return true;
             if (end != reading.npos) reading.remove_prefix(end + 1);
         }
         // Two or more fully typed syllables identify a phrase more reliably
         // than a new split into a short word and a two-letter abbreviation.
         auto match = word;
-        match.cost += full >= 2 && abbreviated == 1 ? 1000 : 4000;
+        match.cost += full >= 2 && abbreviated == 1 ? 1000 : full ? 4000 : 3000;
         return visit(match);
+    };
+    if (!required && abbreviated == 1 && count >= 2 && last_abbr == count - 1) {
+        dict.lookup(VIME_ZH, original_keys, false, true, [&](const Word &word) {
+            return check_word(word, 1024);
+        });
+        scanned = 0;
+    }
+    dict.lookup(initials, {initials_key, count}, false, false, [&](const Word &word) {
+        return check_word(word, 2048);
     });
 }
 
@@ -101,6 +139,55 @@ std::string convert(const Dictionary &dict, std::string_view text, uint32_t scri
     return result;
 }
 
+static std::string keep_written_japanese_kana(std::string_view surface, std::string_view reading) {
+    std::u32string chars, spoken;
+    if (!decode(surface, chars) || !decode(reading, spoken) || chars.empty() || spoken.empty()) return {};
+    auto is_kana = [](char32_t c) {
+        return (c >= U'ぁ' && c <= U'ゖ') || (c >= U'ァ' && c <= U'ヶ') || c == U'ー';
+    };
+    struct Run { bool kana; std::u32string text; };
+    std::vector<Run> runs;
+    for (char32_t c : chars) {
+        const bool k = is_kana(c);
+        if (!runs.empty() && runs.back().kana == k) runs.back().text.push_back(c);
+        else runs.push_back({k, {c}});
+    }
+    if (std::none_of(runs.begin(), runs.end(), [](const Run &r) { return r.kana; })) return {};
+    auto to_hira = [](char32_t c) -> char32_t {
+        return (c >= U'ァ' && c <= U'ヶ') ? char32_t(c - 0x60) : c;
+    };
+    auto matches = [](char32_t written, char32_t said) {
+        return written == said ||
+               (written == U'ー' && std::u32string_view(U"あいうえおぁぃぅぇぉ").find(said) != std::u32string_view::npos);
+    };
+    auto align = [&](auto &self, size_t run_idx, size_t pos, std::u32string &out) -> bool {
+        if (run_idx == runs.size()) return pos == spoken.size();
+        if (runs[run_idx].kana) {
+            std::u32string written;
+            written.reserve(runs[run_idx].text.size());
+            for (char32_t c : runs[run_idx].text) written.push_back(to_hira(c));
+            if (pos + written.size() > spoken.size()) return false;
+            for (size_t k = 0; k < written.size(); ++k)
+                if (!matches(written[k], spoken[pos + k])) return false;
+            const size_t saved = out.size();
+            out.append(written);
+            if (self(self, run_idx + 1, pos + written.size(), out)) return true;
+            out.resize(saved);
+            return false;
+        }
+        for (size_t end = pos + 1; end <= spoken.size(); ++end) {
+            const size_t saved = out.size();
+            out.append(spoken, pos, end - pos);
+            if (self(self, run_idx + 1, end, out)) return true;
+            out.resize(saved);
+        }
+        return false;
+    };
+    std::u32string result;
+    if (!align(align, 0, 0, result)) return {};
+    return encode(result);
+}
+
 RetypeResult retype_scored(const Dictionary &dict, uint32_t language, std::string_view text, bool reading) {
     if (language == VIME_SHUANGPIN && dict.uses_scheme()) {
         auto phonetic = retype_scored(dict, VIME_ZH, text, true);
@@ -145,6 +232,9 @@ RetypeResult retype_scored(const Dictionary &dict, uint32_t language, std::strin
                 auto it = std::find_if(best[j].begin(), best[j].end(), [&](const Match &entry) {
                     return entry.right == right;
                 });
+                std::string piece_key;
+                if (!reading && japanese && prefix.find("ー") != prefix.npos)
+                    piece_key = keep_written_japanese_kana(prefix, word.key);
                 for (const auto &prev : best[i]) {
                     auto cost = prev.cost + word.cost;
                     if (japanese) {
@@ -154,13 +244,30 @@ RetypeResult retype_scored(const Dictionary &dict, uint32_t language, std::strin
                     if (it != best[j].end() && it->cost <= cost) continue;
                     auto keys = prev.keys;
                     if (reading && language == VIME_ZH && !keys.empty()) keys += ' ';
-                    keys += reading ? word.reading : word.key;
+                    keys += !piece_key.empty() ? std::string_view(piece_key)
+                                               : (reading ? word.reading : word.key);
                     if (it == best[j].end())
                         it = best[j].emplace(it, Match{cost, right, prev.words + 1, std::move(keys)});
                     else *it = Match{cost, right, prev.words + 1, std::move(keys)};
                 }
                 return true;
             });
+            if (j == i + 1 && language == VIME_JA) {
+                std::u32string cp;
+                if (decode(prefix, cp) && cp.size() == 1 &&
+                    ((cp[0] >= U'ぁ' && cp[0] <= U'ゖ') || (cp[0] >= U'ァ' && cp[0] <= U'ヶ') || cp[0] == U'ー')) {
+                    const char32_t h = (cp[0] >= U'ァ' && cp[0] <= U'ヶ') ? char32_t(cp[0] - 0x60) : cp[0];
+                    const std::string piece = encode(std::u32string_view(&h, 1));
+                    auto it = std::find_if(best[j].begin(), best[j].end(), [](const Match &e) { return e.right == 0; });
+                    for (const auto &prev : best[i]) {
+                        const auto cost = prev.cost + 14000u + dict.transition(prev.right, 0);
+                        if (it != best[j].end() && it->cost <= cost) continue;
+                        if (it == best[j].end())
+                            it = best[j].emplace(it, Match{cost, 0, prev.words + 1, prev.keys + piece});
+                        else *it = Match{cost, 0, prev.words + 1, prev.keys + piece};
+                    }
+                }
+            }
             if (!longer) break;
         }
     }
@@ -175,35 +282,110 @@ std::string retype(const Dictionary &dict, uint32_t language, std::string_view t
 }
 
 std::vector<Correction> fuzzy(const Dictionary &dict, std::string_view input, uint32_t options) {
-    // One ambiguous initial or final per word. Verify the actual syllable
-    // boundary on the dictionary side, e.g. don't treat the n in an as l.
+    // Support up to two ambiguous initials or finals per word while verifying
+    // syllable boundaries so internal letters (like the n in an) are not shifted.
     struct Pair { std::string_view a, b; uint32_t group; };
     static constexpr Pair pairs[] = {
         {"z", "zh", VIME_FUZZY_RETROFLEX}, {"s", "sh", VIME_FUZZY_RETROFLEX}, {"c", "ch", VIME_FUZZY_RETROFLEX},
-        {"l", "n", VIME_FUZZY_INITIALS}, {"f", "h", VIME_FUZZY_INITIALS},
+        {"l", "n", VIME_FUZZY_INITIALS}, {"r", "l", VIME_FUZZY_INITIALS}, {"f", "h", VIME_FUZZY_INITIALS},
         {"an", "ang", VIME_FUZZY_NASAL}, {"en", "eng", VIME_FUZZY_NASAL}, {"in", "ing", VIME_FUZZY_NASAL}
     };
-    std::vector<Correction> result;
+    struct Edit { size_t pos, to_size, boundary; };
+    struct CandidateKey {
+        std::string key;
+        size_t next_start;
+        Edit first;
+    };
+    std::vector<CandidateKey> first_edits;
+    std::vector<std::string> seen;
+    seen.emplace_back(input);
     for (const auto &pair : pairs) {
         if (!(options & (VIME_FUZZY | pair.group))) continue;
         for (auto from : {pair.a, pair.b}) {
             const auto to = from == pair.a ? pair.b : pair.a;
             for (size_t pos = 0; (pos = input.find(from, pos)) != input.npos; ++pos) {
                 auto key = std::string(input).replace(pos, from.size(), to);
+                if (std::find(seen.begin(), seen.end(), key) != seen.end()) continue;
+                seen.push_back(key);
                 const auto boundary = pair.group != VIME_FUZZY_NASAL ? pos : pos + to.size();
-                int count = 0;
-                dict.lookup(VIME_ZH, key, false, false, [&](const Word &word) {
-                    if (boundary && boundary < key.size() &&
-                        !(word.breaks & (uint64_t{1} << (key.size() - boundary)))) return true;
-                    for (size_t j = pos + 1; j < pos + to.size(); ++j)
-                        if (word.breaks & (uint64_t{1} << (key.size() - j))) return true;
-                    result.push_back({word, 1800});
-                    return ++count < 8;
-                });
+                first_edits.push_back({std::move(key), pos + to.size(), {pos, to.size(), boundary}});
+                if (first_edits.size() >= 32) break;
+            }
+            if (first_edits.size() >= 32) break;
+        }
+        if (first_edits.size() >= 32) break;
+    }
+    auto accept_edits = [](const Word &word, std::initializer_list<Edit> edits) {
+        for (const auto &e : edits) {
+            if (e.boundary && e.boundary < word.key.size() &&
+                !(word.breaks & (uint64_t{1} << (word.key.size() - e.boundary)))) return false;
+            for (size_t j = e.pos + 1; j < e.pos + e.to_size; ++j)
+                if (word.breaks & (uint64_t{1} << (word.key.size() - j))) return false;
+        }
+        return true;
+    };
+    std::vector<Correction> result;
+    for (const auto &e1 : first_edits) {
+        int count = 0;
+        dict.lookup(VIME_ZH, e1.key, false, false, [&](const Word &word) {
+            if (!accept_edits(word, {e1.first})) return true;
+            result.push_back({word, 1800});
+            return ++count < 8;
+        });
+        if (e1.key.size() < 4 || e1.next_start >= e1.key.size()) continue;
+        for (const auto &pair : pairs) {
+            if (!(options & (VIME_FUZZY | pair.group))) continue;
+            for (auto from : {pair.a, pair.b}) {
+                const auto to = from == pair.a ? pair.b : pair.a;
+                for (size_t pos2 = e1.next_start; (pos2 = e1.key.find(from, pos2)) != e1.key.npos; ++pos2) {
+                    auto key2 = e1.key;
+                    key2.replace(pos2, from.size(), to);
+                    if (std::find(seen.begin(), seen.end(), key2) != seen.end()) continue;
+                    seen.push_back(key2);
+                    const auto boundary2 = pair.group != VIME_FUZZY_NASAL ? pos2 : pos2 + to.size();
+                    int c2 = 0;
+                    dict.lookup(VIME_ZH, key2, false, false, [&](const Word &word) {
+                        if (!accept_edits(word, {e1.first, {pos2, to.size(), boundary2}})) return true;
+                        result.push_back({word, 2400});
+                        return ++c2 < 4;
+                    });
+                }
             }
         }
     }
     return result;
+}
+
+std::string_view qwerty_neighbors(char key) {
+    static const std::array<std::string, 26> table = [] {
+        struct Pos { char ch; double x, y; };
+        std::vector<Pos> coords;
+        constexpr std::pair<std::string_view, double> rows[] = {
+            {"qwertyuiop", 0.0}, {"asdfghjkl", 0.5}, {"zxcvbnm", 1.4}
+        };
+        for (size_t r = 0; r < 3; ++r) {
+            auto [keys, inset] = rows[r];
+            for (size_t c = 0; c < keys.size(); ++c)
+                coords.push_back({keys[c], double(c) + inset, double(r)});
+        }
+        std::array<std::string, 26> out{};
+        for (const auto &origin : coords) {
+            std::vector<std::pair<double, char>> near;
+            for (const auto &cand : coords) {
+                if (cand.ch == origin.ch) continue;
+                const double dist = std::hypot(cand.x - origin.x, cand.y - origin.y);
+                if (dist > 0.0 && dist <= 1.25) near.emplace_back(dist, cand.ch);
+            }
+            std::sort(near.begin(), near.end(), [](const auto &a, const auto &b) {
+                return std::abs(a.first - b.first) < 1e-9 ? a.second < b.second : a.first < b.first;
+            });
+            auto &dest = out[size_t(origin.ch - 'a')];
+            for (auto [_, ch] : near) dest.push_back(ch);
+        }
+        return out;
+    }();
+    if (key < 'a' || key > 'z') return {};
+    return table[size_t(key - 'a')];
 }
 
 std::vector<Correction> corrections(const Dictionary &dict, std::string_view input) {
@@ -221,7 +403,6 @@ std::vector<Correction> corrections(const Dictionary &dict, std::string_view inp
             return ++count < 3;
         });
     };
-    static constexpr std::string_view rows[]{"qwertyuiop", "asdfghjkl", "zxcvbnm"};
     for (size_t i = 0; i <= input.size(); ++i) {
         if (i < input.size()) {
             probe(std::string(original).erase(i, 1), 4200);
@@ -230,15 +411,10 @@ std::vector<Correction> corrections(const Dictionary &dict, std::string_view inp
                 std::swap(key[i], key[i + 1]);
                 probe(key, 2000);
             }
-            for (auto row : rows) {
-                const auto pos = row.find(input[i]);
-                if (pos == row.npos) continue;
-                for (auto adjacent : {pos - 1, pos + 1}) {
-                    if (adjacent >= row.size()) continue;
-                    auto key = original;
-                    key[i] = row[adjacent];
-                    probe(key, 3200);
-                }
+            for (char adjacent : qwerty_neighbors(input[i])) {
+                auto key = original;
+                key[i] = adjacent;
+                probe(key, 3200);
             }
         }
         for (char c = 'a'; c <= 'z'; ++c) probe(std::string(original).insert(i, 1, c), 3800);

@@ -271,6 +271,9 @@ class Dictionary {
 public:
     bool select_scheme(std::string_view name);
     bool uses_scheme() const { return bool(scheme); }
+    std::string_view scheme_initial(char key) const;
+    std::string_view scheme_syllable(std::string_view pair) const;
+    bool scheme_valid_pairs(std::string_view keys) const;
     bool uses_bopomofo() const { return bool(bpmf); }
     bool has_surface(uint32_t language) const {
         if (language >= language_count) return false;
@@ -279,13 +282,17 @@ public:
     std::string encode_reading(std::string_view reading) const;
     std::string encode_bopomofo(std::string_view reading) const;
     using Visitor = std::function<bool(const Word &)>;
-    void lookup_pairs(std::string_view keys, const Visitor &visit) const;
-    void lookup_bopomofo(std::string_view keys, const Visitor &visit) const;
+    void lookup_mandarin(std::string_view keys, const Visitor &visit) const;
+    void lookup_nine_key(std::string_view keys, const Visitor &visit, bool allow_initials = false) const;
+    void lookup_pairs(std::string_view keys, const Visitor &visit, bool allow_initials = false) const;
+    void lookup_bopomofo(std::string_view keys, const Visitor &visit, bool allow_initials = false) const;
     void lookup_jyutping(std::string_view keys, const Visitor &visit) const;
     template<class F>
-    void lookup_keys(uint32_t language, std::string_view keys, F visit) const {
-        if (language == VIME_SHUANGPIN && scheme) lookup_pairs(keys, visit);
-        else if (language == VIME_BOPOMOFO && bpmf) lookup_bopomofo(keys, visit);
+    void lookup_keys(uint32_t language, std::string_view keys, F visit, bool allow_initials = false) const {
+        if (language == VIME_ZH) lookup_mandarin(keys, visit);
+        else if (language == VIME_NINE_KEY) lookup_nine_key(keys, visit, allow_initials);
+        else if (language == VIME_SHUANGPIN && scheme) lookup_pairs(keys, visit, allow_initials);
+        else if (language == VIME_BOPOMOFO && bpmf) lookup_bopomofo(keys, visit, allow_initials);
         else if (language == VIME_JYUTPING && keys.find_first_of("vxq123456") != keys.npos)
             lookup_jyutping(keys, visit);
         else lookup(language, keys, false, false, visit);

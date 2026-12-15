@@ -227,4 +227,22 @@ std::vector<Suggestion> Personal::query(uint32_t language, const std::string &ke
     if (result.size() > 32) result.resize(32);
     return result;
 }
+
+std::vector<Suggestion> Personal::query_prefix(uint32_t language, std::string_view jamo_prefix) const {
+    std::vector<Suggestion> result;
+    if (jamo_prefix.empty()) return result;
+    auto first = data.words.lower_bound({language, {}, {}, {}, 0});
+    for (auto it = first; it != data.words.end(); ++it) {
+        const auto &[key, value] = *it;
+        if (key.language != language) break;
+        if (!key.reading.starts_with(jamo_prefix)) continue;
+        uint32_t cost = key.kind == VIME_LEARNED ? 1001 - std::min(1000u, value.count) : 0;
+        result.push_back({key.text, key.reading, cost, key.kind});
+    }
+    std::sort(result.begin(), result.end(), [](const auto &a, const auto &b) {
+        return std::tie(a.cost, a.text, a.reading) < std::tie(b.cost, b.text, b.reading);
+    });
+    if (result.size() > 32) result.resize(32);
+    return result;
+}
 } // namespace vime

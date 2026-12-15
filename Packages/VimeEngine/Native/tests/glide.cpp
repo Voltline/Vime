@@ -7,6 +7,7 @@
 #include <iostream>
 #include <random>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using Layout = std::array<vime_point, 26>;
@@ -47,6 +48,33 @@ static std::vector<vime_point> trace(const Layout &layout, std::string word, flo
         }
     }
     points.push_back(stops.back());
+    return points;
+}
+
+static std::vector<vime_point> looped_trace(const Layout &layout, std::string_view word) {
+    std::vector<vime_point> stops;
+    for (size_t i = 0; i < word.size(); ++i) {
+        const auto c = layout[word[i] - 'a'];
+        if (i && word[i] == word[i - 1]) {
+            constexpr float d = 0.25f;
+            stops.push_back({c.x + d, c.y + d});
+            stops.push_back({c.x + d, c.y - d});
+            stops.push_back({c.x - d, c.y - d});
+            stops.push_back({c.x - d, c.y + d});
+        } else {
+            stops.push_back(c);
+        }
+    }
+    std::vector<vime_point> points;
+    for (size_t i = 1; i < stops.size(); ++i) {
+        const auto a = stops[i - 1], b = stops[i];
+        const int count = std::max(4, int(std::hypot(a.x - b.x, a.y - b.y) * 10));
+        for (int j = 0; j < count; ++j) {
+            const float t = float(j) / count;
+            points.push_back({a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t});
+        }
+    }
+    if (!stops.empty()) points.push_back(stops.back());
     return points;
 }
 
@@ -109,6 +137,28 @@ int main(int argc, char **argv) {
         std::cout << "Noisy top1=" << top1 << "/400 top3=" << top3 << "/400 "
                   << std::chrono::duration<double, std::milli>(elapsed).count()/400 << " ms/trace\n";
         failures += top1 < 340 || top3 < 380;
+        if (rank(s, "Kierkegaard", trace(centres, "Kierkegaard", 0, gen)) != 1) {
+            std::cerr << "Missed ideal Kierkegaard\n";
+            ++failures;
+        }
+        if (rank(s, "Kierkegaard", trace(centres, "keyboard", 0, gen)) != 0) {
+            std::cerr << "Rare capitalized Kierkegaard leaked into keyboard alternatives\n";
+            ++failures;
+        }
+        {
+            const auto pool_tr = looped_trace(centres, "pool");
+            const int r_pool = rank(s, "pool", pool_tr), r_poll = rank(s, "poll", pool_tr);
+            if (r_pool != 1 || (r_poll && r_pool >= r_poll)) {
+                std::cerr << "Looped pool failed: pool=" << r_pool << " poll=" << r_poll << '\n';
+                ++failures;
+            }
+            const auto poll_tr = looped_trace(centres, "poll");
+            const int p_poll = rank(s, "poll", poll_tr), p_pool = rank(s, "pool", poll_tr);
+            if (p_poll != 1 || (p_pool && p_poll >= p_pool)) {
+                std::cerr << "Looped poll failed: poll=" << p_poll << " pool=" << p_pool << '\n';
+                ++failures;
+            }
+        }
     }
     vime_session_destroy(s);
     return failures != 0;

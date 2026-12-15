@@ -229,7 +229,32 @@ std::vector<Suggestion> glide(const Dictionary &dict, std::span<const P> points,
     const auto distance = length(points);
     if (distance < 0.5) return {};
     const auto observed = sample(points, distance);
-    std::vector<Suggestion> results;
+    struct Ranked { Suggestion item; uint32_t dict_cost; };
+    std::vector<Ranked> pool;
+    constexpr size_t pool_limit = 12;
+    auto push = [&](Suggestion cand, uint32_t dict_cost) {
+        if (pool.size() == pool_limit && pool.back().item.cost < cand.cost) return;
+        auto same = std::find_if(pool.begin(), pool.end(), [&](const Ranked &r) {
+            return r.item.text == cand.text;
+        });
+        if (same != pool.end()) {
+            if (same->item.cost <= cand.cost) return;
+            pool.erase(same);
+        }
+        auto pos = std::lower_bound(pool.begin(), pool.end(), cand.cost, [](const Ranked &a, uint32_t cost) {
+            return a.item.cost < cost;
+        });
+        pool.insert(pos, {std::move(cand), dict_cost});
+        if (pool.size() > pool_limit) pool.pop_back();
+    };
+    auto score_strokes = [&](std::span<const P> strokes, double start, double last) -> double {
+        const auto total = length(strokes);
+        if (total < 0.5 || std::abs(total - distance) > 2 + distance * 0.5) return 1e9;
+        const auto expected = sample(strokes, total);
+        double error = 0;
+        for (size_t i = 0; i < observed.size(); ++i) error += squared(observed[i], expected[i]);
+        return (start + last) * 2 + error / observed.size() + std::abs(total - distance) * 0.05;
+    };
     for (size_t first = 0; first < keys.size(); ++first) {
         const auto start = squared(points.front(), keys[first]);
         if (start > 1.44) continue;
@@ -239,18 +264,40 @@ std::vector<Suggestion> glide(const Dictionary &dict, std::span<const P> points,
             auto last = squared(points.back(), keys[word.key.back() - 'a']);
             if (last > 1.44) return true;
             std::array<P, 32> path;
-            for (size_t i = 0; i < word.key.size(); ++i) path[i] = keys[word.key[i] - 'a'];
-            auto strokes = std::span(path).first(word.key.size());
-            const auto total = length(strokes);
-            if (total < 0.5 || std::abs(total - distance) > 2 + distance * 0.5) return true;
-            const auto expected = sample(strokes, total);
-            double error = 0;
-            for (size_t i = 0; i < observed.size(); ++i) error += squared(observed[i], expected[i]);
-            const double cost = (start + last) * 2 + error / observed.size() + std::abs(total - distance) * 0.05;
-            if (cost < 4.5) offer(results, {std::string(word.text), std::string(word.key),
-                                          uint32_t(std::lround(cost * 10000)) + word.cost / 15, VIME_GLIDE});
+            bool has_double = false;
+            for (size_t i = 0; i < word.key.size(); ++i) {
+                path[i] = keys[word.key[i] - 'a'];
+                if (i && word.key[i] == word.key[i - 1]) has_double = true;
+            }
+            double cost = score_strokes(std::span(path).first(word.key.size()), start, last);
+            if (has_double) {
+                std::vector<P> looped;
+                looped.reserve(word.key.size() * 2 + 12);
+                for (size_t i = 0; i < word.key.size(); ++i) {
+                    const P center = keys[word.key[i] - 'a'];
+                    if (i && word.key[i] == word.key[i - 1]) {
+                        constexpr float d = 0.25f;
+                        looped.push_back({center.x + d, center.y + d});
+                        looped.push_back({center.x + d, center.y - d});
+                        looped.push_back({center.x - d, center.y - d});
+                        looped.push_back({center.x - d, center.y + d});
+                    } else {
+                        looped.push_back(center);
+                    }
+                }
+                cost = std::min(cost, score_strokes(looped, start, last));
+            }
+            if (cost < 4.5) push({std::string(word.text), std::string(word.key),
+                                   uint32_t(std::lround(cost * 10000)) + word.cost / 15, VIME_GLIDE}, word.cost);
             return true;
         });
+    }
+    std::vector<Suggestion> results;
+    results.reserve(8);
+    for (size_t i = 0; i < pool.size() && results.size() < 8; ++i) {
+        if (i > 0 && !pool[i].item.text.empty() && upper(pool[i].item.text[0]) && pool[i].dict_cost > 12600)
+            continue;
+        results.push_back(std::move(pool[i].item));
     }
     return results;
 }

@@ -33,11 +33,16 @@ void Dictionary::lookup_jyutping(std::string_view keys, const Visitor &visit) co
         auto rest = keys;
         auto reading = word.reading;
         word.breaks = 0;
+        size_t key_pos = 0;
         while (!reading.empty()) {
             auto end = reading.find(' ');
             auto part = reading.substr(0, end);
             if (part.size() < 2 || part.back() < '1' || part.back() > '6') return true;
-            const auto syllable = part.substr(0, part.size() - 1);
+            size_t syl_end = key_pos + 1;
+            while (syl_end < word.key.size() && !((word.breaks >> (word.key.size() - syl_end)) & 1))
+                ++syl_end;
+            const auto syllable = word.key.substr(key_pos, syl_end - key_pos);
+            key_pos = syl_end;
             if (!rest.starts_with(syllable)) return true;
             rest.remove_prefix(syllable.size());
             if (auto tone = take_tone(rest); tone && tone != part.back()) return true;
@@ -55,6 +60,7 @@ void Dictionary::lookup_jyutping(std::string_view keys, const Visitor &visit) co
 // Both directions borrow strings from the mapped pack. Each session selects
 // its own mapping, leaving other sessions on the same dictionary unchanged.
 struct Shuangpin {
+    std::string name;
     std::map<std::string_view, std::vector<std::string_view>> syllables;
     std::map<std::string_view, std::string_view> keys;
 };
@@ -73,20 +79,168 @@ bool Dictionary::select_scheme(std::string_view name) {
         name = default_scheme;
     }
     auto index = std::make_shared<Shuangpin>();
+    index->name = std::string(name);
     bool valid = true;
     lookup(sp_code, name, false, false, [&](const Word &word) {
         if (word.text.size() != 2 || word.text.find_first_not_of("abcdefghijklmnopqrstuvwxyz;") != word.text.npos ||
-            word.reading.size() > 8 || word.reading.find_first_not_of("abcdefghijklmnopqrstuvwxyz") != word.reading.npos ||
-            !index->keys.emplace(word.reading, word.text).second || index->keys.size() > 1024) {
+            word.reading.size() > 8 || word.reading.find_first_not_of("abcdefghijklmnopqrstuvwxyz") != word.reading.npos) {
             valid = false;
             return false;
         }
-        index->syllables[word.text].push_back(word.reading);
+        if (word.cost == 0) {
+            if (!index->keys.emplace(word.reading, word.text).second || index->keys.size() > 1024) {
+                valid = false;
+                return false;
+            }
+        }
+        auto &list = index->syllables[word.text];
+        if (std::find(list.begin(), list.end(), word.reading) == list.end())
+            list.push_back(word.reading);
         return true;
     });
     if (!valid || index->keys.empty()) return false;
     scheme = std::move(index);
     return true;
+}
+
+std::string_view Dictionary::scheme_initial(char key) const {
+    if (!scheme) return {};
+    if (scheme->name == "abc") {
+        if (key == 'a') return "zh";
+        if (key == 'e') return "ch";
+        if (key == 'v') return "sh";
+        return {};
+    }
+    if (scheme->name == "pyjj") {
+        if (key == 'v') return "zh";
+        if (key == 'u') return "ch";
+        if (key == 'i') return "sh";
+        return {};
+    }
+    if (key == 'v') return "zh";
+    if (key == 'i') return "ch";
+    if (key == 'u') return "sh";
+    return {};
+}
+
+std::string_view Dictionary::scheme_syllable(std::string_view pair) const {
+    if (!scheme) return {};
+    auto it = scheme->syllables.find(pair);
+    return it == scheme->syllables.end() || it->second.empty() ? std::string_view{} : it->second.front();
+}
+
+bool Dictionary::scheme_valid_pairs(std::string_view keys) const {
+    if (!scheme || keys.size() < 2) return false;
+    const size_t full = (keys.size() / 2) * 2;
+    for (size_t i = 0; i < full; i += 2) {
+        if (scheme->syllables.find(keys.substr(i, 2)) == scheme->syllables.end()) return false;
+    }
+    if (keys.size() % 2 == 1) {
+        char tail = keys.back();
+        if (tail < 'a' || tail > 'z') return false;
+    }
+    return true;
+}
+
+void Dictionary::lookup_mandarin(std::string_view keys, const Visitor &visit) const {
+    lookup(VIME_ZH, keys, false, false, visit);
+    const bool has_v_ue = keys.find('v') != keys.npos || keys.find("ue") != keys.npos;
+    const bool has_iou = keys.find("iou") != keys.npos;
+    if (!has_v_ue && !has_iou) return;
+    std::string normalized(keys);
+    for (size_t i = 0; i + 1 < normalized.size(); ++i) {
+        const char a = normalized[i], b = normalized[i + 1];
+        if ((a == 'j' || a == 'q' || a == 'x' || a == 'y') && b == 'v')
+            normalized[i + 1] = 'u';
+        else if (i + 2 < normalized.size() && (a == 'n' || a == 'l') && b == 'u' && normalized[i + 2] == 'e')
+            normalized[i + 1] = 'v';
+    }
+    std::vector<size_t> deleted_at;
+    auto is_consonant = [](char c) {
+        return c >= 'a' && c <= 'z' && c != 'a' && c != 'e' && c != 'i' && c != 'o' && c != 'u' && c != 'v';
+    };
+    auto erase_e_or_o = [&](size_t pos) {
+        deleted_at.push_back(pos + deleted_at.size());
+        normalized.erase(pos, 1);
+    };
+    for (size_t i = 1; i + 2 < normalized.size(); ++i) {
+        const char prev = normalized[i - 1];
+        if (!is_consonant(prev)) continue;
+        if (normalized[i] == 'u' && normalized[i + 1] == 'e' && normalized[i + 2] == 'i') {
+            erase_e_or_o(i + 1); // uei -> ui
+        } else if (prev != 'y' && normalized[i] == 'i' && normalized[i + 1] == 'o' && normalized[i + 2] == 'u') {
+            erase_e_or_o(i + 1); // iou -> iu
+        } else if (prev != 'j' && prev != 'q' && prev != 'x' && prev != 'y' &&
+                   normalized[i] == 'u' && normalized[i + 1] == 'e' && normalized[i + 2] == 'n') {
+            erase_e_or_o(i + 1); // uen -> un
+        }
+    }
+    if (normalized == keys) return;
+    lookup(VIME_ZH, normalized, false, false, [&](Word word) {
+        if (!deleted_at.empty() && word.breaks) {
+            uint64_t mapped = 0;
+            const size_t nlen = normalized.size();
+            const size_t klen = keys.size();
+            for (size_t pos = 1; pos < nlen; ++pos) {
+                if (!((word.breaks >> (nlen - pos)) & 1)) continue;
+                size_t shift = 0;
+                for (size_t d : deleted_at) if (d < pos + shift) ++shift;
+                if (pos + shift < klen) mapped |= uint64_t{1} << (klen - (pos + shift));
+            }
+            word.breaks = mapped;
+        }
+        word.key = keys;
+        return visit(word);
+    });
+}
+
+void Dictionary::lookup_nine_key(std::string_view keys, const Visitor &visit, bool allow_initials) const {
+    uint32_t min_exact = UINT32_MAX;
+    bool stopped = false;
+    lookup(VIME_NINE_KEY, keys, false, false, [&](const Word &word) {
+        if (word.cost < min_exact) min_exact = word.cost;
+        if (!visit(word)) {
+            stopped = true;
+            return false;
+        }
+        return true;
+    });
+    if (!allow_initials || keys.size() < 2 || keys.size() > 4) return;
+    static constexpr std::string_view pad[10] = {
+        "", "", "abc", "def", "ghi", "jkl", "mno", "pqrs", "tuv", "wxyz"
+    };
+    for (char c : keys) if (c < '2' || c > '9') return;
+    std::vector<Word> abbr;
+    std::string prefix;
+    prefix.reserve(keys.size());
+    const uint64_t breaks = (uint64_t{1} << keys.size()) - 2;
+    const size_t per_key_cap = keys.size() == 2 ? 6u : keys.size() == 3 ? 4u : 2u;
+    const uint32_t floor_cost = min_exact == UINT32_MAX ? 0u : min_exact + 200u;
+    auto search = [&](auto &self, size_t at) -> void {
+        if (at == keys.size()) {
+            size_t taken = 0;
+            lookup(initials, prefix, false, false, [&](Word w) {
+                w.language = VIME_NINE_KEY;
+                w.key = keys;
+                w.breaks = breaks;
+                w.cost = std::max<uint32_t>(w.cost + 500u, floor_cost);
+                abbr.push_back(w);
+                return ++taken < per_key_cap;
+            });
+            return;
+        }
+        for (char c : pad[size_t(keys[at] - '0')]) {
+            prefix.push_back(c);
+            self(self, at + 1);
+            prefix.pop_back();
+        }
+    };
+    search(search, 0);
+    std::sort(abbr.begin(), abbr.end(), [](const Word &a, const Word &b) {
+        return std::tie(a.cost, a.reading, a.text) < std::tie(b.cost, b.reading, b.text);
+    });
+    (void)stopped;
+    for (const auto &w : abbr) if (!visit(w)) break;
 }
 
 std::string Dictionary::encode_reading(std::string_view reading) const {
@@ -116,7 +270,7 @@ std::string Dictionary::encode_bopomofo(std::string_view reading) const {
     return result;
 }
 
-void Dictionary::lookup_bopomofo(std::string_view keys, const Visitor &visit) const {
+void Dictionary::lookup_bopomofo(std::string_view keys, const Visitor &visit, bool allow_initials) const {
     if (!bpmf || keys.empty() || keys.size() % 3) return;
     const size_t symbols = keys.size() / 3;
     if (symbols > max_reading) return;
@@ -154,14 +308,176 @@ void Dictionary::lookup_bopomofo(std::string_view keys, const Visitor &visit) co
         }
     };
     expand(expand, 0, 0);
+
+    if (allow_initials && symbols >= 2 && symbols <= 6) {
+        static constexpr std::pair<std::string_view, std::string_view> bpmf_initials[] = {
+            {"ㄅ", "b"}, {"ㄆ", "p"}, {"ㄇ", "m"}, {"ㄈ", "f"},
+            {"ㄉ", "d"}, {"ㄊ", "t"}, {"ㄋ", "n"}, {"ㄌ", "l"},
+            {"ㄍ", "g"}, {"ㄎ", "k"}, {"ㄏ", "h"},
+            {"ㄐ", "j"}, {"ㄑ", "q"}, {"ㄒ", "x"},
+            {"ㄓ", "zh"}, {"ㄔ", "ch"}, {"ㄕ", "sh"}, {"ㄖ", "r"},
+            {"ㄗ", "z"}, {"ㄘ", "c"}, {"ㄙ", "s"},
+        };
+        auto map_initial = [](std::string_view sym) -> std::string_view {
+            for (const auto &[b, p] : bpmf_initials) if (b == sym) return p;
+            return {};
+        };
+        auto map_medial = [](std::string_view sym) -> std::string_view {
+            if (sym == "ㄧ") return "i";
+            if (sym == "ㄨ") return "u";
+            if (sym == "ㄩ") return "v";
+            return {};
+        };
+        struct Unit { std::string prefix; bool exact; };
+        std::vector<Unit> units;
+        std::string init_letters;
+        bool has_abbr = false;
+        auto abbr_expand = [&](auto &self, size_t sym_at, uint64_t breaks) -> void {
+            if (sym_at == symbols) {
+                if (!has_abbr || units.size() < 2) return;
+                size_t scanned = 0;
+                lookup(initials, init_letters, false, false, [&](Word w) {
+                    if (++scanned > 256) return false;
+                    auto rd = w.reading;
+                    for (size_t u = 0; u < units.size(); ++u) {
+                        const auto sp = rd.find(' ');
+                        if ((sp == rd.npos) != (u + 1 == units.size())) return true;
+                        const auto syl = rd.substr(0, sp);
+                        const auto &unit = units[u];
+                        if (unit.exact) {
+                            if (syl != unit.prefix) return true;
+                        } else {
+                            if (!syl.starts_with(unit.prefix)) return true;
+                            if (unit.prefix.size() == 1 && (unit.prefix[0] == 'z' || unit.prefix[0] == 'c' ||
+                                                             unit.prefix[0] == 's') &&
+                                syl.size() > 1 && syl[1] == 'h')
+                                return true;
+                        }
+                        if (sp != rd.npos) rd.remove_prefix(sp + 1);
+                    }
+                    w.language = VIME_BOPOMOFO;
+                    w.key = keys;
+                    w.breaks = breaks;
+                    w.cost += 3000;
+                    words.push_back(w);
+                    return true;
+                });
+                return;
+            }
+            for (size_t len = 1; len <= std::min<size_t>(3, symbols - sym_at); ++len) {
+                auto part = keys.substr(sym_at * 3, len * 3);
+                auto it = bpmf->to_pinyin.find(part);
+                if (it == bpmf->to_pinyin.end()) continue;
+                units.push_back({std::string(it->second), true});
+                init_letters.push_back(it->second.front());
+                const size_t next_at = sym_at + len;
+                uint64_t next_breaks = breaks;
+                if (next_at < symbols) next_breaks |= uint64_t{1} << (symbols - next_at);
+                self(self, next_at, next_breaks);
+                init_letters.pop_back();
+                units.pop_back();
+            }
+            if (sym_at + 2 <= symbols) {
+                auto ini = map_initial(keys.substr(sym_at * 3, 3));
+                auto med = map_medial(keys.substr((sym_at + 1) * 3, 3));
+                if (!ini.empty() && !med.empty()) {
+                    std::string pfx(ini);
+                    if (med == "v" && (ini == "j" || ini == "q" || ini == "x")) pfx += 'u';
+                    else pfx += med;
+                    const bool prev_abbr = has_abbr;
+                    has_abbr = true;
+                    units.push_back({std::move(pfx), false});
+                    init_letters.push_back(ini[0]);
+                    const size_t next_at = sym_at + 2;
+                    uint64_t next_breaks = breaks;
+                    if (next_at < symbols) next_breaks |= uint64_t{1} << (symbols - next_at);
+                    self(self, next_at, next_breaks);
+                    init_letters.pop_back();
+                    units.pop_back();
+                    has_abbr = prev_abbr;
+                }
+            }
+            if (auto ini = map_initial(keys.substr(sym_at * 3, 3)); !ini.empty()) {
+                const bool prev_abbr = has_abbr;
+                has_abbr = true;
+                units.push_back({std::string(ini), false});
+                init_letters.push_back(ini[0]);
+                const size_t next_at = sym_at + 1;
+                uint64_t next_breaks = breaks;
+                if (next_at < symbols) next_breaks |= uint64_t{1} << (symbols - next_at);
+                self(self, next_at, next_breaks);
+                init_letters.pop_back();
+                units.pop_back();
+                has_abbr = prev_abbr;
+            }
+        };
+        abbr_expand(abbr_expand, 0, 0);
+    }
+
     std::sort(words.begin(), words.end(), [](const Word &a, const Word &b) {
         return std::tie(a.cost, a.reading, a.text) < std::tie(b.cost, b.reading, b.text);
     });
     for (auto &word : words) if (!visit(word)) break;
 }
 
-void Dictionary::lookup_pairs(std::string_view keys, const Visitor &visit) const {
-    if (keys.empty() || keys.size() % 2 || keys.size() > max_reading) return;
+void Dictionary::lookup_pairs(std::string_view keys, const Visitor &visit, bool allow_initials) const {
+    if (keys.empty() || keys.size() > max_reading) return;
+    if (keys.size() % 2 == 1) {
+        if (!allow_initials || keys.size() < 3 || keys.size() > 15) return;
+        const char tail = keys.back();
+        if (tail < 'a' || tail > 'z') return;
+        const auto ini = scheme_initial(tail);
+        const std::string_view init_prefix = ini.empty() ? std::string_view(&tail, 1) : ini;
+        const size_t even_len = keys.size() - 1;
+        uint64_t boundaries = 0;
+        for (size_t end = 2; end <= even_len; end += 2) boundaries |= uint64_t{1} << (keys.size() - end);
+        std::string query, reading;
+        std::vector<Word> words;
+        auto expand = [&](auto &self, size_t at) -> void {
+            auto it = scheme->syllables.find(keys.substr(at, 2));
+            if (it == scheme->syllables.end()) return;
+            const size_t length = query.size(), spaced = reading.size();
+            for (auto part : it->second) {
+                query += part;
+                if (at) reading += ' ';
+                reading += part;
+                if (at + 2 == even_len) {
+                    const std::string pfx = query + std::string(init_prefix);
+                    size_t scanned = 0;
+                    lookup(VIME_ZH, pfx, false, true, [&](Word w) {
+                        if (++scanned > 2048) return false;
+                        if (w.reading.size() <= reading.size() + 1 ||
+                            !w.reading.starts_with(reading) || w.reading[reading.size()] != ' ')
+                            return true;
+                        const auto last_syl = w.reading.substr(reading.size() + 1);
+                        if (last_syl.find(' ') != last_syl.npos || !last_syl.starts_with(init_prefix))
+                            return true;
+                        if (init_prefix.size() == 1 && (tail == 'z' || tail == 'c' || tail == 's') &&
+                            last_syl.size() > 1 && last_syl[1] == 'h')
+                            return true;
+                        w.language = VIME_SHUANGPIN;
+                        w.key = keys;
+                        w.breaks = boundaries;
+                        w.cost += 500;
+                        words.push_back(w);
+                        return true;
+                    });
+                } else {
+                    bool found = false;
+                    lookup(VIME_ZH, query, false, true, [&](const Word &) { found = true; return false; });
+                    if (found) self(self, at + 2);
+                }
+                query.resize(length);
+                reading.resize(spaced);
+            }
+        };
+        expand(expand, 0);
+        std::sort(words.begin(), words.end(), [](const Word &a, const Word &b) {
+            return std::tie(a.cost, a.reading, a.text) < std::tie(b.cost, b.reading, b.text);
+        });
+        for (auto &word : words) if (!visit(word)) break;
+        return;
+    }
     // A pair may have several readings. Discard branches as soon as they
     // cease to be a Mandarin prefix and merge homophones in dictionary order.
     if (keys.size() == 2) {

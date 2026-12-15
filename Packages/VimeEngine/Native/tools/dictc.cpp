@@ -45,7 +45,7 @@ std::string try_elide_shuangpin(std::vector<Entry> &rows) {
     for (const auto &e : rows) {
         if (e.language == VIME_ZH) zh_rows.push_back(&e);
         else if (e.language == VIME_SHUANGPIN) sp_rows.push_back(&e);
-        else if (e.language == sp_code && e.key.size() <= 15 && e.text.size() == 2)
+        else if (e.language == sp_code && e.key.size() <= 15 && e.text.size() == 2 && e.cost == 0)
             schemes[e.key][e.reading] = e.text;
     }
     if (zh_rows.empty() || sp_rows.empty() || schemes.empty()) return {};

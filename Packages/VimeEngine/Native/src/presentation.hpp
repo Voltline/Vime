@@ -27,9 +27,15 @@ std::string chinese_literal(const vime_session *session);
 // number of keys still open after them.
 std::string chinese_chosen(const vime_session *session);
 size_t chinese_open_keys(const vime_session *session);
+std::string convert_script(const vime_dictionary *dictionary, std::string_view text, uint32_t script);
 vime_status adjust_range(vime_session *session, int delta);
 std::string kana_range(const vime_session *session);
 std::string kana_suffix(const vime_session *session, uint32_t consumed);
 std::string japanese_raw_keys(const vime_session *session);
+std::string japanese_all_raw_keys(const vime_session *session);
+std::string japanese_finalized_kana(const vime_session *session);
+uint32_t japanese_input_keys(const vime_session *session);
+bool japanese_pending_n(const vime_session *session);
+std::string japanese_settled_live_prefix(const vime_session *session);
 std::vector<std::string> exact_emoji(const vime_dictionary *dictionary, std::string_view key, size_t limit);
 }

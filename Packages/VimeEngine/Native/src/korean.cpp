@@ -1,5 +1,6 @@
 #include "korean.hpp"
 #include "english.hpp"
+#include <optional>
 
 namespace vime {
 namespace {
@@ -193,7 +194,79 @@ bool Hangul::append(char32_t key, bool pad, uint32_t elapsed) {
     return true;
 }
 
-std::vector<Suggestion> Hangul::compose(const Dictionary &dict, bool pad) {
+std::string Hangul::to_english_letters(std::u32string_view jamos) {
+    std::string out;
+    out.reserve(jamos.size());
+    for (char32_t raw : expanded(jamos)) {
+        auto pos = korean_plain.find(raw);
+        if (pos == korean_plain.npos) pos = korean_shift.find(raw);
+        if (pos == korean_shift.npos) return {};
+        out += qwerty[pos];
+    }
+    return out;
+}
+
+namespace {
+std::span<const std::string_view> particles_for(char32_t last) {
+    static constexpr std::string_view no_batchim[] = {
+        "는", "가", "를", "에", "에서", "로", "도", "의", "와", "만", "부터", "까지", "처럼", "보다", "한테"
+    };
+    static constexpr std::string_view with_batchim[] = {
+        "은", "이", "을", "에", "에서", "으로", "도", "의", "과", "만", "부터", "까지", "처럼", "보다", "한테"
+    };
+    static constexpr std::string_view rieul_batchim[] = {
+        "은", "이", "을", "에", "에서", "로", "도", "의", "과", "만", "부터", "까지", "처럼", "보다", "한테"
+    };
+    if (last < U'가' || last > U'힣') return {};
+    const auto tail = (last - U'가') % 28;
+    if (!tail) return no_batchim;
+    if (tails[tail] == U'ㄹ') return rieul_batchim;
+    return with_batchim;
+}
+
+const std::vector<std::pair<char32_t, std::vector<char32_t>>> &keyboard_neighbors() {
+    static const auto table = [] {
+        constexpr std::string_view rows_plain[] = {"ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ", "ㅁㄴㅇㄹㅎㅗㅓㅏㅣ", "ㅋㅌㅊㅍㅠㅜㅡ"};
+        // Manually indexed from KS X 5002 to avoid UTF-32 string literals with offsets.
+        struct KeySpec { char32_t plain; char32_t shifted; float x; float y; };
+        constexpr float row_offsets[] = {0.0f, 0.5f, 1.5f};
+        constexpr std::u32string_view plain_rows[] = {U"ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ", U"ㅁㄴㅇㄹㅎㅗㅓㅏㅣ", U"ㅋㅌㅊㅍㅠㅜㅡ"};
+        constexpr std::u32string_view shift_rows[] = {U"ㅃㅉㄸㄲㅆㅛㅕㅑㅒㅖ", U"ㅁㄴㅇㄹㅎㅗㅓㅏㅣ", U"ㅋㅌㅊㅍㅠㅜㅡ"};
+        std::vector<KeySpec> specs;
+        for (size_t r = 0; r < 3; ++r) {
+            for (size_t c = 0; c < plain_rows[r].size(); ++c) {
+                specs.push_back({plain_rows[r][c], shift_rows[r][c], float(c) + row_offsets[r], float(r)});
+            }
+        }
+        (void)rows_plain;
+        std::vector<std::pair<char32_t, float>> coords_keys;
+        std::vector<std::pair<float, float>> coords;
+        for (const auto &s : specs) {
+            coords_keys.push_back({s.plain, s.x});
+            coords.push_back({s.x, s.y});
+            if (s.shifted != s.plain) {
+                coords_keys.push_back({s.shifted, s.x});
+                coords.push_back({s.x, s.y});
+            }
+        }
+        std::vector<std::pair<char32_t, std::vector<char32_t>>> map;
+        for (size_t i = 0; i < coords_keys.size(); ++i) {
+            std::vector<char32_t> adj;
+            for (size_t j = 0; j < coords_keys.size(); ++j) {
+                if (coords_keys[i].first == coords_keys[j].first) continue;
+                const float dx = coords[i].first - coords[j].first;
+                const float dy = coords[i].second - coords[j].second;
+                if (dx * dx + dy * dy <= 1.25f * 1.25f + 1e-5f) adj.push_back(coords_keys[j].first);
+            }
+            map.emplace_back(coords_keys[i].first, std::move(adj));
+        }
+        return map;
+    }();
+    return table;
+}
+} // namespace
+
+std::vector<Suggestion> Hangul::compose(const Dictionary &dict, bool pad, bool allow_english) {
     auto jamo = pad ? from_pad(strokes) : decompose(syllables);
     auto word = syllables;
     if (pad) for (auto c : jamo) spell(word, c);
@@ -212,57 +285,189 @@ std::vector<Suggestion> Hangul::compose(const Dictionary &dict, bool pad) {
         auto pos = std::lower_bound(results.begin(), results.end(), cost,
                                     [](const auto &r, uint32_t n) { return r.cost < n; });
         results.insert(pos, {std::string(text), reading, cost, flags});
-        if (results.size() > 12) results.pop_back();
+        if (results.size() > 16) results.pop_back();
     };
+
     bool korean_match = false;
+    bool exact_known = false;
+    bool has_prefix = false;
+    bool valid_noun_particle = false;
     if (keys.size() >= 2) {
         dict.lookup(VIME_KOREAN, reading, false, true, [&](const Word &w) {
             korean_match = true;
+            if (w.key == reading) {
+                if (w.cost <= 13500) exact_known = true;
+            } else {
+                has_prefix = true;
+            }
             add(w.text, w.cost, VIME_COMPLETION);
             return true;
         });
+
+        size_t pcount = 0;
         dict.lookup(ko_noun, reading, false, false, [&](const Word &) {
-            bool coda = word.back() >= U'가' && word.back() <= U'힣' && (word.back() - U'가') % 28;
-            add(display + (coda ? "은" : "는"), 8200, VIME_PARTICLE);
-            add(display + (coda ? "이" : "가"), 8300, VIME_PARTICLE);
-            add(display + (coda ? "을" : "를"), 8400, VIME_PARTICLE);
+            auto particles = particles_for(word.back());
+            for (size_t i = 0; i < particles.size() && pcount < 6; ++i, ++pcount)
+                add(display + std::string(particles[i]), 8200u + uint32_t(i) * 100u, VIME_PARTICLE);
             return false;
         });
-    }
-    if (keys.size() <= 32) {
-        constexpr auto physical = korean_plain;
-        constexpr auto letters = qwerty;
-        std::string latin_keys;
-        for (size_t i = 0; i < keys.size(); ++i) {
-            auto pos = physical.find(keys[i]);
-            if (pos == physical.npos) { latin_keys.clear(); break; }
-            latin_keys += letters[pos];
-            if (keys.size() < 4 || keys.size() > 16) continue;
-            for (int delta : {-1, 1}) {
-                auto neighbor = pos + delta;
-                if (neighbor >= physical.size() || (neighbor < 10) != (pos < 10) ||
-                    (neighbor < 19) != (pos < 19)) continue;
-                auto corrected = keys;
-                corrected[i] = physical[neighbor];
-                dict.lookup(VIME_KOREAN, encode(corrected), false, false, [&](const Word &w) {
-                    add(w.text, w.cost + 2900, VIME_SPELLING);
-                    return true;
+
+        // Stem + partial/complete particle (e.g. 학교 + ㅇㅔㅅ -> 학교에서, 학굥 -> 학교에).
+        if (!word.empty() && word.size() <= 16) {
+            std::vector<std::u32string> candidate_stems;
+            if (word.size() >= 2) {
+                const size_t min_stem = word.size() > 2 ? word.size() - 2 : 1;
+                for (size_t len = word.size() - 1; len >= min_stem; --len)
+                    candidate_stems.emplace_back(word.substr(0, len));
+            }
+            if (word.back() >= U'가' && word.back() <= U'힣' && (word.back() - U'가') % 28 != 0) {
+                auto stripped = word;
+                const auto tail = (stripped.back() - U'가') % 28;
+                stripped.back() = char32_t(stripped.back() - tail);
+                candidate_stems.push_back(std::move(stripped));
+            }
+            for (const auto &stem_u32 : candidate_stems) {
+                const auto stem_jamo = decompose(stem_u32);
+                if (stem_jamo.size() >= keys.size() ||
+                    std::u32string_view(keys).substr(0, stem_jamo.size()) != stem_jamo)
+                    continue;
+                const auto stem_reading = encode(stem_jamo);
+                bool is_noun = false;
+                dict.lookup(ko_noun, stem_reading, false, false, [&](const Word &) {
+                    is_noun = true;
+                    return false;
                 });
+                if (!is_noun) continue;
+                const auto stem_utf8 = encode(stem_u32);
+                const auto tail_jamo = std::u32string_view(keys).substr(stem_jamo.size());
+                auto particles = particles_for(stem_u32.back());
+                for (size_t i = 0; i < particles.size() && pcount < 6; ++i) {
+                    std::u32string p_u32;
+                    if (!decode(particles[i], p_u32)) continue;
+                    const auto p_jamo = decompose(p_u32);
+                    if (p_jamo == tail_jamo) valid_noun_particle = true;
+                    if (!p_jamo.starts_with(tail_jamo)) continue;
+                    korean_match = true;
+                    if (stem_utf8 + std::string(particles[i]) != display) {
+                        add(stem_utf8 + std::string(particles[i]), 8100u + uint32_t(i) * 100u, VIME_PARTICLE);
+                        ++pcount;
+                    }
+                }
             }
         }
-        if (!pad && latin_keys.size() >= 2) {
-            dict.lookup(latin, latin_keys, false, false, [&](const Word &w) {
-                add(w.text, w.cost + 500, VIME_MIXED_ENGLISH);
+    }
+
+    const bool has_standalone_jamo = std::any_of(word.begin(), word.end(), [](char32_t c) {
+        return c < U'가' || c > U'힣';
+    });
+    if (!pad && keys.size() >= 3 && keys.size() <= 16 &&
+        !exact_known && !valid_noun_particle && !(has_prefix && !has_standalone_jamo)) {
+        struct Correction { uint32_t op_cost, dict_cost; std::string text; };
+        std::vector<Correction> found;
+        auto consider = [&](const std::u32string &cand, uint32_t op_cost) {
+            if (cand == keys) return;
+            dict.lookup(VIME_KOREAN, encode(cand), false, false, [&](const Word &w) {
+                if (w.cost > 12500 || w.text == display) return true;
+                auto it = std::find_if(found.begin(), found.end(), [&](const Correction &c) {
+                    return c.text == w.text;
+                });
+                if (it != found.end()) {
+                    if (std::tie(op_cost, w.cost) < std::tie(it->op_cost, it->dict_cost)) {
+                        it->op_cost = op_cost;
+                        it->dict_cost = w.cost;
+                    }
+                } else {
+                    found.push_back({op_cost, w.cost, std::string(w.text)});
+                }
                 return true;
             });
-            if (!korean_match) {
-                auto words = english_word(dict, latin_keys);
-                for (size_t i = 0; i < std::min<size_t>(2, words.completions.size()); ++i)
-                    add(words.completions[i], 12000 + uint32_t(i), VIME_MIXED_ENGLISH | VIME_COMPLETION);
+        };
+        for (size_t i = 0; i + 1 < keys.size(); ++i) {
+            if (keys[i] == keys[i + 1]) continue;
+            auto copy = keys;
+            std::swap(copy[i], copy[i + 1]);
+            consider(copy, 1);
+        }
+        const auto &neighbors = keyboard_neighbors();
+        for (size_t i = 0; i < keys.size(); ++i) {
+            auto it = std::find_if(neighbors.begin(), neighbors.end(), [&](const auto &item) {
+                return item.first == keys[i];
+            });
+            if (it == neighbors.end()) continue;
+            auto copy = keys;
+            for (char32_t nb : it->second) {
+                copy[i] = nb;
+                consider(copy, 1);
+            }
+        }
+        if (keys.size() >= 4) {
+            for (size_t i = 0; i < keys.size(); ++i) {
+                auto copy = keys;
+                copy.erase(i, 1);
+                consider(copy, 2);
+            }
+        }
+        if (found.size() < 3) {
+            static constexpr std::u32string_view omitted = U"ㅏㅓㅗㅜㅡㅣㅐㅔㅇㄴㄹㄱㅅㄷㅁㅂㅈㅎ";
+            for (size_t i = 0; i <= keys.size(); ++i) {
+                for (char32_t j : omitted) {
+                    auto copy = keys;
+                    copy.insert(i, 1, j);
+                    consider(copy, 2);
+                }
+            }
+        }
+        std::sort(found.begin(), found.end(), [](const Correction &a, const Correction &b) {
+            return std::tie(a.op_cost, a.dict_cost, a.text) < std::tie(b.op_cost, b.dict_cost, b.text);
+        });
+        for (size_t i = 0; i < std::min<size_t>(3, found.size()); ++i)
+            add(found[i].text, 2700u + found[i].op_cost * 300u + found[i].dict_cost / 10u, VIME_SPELLING);
+    }
+
+    std::vector<Suggestion> en_items;
+    if (!pad && allow_english && keys.size() <= 32) {
+        const auto latin_keys = to_english_letters(keys);
+        if (latin_keys.size() >= 2) {
+            std::optional<std::pair<uint32_t, std::string>> exact_en;
+            dict.lookup(latin, latin_keys, false, false, [&](const Word &w) {
+                if (!exact_en || w.cost < exact_en->first)
+                    exact_en = {w.cost, std::string(w.text)};
+                return true;
+            });
+            if (exact_en && (!korean_match || exact_en->first <= 11500))
+                en_items.push_back({exact_en->second, reading, exact_en->first + 500u, VIME_MIXED_ENGLISH});
+            if (!korean_match && latin_keys.size() >= 3) {
+                std::vector<std::pair<uint32_t, std::string>> comps;
+                size_t scanned = 0;
+                dict.lookup(latin, latin_keys, false, true, [&](const Word &w) {
+                    ++scanned;
+                    if (w.key != latin_keys && (!exact_en || w.text != exact_en->second)) {
+                        comps.emplace_back(w.cost, std::string(w.text));
+                    }
+                    return scanned < 4000;
+                });
+                std::sort(comps.begin(), comps.end());
+                for (size_t i = 0; i < comps.size() && en_items.size() < 3u; ++i) {
+                    if (std::any_of(en_items.begin(), en_items.end(), [&](const Suggestion &s) {
+                        return s.text == comps[i].second;
+                    })) continue;
+                    en_items.push_back({comps[i].second, reading, 12000u + uint32_t(i),
+                                        VIME_MIXED_ENGLISH | VIME_COMPLETION});
+                }
             }
         }
     }
+
     results.insert(results.begin(), {display, reading, 0, VIME_LITERAL});
+    if (!en_items.empty()) {
+        const size_t slot = korean_match ? std::min<size_t>(2, results.size()) : 0u;
+        results.insert(results.begin() + std::ptrdiff_t(slot), en_items.begin(), en_items.end());
+    }
     return results;
+}
+
+std::string Hangul::jamo_reading(std::string_view text) {
+    std::u32string chars;
+    return decode(text, chars) ? encode(decompose(chars)) : std::string{};
 }
 } // namespace vime

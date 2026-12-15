@@ -18,6 +18,8 @@ struct Hangul {
     std::string display;
     uint32_t count() const;
     bool append(char32_t key, bool pad, uint32_t elapsed);
-    std::vector<Suggestion> compose(const Dictionary &dictionary, bool pad);
+    std::vector<Suggestion> compose(const Dictionary &dictionary, bool pad, bool allow_english = true);
+    static std::string to_english_letters(std::u32string_view jamos);
+    static std::string jamo_reading(std::string_view text);
 };
 } // namespace vime

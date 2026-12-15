@@ -164,7 +164,10 @@ public:
             if (*marks == "，。" || *marks == "，．") bits |= VIME_PREF_JA_COMMA;
             if (*marks == "、．" || *marks == "，．") bits |= VIME_PREF_JA_PERIOD;
         }
-        if (optional_string(root, "region", text) == "CN") bits |= VIME_PREF_REGION_CN;
+        if (optional_string(root, "region", text) == "CN" ||
+            optional_string(root, "storefront", text) == "CHN" ||
+            optional_string(optional_object("string"), "vime.storefront.country", text) == "CHN")
+            bits |= VIME_PREF_REGION_CN;
         return bits;
     }
 

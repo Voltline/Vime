@@ -20,6 +20,12 @@ public final class NativeEngine {
     private var systemLexiconRevision: [Int]?
     /// The emoji skin tones the host was last given.
     private var emojiTones: [String: String] = [:]
+    /// Sync App Group learning resets and user dictionaries only for the
+    /// bundled singleton, leaving test engines isolated.
+    var syncsSharedUserStores = false
+    private var appliedJapaneseForgets: [[String]] = []
+    private var chineseUserDictRevision: String?
+    private var japaneseUserDictRevision: String?
 
     /// - Parameters:
     ///   - dictionary: `native.vdict`, with the host's tables beside it.
@@ -48,6 +54,7 @@ public final class NativeEngine {
     /// the keyboard last supplied them to the old engines' stores, when
     /// they changed. The host keeps them in memory only.
     func syncSystemLexicon() {
+        if syncsSharedUserStores && learns { syncUserStores() }
         let current = [ChineseSystemLexicon.revision, JapaneseSystemShortcuts.revision]
         guard current != systemLexiconRevision else { return }
         systemLexiconRevision = current
@@ -61,6 +68,50 @@ public final class NativeEngine {
         }
         for entry in JapaneseSystemShortcuts.entries { lines += "j\t\(entry.ruby)\t\(entry.word)\n" }
         _ = try? host.send("systemLexicon", text: lines)
+    }
+
+    private func syncUserStores() {
+        let requests = KeyboardLearningResetRequests()
+        let forgets = requests.japaneseForgets
+        if forgets != appliedJapaneseForgets {
+            for pair in forgets where !appliedJapaneseForgets.contains(pair) {
+                _ = try? host.send("clearLearning", text: "forget\tja\t\(pair[0])\t\(pair[1])")
+            }
+            appliedJapaneseForgets = forgets
+        }
+        if let id = requests.pendingID(for: "native"),
+           (try? host.send("clearLearning", text: "all")) != nil {
+            requests.complete(id, for: "native")
+        }
+        if let id = requests.chinese.pendingID(for: "native"),
+           (try? host.send("clearLearning", text: "zh")) != nil {
+            requests.chinese.complete(id, for: "native")
+        }
+        if let id = requests.japanese.pendingID(for: "native"),
+           (try? host.send("clearLearning", text: "ja")) != nil {
+            requests.japanese.complete(id, for: "native")
+        }
+        let shared = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: KeyboardPreferences.appGroup) != nil
+            ? UserDefaults(suiteName: KeyboardPreferences.appGroup) : nil
+        let defaults = shared ?? .standard
+        let zhRev = defaults.string(forKey: ChineseUserDictionaryStore.revisionKey) ?? ""
+        if chineseUserDictRevision != zhRev {
+            chineseUserDictRevision = zhRev
+            let entries = (try? ChineseUserDictionaryStore().entries()) ?? []
+            if !entries.isEmpty || !zhRev.isEmpty {
+                let lines = entries.map { "\($0.pinyin)\t\($0.text)\t\($0.id.uuidString)\n" }.joined()
+                _ = try? host.send("syncUserDictionary", value: 0, text: lines)
+            }
+        }
+        let jaRev = defaults.string(forKey: JapaneseUserDictionaryStore.revisionKey) ?? ""
+        if japaneseUserDictRevision != jaRev {
+            japaneseUserDictRevision = jaRev
+            let entries = (try? JapaneseUserDictionaryStore().entries()) ?? []
+            if !entries.isEmpty || !jaRev.isEmpty {
+                let lines = entries.map { "\($0.reading)\t\($0.surface)\t\($0.kind.rawValue)\t\($0.id.uuidString)\n" }.joined()
+                _ = try? host.send("syncUserDictionary", value: 1, text: lines)
+            }
+        }
     }
 
     /// A counter in the shared defaults; host events use the low 63 bits.

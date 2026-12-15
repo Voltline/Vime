@@ -1,5 +1,6 @@
 #include <vime/host.h>
 #include <vime/vime.h>
+#include "android_commands.hpp"
 #include "exclusions.hpp"
 #include "korean_next.hpp"
 #include "false_friends.hpp"
@@ -36,6 +37,8 @@ static void test_templates() {
     CHECK(vime::phrase_template::expand("{date:yyyy年M月d日(E)}", tm, true) == "2026年12月13日(日)");
     CHECK(vime::phrase_template::expand("{date:yyyy年M月d日(EEEE)} {time:a h:mm}", tm, false) ==
           "2026年12月13日(星期日) 上午 9:05");
+    CHECK(vime::phrase_template::expand("{date:L月d日(E)} {time:K時m分} {date:G}", tm, true) ==
+          "12月13日(日) 9時5分 令和");
     CHECK(vime::phrase_template::expand("{unknown} {date:}", tm, false) == "{unknown} {date:}");
 }
 
@@ -87,7 +90,7 @@ static void test_host_integration(const char *demo_vdict) {
     }
     {
         std::ofstream out(tmp / "vime_radical.dict.yaml", std::ios::binary);
-        out << "---\nname: vime_radical\n...\n你\tren er\n好\tnv zi\n";
+        out << "---\nname: vime_radical\n...\n你\tren er\n好\tnv zi\n\xE2\xBA\x81\txi he\n䶮\txi he\n你\txi he\n";
     }
     {
         auto bytes = vime::ExclusionList::encode_table({"尼"}, {});
@@ -305,6 +308,17 @@ static void test_host_integration(const char *demo_vdict) {
     send("select", "", 0, 0, token, VIME_STALE);
     CHECK(!contains(rad_off, "\"text\":\"你\"") && contains(rad_off, "\"text\":\"urener\""));
     send("clearComposition");
+    send("configure", "", 0);
+    auto rad_xi = send("type", "uxihe");
+    CHECK(contains(rad_xi, "\"candidates\":[{\"text\":\"你\"") &&
+          !contains(rad_xi, "\xE2\xBA\x81") &&
+          rad_xi.find("\"text\":\"你\"") < rad_xi.find("\"text\":\"uxihe\"") &&
+          rad_xi.find("\"text\":\"uxihe\"") < rad_xi.find("\"text\":\"䶮\""));
+    send("clearComposition");
+    send("configure", "", VIME_PREF_TRADITIONAL | VIME_PREF_SUGGESTIONS);
+    send("type", "zhong");
+    CHECK(contains(send("select"), "\"text\":\"國\""));
+    send("configure", "", 0);
 
     // Inline emoji share the same displayed indices on the strip and in the grid.
     auto single = send("type", "xian");
@@ -385,8 +399,10 @@ static void test_host_integration(const char *demo_vdict) {
     send("type", "ㅎㅏㄴㄱㅡㄹ");
     CHECK(contains(send("enter"), R"("edits":[{"insert":"한글"},{"return":true}])"));
     send("type", "ㅗㄷㅣㅣㅐ");
-    auto english = send("select", "", 1);
+    auto english = send("select", "", 0);
     CHECK(contains(english, "\"insert\":\"hello \"") && !contains(english, "\"learningRevision\""));
+    send("type", "ㅗㄷㅣㅣㅐ");
+    CHECK(contains(send("space"), "\"insert\":\"ㅗ디ㅣㅐ \""));
     send("configure", "", 0);
     send("type", "ㅈㅓㅇㅁㅏㄹ");
     CHECK(contains(send("space"), "\"candidates\":[]"));
@@ -404,10 +420,189 @@ static void test_host_integration(const char *demo_vdict) {
     CHECK(sent.generation_context(t0 + std::chrono::seconds(6)).empty());
 }
 
+static void test_stage4_features(const char *dict_path) {
+    const fs::path dir = fs::temp_directory_path() /
+                         ("vime_stage4_feat_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    fs::create_directories(dir);
+    const fs::path local_dict = dir / "demo.vdict";
+    fs::copy_file(dict_path, local_dict, fs::copy_options::overwrite_existing);
+    {
+        std::ofstream ff(dir / "PinyinFalseFriends.tsv");
+        ff << "図書館\t图书馆\t本屋\tほんや\n";
+    }
+    const fs::path store_path = dir / "personal.vusr";
+    {
+        vime_store *raw = nullptr;
+        CHECK(vime_store_open(store_path.c_str(), &raw) == VIME_OK);
+        vime_user_event ev[] = {
+            {1, VIME_JA, VIME_REGISTERED, "ほしねこ", "ほしねこ", "星猫", 1}
+        };
+        uint32_t applied = 0;
+        CHECK(vime_store_apply(raw, ev, 1, &applied) == VIME_OK && applied == 1);
+        vime_store_close(raw);
+    }
+    std::unique_ptr<vime_host, decltype(&vime_host_close)> host(
+        vime_host_open_with_store(local_dict.c_str(), dir.c_str(), store_path.c_str()), vime_host_close);
+    CHECK(host);
+    auto send = [&](const char *action, const char *arg = "", int value = 0, int extra = 0) {
+        auto raw = vime_host_send(host.get(), action, value, extra, arg, 0);
+        CHECK(raw);
+        std::string json = raw;
+        CHECK(json.starts_with("{\"status\":0,"));
+        return json;
+    };
+    send("startInput");
+    send("privateInput", "", 0);
+    send("setMode", "", 1, 0);
+    send("configure", "", VIME_PREF_PINYIN_KANJI);
+    send("setDate", "", 20260331);
+
+    // DIFF-030: ima includes both HH:MM and H時M分; asu includes Reiwa date.
+    auto ima = send("type", "ima");
+    CHECK(contains(ima, ":") && contains(ima, "時") && contains(ima, "分"));
+    send("clearComposition");
+    auto asu = send("type", "asu");
+    CHECK(contains(asu, "2026年4月1日") && contains(asu, "令和8年4月1日"));
+    send("clearComposition");
+
+    // DIFF-028: VIME_REGISTERED user word participates in multi-word Japanese sentence DP.
+    auto reg_dp = send("type", "kyouhahoshineko");
+    CHECK(contains(reg_dp, "\"text\":\"今日は星猫\"") || contains(reg_dp, "今日は星猫"));
+    send("clearComposition");
+
+    // DIFF-031: false-friend overlay commits with remaining keys when segmented.
+    auto seg_ff = send("type", "tushuguanxyz");
+    CHECK(contains(seg_ff, "\"text\":\"本屋\""));
+    size_t idx = 0;
+    size_t scan = seg_ff.find("\"candidates\":[");
+    bool selected = false;
+    while ((scan = seg_ff.find("{\"text\":", scan)) != std::string::npos) {
+        if (seg_ff.compare(scan + 8, 8, "\"本屋\"") == 0) {
+            auto res = send("select", "", int(idx));
+            CHECK(contains(res, "\"insert\":\"本屋\"") && contains(res, "\"preedit\":\"xyz\""));
+            selected = true;
+            break;
+        }
+        ++idx;
+        scan += 8;
+    }
+    CHECK(selected);
+    fs::remove_all(dir);
+}
+
+static void test_stage5_features(const char *dict_path) {
+    const fs::path dir = fs::temp_directory_path() /
+                         ("vime_stage5_feat_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    fs::create_directories(dir);
+    const fs::path local_dict = dir / "demo.vdict";
+    fs::copy_file(dict_path, local_dict, fs::copy_options::overwrite_existing);
+    {
+        auto bytes = vime::ExclusionList::encode_table({"を", "한글바이미", "정말"}, {});
+        std::ofstream out(dir / "LearningExclusions.bin", std::ios::binary);
+        out.write(reinterpret_cast<const char *>(bytes.data()), std::streamsize(bytes.size()));
+    }
+    {
+        // One VKL1 bigram: 정말 -> 감사합니다.
+        std::string word = "감사합니다";
+        std::vector<uint8_t> bytes(64, 0);
+        auto put = [&](size_t offset, uint64_t value, size_t width = 4) {
+            for (size_t i = 0; i < width; ++i) bytes[offset + i] = uint8_t(value >> (8 * i));
+        };
+        put(0, 0x314c4b56); put(4, 1); put(8, 1); put(12, 1);
+        put(16, 32); put(20, 48); put(24, 64); put(38, word.size(), 2);
+        std::string previous = "정말";
+        put(48, vime::ExclusionList::siphash24(reinterpret_cast<const uint8_t *>(previous.data()),
+            previous.size(), 0x564B4C314B4F5230ULL, 0x9E3779B97F4A7C15ULL), 8);
+        bytes.insert(bytes.end(), word.begin(), word.end());
+        std::ofstream out(dir / "KoreanLexicon.bin", std::ios::binary);
+        out.write(reinterpret_cast<const char *>(bytes.data()), std::streamsize(bytes.size()));
+    }
+    const fs::path store_path = dir / "personal.vusr";
+    {
+        vime_store *raw = nullptr;
+        CHECK(vime_store_open(store_path.c_str(), &raw) == VIME_OK);
+        vime_user_event ev[] = {
+            {1, VIME_KOREAN, VIME_LEARNED, "한글바이미", "ㅎㅏㄴㄱㅡㄹㅂㅏㅇㅣㅁㅣ", "한글바이미", 5}
+        };
+        uint32_t applied = 0;
+        CHECK(vime_store_apply(raw, ev, 1, &applied) == VIME_OK && applied == 1);
+        vime_store_close(raw);
+    }
+    std::unique_ptr<vime_host, decltype(&vime_host_close)> host(
+        vime_host_open_with_store(local_dict.c_str(), dir.c_str(), store_path.c_str()), vime_host_close);
+    CHECK(host);
+    auto send = [&](const char *action, const char *arg = "", int value = 0, int extra = 0) {
+        auto raw = vime_host_send(host.get(), action, value, extra, arg, 0);
+        CHECK(raw);
+        std::string json = raw;
+        CHECK(json.starts_with("{\"status\":0,"));
+        return json;
+    };
+    send("startInput");
+    send("privateInput", "", 0);
+    send("configure", "", VIME_PREF_REGION_CN | VIME_PREF_SUGGESTIONS);
+
+    // Excluded next-word "を" filtered from suggestions & setSuggestions; "は" preserved.
+    send("setMode", "", 1, 0);
+    send("type", "nihon");
+    auto after_nihon = send("select", "", 0);
+    CHECK(contains(after_nihon, "\"insert\":\"日本\"") && !contains(after_nihon, "\"text\":\"を\""));
+    auto filtered_sug = send("setSuggestions", "を\nは");
+    CHECK(!contains(filtered_sug, "\"text\":\"を\"") && contains(filtered_sug, "\"text\":\"は\""));
+
+    // Excluded anchor "정말" produces empty post-commit suggestions and suppresses learningRevision.
+    send("setMode", "", 2, 0);
+    send("type", "ㅈㅓㅇㅁㅏㄹ");
+    auto ko_excl = send("space");
+    CHECK(contains(ko_excl, "\"insert\":\"정말 \"") && contains(ko_excl, "\"candidates\":[]") &&
+          !contains(ko_excl, "\"learningRevision\""));
+
+    // Excluded OOV learned "한글바이미" is hidden on partial prefix "ㅎㅏㄴ" under REGION_CN,
+    // while still typable when entered in full (and non-learning).
+    auto ko_part = send("type", "ㅎㅏㄴ");
+    CHECK(!contains(ko_part, "\"text\":\"한글바이미\""));
+    send("clearComposition");
+    auto ko_full = send("type", "ㅎㅏㄴㄱㅡㄹㅂㅏㅇㅣㅁㅣ");
+    CHECK(contains(ko_full, "\"text\":\"한글바이미\""));
+    auto ko_commit = send("space");
+    CHECK(contains(ko_commit, "\"insert\":\"한글바이미 \"") && !contains(ko_commit, "\"learningRevision\""));
+
+    // VIME_PREF_KOREAN_ONLY and Cheonjiin both suppress English mixed candidates.
+    send("configure", "", VIME_PREF_KOREAN_ONLY);
+    auto ko_only = send("type", "ㅗㄷㅣㅣㅐ");
+    CHECK(!contains(ko_only, "\"text\":\"hello\""));
+    send("clearComposition");
+    send("configure", "", 0);
+    send("setMode", "", 2, 1);
+    send("cheonjiin", "ㅇ");
+    send("cheonjiin", "ㅣ");
+    send("cheonjiin", "ㆍ");
+    auto cji = send("cheonjiin", "ㆍ");
+    CHECK(!contains(cji, "\"text\":\"hello\"") && !contains(cji, "\"text\":\"world\""));
+    send("clearComposition");
+
+    // English direct-tap deleteSteps with platform document cluster tracking.
+    send("setMode", "", 0, 0);
+    send("toggleEnglish");
+    CHECK(contains(send("type", "hel"), "\"insert\":\"hel\""));
+    CHECK(contains(send("insertLiteral", "1"), "\"insert\":\"1\""));
+    CHECK(contains(send("type", "world"), "\"insert\":\"world\""));
+    vime::observe_document(host.get(), "doc1", "hel1world", "", false);
+    vime::document_clusters(host.get(), {"h", "e", "l", "1", "w", "o", "r", "l", "d"});
+    send("deleteStepsBegin");
+    CHECK(contains(send("deleteStep", "", -2), "\"delete\":2"));
+    CHECK(contains(send("deleteStep", "", 1), "\"insert\":\"l\""));
+    send("toggleEnglish");
+
+    fs::remove_all(dir);
+}
+
 int main(int argc, char **argv) {
     CHECK(argc == 2);
     test_templates();
     test_katakana_english();
     test_exclusions_unit();
     test_host_integration(argv[1]);
+    test_stage4_features(argv[1]);
+    test_stage5_features(argv[1]);
 }

@@ -22,8 +22,10 @@ extension NativeEngine {
         let started = ProcessInfo.processInfo.systemUptime
         let size = (try? dictionary.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Double.init) ?? -1
         do {
-            shared = try NativeEngine(dictionary: dictionary, privateCache: caches,
-                                      personalStore: store.appendingPathComponent("personal.vusr"))
+            let instance = try NativeEngine(dictionary: dictionary, privateCache: caches,
+                                            personalStore: store.appendingPathComponent("personal.vusr"))
+            instance.syncsSharedUserStores = true
+            shared = instance
             var fields = KeyboardDiagnosticLog.memory()
             fields["ms"] = (ProcessInfo.processInfo.systemUptime - started) * 1000
             fields["dictionaryMiB"] = size / 1_048_576

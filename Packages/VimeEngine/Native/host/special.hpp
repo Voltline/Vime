@@ -226,9 +226,32 @@ inline std::vector<std::string> japanese_candidates(std::string_view reading, co
     if (normalized.back() == 'n') normalized.replace(normalized.size() - 1, 1, "ん");
     const auto now = current_clock(opt);
     if (normalized == "いま") {
-        char buf[16];
-        std::snprintf(buf, sizeof(buf), "%02d:%02d", now.hour, now.minute);
-        return {buf};
+        char buf1[16], buf2[32];
+        std::snprintf(buf1, sizeof(buf1), "%02d:%02d", now.hour, now.minute);
+        std::snprintf(buf2, sizeof(buf2), "%d時%d分", now.hour, now.minute);
+        return {buf1, buf2};
+    }
+    static constexpr struct { std::string_view reading; int delta; } rel_days[] = {
+        {"きょう", 0}, {"ほんじつ", 0}, {"あした", 1}, {"あす", 1}, {"みょうにち", 1},
+        {"あさって", 2}, {"きのう", -1}, {"さくじつ", -1}, {"おととい", -2}
+    };
+    static constexpr std::string_view jp_wdays[] = {"日", "月", "火", "水", "木", "金", "土"};
+    for (const auto &entry : rel_days) {
+        if (normalized != entry.reading) continue;
+        const auto d = add_days(now, entry.delta);
+        char slash[24];
+        std::snprintf(slash, sizeof(slash), "%04d/%02d/%02d", d.year, d.month, d.day);
+        const std::string jp = std::to_string(d.year) + "年" + std::to_string(d.month) + "月" +
+                               std::to_string(d.day) + "日";
+        const std::string mdw = std::to_string(d.month) + "月" + std::to_string(d.day) + "日(" +
+                                std::string(jp_wdays[size_t(d.wday % 7)]) + ")";
+        std::vector<std::string> out{slash, jp, mdw};
+        const int ymd = d.year * 10000 + d.month * 100 + d.day;
+        if (ymd >= 20190501) {
+            const std::string reiwa = d.year == 2019 ? "元年" : std::to_string(d.year - 2018) + "年";
+            out.push_back("令和" + reiwa + std::to_string(d.month) + "月" + std::to_string(d.day) + "日");
+        }
+        return out;
     }
     int year_delta = 0;
     if (normalized == "ことし") year_delta = 0;

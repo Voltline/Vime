@@ -223,7 +223,7 @@ std::string dictionary_request(JNIEnv *env, vime_host *host, jstring argument) {
     if (operation == "importScel" && !rows.japanese) {
         vime::ExchangeFile file(cache_directory, text(env, json.string("path")), "vime_scel_import_");
         auto bytes = file.read(32 * 1024 * 1024);
-        auto reply = vime::CellDictionary{bytes}.merge(store, site.dictionary);
+        auto reply = vime::import_scel(host, store, bytes);
         vime::reload_management(host);
         return reply;
     }

@@ -70,6 +70,18 @@ with tempfile.TemporaryDirectory() as directory:
     assert "1\t2048\t1\t" in deleted and "绿茶" not in deleted
     assert migrate(snapshot, binary, store)["replayed"] == 6
     assert store.read_text() == deleted
+    # Long Japanese readings up to 64 kana (192 UTF-8 bytes) fit the 128-scalar cap.
+    ja_long = [
+        ("ja", source("long_ja.json", dict(version=1, entries=[
+            dict(reading="あ" * 50, surface="長語50", kind="word"),
+            dict(reading="か" * 64, surface="短縮64", kind="shortcut")])))
+    ]
+    long_store = root / "long_ja.vusr"
+    assert migrate(ja_long, binary, long_store)["applied"] == 2
+    long_text = long_store.read_text()
+    assert ("あ" * 50) in long_text and "長語50" in long_text
+    assert ("か" * 64) in long_text and "短縮64" in long_text
+
     # The direct ABI/CLI still accepts deltas, independently of snapshot merges.
     subprocess.run([binary, store], input="VIME-EVENTS\t1\n19\t1\t2048\t2\txing\txing\t行\n",
                    encoding="utf-8", check=True, stdout=subprocess.PIPE)

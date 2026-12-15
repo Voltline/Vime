@@ -21,7 +21,11 @@ public final class NativeInputSession: KeyboardInputSession {
                                                           .cangjie, .quick, .wubi, .jyutping]
 
     private(set) var frame: NativeFrame?
-    private var preferences: NativePreferences = [.phraseSuggestions]
+    private var preferences: NativePreferences = {
+        var initial: NativePreferences = [.phraseSuggestions, .traditionalLayouts, .disableJapaneseNumberForms]
+        if LearningExclusionPolicy.isActive() { initial.insert(.regionCN) }
+        return initial
+    }()
     private var chineseLayout: ChineseKeyboardLayout = .fullPinyin
     private var shuangpin: ShuangpinScheme = .flypy
     private var calendar: (date: NativeDateFormat, time: NativeTimeFormat)?
@@ -76,6 +80,9 @@ public final class NativeInputSession: KeyboardInputSession {
     private func run(_ command: String, value: Int32 = 0, extra: Int32 = 0, text: String = "",
                      revision: UInt64 = 0) -> [KeyboardEdit] {
         activate()
+        if !["state", "setExpanded", "dismissSuggestions", "handleMemoryPressure", "releaseInactiveResources"].contains(command) {
+            flushConfirmedLearningIfReady()
+        }
         let started = ProcessInfo.processInfo.systemUptime
         do {
             let next = try host.send(command, value: value, extra: extra, text: text, revision: revision)
@@ -164,6 +171,38 @@ public final class NativeInputSession: KeyboardInputSession {
     /// list shows at once; the model's replaces it only if it comes within
     /// the deadline and before the next key.
     private func scheduleSuggestions() {
+        if language == .japanese, japaneseModelRanking, allowsLearning,
+           preferences.contains(.phraseSuggestions),
+           let frame, !frame.composing, frame.language == "japanese",
+           let word = Self.insertedText(of: frame) {
+            let baseWords = frame.candidates.filter { $0.suggestion == true }.map(\.text)
+            let left = leftContextProvider?() ?? ""
+            let combined = left.hasSuffix(word) ? left : left + word
+            let prompt = VimeLanguageModel.sentenceContext(combined)
+            guard !prompt.isEmpty else { return }
+            let from = generation
+            JapaneseCandidateWorker.modelQueue.async { [weak self] in
+                let storage = JapaneseCandidateWorker.LanguageModelStorage.shared
+                guard storage.isReady(for: .japanese), !storage.isSuspended,
+                      let v6 = storage.japaneseV6Model,
+                      let scored = try? v6.scoredNextWords(prompt: prompt, history: baseWords,
+                                                           cancelled: { storage.isSuspended }) else { return }
+                var ordered = (scored.generated + scored.history)
+                    .sorted { $0.logProbabilitySum > $1.logProbabilitySum }
+                    .map(\.text)
+                for item in baseWords where !ordered.contains(item) { ordered.append(item) }
+                let finalWords = Array(ordered.prefix(12))
+                guard !finalWords.isEmpty, finalWords != baseWords else { return }
+                Task { @MainActor [weak self] in
+                    guard let self, self.generation == from, self.engine.owner === self,
+                          let next = try? self.host.send("setSuggestions", text: finalWords.joined(separator: "\n"))
+                    else { return }
+                    _ = self.accept(next)
+                    self.onCandidatesChange?()
+                }
+            }
+            return
+        }
         guard language == .chinese, chineseModelEnabled, allowsLearning, preferences.contains(.phraseSuggestions),
               let frame, !frame.composing, frame.language == "chinese",
               let word = Self.insertedText(of: frame), word.unicodeScalars.last.map(Self.isHan) == true
@@ -305,6 +344,7 @@ public final class NativeInputSession: KeyboardInputSession {
     }
 
     public var isComposing: Bool { frame?.composing == true }
+    public var suppressesEnglishCompletions: Bool { frame?.suppressEnglish == true }
     /// The marked text without the gaps shown between pinyin syllables.
     public var composition: String {
         isComposing ? (frame?.preedit ?? "").replacingOccurrences(of: "\u{2006}", with: "") : ""
@@ -411,6 +451,7 @@ public final class NativeInputSession: KeyboardInputSession {
         }
         guard let frame, frame.candidates.indices.contains(index) else { return [] }
         activate()
+        flushConfirmedLearningIfReady()
         // Which position was chosen, and from which list: no text.
         KeyboardDiagnosticLog.count("select.\(frame.composing ? "composition" : "suggestion").index.\(min(index, 10))")
         if rankedFrom != nil { KeyboardDiagnosticLog.count("select.modelRanked") }
@@ -430,7 +471,10 @@ public final class NativeInputSession: KeyboardInputSession {
 
     public func setExpandedCandidates(_ enabled: Bool) {
         guard enabled else {
-            if expanded != nil { run("setExpanded", value: 0) }
+            if expanded != nil {
+                expanded = nil
+                _ = try? host.send("setExpanded", value: 0)
+            }
             return
         }
         activate()
@@ -532,9 +576,14 @@ public final class NativeInputSession: KeyboardInputSession {
     public func setPinyinLookupEnabled(_ enabled: Bool) { setPreference(.pinyinLookup, enabled) }
     public func setKatakanaEnglishEnabled(_ enabled: Bool) { setPreference(.katakanaEnglish, enabled) }
     public func setTraditionalChinese(_ enabled: Bool) {
-        setPreference(.traditionalChinese, enabled)
-        setPreference(.traditionalLayouts, enabled)
+        let shapes: [ChineseKeyboardLayout] = [.bopomofo, .cangjie, .quick, .jyutping]
+        setPreference(shapes.contains(chineseLayout) ? .traditionalLayouts : .traditionalChinese, enabled)
     }
+    public func setTraditionalLayouts(_ enabled: Bool) { setPreference(.traditionalLayouts, enabled) }
+    public func setChinesePunctuation(_ enabled: Bool) { setPreference(.asciiChineseSymbols, !enabled) }
+    public func setJapaneseFullWidthSymbols(_ enabled: Bool) { setPreference(.asciiJapaneseSymbols, !enabled) }
+    public func setJapaneseNumberForms(_ enabled: Bool) { setPreference(.disableJapaneseNumberForms, !enabled) }
+    public func setRegionCN(_ enabled: Bool) { setPreference(.regionCN, enabled) }
     public func setTaiwanTraditional(_ enabled: Bool) { setPreference(.taiwanTraditional, enabled) }
     public func setFuzzyPinyin(_ groups: FuzzyPinyin) {
         setPreference(.fuzzyRetroflex, groups.contains(.retroflex))
@@ -593,9 +642,19 @@ public final class NativeInputSession: KeyboardInputSession {
         _ = try? host.send("setLeftContext", text: leftContextProvider?() ?? "")
     }
 
+    private func flushConfirmedLearningIfReady() {
+        guard let pending = pendingLearning else { return }
+        let confirmed = learningContextProvider?().map { ($0.before ?? "").hasSuffix(pending.inserted) } ?? true
+        if confirmed { finishLearningFeedback() }
+    }
+
     public func didApplyEdits(_ edits: [KeyboardEdit]) {
         guard !edits.isEmpty else { return }
+        if edits.contains(.deleteToLineStart) {
+            invalidateLearningFeedback()
+        }
         noteLeftContext()
+        flushConfirmedLearningIfReady()
     }
 
     /// Confirms the last choice if the editor shows it, so the host learns it.

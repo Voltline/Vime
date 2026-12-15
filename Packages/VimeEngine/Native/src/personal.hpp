@@ -53,6 +53,7 @@ public:
     const PersonalWords &words() const { return data.words; }
     vime_status edit(const std::function<vime_status(PersonalWords &)> &change);
     std::vector<Suggestion> query(uint32_t language, const std::string &keys) const;
+    std::vector<Suggestion> query_prefix(uint32_t language, std::string_view jamo_prefix) const;
 };
 } // namespace vime
 
