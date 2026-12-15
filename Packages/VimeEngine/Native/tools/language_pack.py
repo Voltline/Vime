@@ -23,6 +23,20 @@ ZH = ("zh", "nineKey", "shuangpin", "bopomofo")
 LAYOUTS = ZH + ("cangjie", "quick", "wubi", "jyutping")
 
 
+def is_extended_cjk(text):
+    """True when any character sits in CJK Extension A..J or Compatibility blocks."""
+    for ch in text:
+        cp = ord(ch)
+        if (0x3400 <= cp <= 0x4DBF or 0xF900 <= cp <= 0xFAFF or
+                0x20000 <= cp <= 0x2A6DF or 0x2A700 <= cp <= 0x2B73F or
+                0x2B740 <= cp <= 0x2B81F or 0x2B820 <= cp <= 0x2CEAF or
+                0x2CEB0 <= cp <= 0x2EBEF or 0x2EBF0 <= cp <= 0x2EE5F or
+                0x2F800 <= cp <= 0x2FA1F or 0x30000 <= cp <= 0x3134F or
+                0x31350 <= cp <= 0x323AF or 0x323B0 <= cp <= 0x3347F):
+            return True
+    return False
+
+
 def checked(cache, name, fetch):
     spec = SOURCES[name]
     dest = cache / name
@@ -676,15 +690,25 @@ def mandarin(source, supplements=(), downweights=None, glyph_ranges=None, downwe
     downweights = downweights or set()
     hard_hashes = set(hard_downweight_hashes or ())
     soft_factors = dict(soft_downweight_factors or ())
+    legacy_penalties = {}
     if downweight_hashes and not hard_hashes and not soft_factors:
         for digest, penalty in downweight_hashes.items():
-            if penalty >= 6000:
-                hard_hashes.add(digest)
-            elif penalty > 0:
-                soft_factors[digest] = math.exp(-penalty / 1000.0)
+            if penalty > 0:
+                legacy_penalties[digest] = math.exp(-penalty / 1000.0)
 
     def is_hard_downweighted(word):
         return word in downweights or (hard_hashes and downweight_digest(word) in hard_hashes)
+
+    def apply_downweight(word, freq, floor=FLOOR_WORD):
+        if is_hard_downweighted(word):
+            return floor
+        if soft_factors or legacy_penalties:
+            digest = downweight_digest(word)
+            if digest in soft_factors:
+                return max(floor, freq * soft_factors[digest])
+            if digest in legacy_penalties:
+                return max(floor, freq * legacy_penalties[digest])
+        return freq
 
     words = {}
     candidates = {w for w in essay if len(w) > 1} | {w for w in changyong if len(w) > 1}
@@ -702,12 +726,7 @@ def mandarin(source, supplements=(), downweights=None, glyph_ranges=None, downwe
         f = frequency(word)
         if f is None:
             continue
-        digest = downweight_digest(word) if (hard_hashes or soft_factors) else ""
-        if word in downweights or digest in hard_hashes:
-            f = FLOOR_WORD
-        elif digest in soft_factors:
-            f = max(FLOOR_WORD, f * soft_factors[digest])
-        words[word] = (list(spellings), f)
+        words[word] = (list(spellings), apply_downweight(word, f))
 
     in_word = defaultdict(lambda: defaultdict(float))
     for word, (spellings, f) in words.items():
@@ -738,8 +757,8 @@ def mandarin(source, supplements=(), downweights=None, glyph_ranges=None, downwe
         if len(text) > MAX_WORD_LENGTH:
             continue
         if text in words:
-            words[text] = (words[text][0], max(f, words[text][1]))
-        else:
+            words[text] = (words[text][0], apply_downweight(text, max(f, words[text][1])))
+        elif not is_hard_downweighted(text):
             parts = []
             ok = True
             for w in gram:
@@ -754,7 +773,7 @@ def mandarin(source, supplements=(), downweights=None, glyph_ranges=None, downwe
                         break
                     parts.extend(inf)
             if ok and len(parts) == len(text):
-                words[text] = ([tuple(parts)], f)
+                words[text] = ([tuple(parts)], apply_downweight(text, f))
 
     for word, collects in (bangumi or ()):
         if word in words or len(word) < 2 or len(word) > MAX_WORD_LENGTH or not all(c in charset for c in word):
@@ -771,7 +790,7 @@ def mandarin(source, supplements=(), downweights=None, glyph_ranges=None, downwe
                     spellings.append(plain)
         if spellings:
             f = min(BANGUMI_TOP, BANGUMI_BASE * (1 + collects) ** BANGUMI_EXPONENT) * len(spellings)
-            words[word] = (spellings, f)
+            words[word] = (spellings, apply_downweight(word, f))
 
     for word, syllables, sup_freq in supplements:
         if not 2 <= len(word) <= 12 or not all(s in valid for s in syllables):
@@ -780,11 +799,13 @@ def mandarin(source, supplements=(), downweights=None, glyph_ranges=None, downwe
         if syllables not in spellings:
             spellings = spellings + [syllables]
         target_f = NEW_WORD_FREQUENCY * (sup_freq / 5000.0)
-        words[word] = (spellings, max(f, target_f * len(spellings)))
+        next_f = apply_downweight(word, max(f, target_f * len(spellings)),
+                                  floor=FLOOR_WORD * len(spellings) if is_hard_downweighted(word) else FLOOR_WORD)
+        words[word] = (spellings, next_f)
 
     for word, (spellings, f) in words.items():
         for spelled in spellings:
-            entries[word, spelled] = f / len(spellings)
+            entries[word, spelled] = apply_downweight(word, f / len(spellings))
 
     # Wanxiang supplementary Simplified characters (outside the 8105 table).
     t2s = _load_opencc_t2s(source("STCharacters.txt"))
@@ -824,12 +845,14 @@ def mandarin(source, supplements=(), downweights=None, glyph_ranges=None, downwe
                 best_pair[text, code] = w
         max_w = max(best_pair.values(), default=1)
         for (text, code), w in best_pair.items():
-            entries[text, code] = map_wanxiang_weight(w, max_w, *WANXIANG_DOMAIN_FREQ_RANGE)
+            entries[text, code] = apply_downweight(text, map_wanxiang_weight(w, max_w, *WANXIANG_DOMAIN_FREQ_RANGE))
             existing_words.add(text)
 
     for (text, syllables), f in entries.items():
         if not glyphs_supported(text, glyph_ranges):
             continue
+        if len(text) > 1 and is_hard_downweighted(text):
+            f = min(f, FLOOR_WORD)
         yield text, syllables, zh_cost(f)
 
 
@@ -1070,7 +1093,7 @@ def records(layouts, source, scheme, zh_supplements=(), zh_downweights=None,
         shapes = {}
         for name in ("cangjie5.base.dict.yaml", "quick5.supplement.dict.yaml"):
             for text, code, _ in table(source(name)):
-                if not re.fullmatch("[a-z]+", code):
+                if not re.fullmatch("[a-z]+", code) or is_extended_cjk(text):
                     continue
                 weight = cost(freq.get(text, 1))
                 if len(text) == 1 and name.startswith("cangjie"):
@@ -1094,7 +1117,7 @@ def records(layouts, source, scheme, zh_supplements=(), zh_downweights=None,
                     yield mode, " ".join(parts), text, cost(n), " ".join(parts)
     if "wubi" in layouts:
         for text, code, weight in table(source("wubi86.dict.yaml")):
-            if re.fullmatch("[a-z]+", code) and not code.startswith("z"):
+            if re.fullmatch("[a-z]+", code) and not code.startswith("z") and not is_extended_cjk(text):
                 yield "wubi", code, text, cost(int(weight) / 100 if weight.isdigit() else 1), ""
     if "jyutping" in layouts:
         freq = counts(source("essay-cantonese.txt"))

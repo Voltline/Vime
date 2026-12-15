@@ -284,6 +284,8 @@ public enum LegacyLearningMigrator {
                     inFlight = false
                     inFlightLock.unlock()
                 }
+                guard engine.learns, engine.owner?.allowsLearning != false,
+                      engine.owner?.isComposing != true else { return }
                 guard store.integer(forKey: importVersionKey) < currentVersion else { return }
                 let elapsedMs = (ProcessInfo.processInfo.systemUptime - started) * 1000
                 guard built.eventCount > 0 else {

@@ -51,12 +51,52 @@ class ExclusionList {
     static std::u32string normalize(std::string_view text) {
         std::u32string raw;
         if (!decode(text, raw)) return {};
-        for (auto &c : raw) {
+        // Mirror NFKC for ASCII, fullwidth ASCII, ideographic space, and halfwidth katakana + voiced marks.
+        static constexpr char32_t hw_base[59] = {
+            U'・', U'ヲ', U'ァ', U'ィ', U'ゥ', U'ェ', U'ォ', U'ャ', U'ュ', U'ョ', U'ッ',
+            U'ー', U'ア', U'イ', U'ウ', U'エ', U'オ', U'カ', U'キ', U'ク', U'ケ', U'コ',
+            U'サ', U'シ', U'ス', U'セ', U'ソ', U'タ', U'チ', U'ツ', U'テ', U'ト', U'ナ',
+            U'ニ', U'ヌ', U'ネ', U'ノ', U'ハ', U'ヒ', U'フ', U'ヘ', U'ホ', U'マ', U'ミ',
+            U'ム', U'メ', U'モ', U'ヤ', U'ユ', U'ヨ', U'ラ', U'リ', U'ル', U'レ', U'ロ',
+            U'ワ', U'ン', U'゛', U'゜'
+        };
+        std::u32string out;
+        out.reserve(raw.size());
+        for (char32_t c : raw) {
             if (c >= 0xFF01 && c <= 0xFF5E) c -= 0xFEE0;
             else if (c == 0x3000) c = ' ';
+            else if (c >= 0xFF65 && c <= 0xFF9F) {
+                if (c == 0xFF9E && !out.empty()) {
+                    char32_t &prev = out.back();
+                    if (prev == U'カ' || prev == U'キ' || prev == U'ク' || prev == U'ケ' || prev == U'コ' ||
+                        prev == U'サ' || prev == U'シ' || prev == U'ス' || prev == U'セ' || prev == U'ソ' ||
+                        prev == U'タ' || prev == U'チ' || prev == U'ツ' || prev == U'テ' || prev == U'ト' ||
+                        prev == U'ハ' || prev == U'ヒ' || prev == U'フ' || prev == U'ヘ' || prev == U'ホ') {
+                        prev += 1;
+                        continue;
+                    } else if (prev == U'ウ') {
+                        prev = U'ヴ';
+                        continue;
+                    } else if (prev == U'ワ') {
+                        prev = U'ヷ';
+                        continue;
+                    } else if (prev == U'ヲ') {
+                        prev = U'ヺ';
+                        continue;
+                    }
+                } else if (c == 0xFF9F && !out.empty()) {
+                    char32_t &prev = out.back();
+                    if (prev == U'ハ' || prev == U'ヒ' || prev == U'フ' || prev == U'ヘ' || prev == U'ホ') {
+                        prev += 2;
+                        continue;
+                    }
+                }
+                c = hw_base[c - 0xFF65];
+            }
             if (c >= 'A' && c <= 'Z') c += 32;
+            out.push_back(c);
         }
-        return raw;
+        return out;
     }
 
     static std::vector<std::pair<size_t, size_t>> find_occurrences(
@@ -206,7 +246,10 @@ public:
         auto [a, am] = build(allowed_words);
         std::vector<uint8_t> out;
         out.reserve(28 + 8 * (b.size() + a.size()));
-        out.insert(out.end(), {'V', 'L', 'X', '1'});
+        out.push_back('V');
+        out.push_back('L');
+        out.push_back('X');
+        out.push_back('1');
         auto put32 = [&](uint32_t v) { for (int i = 0; i < 4; ++i) out.push_back(uint8_t((v >> (8 * i)) & 0xFF)); };
         auto put64 = [&](uint64_t v) { for (int i = 0; i < 8; ++i) out.push_back(uint8_t((v >> (8 * i)) & 0xFF)); };
         put32(uint32_t(b.size()));

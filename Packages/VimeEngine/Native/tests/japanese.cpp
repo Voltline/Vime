@@ -58,7 +58,10 @@ void test_romaji_and_kana_transcribe() {
              {"vya", "ゔゃ"}, {"vyi", "ゔぃ"}, {"vyu", "ゔゅ"}, {"vye", "ゔぇ"}, {"vyo", "ゔょ"},
              {"fya", "ふゃ"}, {"fyi", "ふぃ"}, {"fyu", "ふゅ"}, {"fye", "ふぇ"}, {"fyo", "ふょ"},
              {"wyi", "ゐ"}, {"wye", "ゑ"}, {"wu", "う"},
-             {"kan'i", "かんい"}, {"shin'you", "しんよう"}, {"be-to-benn", "べーとーべん"}}) {
+             {"kan'i", "かんい"}, {"kann'i", "かん'い"}, {"shin'you", "しんよう"}, {"be-to-benn", "べーとーべん"},
+             {"kanna", "かんあ"}, {"rennai", "れんあい"}, {"konna", "こんあ"}, {"kannya", "かんや"}, {"gennyu", "げんゆ"},
+             {"konnichiha", "こんいちは"}, {"konnnichiha", "こんにちは"},
+             {"sonnna", "そんな"}, {"tennanhantenn", "てんあんはんてん"}, {"tennannhantenn", "てんあんはんてん"}}) {
         auto in = parse_romaji(raw);
         CHECK(in.display == expected);
         CHECK(vime::encode(in.kana) == expected);
@@ -158,11 +161,11 @@ void test_n_alternatives() {
     };
     CHECK(has_alt("renai", U"れんあい"));
     CHECK(has_alt("renai", U"れんない"));
-    CHECK(has_alt("rennai", U"れんあい"));
+    CHECK(has_alt("rennai", U"れんない"));
     CHECK(has_alt("konichiha", U"こんにちは"));
     CHECK(has_alt("konichiha", U"こんいちは"));
-    CHECK(has_alt("konnichiha", U"こんいちは"));
-    CHECK(has_alt("konna", U"こんあ"));
+    CHECK(has_alt("konnichiha", U"こんにちは"));
+    CHECK(has_alt("konna", U"こんな"));
     CHECK(vime::n_reading_alternatives(parse_romaji("kan'i")).empty());
 }
 
@@ -293,10 +296,11 @@ void test_full_dictionary(const char *dict_path, const char *cache_dir) {
     for (auto [raw, preedit, expected, must_be_first] :
          std::vector<std::tuple<std::string_view, std::string_view, std::string_view, bool>>{
              {"renai", "れない", "恋愛", false},
-             {"rennai", "れんない", "恋愛", true},
-             {"konna", "こんな", "こんな", true},
+             {"rennai", "れんあい", "恋愛", true},
+             {"konna", "こんあ", "こんな", true},
              {"konichiha", "こにちは", "こんにちは", true},
-             {"konnichiha", "こんにちは", "こんにちは", true},
+             {"konnichiha", "こんいちは", "こんにちは", true},
+             {"konnnichiha", "こんにちは", "こんにちは", true},
              {"shinyou", "しにょう", "信用", false}}) {
         vime_reset(s);
         type(s, raw);
@@ -356,7 +360,7 @@ void test_full_dictionary(const char *dict_path, const char *cache_dir) {
              {"nanim", "なにm", "何者"},
              {"gakk", "がっk", "学校"},
              {"arigat", "ありがt", "ありがとう"},
-             {"konnichih", "こんにちh", "こんにちは"}}) {
+             {"konnnichih", "こんにちh", "こんにちは"}}) {
         vime_reset(s);
         type(s, raw);
         CHECK(std::string_view(vime_preedit(s)) == preedit);
@@ -364,9 +368,47 @@ void test_full_dictionary(const char *dict_path, const char *cache_dir) {
         CHECK((vime_candidate_flags(s, get(s, 0).revision, 0) & VIME_COMPLETION) != 0);
     }
     vime_reset(s);
+    type(s, "konnichih");
+    CHECK(std::string_view(vime_preedit(s)) == "こんいちh");
+    vime_reset(s);
     type(s, "toukyout");
     CHECK(std::string_view(vime_preedit(s)) == "とうきょうt");
     CHECK((vime_candidate_flags(s, get(s, 0).revision, 0) & VIME_COMPLETION) != 0);
+    {
+        // Group 2 (ja-19): trailing consonant does not trigger mixed-English "ut",
+        // and settled live prefix preserves "東京t".
+        const uint32_t n = vime_candidate_count(s);
+        for (uint32_t i = 0; i < n; ++i) {
+            auto c = get(s, i);
+            CHECK((vime_candidate_flags(s, c.revision, i) & VIME_MIXED_ENGLISH) == 0);
+            CHECK(std::string_view(c.text) != "当虚ut");
+        }
+        CHECK(vime::japanese_settled_live_prefix(s) == "東京t");
+    }
+
+    // Group 1 (jseg-04, jseg-08): tennanhantenn keeps んあ split, finds 天安 and single-word prefix 天.
+    vime_reset(s);
+    type(s, "tennanhantenn");
+    CHECK(std::string_view(vime_preedit(s)) == "てんあんはんてん");
+    CHECK(has_candidate(s, "天安", 512));
+    CHECK(has_candidate(s, "天", 512));
+    {
+        const uint32_t n = vime_candidate_count(s);
+        bool picked = false;
+        for (uint32_t i = 0; i < n; ++i) {
+            auto c = get(s, i);
+            if (std::string_view(c.text) == "天安") {
+                const char *commit = nullptr;
+                CHECK(vime_select(s, c.revision, i, &commit) == VIME_OK);
+                CHECK(std::string_view(commit) == "天安");
+                CHECK(std::string_view(vime_preedit(s)) == "はんてん");
+                CHECK(vime::session_raw_keys(s) == "hantenn");
+                picked = true;
+                break;
+            }
+        }
+        CHECK(picked);
+    }
 
     // 5. Inflection & particles.
     for (auto [raw, expected] : std::vector<std::pair<std::string_view, std::string_view>>{
@@ -427,8 +469,25 @@ void test_stage4_demo(const char *dict_path) {
     type(s, "Kana");
     CHECK(std::string_view(vime_preedit(s)) == "かな");
     vime_reset(s);
-    type(s, "kann'i");
+    type(s, "kan'i");
     CHECK(std::string_view(vime_preedit(s)) == "かんい");
+    vime_reset(s);
+    type(s, "kann'i");
+    CHECK(std::string_view(vime_preedit(s)) == "かん'い");
+    vime_reset(s);
+    type(s, "kanna");
+    CHECK(std::string_view(vime_preedit(s)) == "かんあ");
+    CHECK(vime_backspace(s) == VIME_OK);
+    CHECK(std::string_view(vime_preedit(s)) == "かん");
+    CHECK(vime_backspace(s) == VIME_OK);
+    CHECK(std::string_view(vime_preedit(s)) == "か");
+    for (auto [rom, expected] : std::vector<std::pair<std::string_view, std::string_view>>{
+             {"gennyu", "げんゆ"}, {"rennai", "れんあい"}, {"konna", "こんあ"},
+             {"kannya", "かんや"}, {"tennannhantenn", "てんあんはんてん"}, {"renai", "れない"}}) {
+        vime_reset(s);
+        type(s, rom);
+        CHECK(std::string_view(vime_preedit(s)) == expected);
+    }
     for (auto [rom, expected] : std::vector<std::pair<std::string_view, std::string_view>>{
              {"qa", "くぁ"}, {"qi", "くぃ"}, {"qe", "くぇ"}, {"qo", "くぉ"},
              {"qwa", "くぁ"}, {"fwa", "ふぁ"}, {"swa", "すぁ"}, {"zwa", "ずぁ"},
@@ -681,6 +740,22 @@ void test_stage4_full(const char *dict_path, const char *cache_dir) {
             CHECK(first_corr_index(s) == -1);
             CHECK(std::string_view(get(s, 0).text) == lead);
         }
+
+        // Item 0: nn + vowel/y keeps literal ん in preedit while offering n-alternatives.
+        struct NnCase { std::string_view rom, pre, cand; };
+        for (const auto &tc : std::vector<NnCase>{
+                 {"gennyu", "げんゆ", "原油"},
+                 {"konna", "こんあ", "こんな"},
+                 {"renai", "れない", "恋愛"}}) {
+            vime_reset(s);
+            type(s, tc.rom);
+            CHECK(std::string_view(vime_preedit(s)) == tc.pre);
+            CHECK(has_candidate(s, tc.cand, 16));
+        }
+        vime_reset(s);
+        type(s, "renai");
+        CHECK(std::string_view(vime_preedit(s)) == "れない");
+        CHECK(has_candidate(s, "れんあい", 16));
 
         // Direct kana two-sound corpus checks.
         vime_session *ja_direct = nullptr;

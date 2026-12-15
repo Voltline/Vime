@@ -255,10 +255,10 @@ static void test_host_integration(const char *demo_vdict) {
     send("setMode", "", 1, 0);
     send("configure", "", VIME_PREF_PINYIN_KANJI | VIME_PREF_NO_JA_NUMBERS);
     auto ff = send("type", "tushuguan");
-    CHECK(contains(ff, "\"text\":\"図書館\"") && contains(ff, "\"ruby\":\"としょかん\"") &&
-          contains(ff, "\"note\":\"图书馆示例\""));
-    CHECK(contains(ff, "\"text\":\"本屋\"") && contains(ff, "\"note\":\"日文对应\"") &&
-          contains(ff, "\"ruby\":\"ほんや\""));
+    CHECK(contains(ff, "\"text\":\"図書館\"") && !contains(ff, "\"ruby\":\"としょかん\"") &&
+          contains(ff, "\"note\":\"としょかん · 日语义：图书馆示例\""));
+    CHECK(contains(ff, "\"text\":\"本屋\"") && contains(ff, "\"note\":\"ほんや · 日语说法\"") &&
+          !contains(ff, "\"ruby\":\"ほんや\""));
     CHECK(!contains(ff, "\"convertsNumbers\":true"));
     send("clearComposition");
 
@@ -531,23 +531,32 @@ static void test_stage5_features(const char *dict_path) {
     std::unique_ptr<vime_host, decltype(&vime_host_close)> host(
         vime_host_open_with_store(local_dict.c_str(), dir.c_str(), store_path.c_str()), vime_host_close);
     CHECK(host);
-    auto send = [&](const char *action, const char *arg = "", int value = 0, int extra = 0) {
-        auto raw = vime_host_send(host.get(), action, value, extra, arg, 0);
+    auto send = [&](const char *action, const char *arg = "", int value = 0, int extra = 0,
+                    uint64_t rev = 0, int expect_status = 0) {
+        auto raw = vime_host_send(host.get(), action, value, extra, arg, rev);
         CHECK(raw);
         std::string json = raw;
-        CHECK(json.starts_with("{\"status\":0,"));
+        CHECK(json.starts_with("{\"status\":" + std::to_string(expect_status) + ","));
         return json;
+    };
+    auto revision = [](const std::string &frame) {
+        constexpr std::string_view key = "\"revision\":";
+        auto pos = frame.find(key);
+        CHECK(pos != frame.npos);
+        return std::stoull(frame.substr(pos + key.size()));
     };
     send("startInput");
     send("privateInput", "", 0);
     send("configure", "", VIME_PREF_REGION_CN | VIME_PREF_SUGGESTIONS);
 
-    // Excluded next-word "を" filtered from suggestions & setSuggestions; "は" preserved.
+    // Excluded next-word "を" filtered from suggestions & setSuggestions; "は" preserved;
+    // revision=0 is rejected as VIME_STALE.
     send("setMode", "", 1, 0);
     send("type", "nihon");
     auto after_nihon = send("select", "", 0);
     CHECK(contains(after_nihon, "\"insert\":\"日本\"") && !contains(after_nihon, "\"text\":\"を\""));
-    auto filtered_sug = send("setSuggestions", "を\nは");
+    send("setSuggestions", "を\nは", 0, 0, 0, VIME_STALE);
+    auto filtered_sug = send("setSuggestions", "を\nは", 0, 0, revision(after_nihon));
     CHECK(!contains(filtered_sug, "\"text\":\"を\"") && contains(filtered_sug, "\"text\":\"は\""));
 
     // Excluded anchor "정말" produces empty post-commit suggestions and suppresses learningRevision.

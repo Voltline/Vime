@@ -54,7 +54,9 @@ public final class NativeEngine {
     /// the keyboard last supplied them to the old engines' stores, when
     /// they changed. The host keeps them in memory only.
     func syncSystemLexicon() {
-        if syncsSharedUserStores && learns { syncUserStores() }
+        let ownerComposing = owner?.isComposing == true
+        let ownerPendingLearning = owner?.hasPendingLearning == true
+        if syncsSharedUserStores && learns && !ownerComposing && !ownerPendingLearning { syncUserStores() }
         let current = [ChineseSystemLexicon.revision, JapaneseSystemShortcuts.revision]
         guard current != systemLexiconRevision else { return }
         systemLexiconRevision = current
@@ -72,24 +74,33 @@ public final class NativeEngine {
 
     private func syncUserStores() {
         let requests = KeyboardLearningResetRequests()
+        var resetLearning = false
         let forgets = requests.japaneseForgets
         if forgets != appliedJapaneseForgets {
             for pair in forgets where !appliedJapaneseForgets.contains(pair) {
-                _ = try? host.send("clearLearning", text: "forget\tja\t\(pair[0])\t\(pair[1])")
+                if (try? host.send("clearLearning", text: "forget\tja\t\(pair[0])\t\(pair[1])")) != nil {
+                    resetLearning = true
+                }
             }
             appliedJapaneseForgets = forgets
         }
         if let id = requests.pendingID(for: "native"),
            (try? host.send("clearLearning", text: "all")) != nil {
             requests.complete(id, for: "native")
+            resetLearning = true
         }
         if let id = requests.chinese.pendingID(for: "native"),
            (try? host.send("clearLearning", text: "zh")) != nil {
             requests.chinese.complete(id, for: "native")
+            resetLearning = true
         }
         if let id = requests.japanese.pendingID(for: "native"),
            (try? host.send("clearLearning", text: "ja")) != nil {
             requests.japanese.complete(id, for: "native")
+            resetLearning = true
+        }
+        if resetLearning {
+            owner?.didResetUserLearning()
         }
         let shared = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: KeyboardPreferences.appGroup) != nil
             ? UserDefaults(suiteName: KeyboardPreferences.appGroup) : nil

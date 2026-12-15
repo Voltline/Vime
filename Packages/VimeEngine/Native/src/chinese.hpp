@@ -21,5 +21,5 @@ struct Correction {
 constexpr uint32_t fuzzy_mask = VIME_FUZZY | VIME_FUZZY_RETROFLEX | VIME_FUZZY_NASAL | VIME_FUZZY_INITIALS;
 std::vector<Correction> fuzzy(const Dictionary &dict, std::string_view input, uint32_t options);
 std::string_view qwerty_neighbors(char key);
-std::vector<Correction> corrections(const Dictionary &dict, std::string_view input);
+std::vector<Correction> corrections(const Dictionary &dict, std::string_view input, bool allow_drop_last = true);
 } // namespace vime

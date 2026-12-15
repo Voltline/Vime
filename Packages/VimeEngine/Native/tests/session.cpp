@@ -108,7 +108,8 @@ static void romaji(vime_dictionary *d) {
     CHECK(vime_session_create(d, VIME_ROMAJI, &s) == VIME_OK);
     CHECK(vime_session_create(d, VIME_ROMAJI, &fresh) == VIME_OK);
     for (auto [keys, kana, text] : std::vector<std::tuple<std::string, std::string, std::string>>{
-             {"kanji", "かんじ", "漢字"}, {"konnichiha", "こんにちは", "こんにちは"},
+             {"kanji", "かんじ", "漢字"}, {"konnichiha", "こんいちは", "こんにちは"},
+             {"konnnichiha", "こんにちは", "こんにちは"},
              {"gakkou", "がっこう", "学校"}, {"niho'n", "にほ'n", ""}, {"niho!n", "", ""},
              {"hai，", "はい，", ""}, {"sou、", "そう、", ""},
              {"n'hon", "んほn", ""}, {"kanahenkann", "かなへんかん", "仮名変換"},
@@ -1041,7 +1042,7 @@ static void chinese_stage3(vime_dictionary *d) {
     CHECK(get(s).text == "你好vime世界"sv);
     vime_session_destroy(s);
 
-    // 4. Held-prefix unhold on vime_backspace + homophones with syllable lock.
+    // 4. Held-prefix unhold on vime_backspace + homophones with syllable lock + Bopomofo breaks.
     CHECK(vime_session_create(d, VIME_ZH, &s) == VIME_OK);
     CHECK(vime_set_options(s, VIME_HOLD_PREFIX) == VIME_OK);
     type(s, "nihao");
@@ -1059,10 +1060,32 @@ static void chinese_stage3(vime_dictionary *d) {
     CHECK(vime_backspace(s) == VIME_OUT_OF_RANGE); // keeps held prefix while suffix "hao" remains
     CHECK(vime_preedit(s) == "你hao"sv && vime_caret(s) == 1);
     vime_reset(s);
+    // Group 4/6: partial hold on demo ("nihaoma") does not swallow trailing initial m or duplicate 你好.
+    CHECK(vime_set_options(s, VIME_HOLD_PREFIX | VIME_SPELLING | VIME_INITIALS | VIME_MIXED_ENGLISH) == VIME_OK);
+    type(s, "nihaom");
+    for (uint32_t i = 0; i < vime_candidate_count(s); ++i)
+        CHECK(!(vime_candidate_flags(s, get(s, i).revision, i) & VIME_SPELLING));
+    vime_reset(s);
+    type(s, "nihaome");
+    CHECK(vime_set_range(s, 5) == VIME_OK);
+    CHECK(select(s, get(s)).empty());
+    CHECK(vime_preedit(s) == "你好me"sv);
+    vime_reset(s);
     // Locking first syllable keeps same-reading homophones/variants available without crashing.
     type(s, "ni");
     CHECK(vime_lock_syllable(s, "ni") == VIME_OK);
     CHECK(has_text("你") && has_text("尼"));
+    vime_session_destroy(s);
+
+    // Group 8: Bopomofo syllable breaks isolate each toned syllable.
+    CHECK(vime_session_create(d, VIME_BOPOMOFO, &s) == VIME_OK);
+    type(s, "ㄋㄧˇ");
+    uint32_t gaps[8]{};
+    CHECK(vime_syllable_breaks(s, gaps, 8) == 0);
+    type(s, "ㄏ");
+    CHECK(vime_syllable_breaks(s, gaps, 8) == 1 && gaps[0] == 3);
+    type(s, "ㄠˇ");
+    CHECK(vime_syllable_breaks(s, gaps, 8) == 1 && gaps[0] == 3);
     vime_session_destroy(s);
 }
 

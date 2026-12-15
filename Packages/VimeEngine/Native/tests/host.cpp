@@ -1,18 +1,23 @@
 #include <vime/vime.h>
 #include <vime/host.h>
+#include "exclusions.hpp"
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace fs = std::filesystem;
 
 #define CHECK(x) do { if (!(x)) { std::cerr << __LINE__ << ": " #x "\n"; std::exit(1); } } while (false)
 
 static void test_matrix_closure(const char *dict_path);
+static void test_parity_groups(const char *demo_dict_path, const std::string &dictc_path);
+static void test_cross_layer_seams(const std::string &dictc_path);
 
 static uint64_t revision(const std::string &json) {
     constexpr std::string_view token = "\"revision\":";
@@ -22,7 +27,7 @@ static uint64_t revision(const std::string &json) {
 }
 
 int main(int argc, char **argv) {
-    CHECK(argc == 2);
+    CHECK(argc == 2 || argc == 3);
     std::unique_ptr<vime_host, decltype(&vime_host_close)> host(vime_host_open(argv[1]), vime_host_close);
     CHECK(host);
     auto send = [&](const char *action, const char *arg = "", int value = 0, int extra = 0,
@@ -950,6 +955,11 @@ int main(int argc, char **argv) {
     CHECK(contains(send("enter"), "\"insert\":\"tushuguan\""));
     send("configure", "", 0);
     test_matrix_closure(argv[1]);
+    std::string dictc = argc >= 3 ? std::string(argv[2])
+                                  : (fs::path(argv[0]).parent_path() / "vime-dictc").string();
+    CHECK(fs::exists(dictc));
+    test_parity_groups(argv[1], dictc);
+    test_cross_layer_seams(dictc);
 }
 
 static uint64_t json_u64(const std::string &json, std::string_view key) {
@@ -1058,7 +1068,7 @@ static void test_matrix_closure(const char *dict_path) {
     // 3. Delete-steps & moveCaret (syllable/code boundary snap) across Bopomofo, Cangjie, Quick, Wubi, Jyutping.
     struct EditCase { int layout; const char *keys; int snap_in; int caret; const char *retype_key; const char *del_pre; const char *rest_pre; };
     const EditCase edit_cases[] = {
-        {3, "ㄋㄧˇㄏㄠˇ", 2, 3, "ˇ", "ㄋㄧˇㄏㄠ", "ㄋㄧˇㄏㄠˇ"},
+        {3, "ㄋㄧˇㄏㄠˇ", 2, 3, "ˇ", "ㄋㄧˇ\xE2\x80\x86ㄏㄠ", "ㄋㄧˇ\xE2\x80\x86ㄏㄠˇ"},
         {4, "onf", 2, 3, "f", "人弓", "人弓火"},
         {5, "of", 1, 0, "f", "人", "人火"},
         {6, "wqi", 2, 3, "i", "wq", "wqi"},
@@ -1176,5 +1186,547 @@ static void test_matrix_closure(const char *dict_path) {
         send("clearComposition");
     }
 
+    fs::remove_all(dir);
+}
+
+static void test_parity_groups(const char *demo_dict_path, const std::string &dictc_path) {
+    const fs::path dir = fs::temp_directory_path() /
+                         ("vime_parity_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    fs::create_directories(dir);
+    const fs::path tsv = dir / "parity.tsv";
+    const fs::path vdict = dir / "parity.vdict";
+    {
+        std::ofstream out(tsv);
+        out << "# language\treading\ttext\tcost\n"
+            // Chinese core + Group 4/5/6/7 fixtures
+            << "zh\tni\t你\t2\n"
+            << "zh\tni\t尼\t8\n"
+            << "zh\thao\t好\t3\n"
+            << "zh\tma\t吗\t2\n"
+            << "zh\ta\t啊\t4\n"
+            << "zh\tni hao\t你好\t1\n"
+            << "zh\tni hao ma\t你好吗\t3\n"
+            << "initials\tni hao ma\t你好吗\t2\tn h m\n"
+            << "zh\tzhong\t中\t1\n"
+            << "zh\tguo\t国\t2\n"
+            << "zh\tzhong guo\t中国\t1\n"
+            << "initials\tzhong guo\t中国\t1\tz g\n"
+            << "zh\tjin tian\t今天\t2\n"
+            << "zh\tyong\t用\t2\n"
+            << "zh\tda zi\t打字\t3\n"
+            << "zh\then hao yong\t很好用\t3\n"
+            << "zh\two\t我\t1\n"
+            << "zh\txie zuo ye\t写作业\t4\n"
+            << "zh\tshen me\t什么\t2\n"
+            << "zh\tshuo\t说\t4\n"
+            << "zh\two xiang shuo\t我想说\t3\n"
+            << "zh\txiang\t想\t4\n"
+            << "zh\txian zai\t现在\t3\n"
+            << "zh\two xian zai\t我现在\t3\n"
+            << "zh\two zheng zai\t我正在\t3\n"
+            << "zh\tce shi\t测试\t3\n"
+            << "zh\tlai\t来\t4\n"
+            << "zh\tshi shi\t试试\t4\n"
+            << "zh\tzhe ge\t这个\t3\n"
+            << "zh\tzui xin\t最新\t4\n"
+            << "zh\tde\t的\t1\n"
+            << "zh\two xian zai lai shi shi zhe ge zui xin de\t我现在来试试这个最新的\t1\n"
+            << "zh\thai you\t还有\t4\n"
+            << "zh\tmei you\t没有\t4\n"
+            << "zh\tzhe zhong\t这种\t4\n"
+            << "zh\tke\t可\t3\n"
+            << "zh\tkei\t尅\t9\n"
+            << "zh\tyi\t以\t4\n"
+            << "zh\tke yi\t可以\t2\n"
+            << "zh\tgong\t共\t3\n"
+            << "zh\tzou\t走\t5\n"
+            << "zh\tgong zuo\t工作\t2\n"
+            << "zh\tmao\t毛\t6000\n"
+            << "zh\tai\t爱\t6000\n"
+            << "zh\tmao si\t貌似\t10073\n"
+            << "zh\tshen\t深\t5\n"
+            << "zh\te\t额\t5\n"
+            << "zh\tshen e\t深恶\t6\n"
+            << "zh\tgang\t港\t4\n"
+            << "zh\tkou\t口\t4\n"
+            << "zh\tgang kou\t港口\t4\n"
+            << "zh\tbei jing\t北京\t2\n"
+            << "latin\tvime\tvime\t20\n"
+            // OpenCC s2t/t2s/tw/hk
+            << "s2t\t国\t國\t0\n"
+            << "t2s\t國\t国\t0\n"
+            << "t2s\t中國\t中国\t0\n"
+            << "s2t\t中国\t中國\t0\n"
+            << "tw\t中國\t中國\t0\n"
+            << "hk\t點\t點\t0\n"
+            << "hk\t解\t解\t0\n"
+            << "s2t\t点\t點\t0\n"
+            << "t2s\t會\t会\t0\n"
+            << "s2t\t会\t會\t0\n"
+            << "t2s\t點解\t点解\t0\n"
+            << "t2s\t乜\t乜\t0\n"
+            << "t2s\t嘢\t嘢\t0\n"
+            // Group 8: Bopomofo
+            << "bopomofo\tni hao\t你好\t1\tㄋㄧ ㄏㄠ\n"
+            << "bopomofo\tzhong guo\t中国\t1\tㄓㄨㄥ ㄍㄨㄛ\n"
+            // Group 9: Nine-Key, Shuangpin, Wubi, Jyutping
+            << "nineKey\tzhong\t中\t2\t94664\n"
+            << "nineKey\tguo\t国\t2\t486\n"
+            << "nineKey\txiong\t雄\t3\t94664\n"
+            << "nineKey\thun\t浑\t3\t486\n"
+            << "nineKey\txiong hun\t雄浑\t4\t94664 486\n"
+            << "shuangpin\tbei jing\t北京\t1\tbz j;\n"
+            << "spCode\tbei\tbz\t0\tmspy\n"
+            << "spCode\tjing\tj;\t0\tmspy\n"
+            << "spCode\tbei\tbz\t0\tflypy\n"
+            << "spCode\tjing\tjk\t0\tflypy\n"
+            << "wubi\tiawn\t港\t1\n"
+            << "wubi\tiawn\t\xF0\xA2\x9D\xB3\t2000\n" // U+22773 CJK Ext-B
+            << "wubi\tlgyi\t国\t1\n"
+            << "wubi\tlakg\t國\t2\n"
+            << "jyutping\tdim2 gaai2\t點解\t1\tdim gaai\n"
+            << "jyutping\tdim2 gaai2 mat1 je5\t點解乜嘢\t2\tdim gaai mat je\n"
+            << "jyutping\tdim2 gaai2 wui3 gam2\t點解會噉\t3\tdim gaai wui gam\n"
+            // Groups 1, 2, 3: Japanese
+            << "ja\tかん\t間\t2000\n"
+            << "ja\tあ\tあ\t2000\n"
+            << "ja\tれんあい\t恋愛\t1000\n"
+            << "ja\tこんあ\tこんあ\t8000\n"
+            << "ja\tこんな\tこんな\t1000\n"
+            << "ja\tてん\t点\t1000\n"
+            << "ja\tてん\t店\t1100\n"
+            << "ja\tてん\t転\t1200\n"
+            << "ja\tてん\t典\t1300\n"
+            << "ja\tてん\t展\t1400\n"
+            << "ja\tてん\t添\t1500\n"
+            << "ja\tてん\t甜\t1600\n"
+            << "ja\tてん\t天\t2500\n" // 8th+ so single-word prefix lookup covers it even past beam
+            << "ja\tあん\t安\t2000\n"
+            << "ja\tてんあん\t天安\t1500\n"
+            << "ja\tはんてん\t飯店\t1000\n"
+            << "ja\tとうきょう\t東京\t800\n"
+            << "ja\tとうきょ\t当虚\t3000\n"
+            << "ja\tにほん\t日本\t800\n"
+            << "ja\tにほんご\t日本語\t800\n"
+            << "ja\tえ\t得\t900\n"
+            << "ja\tえ\t絵\t1500\n"
+            << "latin\tut\tut\t500\n";
+    }
+    const std::string cmd = "\"" + dictc_path + "\" \"" + tsv.string() + "\" \"" + vdict.string() + "\"";
+    CHECK(std::system(cmd.c_str()) == 0);
+
+    std::unique_ptr<vime_host, decltype(&vime_host_close)> host(
+        vime_host_open(vdict.string().c_str()), vime_host_close);
+    CHECK(host);
+    auto send = [&](const char *action, const char *arg = "", int value = 0, int extra = 0,
+                    uint64_t token = 0, int status = 0) {
+        auto raw = vime_host_send(host.get(), action, value, extra, arg, token);
+        CHECK(raw);
+        std::string json = raw;
+        CHECK(json.starts_with("{\"status\":" + std::to_string(status) + ","));
+        return json;
+    };
+    auto contains = [](const std::string &s, std::string_view text) { return s.find(text) != s.npos; };
+    auto candidate_index = [](const std::string &json, std::string_view needle) -> int {
+        const auto pos = json.find("\"candidates\":[");
+        if (pos == json.npos) return -1;
+        const auto end = json.find("],\"syllables\"", pos);
+        const std::string_view slice = end == json.npos ? std::string_view(json).substr(pos)
+                                                        : std::string_view(json).substr(pos, end - pos);
+        const std::string pat = "\"text\":\"" + std::string(needle) + "\"";
+        const auto hit = slice.find(pat);
+        if (hit == slice.npos) return -1;
+        int idx = 0;
+        for (size_t p = 0; (p = slice.find("\"text\":\"", p)) < hit; p += 8) ++idx;
+        return idx;
+    };
+    auto candidate_count_of = [](const std::string &json, std::string_view needle) -> int {
+        const auto pos = json.find("\"candidates\":[");
+        if (pos == json.npos) return 0;
+        const auto end = json.find("],\"syllables\"", pos);
+        const std::string_view slice = end == json.npos ? std::string_view(json).substr(pos)
+                                                        : std::string_view(json).substr(pos, end - pos);
+        const std::string pat = "\"text\":\"" + std::string(needle) + "\"";
+        int count = 0;
+        for (size_t p = 0; (p = slice.find(pat, p)) != slice.npos; p += pat.size()) ++count;
+        return count;
+    };
+
+    // Groups 1 & 3: Japanese nn + vowel splitting, n-alternative ranking, 天安/天 prefix, and raw remainder.
+    send("startInput");
+    send("setMode", "", 1, 0);
+    CHECK(contains(send("type", "kanna"), "\"preedit\":\"かんあ\""));
+    send("clearComposition");
+    CHECK(contains(send("type", "rennai"), "\"preedit\":\"れんあい\""));
+    send("clearComposition");
+    auto konna = send("type", "konna");
+    CHECK(contains(konna, "\"preedit\":\"こんあ\"") && candidate_index(konna, "こんな") == 0);
+    CHECK(contains(send("enter"), "\"insert\":\"こんあ\""));
+    auto ten = send("type", "tennanhantenn");
+    CHECK(contains(ten, "\"preedit\":\"てんあんはんてん\""));
+    const int tianan_idx = candidate_index(ten, "天安");
+    CHECK(tianan_idx >= 0);
+    auto picked_tianan = send("select", "", tianan_idx);
+    CHECK(contains(picked_tianan, "\"insert\":\"天安\"") &&
+          contains(picked_tianan, "\"preedit\":\"はんてん\"") &&
+          contains(picked_tianan, "\"raw\":\"hantenn\""));
+    send("clearComposition");
+    send("type", "tennanhantenn");
+    auto exp_ten = send("expandedCandidates", "", 256);
+    CHECK(candidate_index(exp_ten, "天") >= 0);
+    send("clearComposition");
+    send("type", "toukyouhantenn");
+    send("adjustRange", "", -4);
+    auto range_ret = send("enter");
+    CHECK(contains(range_ret, "\"insert\":\"東京\"") && contains(range_ret, "\"raw\":\"hantenn\""));
+    send("clearComposition");
+
+    // Group 2: Japanese liveConversion, composition vs preedit, toukyout, dismissSuggestions, undoOnBackspace.
+    send("privateInput", "", 0);
+    send("configure", "", VIME_PREF_LIVE | VIME_PREF_SUGGESTIONS | VIME_PREF_UNDO_CONVERSION);
+    auto tkt = send("type", "toukyout");
+    CHECK(contains(tkt, "\"preedit\":\"東京t\"") && !contains(tkt, "当虚ut"));
+    send("clearComposition");
+    auto nhn = send("type", "nihon");
+    CHECK(contains(nhn, "\"preedit\":\"日本\"") && contains(nhn, "\"composition\":\"にほn\""));
+    send("clearComposition");
+    send("type", "toukyou");
+    send("space");
+    auto typed_e = send("type", "e");
+    CHECK(contains(typed_e, "\"composition\":\"え\"") && !contains(typed_e, "\"composition\":\"得\""));
+    send("clearComposition");
+    send("type", "nihongo");
+    CHECK(contains(send("enter"), "\"reconvert\":\"にほんご\""));
+    send("setLeftContext", "日本語");
+    CHECK(contains(send("dismissSuggestions"), "\"composing\":false") &&
+          !contains(send("state"), "\"reconvert\""));
+    send("type", "nihon");
+    send("select", "", 0);
+    send("setLeftContext", "日本");
+    auto undo_bs = send("backspace");
+    CHECK(contains(undo_bs, "\"delete\":2") && contains(undo_bs, "\"composition\":\"にほn\""));
+    auto edit_bs = send("backspace");
+    CHECK(contains(edit_bs, "\"composing\":true") && contains(edit_bs, "\"composition\":\"にほ\""));
+    send("clearComposition");
+
+    // Group 4: Chinese partial selection does not swallow trailing letter.
+    send("setMode", "", 0, 0);
+    send("configure", "", VIME_PREF_SUGGESTIONS);
+    auto nhm = send("type", "nihaoma");
+    const int nihao_idx = candidate_index(nhm, "你好");
+    CHECK(nihao_idx >= 0);
+    auto nh_picked = send("select", "", nihao_idx);
+    CHECK(contains(nh_picked, "\"candidates\":[{\"text\":\"吗\""));
+    send("clearComposition");
+    auto wzz = send("type", "wozhengzaiceshi");
+    const int wzz_idx = candidate_index(wzz, "我正在");
+    CHECK(wzz_idx >= 0);
+    send("select", "", wzz_idx);
+    send("type", "123");
+    CHECK(contains(send("state"), "\"preedit\":\"我正在ceshi123\""));
+    send("clearComposition");
+
+    // Group 5: Chinese uppercase & acronym boundaries.
+    for (auto [typed, expected] : std::vector<std::pair<const char *, const char *>>{
+             {"jintianyongVimedazi", "今天用Vime打字"},
+             {"Vimehenhaoyong", "Vime很好用"},
+             {"woyongGPTxiezuoye", "我用GPT写作业"}}) {
+        auto frame = send("type", typed);
+        CHECK(candidate_index(frame, expected) == 0);
+        send("clearComposition");
+    }
+
+    // Group 6: Spelling correction dedup, rank 1..2, full/open gating, and held-prefix post-selection typo.
+    for (auto [typed, expected] : std::vector<std::pair<const char *, const char *>>{
+             {"shenem", "什么"}, {"keiy", "可以"}, {"gongzo", "工作"}, {"maoai", "貌似"}}) {
+        auto frame = send("type", typed);
+        const int idx = candidate_index(frame, expected);
+        if (!(idx >= 1 && idx <= 2 && candidate_count_of(frame, expected) == 1)) {
+            std::cerr << "Group6 " << typed << " idx=" << idx << " frame=" << frame.substr(0, 600) << '\n';
+        }
+        CHECK(idx >= 1 && idx <= 2);
+        CHECK(candidate_count_of(frame, expected) == 1);
+        send("clearComposition");
+    }
+    for (const char *clean : {"nihaom", "zhongg", "shenme", "nihao", "woxiangshuo"}) {
+        auto frame = send("type", clean);
+        CHECK(!contains(frame, "\"correction\":true"));
+        send("clearComposition");
+    }
+    auto held_typo_full = send("type", "woxianzaishenem");
+    const int wxz_idx = candidate_index(held_typo_full, "我现在");
+    CHECK(wxz_idx >= 0);
+    auto rest_typo = send("select", "", wxz_idx);
+    CHECK(candidate_index(rest_typo, "什么") >= 0);
+    send("clearComposition");
+
+    // Group 7: Long Chinese prefix right before embedded English stays reachable in initial strip.
+    auto long_mixed = send("type", "woxianzailaishishizhegezuixindevimehaiyoumeiyouzhezhong");
+    CHECK(candidate_index(long_mixed, "我现在来试试这个最新的") >= 0);
+    send("clearComposition");
+
+    // Group 8: Bopomofo spaces with U+2006 and defaults Simplified when VIME_PREF_TRADITIONAL_LAYOUTS is off.
+    send("configure", "", VIME_PREF_SUGGESTIONS);
+    send("setMode", "", 0, 3);
+    CHECK(contains(send("type", "ㄋㄧˇㄏㄠˇ"), "\"preedit\":\"ㄋㄧˇ\xE2\x80\x86ㄏㄠˇ\""));
+    send("backspace");
+    send("backspace");
+    CHECK(contains(send("state"), "\"preedit\":\"ㄋㄧˇ\xE2\x80\x86ㄏ\""));
+    send("clearComposition");
+    CHECK(contains(send("type", "ㄓㄨㄥㄍㄨㄛ"), "\"text\":\"中国\""));
+    send("clearComposition");
+
+    // Group 9: Jyutping suggestions (Trad + Simp), Nine-Key raw + 4 backspaces, MS Shuangpin ';', Wubi iawn & zguo.
+    send("configure", "", VIME_PREF_SUGGESTIONS | VIME_PREF_TRADITIONAL | VIME_PREF_TRADITIONAL_LAYOUTS);
+    send("setMode", "", 0, 7);
+    send("type", "dimgaai");
+    CHECK(contains(send("select", "", 0), "\"insert\":\"點解\""));
+    auto jp_trad = send("state");
+    CHECK(contains(jp_trad, "\"text\":\"乜嘢\"") && contains(jp_trad, "\"text\":\"會噉\"") &&
+          !contains(jp_trad, "\"text\":\"会噉\""));
+    send("configure", "", VIME_PREF_SUGGESTIONS);
+    send("setMode", "", 0, 7);
+    send("type", "dimgaai");
+    CHECK(contains(send("select", "", 0), "\"insert\":\"点解\""));
+    auto jp_simp = send("state");
+    CHECK(contains(jp_simp, "\"text\":\"乜嘢\"") && contains(jp_simp, "\"text\":\"会噉\"") &&
+          !contains(jp_simp, "\"text\":\"會噉\""));
+
+    send("setMode", "", 0, 1);
+    send("type", "94664486");
+    auto xiong = send("chooseSyllable", "xiong");
+    CHECK(contains(xiong, "\"raw\":\"xiong'486\""));
+    send("backspace", "", 0, 1);
+    send("backspace", "", 0, 1);
+    CHECK(contains(send("backspace", "", 0, 1), "\"raw\":\"xiong'\""));
+    CHECK(contains(send("backspace", "", 0, 1), "\"raw\":\"94664\""));
+    send("clearComposition");
+
+    send("setMode", "", 0, 2);
+    send("shuangpinScheme", "mspy");
+    auto idle_semi = send("type", ";");
+    CHECK(contains(idle_semi, "\"insert\":\";\"") && contains(idle_semi, "\"composing\":false"));
+    auto mspy_comp = send("type", "bzj;");
+    CHECK(contains(mspy_comp, "\"composing\":true") && contains(mspy_comp, "\"text\":\"北京\""));
+    send("clearComposition");
+
+    send("setMode", "", 0, 6);
+    send("configure", "", VIME_PREF_SUGGESTIONS);
+    auto iawn_commit = send("type", "iawn");
+    CHECK(contains(iawn_commit, "\"insert\":\"港\"") && contains(iawn_commit, "\"composing\":false"));
+    CHECK(contains(send("state"), "\"text\":\"口\""));
+
+    send("configure", "", VIME_PREF_SUGGESTIONS | VIME_PREF_TRADITIONAL | VIME_PREF_TRADITIONAL_LAYOUTS);
+    auto zguo = send("type", "zguo");
+    CHECK(contains(zguo, "\"text\":\"國\"") && contains(zguo, "\"note\":\"lgyi\""));
+    send("clearComposition");
+
+    (void)demo_dict_path;
+    fs::remove_all(dir);
+}
+
+static void test_cross_layer_seams(const std::string &dictc_path) {
+    const fs::path dir = fs::temp_directory_path() /
+                         ("vime_seams_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    fs::create_directories(dir);
+    const fs::path tsv = dir / "seam.tsv";
+    const fs::path vdict = dir / "seam.vdict";
+    const fs::path store_path = dir / "personal.vusr";
+    {
+        std::ofstream out(tsv);
+        out << "# language\treading\ttext\tcost\n"
+            << "zh\tni\t你\t2\n"
+            << "zh\thao\t好\t3\n"
+            << "zh\tni hao\t你好\t1\n"
+            << "zh\thao ma\t好吗\t2\n"
+            << "zh\tni hao ma\t你好吗\t3\n"
+            << "zh\tshi jie\t世界\t2\n"
+            << "zh\tce\t测\t3\n"
+            << "zh\tshi\t试\t3\n"
+            << "zh\tce shi\t测试\t2\n"
+            << "zh\tping\t平\t1\n"
+            << "zh\tping\t乒\t5\n"
+            << "zh\tan\t安\t2\n"
+            << "zh\tping an\t平安\t1\n"
+            << "zh\tzhong\t中\t1\n"
+            << "zh\tguo\t国\t2\n"
+            << "zh\tzhong guo\t中国\t1\n"
+            << "s2t\t测试\t測試\t0\n"
+            << "t2s\t測試\t测试\t0\n"
+            << "wubi\tkhk\t中\t1\n"
+            << "wubi\tlgyi\t国\t1\n"
+            << "ja\tにほん\t日本\t1\n"
+            << "ja\tほん\t本\t2\n"
+            << "ja\tがっこう\t学校\t1\n"
+            << "jaNext\tほん\tｶﾅ\t1\n"
+            << "jaNext\tほん\tを\t2\n"
+            << "jpinyin\tじかん\t時間\t1000\tshijian\n"
+            << "korean\t한글\t한글\t100\tㅎㅏㄴㄱㅡㄹ\n"
+            << "korean\t세계\t세계\t100\tㅅㅔㄱㅖ\n";
+    }
+    const std::string cmd = "\"" + dictc_path + "\" \"" + tsv.string() + "\" \"" + vdict.string() + "\"";
+    CHECK(std::system(cmd.c_str()) == 0);
+
+    auto write_bin = [&](const char *name, const std::vector<std::string> &blocked) {
+        auto bytes = vime::ExclusionList::encode_table(blocked, {});
+        std::ofstream out(dir / name, std::ios::binary);
+        out.write(reinterpret_cast<const char *>(bytes.data()), std::streamsize(bytes.size()));
+    };
+    write_bin("PredictionBlocklist.bin", {"好吗", "你好吗"});
+    write_bin("PredictionBlocklistJapanese.bin", {"カナ"});
+    write_bin("PredictionBlocklistKorean.bin", {"세계"});
+    write_bin("LearningExclusions.bin", {"测试", "乒"});
+    {
+        std::ofstream out(dir / "PinyinFalseFriends.tsv");
+        out << "時間\t时间\tとき\tとき\n";
+    }
+
+    std::unique_ptr<vime_host, decltype(&vime_host_close)> host(
+        vime_host_open_with_store(vdict.string().c_str(), dir.c_str(), store_path.c_str()), vime_host_close);
+    CHECK(host);
+    auto send = [&](const char *action, const char *arg = "", int value = 0, int extra = 0,
+                    uint64_t token = 0, int expect_status = 0) {
+        auto raw = vime_host_send(host.get(), action, value, extra, arg, token);
+        CHECK(raw);
+        std::string json = raw;
+        for (size_t at; (at = json.find("\xE2\x80\x86")) != json.npos;) json.erase(at, 3);
+        if (!json.starts_with("{\"status\":" + std::to_string(expect_status) + ","))
+            std::cerr << action << " " << arg << " " << value << " -> " << json.substr(0, 300) << '\n';
+        CHECK(json.starts_with("{\"status\":" + std::to_string(expect_status) + ","));
+        return json;
+    };
+    auto contains = [](const std::string &s, std::string_view text) { return s.find(text) != s.npos; };
+
+    send("startInput");
+    send("privateInput", "", 0);
+
+    // 1. PredictionBlocklist applies when VIME_PREF_REGION_CN is OFF; LearningExclusions does not.
+    send("configure", "", VIME_PREF_SUGGESTIONS);
+    send("setMode", "", 0, 0);
+    auto ping_open = send("type", "ping");
+    CHECK(contains(ping_open, "\"candidates\":[{\"text\":\"平\"") && contains(ping_open, "\"text\":\"乒\""));
+    auto learn_ping = send("select", "", 1);
+    const auto lrev_pos = learn_ping.find("\"learningRevision\":");
+    CHECK(lrev_pos != learn_ping.npos);
+    const uint64_t ping_lrev = std::stoull(learn_ping.substr(lrev_pos + 19));
+    send("setLeftContext", "乒");
+    send("acknowledge", "1", 0, 0, ping_lrev);
+    CHECK(contains(send("type", "ping"), "\"candidates\":[{\"text\":\"乒\""));
+    send("clearComposition");
+
+    send("type", "ni");
+    auto after_ni = send("select", "", 0);
+    send("setLeftContext", "你");
+    CHECK(contains(send("setSuggestions", "好吗\n世界", 0, 0, revision(after_ni)), "\"text\":\"世界\"") &&
+          !contains(send("state"), "\"text\":\"好吗\""));
+
+    send("setMode", "", 1, 0);
+    send("type", "hon");
+    auto after_hon = send("select", "", 0);
+    CHECK(!contains(after_hon, "\"text\":\"ｶﾅ\"") && contains(after_hon, "\"text\":\"を\""));
+
+    send("setMode", "", 2, 0);
+    send("type", "ㅅㅔㄱㅖ");
+    auto ko_blocked = send("space");
+    CHECK(contains(ko_blocked, "\"insert\":\"세계 \"") && !contains(ko_blocked, "\"learningRevision\""));
+
+    // 2. Flip VIME_PREF_REGION_CN ON: learned excluded words lose personal promotion via PersonalFilter
+    // while static base conversion remains; t2s blocks Traditional excluded anchors and blocks setSuggestions.
+    send("configure", "", VIME_PREF_SUGGESTIONS | VIME_PREF_REGION_CN);
+    send("setMode", "", 0, 0);
+    auto ping_filtered = send("type", "ping");
+    CHECK(contains(ping_filtered, "\"candidates\":[{\"text\":\"平\"") &&
+          contains(ping_filtered, "\"text\":\"乒\""));
+    send("clearComposition");
+
+    send("configure", "", VIME_PREF_SUGGESTIONS | VIME_PREF_REGION_CN | VIME_PREF_TRADITIONAL);
+    send("type", "ceshi");
+    auto trad_excl = send("select", "", 0);
+    CHECK(contains(trad_excl, "\"insert\":\"測試\"") && contains(trad_excl, "\"candidates\":[]") &&
+          !contains(trad_excl, "\"learningRevision\""));
+    const uint64_t blocked_rev = revision(trad_excl);
+    CHECK(blocked_rev == 0);
+    auto blocked_sug = send("setSuggestions", "世界", 0, 0, 1);
+    CHECK(!contains(blocked_sug, "\"text\":\"世界\"") && contains(blocked_sug, "\"candidates\":[]"));
+    auto blocked_zero = send("setSuggestions", "世界", 0, 0, 0);
+    CHECK(!contains(blocked_zero, "\"text\":\"世界\"") && contains(blocked_zero, "\"candidates\":[]"));
+
+    send("configure", "", VIME_PREF_SUGGESTIONS | VIME_PREF_REGION_CN);
+    // "測試" still sits in chinese_tail, so tail_ctx "測試你好" must stay blocked (t2s).
+    send("type", "nihao");
+    auto tail_blocked = send("select", "", 0);
+    CHECK(revision(tail_blocked) == 0 && contains(tail_blocked, "\"candidates\":[]"));
+
+    send("setLeftContext", "今天");
+    send("type", "nihao");
+    auto good_commit = send("select", "", 0);
+    const uint64_t good_rev = revision(good_commit);
+    CHECK(good_rev > 0);
+    send("setSuggestions", "世界", 0, 0, 0, VIME_STALE);
+    auto sug_filtered = send("setSuggestions", "测试\n世界", 0, 0, good_rev);
+    CHECK(!contains(sug_filtered, "\"text\":\"测试\"") && contains(sug_filtered, "\"text\":\"世界\""));
+
+    auto imp = send("importEvents",
+                    "VIME-EVENTS\t1\n"
+                    "2\t1\t2048\t1\tceshi\tce shi\t測試\n"
+                    "3\t1\t2048\t1\tceshi\tce shi\t测试\n"
+                    "4\t21\t2048\t1\tㅅㅔㄱㅖ\tㅅㅔㄱㅖ\t세계\n"
+                    "5\t1\t2048\t1\tnihao\tni hao\t你好\n");
+    CHECK(contains(imp, "\"imported\":1") && contains(imp, "\"skipped\":3"));
+
+    // 3. Private mode blocks learning, suggestions, setSuggestions, selectionFallback/Reading, and restore.
+    send("startInput");
+    send("privateInput", "", 1);
+    send("configure", "", VIME_PREF_SUGGESTIONS);
+    send("setMode", "", 0, 0);
+    send("type", "nihao");
+    auto priv_sel = send("select", "", 0);
+    CHECK(!contains(priv_sel, "\"learningRevision\"") && contains(priv_sel, "\"candidates\":[]"));
+    send("setSuggestions", "世界", 0, 0, revision(priv_sel), VIME_UNSUPPORTED);
+    send("selectionFallback", "你好\tni hao", 0, 0, 0, VIME_UNSUPPORTED);
+    send("selectionReading", "你好", 1, 0, 0, VIME_UNSUPPORTED);
+    send("acknowledge", "1", 0, 0, revision(priv_sel), VIME_UNSUPPORTED);
+
+    // 4. Korean empty-reading forget & Cheonjiin -> 2-beolsik transition.
+    send("startInput");
+    send("privateInput", "", 0);
+    send("clearLearning", "forget\tko\t\t한글");
+    send("setMode", "", 2, 1);
+    send("cheonjiin", "ㄱ");
+    auto cji_to_ko = send("type", "ㅇ");
+    CHECK(contains(cji_to_ko, "\"insert\":\"ㄱ\"") && contains(cji_to_ko, "\"preedit\":\"ㅇ\""));
+    CHECK(contains(send("type", "ㅏ"), "\"preedit\":\"아\""));
+    CHECK(contains(send("type", "ㄴ"), "\"preedit\":\"안\""));
+    send("clearComposition");
+
+    // 5. Seam 5 presentations: Japanese false friend + typo metadata + Wubi z lookup & chooseCharacter + template.
+    send("configure", "", VIME_PREF_SUGGESTIONS | VIME_PREF_PINYIN_KANJI);
+    send("setMode", "", 1, 0);
+    auto ff = send("type", "shijian");
+    CHECK(contains(ff, "\"text\":\"時間\"") && contains(ff, "日语义：时间") &&
+          !contains(ff, "\"ruby\":\"じかん\"") && contains(ff, "\"note\":\"とき · 日语说法\""));
+    send("clearComposition");
+    auto ja_typo = send("type", "gakkpu");
+    CHECK(contains(ja_typo, "\"text\":\"学校\"") && contains(ja_typo, "\"correction\":true") &&
+          contains(ja_typo, "\"originalReading\":\"がっkぷ\"") &&
+          contains(ja_typo, "\"suggestedReading\":\"がっこう\""));
+    send("clearComposition");
+
+    send("setMode", "", 0, 6);
+    auto zg = send("type", "zguo");
+    CHECK(contains(zg, "\"text\":\"国\"") && contains(zg, "\"note\":\"lgyi\""));
+    send("clearComposition");
+    auto zzg = send("type", "zzhongguo");
+    CHECK(contains(zzg, "\"text\":\"中国\""));
+    CHECK(contains(send("candidateActions", "", 0, 0, revision(zzg)), "\"characters\":[\"中\",\"国\"]"));
+    CHECK(contains(send("chooseCharacter", "1", 0, 0, revision(zzg)), "\"insert\":\"国\""));
+
+    send("setMode", "", 0, 0);
+    send("setDate", "", 20261213);
+    send("syncUserDictionary", "nihao\t你好{date:yyyy}\n", 0);
+    CHECK(contains(send("type", "nihao"), "\"text\":\"你好2026\""));
+    send("clearComposition");
+
+    host.reset();
     fs::remove_all(dir);
 }

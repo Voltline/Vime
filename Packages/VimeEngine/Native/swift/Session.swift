@@ -63,6 +63,8 @@ public struct NativeFrame: Decodable, Sendable {
         public let note: String?
         public let ruby: String?
         public let hint: String?
+        public let originalReading: String?
+        public let suggestedReading: String?
     }
 
     public struct Catalogs: Decodable, Sendable {
@@ -106,6 +108,8 @@ public struct NativeFrame: Decodable, Sendable {
     public let compositionSymbols: [String]?
     public let composing: Bool
     public let preedit: String
+    public let composition: String?
+    public let raw: String?
     public let caret: Int
     public let revision: UInt64
     public let candidates: [Candidate]

@@ -269,6 +269,7 @@ int main(int argc, char **argv) {
     const std::vector<std::string_view> en_keys{"h", "e", "l", "o", "w", "r", "d", " ", "1", ".", "Hello"};
 
     Mode cur{0, 0};
+    uint64_t last_rev = 0;
     auto check_resp = [&](size_t step, const char *action, const char *resp, bool must_be_clean = false) {
         FUZZ_CHECK(resp != nullptr, step, action, "<null>");
         std::string_view json(resp);
@@ -297,6 +298,7 @@ int main(int argc, char **argv) {
         }
         uint64_t lrev = 0;
         if (parse_u64(json, "\"learningRevision\":", lrev) && lrev) last_learn_rev = lrev;
+        if (rev) last_rev = rev;
         in_english_toggle = (json.find("\"language\":\"english\"") != json.npos);
         return std::pair<int, uint64_t>{status, rev};
     };
@@ -448,7 +450,8 @@ int main(int argc, char **argv) {
                 const int bits = int(rng() & ((VIME_PREF_NO_RADICAL << 1) - 1));
                 check_resp(step, "configure", vime_host_send(host.get(), "configure", bits, 0, "", 0));
             } else if (sub == 2) {
-                check_resp(step, "setSuggestions", vime_host_send(host.get(), "setSuggestions", 0, 0, "は\nを\n好", 0));
+                const uint64_t sug_rev = (rng() & 1) ? 0 : last_rev;
+                check_resp(step, "setSuggestions", vime_host_send(host.get(), "setSuggestions", 0, 0, "は\nを\n好", sug_rev));
             } else if (sub == 3) {
                 check_resp(step, "handleMemoryPressure", vime_host_send(host.get(), "handleMemoryPressure", 0, 0, "", 0));
             } else {

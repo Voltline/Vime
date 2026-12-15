@@ -130,6 +130,7 @@ public struct KeyboardPreferences {
         public var toolbarItems: [KeyboardToolbarItem] = KeyboardToolbarItem.defaults
         public var brandGearBadge = false
         public var nativeEngine = true
+        public var japaneseNumberForms = false
     }
     public var snapshot: Snapshot {
         Snapshot(heightFactor: heightFactor, keyCornerRadius: keyCornerRadius, sound: sound, hapticIntensity: hapticIntensity, hapticPreset: hapticPreset, keySound: keySound,
@@ -152,7 +153,7 @@ public struct KeyboardPreferences {
             correctionSpellingHints: correctionSpellingHints, chineseRadicalLookup: chineseRadicalLookup,
             chineseDateFormat: chineseDateFormat, chineseTimeFormat: chineseTimeFormat, chineseLayout: chineseLayout,
             shuangpinScheme: shuangpinScheme, toolbarItems: toolbarItems, brandGearBadge: brandGearBadge,
-            nativeEngine: nativeEngine)
+            nativeEngine: nativeEngine, japaneseNumberForms: japaneseNumberForms)
     }
     public var heightFactor: Double {
         get {

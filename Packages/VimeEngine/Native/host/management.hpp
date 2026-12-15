@@ -90,7 +90,10 @@ inline std::string import_learned(Personal &store, const vime_dictionary *dictio
             auto parsed = std::from_chars(number.data(), end, count);
             valid = valid && parsed.ec == std::errc{} && parsed.ptr == end && count;
         }
-        if (!valid || (exclusions && exclusions->matches(surface))) { ++skipped; continue; }
+        const bool excluded = exclusions &&
+            (exclusions->matches(surface) ||
+             (dictionary && exclusions->matches(convert_script(dictionary, surface, VIME_SIMPLIFIED))));
+        if (!valid || excluded) { ++skipped; continue; }
         auto &row = rows[{VIME_ZH, spelling(reading), reading, std::string(surface), VIME_LEARNED}];
         row.count = std::max(row.count, std::min(1000u, count));
     }
@@ -125,7 +128,7 @@ struct LearnedRequest {
                 auto n = std::erase_if(words, [&](const auto &item) {
                     auto &k = item.first;
                     return matches(k) && (operation == "clear" ||
-                        (k.text == text && (language == "ko" ? reading.empty() : k.reading == reading)));
+                        (k.text == text && (language == "ko" ? (reading.empty() || k.reading == reading) : k.reading == reading)));
                 });
                 return n || operation == "clear" ? VIME_OK : VIME_STALE;
             });

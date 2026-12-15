@@ -145,7 +145,7 @@ public:
         apply("vime.liveConversion", VIME_PREF_LIVE);
         apply("vime.undoConversionOnBackspace", VIME_PREF_UNDO_CONVERSION);
         apply("vime.phraseSuggestions", VIME_PREF_SUGGESTIONS, true);
-        if (!boolean(flags, "vime.japaneseNumberForms", true)) bits |= VIME_PREF_NO_JA_NUMBERS;
+        if (!boolean(flags, "vime.japaneseNumberForms", false)) bits |= VIME_PREF_NO_JA_NUMBERS;
         if (!boolean(flags, "vime.chineseRadicalLookup", true)) bits |= VIME_PREF_NO_RADICAL;
         if (!boolean(flags, "vime.koreanEnglish", true)) bits |= VIME_PREF_KOREAN_ONLY;
         apply("vime.fullWidthSpace", VIME_PREF_WIDE_SPACE);

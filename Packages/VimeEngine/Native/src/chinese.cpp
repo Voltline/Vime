@@ -388,7 +388,7 @@ std::string_view qwerty_neighbors(char key) {
     return table[size_t(key - 'a')];
 }
 
-std::vector<Correction> corrections(const Dictionary &dict, std::string_view input) {
+std::vector<Correction> corrections(const Dictionary &dict, std::string_view input, bool allow_drop_last) {
     // Search one edit away only. Keep the original span even when the corrected
     // spelling has a different length. Exact candidates compete separately.
     std::vector<Correction> result;
@@ -399,13 +399,15 @@ std::vector<Correction> corrections(const Dictionary &dict, std::string_view inp
         if (key == input) return;
         int count = 0;
         dict.lookup(VIME_ZH, key, false, false, [&](const Word &word) {
+            if (word.text.size() < 6) return true;
             result.push_back({word, penalty});
             return ++count < 3;
         });
     };
     for (size_t i = 0; i <= input.size(); ++i) {
         if (i < input.size()) {
-            probe(std::string(original).erase(i, 1), 4200);
+            if (allow_drop_last || i + 1 < input.size())
+                probe(std::string(original).erase(i, 1), 4200);
             if (i + 1 < input.size()) {
                 auto key = original;
                 std::swap(key[i], key[i + 1]);

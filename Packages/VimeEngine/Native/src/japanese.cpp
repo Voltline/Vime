@@ -168,13 +168,12 @@ bool transcribe(KanaInput &input, bool romaji) {
         char32_t next = i + 1 < keys.size() ? keys[i + 1] : 0;
         if (c == U'n' && vowels.find(next) == vowels.npos) {
             pending_n = !next;
-            // "n'" and "nn'" end ん before a vowel (kan'i, kann'i).
-            // "nn" becomes "ん + n-row" unless followed by another non-vowel or end.
+            // "n'" ends ん before a vowel (kan'i). "nn" always consumes both
+            // n keys into ん (kanna -> かんあ, rennai -> れんあい, sonnna -> そんな,
+            // kann'i -> かん'い).
             if (next == U'\'') {
                 ++i;
-            } else if (next == U'n' && i + 2 < keys.size() && keys[i + 2] == U'\'') {
-                i += 2;
-            } else if (next == U'n' && (i + 2 == keys.size() || vowels.find(keys[i + 2]) == vowels.npos)) {
+            } else if (next == U'n') {
                 ++i;
             }
             emit(U"ん", ++i);
@@ -298,18 +297,19 @@ std::vector<std::u32string> n_reading_alternatives(const KanaInput &input) {
     for (size_t i = 0; i < keys.size() && alternatives.size() < 4; ++i) {
         if (keys[i] != U'n' || (i > 0 && keys[i - 1] == U'n')) continue;
         if (i + 2 < keys.size() && keys[i + 1] == U'n' && is_vowel_or_y(i + 2)) {
-            // nn + vowel/y defaults to ん+n-row; also offer ん+vowel/y (rennai -> れんあい).
+            // nn + vowel/y defaults to ん+vowel/y (konna -> こんあ, rennai -> れんあい);
+            // also offer ん+n-row (kon'na -> こんな, ren'nai -> れんない, kon'nichiha -> こんにちは).
             std::u32string alt = keys;
-            alt[i + 1] = U'\'';
+            alt.insert(i + 1, 1, U'\'');
             try_alt(std::move(alt));
         } else if (i + 1 < keys.size() && is_vowel_or_y(i + 1)) {
             // Single n + vowel/y: offer both ん+vowel/y (renai -> れんあい)
-            // and ん+n-row (konichiha -> こんにちは).
+            // and ん+n-row (ren'nai -> れんない, kon'nichiha -> こんにちは).
             std::u32string boundary = keys;
             boundary.insert(i + 1, 1, U'\'');
             try_alt(std::move(boundary));
             std::u32string nasal = keys;
-            nasal.insert(i + 1, 1, U'n');
+            nasal.insert(i + 1, U"'n");
             try_alt(std::move(nasal));
         }
     }
@@ -724,22 +724,25 @@ std::vector<JapaneseChoice> supplemental_impl(const Dictionary &dict, const Kana
             for (const auto &alt_kana : alts) {
                 const auto alt_reading = encode(alt_kana);
                 size_t scanned = 0;
+                uint32_t best_alt_cost = UINT32_MAX;
                 dict.lookup(VIME_JA, alt_reading, false, false, [&](const Word &w) {
                     if (++scanned > 16) return false;
                     if (w.cost > 6000) return true;
-                    if (primary_whole && w.cost >= primary_best_cost) return true;
+                    best_alt_cost = std::min(best_alt_cost, w.cost);
                     alt_matches.push_back({w.cost, std::string(w.text), alt_reading});
                     return true;
                 });
+                if (best_alt_cost != UINT32_MAX)
+                    alt_matches.push_back({best_alt_cost + 1, alt_reading, alt_reading});
             }
             if (!alt_matches.empty()) {
                 std::sort(alt_matches.begin(), alt_matches.end(), [](const Entry &a, const Entry &b) {
                     return std::tie(a.cost, a.text) < std::tie(b.cost, b.text);
                 });
                 size_t added = 0;
-                const size_t base_rank = primary_whole ? 1u : 0u;
+                const size_t base_rank = (primary_whole && primary_best_cost <= alt_matches.front().cost + 1200) ? 1u : 0u;
                 for (auto &e : alt_matches) {
-                    if (added >= 3u) break;
+                    if (added >= 4u) break;
                     if (push_unique(std::move(e.text), std::move(e.rdg), 0, e.cost, base_rank + added))
                         ++added;
                 }
@@ -847,22 +850,22 @@ std::vector<JapaneseChoice> supplemental_impl(const Dictionary &dict, const Kana
             wide += U'０' + digit;
             numerals += U"〇一二三四五六七八九"[digit];
         }
-        auto append = [&](std::string value) {
+        auto append = [&](std::string value, uint32_t flags) {
             auto rank = result.size();
-            result.push_back({std::move(value), original, VIME_LITERAL, uint32_t(rank), rank});
+            result.push_back({std::move(value), original, flags, uint32_t(rank), rank});
         };
-        append(original);
-        if (encode(wide) != original) append(encode(wide));
-        if (encode(narrow) != original) append(encode(narrow));
+        append(original, VIME_LITERAL);
+        if (encode(wide) != original) append(encode(wide), VIME_LITERAL);
+        if (encode(narrow) != original) append(encode(narrow), VIME_LITERAL);
         if (input.keys.size() <= 20) {
-            append(encode(numerals));
+            append(encode(numerals), VIME_CALENDAR);
             for (auto &form : number_forms(input.keys))
-                if (form != encode(numerals)) append(std::move(form));
+                if (form != encode(numerals)) append(std::move(form), VIME_CALENDAR);
         }
     } else {
         size_t rank = 2;
         for (auto &unit : unit_forms(input.kana))
-            result.push_back({std::move(unit), reading, VIME_LITERAL, 5000, rank++});
+            result.push_back({std::move(unit), reading, VIME_CALENDAR, 5000, rank++});
         std::u32string katakana(input.kana);
         for (auto &c : katakana) if (c >= U'ぁ' && c <= U'ゖ') c += 0x60;
         if (std::all_of(input.kana.begin(), input.kana.end(), [](auto c) { return c >= 128; })) {

@@ -1,5 +1,6 @@
 #pragma once
 #include <vime/vime.h>
+#include <functional>
 #include <string>
 #include "english.hpp"
 
@@ -37,5 +38,9 @@ std::string japanese_finalized_kana(const vime_session *session);
 uint32_t japanese_input_keys(const vime_session *session);
 bool japanese_pending_n(const vime_session *session);
 std::string japanese_settled_live_prefix(const vime_session *session);
+std::string session_raw_keys(const vime_session *session);
+vime_status backspace_nine_key_tail(vime_session *session);
 std::vector<std::string> exact_emoji(const vime_dictionary *dictionary, std::string_view key, size_t limit);
+using PersonalFilter = std::function<bool(std::string_view text, uint32_t flags, bool prefix_match)>;
+void set_personal_filter(vime_session *session, PersonalFilter filter);
 }

@@ -89,8 +89,11 @@ struct CellDictionary {
                 auto value = utf16(take(u16()), true);
                 take(u16()); // per-word metadata
                 std::u32string chars;
+                const bool excluded = exclusions &&
+                    (exclusions->matches(value) ||
+                     (dictionary && exclusions->matches(convert_script(dictionary, value, VIME_SIMPLIFIED))));
                 if (!valid || key.size() > max_input || !decode(value, chars) || chars.size() != length / 2 ||
-                    (exclusions && exclusions->matches(value))) {
+                    excluded) {
                     ++skipped;
                     continue;
                 }
