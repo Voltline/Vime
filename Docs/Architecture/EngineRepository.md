@@ -1,6 +1,6 @@
 # 输入引擎独立试验
 
-2026-12-12 在独立工作树中从 Vime `c288d77` 和 Vime-Android `789de36` 提取，现为 [Vime-Engine](https://github.com/Voltline/Vime-Engine) 仓库。iOS 工程保留同一源码树的[本地 Swift 包](../../Packages/VimeEngine/README.md)，可以单独检出本分支构建。2026-12-14 追平 Vime dev `79855910`，内嵌快照为 Vime-Engine `feat/native-engine` 的 `a256d97`。正式仓库和发布版本尚未切换。
+2026-12-12 在独立工作树中从 Vime `c288d77` 和 Vime-Android `789de36` 提取，现为 [Vime-Engine](https://github.com/Voltline/Vime-Engine) 仓库。iOS 工程保留同一源码树的[本地 Swift 包](../../Packages/VimeEngine/README.md)，可以单独检出本分支构建。2026-12-15 内嵌快照已更新至 `Vime-Engine` `feat/native-engine` 的 `76eee9b`（含 Stage 0–6 对齐修复、完整中文词汇来源与旧学习记录自动迁移）。正式仓库和发布版本尚未切换；日常同步与多分支纪律见[多仓库与分支规范](../Process/MultiRepoWorkflow.md)。
 
 ## 代码边界
 
@@ -29,8 +29,8 @@ App 与键盘扩展均链接 `VimeCore`，其中包含 C++ 原生引擎（`Nativ
 
 - 开关为 `vime.nativeEngine`，默认开启，只对本机生效，不进备份。用户可在设置的「引擎与日志」中关闭，改用原引擎；键盘不会自行降级。只有词库缺失或校验失败时才用原引擎，并在诊断日志中记为 `engine_fallback`。切换后键盘就地换用另一引擎，正在输入的内容先提交。
 - 诊断日志（`KeyboardDiagnosticLog`，`vime.diagnosticLog`，默认开启）按进程写入 App Group 的 `Vime/Diagnostics`。内容包括设备与设置、内存和 CPU 采样、按键与候选耗时、原生命令的耗时和错误、候选位置、生命周期与内存事件、键盘显示中被系统结束的进程，以及 MetricKit 报告。不记录输入的文字，总量上限 64 MiB。用户在同一页面导出 zip 并手动分享。
-- 词库 `native.vdict` 由 `Scripts/build_native_dictionary.sh` 生成，包含中日韩英全部布局和本仓库的补充词表，约 90 MiB，只随键盘扩展打包。宿主读取的辅助表（外来语、联想屏蔽、学习排除、韩语词表等）沿用 `Shared/Resources` 中的文件，拆字表 `vime_radical.dict.yaml` 放在词库旁。两份生成文件暂不入库：缺少词库时设置不显示开关，键盘继续使用原引擎。
-- 个人词库在扩展的 App Group 中，App 使用自己的副本，与 Rime 学习词库的划分相同。原引擎的学习数据不会自动迁入（见 `Native/README.md` 的迁移工具）。
+- 词库 `native.vdict` 由 `Scripts/build_native_dictionary.sh` 生成，包含中日韩英全部布局及对齐老引擎的中文词汇来源（腾讯 AI Lab 前 40 万 2–6 字词、现代汉语常用词表、`cc_cedict`、`Unihan`、万象补充字/地名/名人/艺人、搭配与 Bangumi 词表、以及本仓库补充词表），采用 VDIC v4 零拷贝格式，约 132.4 MiB，只随键盘扩展打包（`mmap` 映射，真机脏内存约 44–53 MiB）。宿主读取的辅助表（外来语、联想屏蔽、学习排除、韩语词表等）沿用 `Shared/Resources` 中的文件，拆字表 `vime_radical.dict.yaml` 放在词库旁。两份生成文件暂不入库：缺少词库时设置不显示开关，键盘继续使用原引擎。
+- 个人词库在扩展的 App Group 中（`Vime/Native/personal.vusr`），App 使用自己的副本，与 Rime 学习词库的划分相同。首次切到新引擎时，`LegacyLearningMigrator` 会在后台一次性自动将旧版中文（Rime）、日文（`CandidatePreferenceMemory`）与韩文（`KoreanPersonalLearningStore`）学习记录转为幂等的 `VIME-EVENTS` 流，经 `LearningExclusions.bin` 过滤后通过 `importEvents` 导入，并在 App Group `UserDefaults` 记录导入版本避免重复导入（若用户在设置中清空过学习数据或关闭学习则跳过；日志仅记录导入/跳过条数，不记录任何词文本）。
 - 宿主代码不再按会话类型判断语言。`KeyboardView+Engines.swift` 提供主语言、天地人键盘和韩语纠错所需的组字状态。
 
 ## 依赖版本

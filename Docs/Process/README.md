@@ -8,6 +8,7 @@
 | 中文输入测评 | `Scripts/eval.sh PRESET LABEL` | 必须选预设；只认真机结果 | [测评](Evaluation.md) |
 | App Store 截图 | `Scripts/shots.sh` | 已有的截图不重拍 | [截图](Screenshots.md) |
 | 装到手机 | `Scripts/install_device.sh` | 优化构建 | [开发与验证](../Development.md) |
+| 同步引擎 | `Scripts/sync_engine.sh` | 镜像 `Vime-Engine` 并校验树哈希 | [多仓库与分支规范](MultiRepoWorkflow.md) |
 | 清理磁盘 | `Scripts/clean.sh` | 只列出清单，`--apply` 才删除 | [存储与清理](Storage.md) |
 
 ## 给 agent 的规则
