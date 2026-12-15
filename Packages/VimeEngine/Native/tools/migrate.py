@@ -30,6 +30,35 @@ def records(kind, text, report):
         return
 
     data = json.loads(text)
+    if kind == "ja_learned":
+        version = data.get("version")
+        if version not in (1, 2) or not isinstance(data.get("entries"), dict):
+            raise ValueError("Unknown Japanese learning archive")
+        best = {}
+        conversions = 0
+        for item in data["entries"].values():
+            if item.get("scope") != "conversion":
+                continue
+            conversions += 1
+            raw_reading = item.get("reading" if version == 2 else "context")
+            surface = item.get("surface")
+            count = item.get("confirmations" if version == 2 else "count")
+            if (not isinstance(raw_reading, str) or not isinstance(surface, str)
+                    or type(count) is not int or count <= 0 or count > 1000):
+                raise ValueError("Invalid Japanese learned conversion")
+            kana = unicodedata.normalize("NFKC", raw_reading)
+            key = "".join(chr(ord(c) - 0x60) if "ァ" <= c <= "ヶ" else c for c in kana)
+            if not key or not surface:
+                raise ValueError("Empty Japanese learned conversion")
+            pair = (key, surface)
+            if pair not in best or count > best[pair]:
+                best[pair] = count
+        report["merged"] += conversions - len(best)
+        for (key, surface), count in sorted(best.items()):
+            report["learned"] += 1
+            yield JA, LEARNED, count, key, key, surface
+        return
+
     if data["version"] != 1:
         raise ValueError("Unknown archive version")
     if kind == "ko":
@@ -42,7 +71,7 @@ def records(kind, text, report):
                 best[word] = item
         report["merged"] += len(data["words"]) - len(best)
         report["unmapped_context_hashes"] += len(data.get("bigrams", []))
-        for word, item in best.items():
+        for word, item in sorted(best.items()):
             report["learned"] += 1
             yield KO, LEARNED, item["count"], word, item["jamo"], word
         return
@@ -73,16 +102,14 @@ def pinyin_keys(pinyin):
     return value
 
 
-def migrate(inputs, binary, output, dry_run=False):
+def encode_events(sources):
+    """Build deterministic VIME-EVENTS lines from (kind, text) pairs."""
     report = Counter()
     seen = Counter()
     lines = ["VIME-EVENTS\t1"]
-    for kind, path in inputs:
-        if kind not in ("learned", "zh", "ja", "ko"):
+    for kind, text in sources:
+        if kind not in ("learned", "zh", "ja", "ja_learned", "ko"):
             raise ValueError("Unknown export type")
-        if path.resolve() == output.resolve():
-            raise ValueError("Destination must differ from all inputs")
-        text = path.read_text(encoding="utf-8-sig")
         for row in records(kind, text, report):
             for item in row[3:]:
                 if not item or len(item.encode()) > 1024 or any(ord(c) < 32 or ord(c) == 127 for c in item):
@@ -100,6 +127,18 @@ def migrate(inputs, binary, output, dry_run=False):
     report["events"] = len(lines) - 1
     if report["events"] > 100000:
         raise ValueError("Too many events for a single transaction")
+    return lines, report
+
+
+def migrate(inputs, binary, output, dry_run=False):
+    sources = []
+    for kind, path in inputs:
+        if kind not in ("learned", "zh", "ja", "ja_learned", "ko"):
+            raise ValueError("Unknown export type")
+        if path.resolve() == output.resolve():
+            raise ValueError("Destination must differ from all inputs")
+        sources.append((kind, path.read_text(encoding="utf-8-sig")))
+    lines, report = encode_events(sources)
     if report["events"]:
         mode = "--preview" if dry_run else "--snapshot"
         result = subprocess.run([binary.resolve(), mode, output], input="\n".join(lines) + "\n",
@@ -115,7 +154,7 @@ def main():
     parser.add_argument("--tool", type=Path, required=True)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--input", action="append", nargs=2, required=True,
-                        metavar=("learned|zh|ja|ko", "PATH"))
+                        metavar=("learned|zh|ja|ja_learned|ko", "PATH"))
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     try:

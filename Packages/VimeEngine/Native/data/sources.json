@@ -23,6 +23,58 @@
     "sha256": "5d4d86b1337bb2fca95bc5135564a821bfdb40597481ee3e3871bf52d4668622",
     "license": "MIT"
   },
+  "cc_cedict.txt": {
+    "repo": "mozillazg/phrase-pinyin-data",
+    "ref": "4afa3226ce53c9138b939e83c3bb294dbe0da511",
+    "sha256": "014baea768332b9c894ea911f28c38775afc26759e6f10bba02c88987dd1e4cf",
+    "license": "CC-BY-SA-4.0"
+  },
+  "Unihan.zip": {
+    "url": "https://www.unicode.org/Public/18.0.0/ucd/Unihan.zip",
+    "ref": "Unicode 18.0.0",
+    "sha256": "4c93ea9c1f636451729a840978f1667a53886af37ba854fdcce109721c63d43e",
+    "license": "Unicode-3.0"
+  },
+  "tencent-ailab-embedding-zh-d200-v0.2.0-key.txt": {
+    "url": "https://huggingface.co/conanyu/tencent-ailab-embedding-zh-d200-v0.2.0-optim/resolve/26b432a69cca98e291a76b6e8e8890f3527b67b5/tencent-ailab-embedding-zh-d200-v0.2.0-key.txt",
+    "ref": "26b432a69cca98e291a76b6e8e8890f3527b67b5",
+    "sha256": "9f4de2a6fcdd79692f172b6cf65078ced619919fd60e80c031f61bf13ac5e58a",
+    "license": "CC-BY-3.0"
+  },
+  "modern-chinese-common-words.txt": {
+    "url": "https://gist.githubusercontent.com/indiejoseph/eae09c673460aa0b56db/raw/b3a10af0119b28514cfc694485a317b272f3ab1a/%E7%8E%B0%E4%BB%A3%E6%B1%89%E8%AF%AD%E5%B8%B8%E7%94%A8%E8%AF%8D%E8%A1%A8.txt",
+    "ref": "ac66c1900b048e3c72a4388b2304893ca3b9a571",
+    "sha256": "8e16b3e1c40593bfa81e18f285ecc830a349629877d45bdd033c2dd5b77783cb",
+    "license": "no license stated"
+  },
+  "wanxiang_zi.dict.yaml": {
+    "repo": "amzxyz/rime_wanxiang",
+    "ref": "54de9584b584b8965963a16d948923f322f95c69",
+    "path": "dicts/zi.dict.yaml",
+    "sha256": "f321215a3aa7eef6317ec3b9e9725bf777480627488f5b6a42febaf7687e4924",
+    "license": "CC-BY-4.0"
+  },
+  "wanxiang_diming.dict.yaml": {
+    "repo": "amzxyz/rime_wanxiang",
+    "ref": "54de9584b584b8965963a16d948923f322f95c69",
+    "path": "dicts/diming.dict.yaml",
+    "sha256": "36ce6276336851eb258f42b52787eb6e826e7052d4b917921960dcb47fa49545",
+    "license": "CC-BY-4.0"
+  },
+  "wanxiang_mingren.dict.yaml": {
+    "repo": "amzxyz/rime_wanxiang",
+    "ref": "54de9584b584b8965963a16d948923f322f95c69",
+    "path": "dicts/mingren.dict.yaml",
+    "sha256": "02baa1530da465f9723b02476c96c527c926067a5a94264ab81413f571294b32",
+    "license": "CC-BY-4.0"
+  },
+  "wanxiang_yiren.dict.yaml": {
+    "repo": "amzxyz/rime_wanxiang",
+    "ref": "54de9584b584b8965963a16d948923f322f95c69",
+    "path": "dicts/yiren.dict.yaml",
+    "sha256": "ab041efdaf32af2f799c545244c8575cc5d871eccf6f0317a9a1c6182e61ea98",
+    "license": "CC-BY-4.0"
+  },
   "essay-zh-hans.txt": {
     "repo": "rime/rime-essay-simp",
     "ref": "dc06d4c96ae72ad46b29e3aa824a5d1e8f721fd0",

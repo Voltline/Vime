@@ -24,6 +24,7 @@ public nonisolated final class KeyboardDiagnosticLog: @unchecked Sendable {
         case previousProcessEndedWhileVisible = "previous_process_ended_while_visible"
         case engineOpened = "engine_opened", engineOpenFailed = "engine_open_failed"
         case engineFallback = "engine_fallback"
+        case legacyLearningImported = "legacy_learning_imported"
         case sessionCreated = "session_created", sessionSwitched = "session_switched"
         case languageSwitched = "language_switched", layoutChanged = "layout_changed"
         case nativeCommandFailed = "native_command_failed"

@@ -1821,6 +1821,96 @@ struct vime_host {
                 return VIME_OK;
             } catch (vime_status err) { return err; }
         }
+        if (cmd == "importEvents") {
+            std::string_view rest(text);
+            auto header = take_field(rest, '\n');
+            if (header.ends_with('\r')) header.remove_suffix(1);
+            if (header != "VIME-EVENTS\t1") return VIME_INVALID_INPUT;
+            struct Row { std::string keys, reading, text; };
+            std::vector<Row> rows;
+            std::vector<vime_user_event> events;
+            uint32_t total = 0;
+            const bool check_exclusions = (value != 0) || ((preferences & VIME_PREF_REGION_CN) != 0);
+            auto valid_field = [](std::string_view v) {
+                if (v.empty() || v.size() > 1024) return false;
+                for (unsigned char c : v) if (c < 32 || c == 127) return false;
+                std::u32string tmp;
+                return decode(v, tmp);
+            };
+            while (!rest.empty()) {
+                auto line = take_field(rest, '\n');
+                if (line.ends_with('\r')) line.remove_suffix(1);
+                if (line.empty()) continue;
+                if (line.size() > 4096 || total >= 100000) return VIME_INVALID_INPUT;
+                std::string_view fields[7];
+                size_t start = 0;
+                for (int i = 0; i < 7; ++i) {
+                    const auto end = line.find('\t', start);
+                    if ((end == line.npos) != (i == 6)) return VIME_INVALID_INPUT;
+                    fields[i] = line.substr(start, end == line.npos ? line.size() - start : end - start);
+                    start = end == line.npos ? line.size() : end + 1;
+                }
+                vime_user_event ev{};
+                auto parse_u64 = [](std::string_view s, uint64_t &out) {
+                    auto r = std::from_chars(s.data(), s.data() + s.size(), out);
+                    return r.ec == std::errc{} && r.ptr == s.data() + s.size();
+                };
+                auto parse_u32 = [](std::string_view s, uint32_t &out) {
+                    auto r = std::from_chars(s.data(), s.data() + s.size(), out);
+                    return r.ec == std::errc{} && r.ptr == s.data() + s.size();
+                };
+                auto parse_i32 = [](std::string_view s, int32_t &out) {
+                    auto r = std::from_chars(s.data(), s.data() + s.size(), out);
+                    return r.ec == std::errc{} && r.ptr == s.data() + s.size();
+                };
+                if (!parse_u64(fields[0], ev.event_id) || !ev.event_id ||
+                    !parse_u32(fields[1], ev.language) || !parse_u32(fields[2], ev.kind) ||
+                    !parse_i32(fields[3], ev.count) || !ev.count || ev.count > 1000000)
+                    return VIME_INVALID_INPUT;
+                if (!valid_field(fields[4]) || !valid_field(fields[5]) || !valid_field(fields[6]))
+                    return VIME_INVALID_INPUT;
+                std::u32string key_scalars;
+                if (!decode(fields[4], key_scalars) || key_scalars.size() > max_input)
+                    return VIME_INVALID_INPUT;
+                ++total;
+                if (check_exclusions && learning_exclusions.matches(fields[6])) continue;
+                rows.push_back({std::string(fields[4]), std::string(fields[5]), std::string(fields[6])});
+                events.push_back(ev);
+            }
+            for (size_t i = 0; i < rows.size(); ++i) {
+                events[i].keys = rows[i].keys.c_str();
+                events[i].reading = rows[i].reading.c_str();
+                events[i].text = rows[i].text.c_str();
+            }
+            uint32_t applied = 0;
+            if (!events.empty()) {
+                if (!store_path.empty()) {
+                    Personal disk(store_path);
+                    if (disk.open() != VIME_OK) return VIME_CORRUPT_STORE;
+                    if (auto res = disk.apply(events, applied, 0, 0, nullptr, Personal::Mode::Snapshot); res != VIME_OK)
+                        return res;
+                    if (store) {
+                        *store->data = std::move(disk);
+                        vime_session_set_store(s, store.get());
+                    } else {
+                        vime_store *opened = nullptr;
+                        if (vime_store_open(store_path.c_str(), &opened) == VIME_OK) {
+                            store.reset(opened);
+                            vime_session_set_store(s, store.get());
+                        }
+                    }
+                } else if (store) {
+                    if (auto res = store->data->apply(events, applied, 0, 0, nullptr, Personal::Mode::Snapshot); res != VIME_OK)
+                        return res;
+                    vime_session_set_store(s, store.get());
+                } else {
+                    return VIME_UNSUPPORTED;
+                }
+            }
+            const uint32_t skipped = total - applied;
+            edits.fields += ",\"imported\":" + std::to_string(applied) + ",\"skipped\":" + std::to_string(skipped);
+            return VIME_OK;
+        }
         if (cmd == "emojiTones") {
             // Lines of `base TAB toned`.
             emoji_tones.clear();

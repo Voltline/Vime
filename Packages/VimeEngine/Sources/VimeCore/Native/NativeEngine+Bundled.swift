@@ -26,6 +26,14 @@ extension NativeEngine {
                                             personalStore: store.appendingPathComponent("personal.vusr"))
             instance.syncsSharedUserStores = true
             shared = instance
+#if DEBUG && targetEnvironment(simulator)
+            let isIsolatedUITest = UserDefaults(suiteName: KeyboardPreferences.appGroup)?.string(forKey: "VimeExtensionLearningTestID") != nil
+#else
+            let isIsolatedUITest = false
+#endif
+            if !isIsolatedUITest {
+                LegacyLearningMigrator.importIfNeeded(into: instance)
+            }
             var fields = KeyboardDiagnosticLog.memory()
             fields["ms"] = (ProcessInfo.processInfo.systemUptime - started) * 1000
             fields["dictionaryMiB"] = size / 1_048_576

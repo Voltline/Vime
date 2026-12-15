@@ -82,6 +82,37 @@ with tempfile.TemporaryDirectory() as directory:
     assert ("あ" * 50) in long_text and "長語50" in long_text
     assert ("か" * 64) in long_text and "短縮64" in long_text
 
+    # Japanese CandidatePreferenceMemory v2 (deduplicates contexts, skips non-conversion scopes)
+    # and v1 legacy archives.
+    ja_mem_v2 = source("ja_mem_v2.json", dict(
+        version=2,
+        entries=dict(
+            e1=dict(scope="conversion", reading="ニホン", context="", surface="日本", evidence=2.0, confirmations=2, selectedAt=100.0),
+            e2=dict(scope="conversion", reading="ニホン", context="ctx", surface="日本", evidence=5.0, confirmations=5, selectedAt=200.0),
+            e3=dict(scope="conversion", reading="トウキョウ", context="", surface="東京", evidence=3.0, confirmations=3, selectedAt=150.0),
+            e4=dict(scope="nextWord", reading="", context="ctx", surface="行く", evidence=4.0, confirmations=4, selectedAt=150.0),
+            e5=dict(scope="style", reading="カタカナ", context="", surface="カタカナ", evidence=1.0, confirmations=1, selectedAt=150.0),
+        ),
+    ))
+    ja_mem_store = root / "ja_mem.vusr"
+    ja_report = migrate([("ja_learned", ja_mem_v2)], binary, ja_mem_store)
+    assert ja_report["events"] == 2 and ja_report["applied"] == 2 and ja_report["merged"] == 1
+    ja_text = ja_mem_store.read_text()
+    assert "2\t2048\t5\t" in ja_text and "\tにほん\tにほん\t日本\n" in ja_text
+    assert "2\t2048\t3\t" in ja_text and "\tとうきょう\tとうきょう\t東京\n" in ja_text
+    assert "行く" not in ja_text
+    assert migrate([("ja_learned", ja_mem_v2)], binary, ja_mem_store)["replayed"] == 2
+
+    ja_mem_v1 = source("ja_mem_v1.json", dict(
+        version=1,
+        entries=dict(
+            a=dict(scope="conversion", context="キョウト", surface="京都", count=4, selectedAt=50.0),
+            b=dict(scope="style", context="x", surface="y", count=2, selectedAt=50.0),
+        ),
+    ))
+    assert migrate([("ja_learned", ja_mem_v1)], binary, ja_mem_store)["applied"] == 1
+    assert "2\t2048\t4\t" in ja_mem_store.read_text() and "\tきょうと\tきょうと\t京都\n" in ja_mem_store.read_text()
+
     # The direct ABI/CLI still accepts deltas, independently of snapshot merges.
     subprocess.run([binary, store], input="VIME-EVENTS\t1\n19\t1\t2048\t2\txing\txing\t行\n",
                    encoding="utf-8", check=True, stdout=subprocess.PIPE)

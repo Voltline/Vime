@@ -15,7 +15,7 @@ namespace vime {
 constexpr size_t max_input = 128;
 constexpr size_t max_reading = 64;
 constexpr size_t max_bytes = 256 * 1024 * 1024;
-constexpr uint32_t max_words = 4'000'000;
+constexpr uint32_t max_words = 8'000'000;
 constexpr uint32_t format_version = 4;
 constexpr uint32_t legacy_format_version = 3;
 constexpr uint32_t v4_block_size = 16;

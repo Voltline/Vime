@@ -130,6 +130,8 @@ public struct NativeFrame: Decodable, Sendable {
     public let forget: String?
     public let reconvert: String?
     public let suppressEnglish: Bool?
+    public let imported: Int?
+    public let skipped: Int?
     public var selectedRange: NSRange { NSRange(location: caret, length: 0) }
 }
 

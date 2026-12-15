@@ -40,7 +40,9 @@ xcrun clang++ -std=c++20 -O2 -DNDEBUG -w -I"$native/include" -I"$native/src" \
 echo "Compiling the language pack" >&2
 python3 -B "$native/tools/language_pack.py" "$work/all.vdict" --cache "$cache" --compiler "$work/vime-dictc" \
     --layouts zh nineKey shuangpin bopomofo cangjie quick wubi jyutping ja korean english \
-    --zh-supplement Scripts/rime_words.txt --zh-glyphs Scripts/ios_han_glyphs.txt \
+    --zh-supplement Scripts/rime_words.txt --zh-collocations Scripts/rime_collocations.txt \
+    --zh-web-collocations Scripts/rime_collocations_web.txt --zh-bangumi Scripts/rime_bangumi.txt \
+    --zh-glyphs Scripts/ios_han_glyphs.txt \
     --zh-downweight-hashes Scripts/rime_downweights.sha256 \
     --zh-soft-downweight-hashes Scripts/rime_soft_downweights.sha256 \
     --ja-supplement Scripts/japanese_words.txt --ja-supplement Shared/Resources/SupplementalLexicon.json \

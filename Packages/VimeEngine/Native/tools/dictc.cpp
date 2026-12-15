@@ -246,7 +246,7 @@ int main(int argc, char **argv) {
         ++number;
         if (line.ends_with('\r')) line.pop_back();
         if (line.empty() || line[0] == '#') continue;
-        if (rows.size() == max_words || !parse(line, rows.emplace_back())) {
+        if (rows.size() == size_t(max_words) * 2 || !parse(line, rows.emplace_back())) {
             std::cerr << "Invalid dictionary entry at line " << number << '\n';
             return 1;
         }
@@ -270,6 +270,10 @@ int main(int argc, char **argv) {
 
     const std::string default_scheme = try_elide_shuangpin(rows);
     const std::vector<uint8_t> bpmf_data = try_elide_bopomofo(rows);
+    if (rows.size() > max_words) {
+        std::cerr << "Dictionary exceeds max_words (" << rows.size() << " > " << max_words << ")\n";
+        return 1;
+    }
 
     std::array<uint32_t, language_count + 1> lang_start{};
     std::array<uint32_t, language_count + 1> lang_block_start{};

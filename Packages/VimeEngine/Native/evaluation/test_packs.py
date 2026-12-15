@@ -8,6 +8,8 @@ from language_pack import (
     DIGITS, FINALS, time_phrases, double_pinyin, toneless, zhuyin, jamo,
     load_glyph_ranges, glyphs_supported, load_zh_supplements, load_zh_downweights,
     load_ja_supplements, load_ja_orthography,
+    load_zh_collocations, load_zh_web_collocations, load_zh_bangumi,
+    numbered_syllable, rank_scale, map_wanxiang_weight, zh_cost,
 )
 
 
@@ -76,3 +78,27 @@ class ReadingTests(unittest.TestCase):
             ortho = root / "ortho.json"
             ortho.write_text('[{"reading":"あいすらんど","preferred":"アイスランド","alternatives":["愛斯蘭"],"weight":1.2}]', encoding="utf-8")
             self.assertEqual(load_ja_orthography(ortho), {("あいすらんど", "愛斯蘭"): 1800})
+
+            col = root / "col.txt"
+            col.write_text("# words: 1000\n我 的\t10\n", encoding="utf-8")
+            self.assertAlmostEqual(load_zh_collocations([col])[("我", "的")], 300000.0)
+
+            web_col = root / "web_col.txt"
+            web_col.write_text("# comment\n的 同时\t250.5\n", encoding="utf-8")
+            self.assertAlmostEqual(load_zh_web_collocations([web_col])[("的", "同时")], 250.5)
+
+            bgm = root / "bgm.txt"
+            bgm.write_text("# comment\n原神\t1000\n", encoding="utf-8")
+            self.assertEqual(load_zh_bangumi([bgm]), [("原神", 1000)])
+
+            self.assertEqual(numbered_syllable("lv4"), "lv")
+            self.assertEqual(numbered_syllable("nue4"), "nve")
+            self.assertEqual(numbered_syllable("Zhong1"), "zhong")
+            scaled = rank_scale(["a", "b", "c"], {"x": 100.0, "y": 50.0})
+            self.assertEqual(scaled["a"], 100.0)
+            self.assertEqual(scaled["b"], 50.0)
+            self.assertAlmostEqual(scaled["c"], 50.0 * 2 / 3)
+            self.assertAlmostEqual(map_wanxiang_weight(1, 100, 0.35, 3.0), 0.35)
+            self.assertAlmostEqual(map_wanxiang_weight(100, 100, 0.35, 3.0), 3.0)
+            self.assertLess(zh_cost(180.0), 18421)
+            self.assertGreater(zh_cost(0.3), 18421)

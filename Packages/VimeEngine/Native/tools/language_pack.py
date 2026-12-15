@@ -1,6 +1,6 @@
 """Compile source text into Vime language packs. Only --fetch accesses GitHub or PyPI."""
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 from functools import lru_cache
 import hashlib
 import json
@@ -11,6 +11,8 @@ import subprocess
 import sys
 import tempfile
 import unicodedata
+import urllib.request
+import zipfile
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 SOURCES = json.loads((DATA / "sources.json").read_text())
@@ -34,6 +36,17 @@ def checked(cache, name, fetch):
             if hashlib.sha256(wheel.read_bytes()).hexdigest() != spec["sha256"]:
                 raise ValueError(f"Unexpected wheel: {name}")
             wheel.replace(dest)
+    if not dest.is_file() and fetch and "url" in spec:
+        cache.mkdir(parents=True, exist_ok=True)
+        request = urllib.request.Request(spec["url"], headers={"User-Agent": "Vime-language-pack"})
+        with urllib.request.urlopen(request, timeout=180) as response:
+            content = response.read()
+        if hashlib.sha256(content).hexdigest() != spec["sha256"]:
+            raise ValueError(f"Unexpected download: {name}")
+        with tempfile.NamedTemporaryFile(dir=cache, delete=False) as f:
+            f.write(content)
+            tmp_path = Path(f.name)
+        tmp_path.replace(dest)
     if not dest.is_file() and fetch:
         cache.mkdir(parents=True, exist_ok=True)
         endpoint = "repos/{repo}/contents/".format(**spec) + spec.get("path", name) + "?ref=" + spec["ref"]
@@ -148,6 +161,117 @@ def zhuyin(s):
 
 def cost(frequency):
     return max(1, round(1000 * math.log(100_000_000 / max(1, frequency))))
+
+
+def zh_cost(frequency):
+    return max(1, round(1000 * math.log(100_000_000 / max(1e-4, frequency))))
+
+
+TOP_FREQUENCY = 2.8e6
+FLOOR_WORD = 0.3
+FLOOR_CHAR = 0.05
+IN_WORD_SHARE = 0.02
+SOURCE_SHARES = {"tencent": 0.5, "essay": 0.35, "changyong": 0.15}
+TENCENT_LIMIT = 400_000
+TENCENT_LENGTH = 6
+MAX_WORD_LENGTH = 10
+DOMINANT_READING = 0.9
+SUPPLEMENT_SHARE = 0.05
+COLLOCATION_SHARE = 0.3
+NEW_WORD_FREQUENCY = 180.0
+BANGUMI_BASE = 0.4
+BANGUMI_EXPONENT = 0.4
+BANGUMI_TOP = 30.0
+BANGUMI_TWO_CHARACTERS = 50
+WANXIANG_CHAR_FREQ_RANGE = (0.015, 0.045)
+WANXIANG_DOMAIN_FREQ_RANGE = (0.35, 3.0)
+EXTRA_READINGS = {
+    ("这", "zhei"): 0.05, ("那", "nei"): 0.03, ("哪", "nei"): 0.03,
+    ("嗯", "en"): 1.0, ("诶", "ei"): 1.0, ("欸", "ei"): 0.3,
+    ("忒", "tei"): 0.1, ("忒", "te"): 0.3, ("欻", "chua"): 0.3, ("挼", "rua"): 1.0,
+    ("覅", "fiao"): 1.0, ("鞥", "eng"): 1.0, ("黁", "nun"): 1.0, ("𰻞", "biang"): 1.0,
+}
+
+
+def numbered_syllable(text):
+    text = re.sub(r"[0-9]", "", text.strip().lower()).replace("u:", "v")
+    return re.sub(r"^([nl])ue$", r"\1ve", text) or None
+
+
+def rank_scale(ranked, reference):
+    values = sorted(reference.values(), reverse=True)
+    last = len(values)
+    if not last:
+        return {}
+    return {word: values[rank] if rank < last else values[-1] * last / (rank + 1)
+            for rank, word in enumerate(ranked)}
+
+
+def map_wanxiang_weight(raw_weight, max_weight, freq_min, freq_max):
+    if raw_weight <= 1 or max_weight <= 1:
+        return freq_min
+    ratio = math.log(raw_weight) / math.log(max_weight)
+    return freq_min + (freq_max - freq_min) * max(0.0, min(1.0, ratio))
+
+
+def load_zh_collocations(paths):
+    phrases = {}
+    for path in paths or ():
+        total, counts_map = None, {}
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line.startswith("# words: "):
+                total = int(line[len("# words: "):])
+            elif line and not line.startswith("#") and "\t" in line:
+                gram, count = line.split("\t", 1)
+                counts_map[tuple(gram.split(" "))] = int(count)
+        if total:
+            for gram, count in counts_map.items():
+                f = count / total * 1e8 * COLLOCATION_SHARE
+                if f > phrases.get(gram, 0.0):
+                    phrases[gram] = f
+    return phrases
+
+
+def load_zh_web_collocations(paths):
+    phrases = {}
+    for path in paths or ():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line and not line.startswith("#") and "\t" in line:
+                gram, freq = line.split("\t", 1)
+                f = float(freq)
+                key = tuple(gram.split(" "))
+                if f > phrases.get(key, 0.0):
+                    phrases[key] = f
+    return phrases
+
+
+def load_zh_bangumi(paths):
+    pairs = []
+    for path in paths or ():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line and not line.startswith("#") and "\t" in line:
+                name, collects = line.split("\t", 1)
+                pairs.append((name, int(collects)))
+    return pairs
+
+
+def load_zh_downweight_tables(hard_paths, soft_paths):
+    hard = set()
+    soft = {}
+    for path in soft_paths or ():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line and not line.startswith("#") and "\t" in line:
+                digest, factor = line.split("\t", 1)
+                soft[digest.strip()] = float(factor)
+    for path in hard_paths or ():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if line and not line.startswith("#"):
+                hard.add(line.strip())
+    return hard, soft
+
+
+def downweight_digest(word):
+    return hashlib.sha256((DOWNWEIGHT_SALT + word).encode("utf-8")).hexdigest()[:16]
 
 
 def counts(path):
@@ -319,52 +443,394 @@ def load_ja_orthography(path):
     return penalties
 
 
-def mandarin(source, supplements=(), downweights=None, glyph_ranges=None, downweight_hashes=None):
-    frequencies = counts(source("essay-zh-hans.txt"))
-    frequencies.update(time_phrases(frequencies, counts(source("essay.txt")), translations(source("TSCharacters.txt"))))
-    downweights = downweights or set()
+def _load_zh_characters(source):
     readings = {}
-    variants = {}
+    for line in source("kTGHZ2013.txt").read_text(encoding="utf-8").splitlines():
+        line = line.split("#", 1)[0].strip()
+        if not line or ":" not in line:
+            continue
+        code, values = line.split(":", 1)
+        char = chr(int(code[2:], 16))
+        spelled = [toneless(v) for v in values.split(",")]
+        readings[char] = list(dict.fromkeys(s for s in spelled if s))
+    primary = {}
+    for line in source("kMandarin_8105.txt").read_text(encoding="utf-8").splitlines():
+        line = line.split("#", 1)[0].strip()
+        if not line or ":" not in line:
+            continue
+        code, value = line.split(":", 1)
+        spelled = toneless(value.split(",")[0])
+        if spelled:
+            primary[chr(int(code[2:], 16))] = spelled
+    pinlu = defaultdict(dict)
+    supplement = {}
+    with zipfile.ZipFile(source("Unihan.zip")) as archive:
+        for line in archive.read("Unihan_Readings.txt").decode("utf-8").splitlines():
+            if "\tkXHC1983\t" in line:
+                code, _, values = line.split("\t")
+                char = chr(int(code[2:], 16))
+                if char in readings:
+                    spelled = [toneless(v) for v in re.findall(r":(\S+)", values)]
+                    extra = [s for s in dict.fromkeys(spelled) if s and s not in readings[char]]
+                    if extra:
+                        supplement[char] = extra
+                continue
+            if "\tkHanyuPinlu\t" not in line:
+                continue
+            code, _, values = line.split("\t")
+            for match in re.finditer(r"(\S+)\((\d+)\)", values):
+                spelled = toneless(match.group(1))
+                if spelled:
+                    counts_map = pinlu[chr(int(code[2:], 16))]
+                    counts_map[spelled] = counts_map.get(spelled, 0) + int(match.group(2))
+    return readings, primary, pinlu, supplement
+
+
+def _load_zh_phrases(path, charset, valid):
+    phrases = defaultdict(list)
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if ":" not in line:
+            continue
+        word, values = line.split(":", 1)
+        word = word.strip()
+        spelled = tuple(toneless(v) for v in values.split())
+        if (len(word) < 2 or len(word) != len(spelled) or any(c not in charset for c in word)
+                or any(s not in valid for s in spelled)):
+            continue
+        if spelled not in phrases[word]:
+            phrases[word].append(spelled)
+    return phrases
+
+
+def _load_tencent(path, charset):
+    words, seen = [], set()
+    for raw in path.read_bytes().split(b"\n"):
+        word = raw.decode("gb18030", "replace").strip()
+        if word and word not in seen and all(c in charset for c in word):
+            seen.add(word)
+            words.append(word)
+    return words
+
+
+def _load_changyong(path, charset, valid):
+    out = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        parts = line.strip().split("\t")
+        if len(parts) != 3 or not parts[2].isdigit() or any(c not in charset for c in parts[0]):
+            continue
+        word, spelled = parts[0], tuple(numbered_syllable(v) for v in parts[1].split("'"))
+        readings_list, rank = out.get(word, ([], int(parts[2])))
+        if len(spelled) == len(word) and all(v in valid for v in spelled):
+            if spelled not in readings_list:
+                readings_list.append(spelled)
+        out[word] = (readings_list, min(rank, int(parts[2])))
+    return out
+
+
+def _load_opencc_t2s(path):
+    t2s = defaultdict(set)
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.split("#", 1)[0].strip()
+        if not line or "\t" not in line:
+            continue
+        simp, trads = line.split("\t", 1)
+        if len(simp) != 1:
+            continue
+        for trad in trads.split():
+            if len(trad) == 1 and trad != simp:
+                t2s[trad].add(simp)
+    return t2s
+
+
+def _parse_wanxiang(path, valid):
+    in_body = False
+    rows = []
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        if not in_body:
+            if raw.strip() == "...":
+                in_body = True
+            continue
+        line = raw.split("#", 1)[0].strip()
+        if not line or "\t" not in line:
+            continue
+        parts = line.split("\t")
+        if len(parts) < 2:
+            continue
+        text = parts[0].strip()
+        raw_pinyin = parts[1].strip()
+        raw_weight = int(parts[2]) if len(parts) >= 3 and parts[2].strip().isdigit() else 1
+        spelled = tuple(toneless(token) for token in raw_pinyin.split())
+        if not text or len(spelled) != len(text) or any(s not in valid for s in spelled):
+            continue
+        rows.append((text, spelled, raw_weight))
+    return rows
+
+
+def mandarin_spellings(source):
+    """Lightweight Mandarin word -> joined pinyin map for Japanese pinyin-kanji lookup."""
+    readings = {}
     for name in ("kMandarin_8105.txt", "kTGHZ2013.txt"):
-        for line in source(name).read_text().splitlines():
+        for line in source(name).read_text(encoding="utf-8").splitlines():
             m = re.match(r"U\+([0-9A-F]+):\s+([^\s#]+)", line)
             if not m:
                 continue
             char = chr(int(m[1], 16))
-            if not glyphs_supported(char, glyph_ranges):
+            spelled = toneless(m[2].split(",")[0])
+            if spelled:
+                readings.setdefault(char, spelled)
+    spellings = dict(readings)
+    for name in ("pinyin.txt", "cc_cedict.txt"):
+        for line in source(name).read_text(encoding="utf-8").splitlines():
+            if line.startswith("#") or ":" not in line:
                 continue
-            spellings = [toneless(item) for item in m[2].split(",")]
-            if not all(spellings):
+            word, value = line.split(":", 1)
+            word = word.strip()
+            parts = [toneless(item) for item in value.split()]
+            if len(parts) == len(word) and all(parts):
+                spellings.setdefault(word, "".join(parts))
+    return spellings
+
+
+def mandarin(source, supplements=(), downweights=None, glyph_ranges=None, downweight_hashes=None,
+             collocations=None, web_collocations=None, bangumi=None,
+             hard_downweight_hashes=None, soft_downweight_factors=None,
+             tencent_limit=TENCENT_LIMIT):
+    readings, primary, pinlu, supplement = _load_zh_characters(source)
+    charset = set(readings)
+    for char, spelled in EXTRA_READINGS:
+        if spelled not in readings.setdefault(char, []):
+            readings[char].append(spelled)
+    valid = {s for values in readings.values() for s in values} - {"m", "n", "ng", "hm", "hng"}
+    for char in list(readings):
+        readings[char] = [s for s in readings[char] if s in valid]
+        if not readings[char]:
+            del readings[char]
+    standard = {char: list(values) for char, values in readings.items()}
+    phrases = _load_zh_phrases(source("pinyin.txt"), charset, valid)
+    cedict = _load_zh_phrases(source("cc_cedict.txt"), charset, valid)
+
+    raw_essay = counts(source("essay-zh-hans.txt"))
+    raw_essay.update(time_phrases(raw_essay, counts(source("essay.txt")), translations(source("TSCharacters.txt"))))
+    top_essay = max(raw_essay.values())
+    essay = {word: count * TOP_FREQUENCY / top_essay for word, count in raw_essay.items()}
+
+    tencent_order = _load_tencent(source("tencent-ailab-embedding-zh-d200-v0.2.0-key.txt"), charset)
+    changyong = _load_changyong(source("modern-chinese-common-words.txt"), charset, valid)
+
+    freq_sources = {"essay": essay}
+    for name, ranked in (("tencent", tencent_order),
+                         ("changyong", sorted(changyong, key=lambda w: changyong[w][1]))):
+        scaled = {}
+        for single in (True, False):
+            subset = [w for w in ranked if (len(w) == 1) == single]
+            reference = {w: f for w, f in essay.items() if (len(w) == 1) == single}
+            scaled.update(rank_scale(subset, reference))
+        freq_sources[name] = scaled
+    tencent_rank = {}
+    for word in tencent_order:
+        if len(word) > 1:
+            tencent_rank[word] = len(tencent_rank)
+
+    def frequency(word):
+        found = {name: table_map[word] for name, table_map in freq_sources.items() if word in table_map}
+        if not found:
+            return None
+        total = sum(SOURCE_SHARES[name] for name in found)
+        return math.exp(sum(SOURCE_SHARES[name] * math.log(f) for name, f in found.items()) / total)
+
+    def share(char):
+        values = standard[char]
+        counts_map = pinlu.get(char)
+        if counts_map and any(counts_map.get(s) for s in values):
+            total = sum(counts_map.get(s, 0) for s in values) + len(values)
+            return {s: (counts_map.get(s, 0) + 1) / total for s in values}
+        main = primary.get(char, values[0])
+        main = main if main in values else values[0]
+        rest = (1 - 0.85) / max(1, len(values) - 1)
+        return {s: 0.85 if s == main else rest for s in values}
+
+    best = {char: max(share(char).items(), key=lambda item: item[1])[0] for char in readings if readings[char]}
+    dominant = {char: reading for char in readings for reading, value in share(char).items()
+                if len(standard[char]) == 1 or value >= DOMINANT_READING}
+
+    def known_readings(word):
+        return phrases.get(word) or (changyong[word][0] if word in changyong else None) or cedict.get(word)
+
+    def inferred_reading(word):
+        parts, start = [], 0
+        while start < len(word):
+            for end in range(min(len(word), start + MAX_WORD_LENGTH), start + 1, -1):
+                found = known_readings(word[start:end])
+                if found:
+                    parts.extend(found[0])
+                    start = end
+                    break
+            else:
+                if word[start] not in dominant:
+                    return None
+                parts.append(dominant[word[start]])
+                start += 1
+        return tuple(parts)
+
+    downweights = downweights or set()
+    hard_hashes = set(hard_downweight_hashes or ())
+    soft_factors = dict(soft_downweight_factors or ())
+    if downweight_hashes and not hard_hashes and not soft_factors:
+        for digest, penalty in downweight_hashes.items():
+            if penalty >= 6000:
+                hard_hashes.add(digest)
+            elif penalty > 0:
+                soft_factors[digest] = math.exp(-penalty / 1000.0)
+
+    def is_hard_downweighted(word):
+        return word in downweights or (hard_hashes and downweight_digest(word) in hard_hashes)
+
+    words = {}
+    candidates = {w for w in essay if len(w) > 1} | {w for w in changyong if len(w) > 1}
+    candidates |= {w for w, rank in tencent_rank.items() if rank < tencent_limit and len(w) <= TENCENT_LENGTH
+                   and (len(w) > 2 or w in phrases or w in cedict)}
+    for word in candidates:
+        if len(word) > MAX_WORD_LENGTH:
+            continue
+        spellings = known_readings(word)
+        if not spellings:
+            reading = inferred_reading(word)
+            if not reading:
                 continue
-            readings.setdefault(char, spellings[0])
-            variants.setdefault(char, set()).update(spellings)
-    for char, pinyin in readings.items():
-        for variant in sorted(variants[char]):
-            yield char, (variant,), cost(frequencies.get(char, 1)) + (0 if variant == pinyin else 4500)
-    phrases = {}
-    for line in source("pinyin.txt").read_text().splitlines():
-        if line.startswith("#") or ": " not in line:
+            spellings = [reading]
+        f = frequency(word)
+        if f is None:
             continue
-        word, value = line.split(": ", 1)
-        syllables = tuple(map(toneless, value.split()))
-        if len(syllables) == len(word) and all(syllables):
-            phrases.setdefault(word, syllables)
-    emitted = set()
-    for word, n in frequencies.items():
-        if not 2 <= len(word) <= 8 or not glyphs_supported(word, glyph_ranges):
+        digest = downweight_digest(word) if (hard_hashes or soft_factors) else ""
+        if word in downweights or digest in hard_hashes:
+            f = FLOOR_WORD
+        elif digest in soft_factors:
+            f = max(FLOOR_WORD, f * soft_factors[digest])
+        words[word] = (list(spellings), f)
+
+    in_word = defaultdict(lambda: defaultdict(float))
+    for word, (spellings, f) in words.items():
+        for spelled in spellings:
+            for char, s in zip(word, spelled):
+                in_word[char][s] += f / len(spellings)
+
+    entries = {}
+    for char, values in readings.items():
+        standalone = frequency(char) or FLOOR_CHAR
+        shares = share(char)
+        for s in values:
+            f = standalone * shares[s] + IN_WORD_SHARE * in_word[char].get(s, 0.0)
+            if (char, s) in EXTRA_READINGS:
+                f = standalone * EXTRA_READINGS[char, s]
+            entries[char, (s,)] = max(f, FLOOR_CHAR)
+        for s in supplement.get(char, []):
+            if s in valid and (char, (s,)) not in entries:
+                entries[char, (s,)] = max(standalone * SUPPLEMENT_SHARE + IN_WORD_SHARE * in_word[char].get(s, 0.0),
+                                          FLOOR_CHAR)
+
+    merged_collocations = dict(collocations or {})
+    for gram, f in (web_collocations or {}).items():
+        if f > merged_collocations.get(gram, 0.0):
+            merged_collocations[gram] = f
+    for gram, f in merged_collocations.items():
+        text = "".join(gram)
+        if len(text) > MAX_WORD_LENGTH:
             continue
-        syllables = phrases.get(word) or tuple(readings.get(c) for c in word)
-        if all(syllables):
-            penalty = downweight_penalty(word, downweights, downweight_hashes)
-            emitted.add((word, syllables))
-            yield word, syllables, cost(n) + penalty
-    for word, syllables, freq in supplements:
-        if not 2 <= len(word) <= 12 or not glyphs_supported(word, glyph_ranges):
+        if text in words:
+            words[text] = (words[text][0], max(f, words[text][1]))
+        else:
+            parts = []
+            ok = True
+            for w in gram:
+                if w in words:
+                    parts.extend(words[w][0][0])
+                elif len(w) == 1 and w in best:
+                    parts.append(best[w])
+                else:
+                    inf = inferred_reading(w)
+                    if not inf:
+                        ok = False
+                        break
+                    parts.extend(inf)
+            if ok and len(parts) == len(text):
+                words[text] = ([tuple(parts)], f)
+
+    for word, collects in (bangumi or ()):
+        if word in words or len(word) < 2 or len(word) > MAX_WORD_LENGTH or not all(c in charset for c in word):
             continue
-        if (word, syllables) in emitted:
+        if (len(word) == 2 and collects < BANGUMI_TWO_CHARACTERS) or is_hard_downweighted(word):
             continue
-        penalty = downweight_penalty(word, downweights, downweight_hashes)
-        yield word, syllables, cost(max(freq, frequencies.get(word, 0))) + penalty
+        spellings = list(known_readings(word) or [])
+        if not spellings:
+            inf = inferred_reading(word)
+            spellings = [inf] if inf else []
+            if all(c in dominant for c in word):
+                plain = tuple(dominant[c] for c in word)
+                if plain not in spellings:
+                    spellings.append(plain)
+        if spellings:
+            f = min(BANGUMI_TOP, BANGUMI_BASE * (1 + collects) ** BANGUMI_EXPONENT) * len(spellings)
+            words[word] = (spellings, f)
+
+    for word, syllables, sup_freq in supplements:
+        if not 2 <= len(word) <= 12 or not all(s in valid for s in syllables):
+            continue
+        spellings, f = words.get(word, ([], 0.0))
+        if syllables not in spellings:
+            spellings = spellings + [syllables]
+        target_f = NEW_WORD_FREQUENCY * (sup_freq / 5000.0)
+        words[word] = (spellings, max(f, target_f * len(spellings)))
+
+    for word, (spellings, f) in words.items():
+        for spelled in spellings:
+            entries[word, spelled] = f / len(spellings)
+
+    # Wanxiang supplementary Simplified characters (outside the 8105 table).
+    t2s = _load_opencc_t2s(source("STCharacters.txt"))
+    existing_chars = set(readings)
+    zi_rows = [(ch, code, w) for ch, code, w in _parse_wanxiang(source("wanxiang_zi.dict.yaml"), valid) if len(ch) == 1]
+    known_simplified = existing_chars | {ch for ch, _, _ in zi_rows}
+    kept_zi = {}
+    for ch, code, w in zi_rows:
+        if ch in existing_chars or not glyphs_supported(ch, glyph_ranges):
+            continue
+        simps = t2s.get(ch)
+        if simps and any(s in known_simplified for s in simps):
+            continue
+        prev = kept_zi.get((ch, code))
+        if prev is None or w > prev:
+            kept_zi[ch, code] = w
+    max_zi = max(kept_zi.values(), default=1)
+    extra_chars = set()
+    for (ch, code), w in kept_zi.items():
+        entries.setdefault((ch, code), map_wanxiang_weight(w, max_zi, *WANXIANG_CHAR_FREQ_RANGE))
+        extra_chars.add(ch)
+    full_charset = existing_chars | extra_chars
+
+    # Wanxiang domain vocabularies (diming, mingren, yiren); existing words stay untouched.
+    existing_words = set(words)
+    for name in ("wanxiang_diming.dict.yaml", "wanxiang_mingren.dict.yaml", "wanxiang_yiren.dict.yaml"):
+        best_pair = {}
+        for text, code, w in _parse_wanxiang(source(name), valid):
+            if len(text) < 2 or len(text) > MAX_WORD_LENGTH:
+                continue
+            if text in existing_words or is_hard_downweighted(text):
+                continue
+            if any(c not in full_charset for c in text):
+                continue
+            prev = best_pair.get((text, code))
+            if prev is None or w > prev:
+                best_pair[text, code] = w
+        max_w = max(best_pair.values(), default=1)
+        for (text, code), w in best_pair.items():
+            entries[text, code] = map_wanxiang_weight(w, max_w, *WANXIANG_DOMAIN_FREQ_RANGE)
+            existing_words.add(text)
+
+    for (text, syllables), f in entries.items():
+        if not glyphs_supported(text, glyph_ranges):
+            continue
+        yield text, syllables, zh_cost(f)
 
 
 def table(path):
@@ -434,9 +900,7 @@ def japanese(source, readings, supplements=(), orthography=None):
     simplified = translations(source("TSCharacters.txt"))
     traditional = translations(source("JPShinjitaiCharacters.txt"))
     orthography = orthography or {}
-    spellings = {}
-    for word, syllables, _ in mandarin(source):
-        spellings.setdefault(word, "".join(syllables))
+    spellings = mandarin_spellings(source)
     han = re.compile("[㐀-鿿]{1,8}")
     next_words = {}
     # Inflected forms retain the source's distinct left and right classes.
@@ -538,7 +1002,10 @@ def korean(source):
 
 
 def records(layouts, source, scheme, zh_supplements=(), zh_downweights=None,
-            zh_glyphs=None, ja_supplements=(), ja_orthography=None, zh_downweight_hashes=None):
+            zh_glyphs=None, ja_supplements=(), ja_orthography=None, zh_downweight_hashes=None,
+            zh_collocations=None, zh_web_collocations=None, zh_bangumi=None,
+            zh_hard_downweight_hashes=None, zh_soft_downweight_factors=None,
+            zh_tencent_limit=TENCENT_LIMIT):
     if "korean" in layouts:
         yield from korean(source)
     readings = {} if "ja" in layouts else None
@@ -565,7 +1032,12 @@ def records(layouts, source, scheme, zh_supplements=(), zh_downweights=None,
         yield from english(source)
     if layouts.intersection(ZH):
         phonetics = set()
-        for text, syllables, weight in mandarin(source, zh_supplements, zh_downweights, zh_glyphs, zh_downweight_hashes):
+        for text, syllables, weight in mandarin(
+                source, zh_supplements, zh_downweights, zh_glyphs, zh_downweight_hashes,
+                collocations=zh_collocations, web_collocations=zh_web_collocations,
+                bangumi=zh_bangumi, hard_downweight_hashes=zh_hard_downweight_hashes,
+                soft_downweight_factors=zh_soft_downweight_factors,
+                tencent_limit=zh_tencent_limit):
             reading = " ".join(syllables)
             if "zh" in layouts:
                 yield "zh", reading, text, weight, ""
@@ -702,6 +1174,10 @@ def main():
     parser.add_argument("--layouts", nargs="+", choices=LAYOUTS + ("ja", "korean", "english"), default=LAYOUTS)
     parser.add_argument("--scheme", choices=FINALS, default="flypy")
     parser.add_argument("--zh-supplement", type=Path, action="append", default=[])
+    parser.add_argument("--zh-collocations", type=Path, action="append", default=[])
+    parser.add_argument("--zh-web-collocations", type=Path, action="append", default=[])
+    parser.add_argument("--zh-bangumi", type=Path, action="append", default=[])
+    parser.add_argument("--zh-tencent-limit", type=int, default=TENCENT_LIMIT)
     parser.add_argument("--zh-downweights", type=Path, action="append", default=[])
     parser.add_argument("--zh-downweight-hashes", type=Path, action="append", default=[])
     parser.add_argument("--zh-soft-downweight-hashes", type=Path, action="append", default=[])
@@ -712,8 +1188,12 @@ def main():
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
     zh_supplements = load_zh_supplements(args.zh_supplement)
+    zh_collocations = load_zh_collocations(args.zh_collocations)
+    zh_web_collocations = load_zh_web_collocations(args.zh_web_collocations)
+    zh_bangumi = load_zh_bangumi(args.zh_bangumi)
     zh_downweights = load_zh_downweights(args.zh_downweights)
     zh_downweight_hashes = load_zh_downweight_hashes(args.zh_downweight_hashes, args.zh_soft_downweight_hashes)
+    zh_hard_hashes, zh_soft_factors = load_zh_downweight_tables(args.zh_downweight_hashes, args.zh_soft_downweight_hashes)
     zh_glyphs = load_glyph_ranges(args.zh_glyphs)
     ja_supplements = load_ja_supplements(args.ja_supplement)
     ja_orthography = load_ja_orthography(args.ja_orthography)
@@ -727,7 +1207,9 @@ def main():
     with tempfile.NamedTemporaryFile("w", encoding="utf-8") as tmp:
         for layout, reading, text, weight, keys in records(
                 set(args.layouts), source, args.scheme, zh_supplements, zh_downweights,
-                zh_glyphs, ja_supplements, ja_orthography, zh_downweight_hashes):
+                zh_glyphs, ja_supplements, ja_orthography, zh_downweight_hashes,
+                zh_collocations, zh_web_collocations, zh_bangumi,
+                zh_hard_hashes, zh_soft_factors, args.zh_tencent_limit):
             if len(reading if layout == "ja" else keys or reading) > 64 or len(text.encode()) > 255 or len(reading.encode()) > 255:
                 stats["too_long"] += 1
                 continue

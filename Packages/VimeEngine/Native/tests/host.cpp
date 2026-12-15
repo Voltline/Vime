@@ -1152,5 +1152,29 @@ static void test_matrix_closure(const char *dict_path) {
           json_u64(after_mp, "\"revision\":") == mp_rev);
     send("clearComposition");
 
+    // 7. Idempotent bulk learning event import (importEvents) matching vime-user --snapshot.
+    {
+        send("importEvents", "BAD-HEADER\n", 0, 0, 0, VIME_INVALID_INPUT);
+        const std::string stream =
+            "VIME-EVENTS\t1\n"
+            "9223372036854775809\t1\t2048\t8\tziming\tzi ming\t子明\n"
+            "9223372036854775810\t2\t2048\t5\tにほん\tにほん\t二本\n"
+            "9223372036854775811\t21\t2048\t4\t한글\tㅎㅏㄴㄱㅡㄹ\t한글\n";
+        auto first = send("importEvents", stream.c_str());
+        CHECK(contains(first, "\"imported\":3") && contains(first, "\"skipped\":0"));
+        auto replay = send("importEvents", stream.c_str());
+        CHECK(contains(replay, "\"imported\":0") && contains(replay, "\"skipped\":3"));
+        // Verify imported Japanese learned entry is immediately visible in candidates.
+        send("setMode", "", 1, 0);
+        send("configure", "", 0);
+        auto ja_hit = send("type", "nihonn");
+        CHECK(contains(ja_hit, "\"text\":\"二本\""));
+        send("clearComposition");
+        send("setMode", "", 0, 0);
+        auto zh_hit = send("type", "ziming");
+        CHECK(contains(zh_hit, "\"text\":\"子明\""));
+        send("clearComposition");
+    }
+
     fs::remove_all(dir);
 }
