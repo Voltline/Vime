@@ -186,4 +186,58 @@ final class KeyboardCandidatePanelTests: XCTestCase {
         try capture(keyboard, name: "chinese-phone-dark")
         keyboard.stopInteractions()
     }
+
+    func testChineseStripTrimsExcessLongSentencesWhileKeepingPrefixesAndCorrections() {
+        let sessionID = UUID()
+        func make(_ text: String, consumed: Int, annotation: String? = nil, index: Int) -> CandidatePresentation {
+            CandidatePresentation(
+                text: text,
+                source: annotation == nil ? .conversion : .typoCorrection,
+                consumedInputCount: consumed,
+                correction: nil,
+                selectionToken: CandidateSelectionToken(sessionID: sessionID, generation: 1, index: index, kind: .composition),
+                detailAnnotation: annotation
+            )
+        }
+
+        // Long Chinese sentence with 6 full-span beam paths + 1 annotated correction + shorter prefixes.
+        let full = [
+            make("今天天气真的很好", consumed: 25, index: 0),
+            make("今天天气真得很好", consumed: 25, index: 1),
+            make("今天天气针的很好", consumed: 25, index: 2),
+            make("今天天气挺好的呀", consumed: 25, annotation: "ting hao de ya", index: 3),
+            make("今天天气珍的很好", consumed: 25, index: 4),
+            make("今天天气振的很好", consumed: 25, index: 5),
+            make("今天天气", consumed: 14, index: 6),
+            make("今天", consumed: 7, index: 7),
+        ]
+        let trimmed = KeyboardView.trimmedStripPresentations(
+            full, primaryLanguage: .chinese, isComposing: true, selectedIndex: nil
+        )
+        // Horizontal strip keeps top 2 long sentences + annotated correction + prefixes, preserving original host tokens.
+        XCTAssertEqual(trimmed.map(\.text), ["今天天气真的很好", "今天天气真得很好", "今天天气挺好的呀", "今天天气", "今天"])
+        XCTAssertEqual(trimmed.map { $0.selectionToken?.index }, [0, 1, 3, 6, 7])
+
+        // Expanded vertical panel also caps full long sentences at 2.
+        let expandedTrimmed = KeyboardView.trimmedStripPresentations(
+            full, primaryLanguage: .chinese, isComposing: true, selectedIndex: nil,
+            maxLongSentences: KeyboardView.maxExpandedLongSentenceCandidates
+        )
+        XCTAssertEqual(expandedTrimmed.map(\.text), ["今天天气真的很好", "今天天气真得很好", "今天天气挺好的呀", "今天天气", "今天"])
+        XCTAssertEqual(expandedTrimmed.map { $0.selectionToken?.index }, [0, 1, 3, 6, 7])
+
+        // Short 2-char Chinese words are not trimmed.
+        let shortWords = (0..<6).map { make("你好\($0)".prefix(2).description, consumed: 5, index: $0) }
+            + [make("你", consumed: 2, index: 6)]
+        let keptShort = KeyboardView.trimmedStripPresentations(
+            shortWords, primaryLanguage: .chinese, isComposing: true, selectedIndex: nil
+        )
+        XCTAssertEqual(keptShort.count, shortWords.count)
+
+        // Japanese sessions are never trimmed.
+        let keptJapanese = KeyboardView.trimmedStripPresentations(
+            full, primaryLanguage: .japanese, isComposing: true, selectedIndex: nil
+        )
+        XCTAssertEqual(keptJapanese.count, full.count)
+    }
 }

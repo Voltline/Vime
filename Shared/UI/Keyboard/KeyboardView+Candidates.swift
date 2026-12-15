@@ -199,7 +199,14 @@ extension KeyboardView {
 
     func rebuildCandidatePanel() {
         refreshSyllableColumn()
-        let values = session.candidatePage(offset: 0, limit: panelLimit)
+        let raw = session.candidatePage(offset: 0, limit: panelLimit)
+        let values = Self.trimmedStripPresentations(
+            raw,
+            primaryLanguage: session.primaryLanguage,
+            isComposing: session.isComposing,
+            selectedIndex: session.selectedIndex,
+            maxLongSentences: Self.maxExpandedLongSentenceCandidates
+        )
         while panelCandidates.count > values.count {
             let button = panelCandidates.removeLast()
             button.removeFromSuperview(); sparePanelButtons.append(button)

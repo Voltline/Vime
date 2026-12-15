@@ -148,10 +148,64 @@ extension KeyboardView {
         }
     }
 
+    /// Maximum full-span long Chinese sentences shown on the horizontal strip
+    /// and in the vertical expanded panel. The engine still decodes the full
+    /// beam (8 paths) for neural reranking, while the client trims lower-ranked
+    /// full sentences so segmented-selection prefixes appear immediately.
+    static let maxStripLongSentenceCandidates = 2
+    static let maxExpandedLongSentenceCandidates = 2
+
+    static func trimmedStripPresentations(
+        _ presentations: [CandidatePresentation],
+        primaryLanguage: KeyboardInputLanguage,
+        isComposing: Bool,
+        selectedIndex: Int?,
+        maxLongSentences: Int = maxStripLongSentenceCandidates,
+        longSentenceMinChars: Int = 4
+    ) -> [CandidatePresentation] {
+        guard primaryLanguage == .chinese, isComposing, selectedIndex == nil else {
+            return presentations
+        }
+        let isPlainCandidate: (CandidatePresentation) -> Bool = { $0.correction == nil && $0.annotation == nil }
+        guard let fullConsumed = presentations.first(where: isPlainCandidate)?.consumedInputCount,
+              fullConsumed > 0 else {
+            return presentations
+        }
+        // Only trim when shorter prefix candidates follow so segmented selection moves forward.
+        guard presentations.contains(where: { $0.consumedInputCount > 0 && $0.consumedInputCount < fullConsumed }) else {
+            return presentations
+        }
+        guard let firstFull = presentations.first(where: { isPlainCandidate($0) && $0.consumedInputCount == fullConsumed }),
+              firstFull.text.count >= longSentenceMinChars else {
+            return presentations
+        }
+
+        var kept: [CandidatePresentation] = []
+        kept.reserveCapacity(presentations.count)
+        var longSentenceCount = 0
+        for item in presentations {
+            let isLongFullSentence = isPlainCandidate(item)
+                && item.consumedInputCount == fullConsumed
+                && item.text.count >= longSentenceMinChars
+            if isLongFullSentence {
+                guard longSentenceCount < maxLongSentences else { continue }
+                longSentenceCount += 1
+            }
+            kept.append(item)
+        }
+        return kept
+    }
+
     /// Reuses strip buttons in place and keeps the scroll position when the
     /// new list only extends the displayed one.
     func refreshCandidateStrip() {
-        let presentations = Array(session.stripPresentations.prefix(max(20, (session.selectedIndex ?? 0) + 1)))
+        let trimmed = Self.trimmedStripPresentations(
+            session.stripPresentations,
+            primaryLanguage: session.primaryLanguage,
+            isComposing: session.isComposing,
+            selectedIndex: session.selectedIndex
+        )
+        let presentations = Array(trimmed.prefix(max(20, (session.selectedIndex ?? 0) + 1)))
         let candidatesChanged = displayedCandidates != presentations
         let preservesCandidatePositions = !displayedCandidates.isEmpty && presentations.count >= displayedCandidates.count
             && zip(displayedCandidates, presentations).allSatisfy { pair in

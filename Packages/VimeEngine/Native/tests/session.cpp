@@ -377,6 +377,7 @@ struct Result {
     uint32_t cost;
     std::string text;
     std::string reading;
+    uint8_t words = 0;
     auto operator<=>(const Result &) const = default;
 };
 
@@ -390,28 +391,79 @@ static void enumerate(std::string_view keys, const Result &path, std::vector<Res
     for (const auto &word : words) {
         if (!keys.starts_with(word.keys)) continue;
         enumerate(keys.substr(word.keys.size()), {path.cost + word.cost, path.text + word.text,
-                  path.reading + (path.reading.empty() ? "" : " ") + word.reading}, out);
+                  path.reading + (path.reading.empty() ? "" : " ") + word.reading,
+                  uint8_t(path.words + 1)}, out);
     }
 }
 
 static void compare(vime_session *s, const std::string &keys) {
     CHECK(vime_preedit(s) == keys);
     uint32_t index = 0;
+    bool have_group = false;
     for (size_t length = keys.size(); length; --length) {
         std::vector<Result> all;
         enumerate(std::string_view(keys).substr(0, length), {}, all);
         std::sort(all.begin(), all.end());
         std::vector<std::string> seen;
+        const bool primary = !have_group;
         for (const auto &expected : all) {
             if (std::find(seen.begin(), seen.end(), expected.text) != seen.end()) continue;
-            const auto candidate = get(s, index++);
-            CHECK(candidate.consumed == length && candidate.cost == expected.cost);
-            CHECK(candidate.text == expected.text && candidate.reading == expected.reading);
             seen.push_back(expected.text);
+            if (primary || expected.words == 1) {
+                const auto candidate = get(s, index++);
+                CHECK(candidate.consumed == length && candidate.cost == expected.cost);
+                CHECK(candidate.text == expected.text && candidate.reading == expected.reading);
+            }
             if (seen.size() == 8) break;
         }
+        if (!seen.empty()) have_group = true;
     }
     CHECK(index == vime_candidate_count(s));
+}
+
+static void chinese_long_sentence_prefixes(vime_dictionary *d) {
+    vime_session *s = nullptr;
+    CHECK(vime_session_create(d, VIME_ZH, &s) == VIME_OK);
+    // 6-char, 3-word sentence: 你好 + 世界 + 上海 (19 keys).
+    // Expect full-span paths, then 1 natural word-boundary half-sentence (你好世界),
+    // then only genuine single-word prefixes (你好, 你, 尼) — no intermediate multi-word splices (你好世).
+    type(s, "nihaoshijieshanghai");
+    std::vector<std::pair<std::string, uint32_t>> list;
+    for (uint32_t i = 0, n = vime_candidate_count(s); i < n; ++i) {
+        auto c = get(s, i);
+        list.emplace_back(c.text, c.consumed);
+    }
+    CHECK(!list.empty() && list.front().first == "你好世界上海"sv && list.front().second == 19);
+    auto find_entry = [&](std::string_view text) -> int {
+        for (size_t i = 0; i < list.size(); ++i)
+            if (list[i].first == text) return int(i);
+        return -1;
+    };
+    const int half = find_entry("你好世界");
+    const int word = find_entry("你好");
+    const int single = find_entry("你");
+    CHECK(half > 0 && list[size_t(half)].second == 11);
+    CHECK(word > half && list[size_t(word)].second == 5);
+    CHECK(single > word && list[size_t(single)].second == 2);
+    CHECK(find_entry("你好世") == -1);
+    // Selecting the natural half-sentence leaves only the remaining pinyin.
+    const char *commit = nullptr;
+    auto half_cand = get(s, uint32_t(half));
+    CHECK(vime_select(s, half_cand.revision, half_cand.index, &commit) == VIME_OK);
+    CHECK(commit && commit == "你好世界"sv);
+    CHECK(vime_preedit(s) == "shanghai"sv && get(s).text == "上海"sv);
+    // Shorter (<6 chars) 2-word sentence emits no half-sentence, only full-span + single words.
+    vime_reset(s);
+    type(s, "nihaoshijie");
+    list.clear();
+    for (uint32_t i = 0, n = vime_candidate_count(s); i < n; ++i) {
+        auto c = get(s, i);
+        list.emplace_back(c.text, c.consumed);
+    }
+    CHECK(!list.empty() && list.front().first == "你好世界"sv && list.front().second == 11);
+    CHECK(find_entry("你好世") == -1);
+    CHECK(find_entry("你好") > 0 && find_entry("你") > find_entry("你好"));
+    vime_session_destroy(s);
 }
 
 static void replay(vime_session *s) {
@@ -1067,6 +1119,7 @@ int main(int argc, char **argv) {
     english(mapped);
     carets(mapped);
     chinese_stage3(mapped);
+    chinese_long_sentence_prefixes(mapped);
     vime_dictionary_close(mapped);
     vime_session *zh, *ja;
     CHECK(vime_session_create(d, 0, &zh) == VIME_INVALID_ARGUMENT && !zh);
