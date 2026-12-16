@@ -1,13 +1,14 @@
+#if canImport(CoreText)
 import CoreText
+#endif
 import Foundation
 
 /// Test shaping, rather than guessing support from the OS version. An older
 /// system may have every scalar of a ZWJ sequence but no joined emoji cluster.
 enum KeyboardEmojiAvailability {
+    #if canImport(CoreText)
     private static let font = CTFontCreateWithName("AppleColorEmoji" as CFString, 30, nil)
-    private static let queue = DispatchQueue(label: "com.Voltline.Vime.emoji", qos: .userInitiated)
-    // Only accessed on queue; catalogs are immutable during a keyboard session.
-    private static var cache: [String: [KeyboardSymbolCatalog.Item]] = [:]
+    #endif
 
     /// Sequences the system leaves undisplayed for a device region. The
     /// keyboard draws emoji from the font's own bitmaps and offers emoji
@@ -23,8 +24,11 @@ enum KeyboardEmojiAvailability {
         excluded.contains { text.contains($0) }
     }
 
+    /// Where there is no CoreText (Android), every emoji counts as
+    /// supported apart from the region's exclusions.
     static func supports(_ text: String) -> Bool {
         if isRegionallyHidden(text) { return false }
+        #if canImport(CoreText)
         let string = NSAttributedString(string: text, attributes: [
             NSAttributedString.Key(kCTFontAttributeName as String): font
         ])
@@ -55,14 +59,8 @@ enum KeyboardEmojiAvailability {
             }
         }
         return clusterOrigin != nil
-    }
-
-    static func load(_ group: KeyboardSymbolCatalog.Group,
-                     completion: @escaping ([KeyboardSymbolCatalog.Item]) -> Void) {
-        queue.async {
-            let items = cache[group.name] ?? group.items.filter { supports($0.text) }
-            cache[group.name] = items
-            DispatchQueue.main.async { completion(items) }
-        }
+        #else
+        return true
+        #endif
     }
 }

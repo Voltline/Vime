@@ -170,6 +170,10 @@ nonisolated enum ChineseSystemLexicon {
     }
 
     private static func transformToSyllables(_ text: String) -> [String] {
+        #if os(Android)
+        // No CFStringTransform on Android.
+        return []
+        #else
         let mutable = NSMutableString(string: text)
         guard CFStringTransform(mutable, nil, kCFStringTransformToLatin, false) else { return [] }
         _ = CFStringTransform(mutable, nil, kCFStringTransformStripDiacritics, false)
@@ -178,5 +182,6 @@ nonisolated enum ChineseSystemLexicon {
             .split(whereSeparator: { !($0 >= "a" && $0 <= "z") })
             .map(String.init)
             .filter { !$0.isEmpty }
+        #endif
     }
 }

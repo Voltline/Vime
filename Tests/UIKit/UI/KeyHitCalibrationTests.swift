@@ -104,6 +104,20 @@ final class KeyHitCalibrationTests: XCTestCase {
         XCTAssertLessThan(reloaded.effectiveNormalizedOffset(for: "a", in: .portrait, prolongedRow: true).dx, 0)
     }
 
+    func testPadsLearnMoreSlowly() {
+        let cal = KeyHitCalibration(directory: nil)
+        let body = CGRect(x: 0, y: 0, width: 80, height: 50)
+        let point = CGPoint(x: body.midX + 16, y: body.midY)
+        for _ in 0..<5 { cal.learnCommittedTap(letter: "2", point: point, body: body, bucket: .portrait) }
+        XCTAssertGreaterThan(cal.effectiveModel(for: "2", in: .portrait).weight, 0)
+        XCTAssertEqual(cal.effectiveModel(for: "2", in: .portrait, pad: true).weight, 0, "a pad key waits for 10 taps")
+        for _ in 0..<55 { cal.learnCommittedTap(letter: "2", point: point, body: body, bucket: .portrait) }
+        let letters = cal.effectiveModel(for: "2", in: .portrait), pad = cal.effectiveModel(for: "2", in: .portrait, pad: true)
+        XCTAssertLessThan(pad.weight, letters.weight)
+        XCTAssertLessThan(pad.dx, letters.dx * 0.5)
+        XCTAssertGreaterThan(pad.dx, 0)
+    }
+
     func testOutlierRejectionDoesNotPolluteStats() {
         let cal = KeyHitCalibration(directory: nil)
         let body = CGRect(x: 100, y: 100, width: 40, height: 50)

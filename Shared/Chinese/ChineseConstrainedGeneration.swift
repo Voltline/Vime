@@ -156,7 +156,7 @@ nonisolated enum ChineseConstrainedGeneration {
         case lm
     }
 
-    struct Parameters: Sendable {
+    struct Parameters: Sendable, Codable {
         var beam = 16
         /// Distinct sentences returned.
         var count = 10

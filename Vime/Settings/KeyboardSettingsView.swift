@@ -458,6 +458,7 @@ struct KeyboardInputSettingsView: View {
     @AppStorage private var chineseInput: Bool
     @AppStorage private var koreanInput: Bool
     @AppStorage private var pinyinLookup: Bool
+    @AppStorage private var katakanaEnglish: Bool
     @AppStorage private var chineseModel: Bool
     @AppStorage private var fuzzyRetroflex: Bool
     @AppStorage private var fuzzyNasal: Bool
@@ -470,6 +471,7 @@ struct KeyboardInputSettingsView: View {
     @AppStorage private var chineseDateFormat: String
     @AppStorage private var chineseTimeFormat: String
     @AppStorage private var chineseLayout: String
+    @AppStorage private var koreanEnglish: Bool
     init() {
         let prefs = KeyboardPreferences()
         // The stored choices, not the effective values, which follow the other input method.
@@ -477,6 +479,8 @@ struct KeyboardInputSettingsView: View {
         _chineseInput = AppStorage(wrappedValue: prefs.chineseInputEnabled, "vime.chineseInputEnabled", store: prefs.store)
         _koreanInput = AppStorage(wrappedValue: prefs.koreanInputEnabled, "vime.koreanInputEnabled", store: prefs.store)
         _pinyinLookup = AppStorage(wrappedValue: true, "vime.pinyinLookupInJapanese", store: prefs.store)
+        _katakanaEnglish = AppStorage(wrappedValue: true, "vime.katakanaEnglish", store: prefs.store)
+        _koreanEnglish = AppStorage(wrappedValue: true, "vime.koreanEnglish", store: prefs.store)
         _chineseModel = AppStorage(wrappedValue: prefs.chineseLanguageModel, "vime.chineseLanguageModel", store: prefs.store)
         _fuzzyRetroflex = AppStorage(wrappedValue: false, FuzzyPinyin.retroflex.key, store: prefs.store)
         _fuzzyNasal = AppStorage(wrappedValue: false, FuzzyPinyin.nasal.key, store: prefs.store)
@@ -542,6 +546,8 @@ struct KeyboardInputSettingsView: View {
                         .accessibilityIdentifier("vime.settings.liveConversion")
                     Toggle(isOn: $undoConversion) { Text("退格撤销转换"); Text("刚转换完按退格回到读音") }
                         .accessibilityIdentifier("vime.settings.undoConversion")
+                    Toggle(isOn: $katakanaEnglish) { Text("外来语英文"); Text("片假名候选旁显示英文原词，输入英文也能打出片假名") }
+                        .accessibilityIdentifier("vime.settings.katakanaEnglish")
                     if chinese {
                         Toggle(isOn: $pinyinLookup) { Text("用拼音查词"); Text("输入普通话拼音也能找到日语词") }
                             .accessibilityIdentifier("vime.settings.pinyinLookupInJapanese")
@@ -607,6 +613,12 @@ struct KeyboardInputSettingsView: View {
                         Text(verbatim: "14时05分").tag(ChineseSpecialConversions.TimeFormat.chinese.rawValue)
                     }.accessibilityIdentifier("vime.settings.chineseTimeFormat")
                 } header: { LanguageHeader(glyph: "中", title: "中文") }
+            }
+            if koreanInput {
+                Section {
+                    Toggle(isOn: $koreanEnglish) { Text("韩英混输"); Text("两套式键盘直接打英文单词，候选里会出现英文") }
+                        .accessibilityIdentifier("vime.settings.koreanEnglish")
+                } header: { LanguageHeader(glyph: "한", title: "韩语") }
             }
             Section {
                 Toggle(isOn: $englishCompletion) { Text("单词补全"); Text("点按候选替换当前单词") }
@@ -687,6 +699,7 @@ struct KeyboardFeedbackSettingsView: View {
     @AppStorage private var previews: Bool
     @AppStorage private var previewHold: Double
     @AppStorage private var oneHanded: KeyboardOneHandedSide
+    @AppStorage private var deleteSwipeSwapped: Bool
     init() {
         let prefs = KeyboardPreferences(), store = prefs.store
         _sound = AppStorage(wrappedValue: prefs.sound, "vime.sound", store: store)
@@ -703,6 +716,7 @@ struct KeyboardFeedbackSettingsView: View {
         _previews = AppStorage(wrappedValue: prefs.previews, "vime.previews", store: store)
         _previewHold = AppStorage(wrappedValue: prefs.previewHold, "vime.previewHold", store: store)
         _oneHanded = AppStorage(wrappedValue: prefs.oneHanded, "vime.oneHanded", store: store)
+        _deleteSwipeSwapped = AppStorage(wrappedValue: prefs.deleteSwipeSwapped, "vime.deleteSwipeSwapped", store: store)
     }
     private static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
     /// Japanese is on (it is the fallback when nothing else can be). Korean
@@ -762,6 +776,17 @@ struct KeyboardFeedbackSettingsView: View {
                         Text("九宫格").tag(true); Text("全键盘").tag(false)
                     }
                 }
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("删除键滑动")
+                    Picker("删除键滑动", selection: $deleteSwipeSwapped) {
+                        Text("左滑逐字删").tag(false)
+                        Text("上滑逐字删").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityIdentifier("vime.settings.deleteSwipe")
+                    DeleteSwipeDemoView(swapped: deleteSwipeSwapped)
+                }
+                .padding(.vertical, 4)
                 Toggle("按键预览", isOn: $previews)
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {

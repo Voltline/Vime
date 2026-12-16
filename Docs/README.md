@@ -26,6 +26,7 @@
 - [学习与个性化](Architecture/Personalization.md)：可信确认、两套学习机制及持久化。
 - [输入后端接口](Architecture/InputBackends.md)：语言接口、候选 token 和后端接入约定。
 - [表情显示](Architecture/EmojiRendering.md)：入屏准备、异步预取、内存边界及验证。
+- [输入引擎独立计划](Architecture/EngineRepository.md)：与 Vime for Android 共用引擎的现状，以及整理成独立 Swift 包、再拆成独立仓库的步骤（计划中）。
 
 ## 文档维护
 

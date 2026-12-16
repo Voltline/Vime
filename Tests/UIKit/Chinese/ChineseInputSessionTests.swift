@@ -208,6 +208,32 @@ final class ChineseInputSessionTests: XCTestCase {
         XCTAssertFalse(keyboard.showsNextWordClose)
     }
 
+    func testStepwiseDeleteGivesBackCompositionKeys() throws {
+        let session = try session()
+        let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 440, height: 350), session: session)
+        defer { keyboard.stopInteractions(); session.reset() }
+        _ = session.type("nihao")
+        waitUntilCurrent(session)
+        func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
+        let surface = try XCTUnwrap(descendants(keyboard).compactMap { $0 as? KeyboardTouchSurface }.first)
+        surface.onGestureChange?(.deleteSteps)
+        // Three steps at once, before Rime has applied any of them.
+        surface.onDeleteStep?(-3)
+        waitUntilCurrent(session)
+        XCTAssertEqual(session.raw, "ni")
+        surface.onDeleteStep?(2)
+        waitUntilCurrent(session)
+        XCTAssertEqual(session.raw, "niha", "Sliding back types the keys again, in order")
+        surface.onDeleteStep?(-9)
+        waitUntilCurrent(session)
+        XCTAssertFalse(session.isComposing)
+        XCTAssertEqual(keyboard.deleteStepsTaken.count, 5, "The swipe stops at the composition's start")
+        surface.onDeleteStep?(1)
+        waitUntilCurrent(session)
+        XCTAssertEqual(session.raw, "n")
+        surface.onGestureChange?(nil)
+    }
+
     /// Lets a correction lookup answer; the corrections shown.
     private func corrections(_ session: ChineseInputSession, within seconds: TimeInterval = 5) -> [CandidatePresentation] {
         let deadline = Date().addingTimeInterval(seconds)

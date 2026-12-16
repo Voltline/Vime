@@ -86,10 +86,15 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         session.setLiveConversion(next.liveConversion)
         session.setJapanesePunctuation(next.japanesePunctuation)
         session.setPinyinLookupEnabled(next.pinyinLookupInJapanese)
+        session.setKatakanaEnglishEnabled(next.katakanaEnglish)
+        session.setKoreanEnglishEnabled(next.koreanEnglish)
         session.setTraditionalChinese(next.traditionalChinese)
+        session.setTaiwanTraditional(next.taiwanTraditional)
         session.setChineseLanguageModel(next.chineseLanguageModel)
         session.setFuzzyPinyin(next.fuzzyPinyin)
-        session.setChineseLayout(next.chineseLayout, shuangpin: next.shuangpinScheme)
+        // A Chinese custom keyboard types full pinyin, whatever the Chinese layout.
+        let customChinese = next.customKeyboard?.engine == .chinese && wantedPadStyle == nil
+        session.setChineseLayout(customChinese ? .fullPinyin : next.chineseLayout, shuangpin: next.shuangpinScheme)
         session.setCorrectionSpellingHints(next.correctionSpellingHints)
         session.setRadicalLookup(next.chineseRadicalLookup)
         session.setSpecialConversionFormats(date: next.chineseDateFormat, time: next.chineseTimeFormat)
@@ -107,7 +112,9 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             || next.kanaLayout != previous?.kanaLayout || next.chinesePunctuation != previous?.chinesePunctuation
             || next.japaneseFullWidthSymbols != previous?.japaneseFullWidthSymbols
             || next.japanesePunctuation != previous?.japanesePunctuation
-            || next.keyLayout != previous?.keyLayout {
+            || next.keyLayout != previous?.keyLayout
+            || next.customKeyboard != previous?.customKeyboard
+            || next.customKeyboardSwitches != previous?.customKeyboardSwitches {
             needsRebuild = true
         }
         if needsRebuild && !switched { rebuildKeys() }
@@ -120,6 +127,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             for key in letterKeys { key.showsPreview = next.previews; key.previewHold = next.previewHold }
         }
         if next.theme != previous?.theme || next.customSkinID != previous?.customSkinID || next.skinRevision != previous?.skinRevision { applyTheme() }
+        if next.toolbarItems != previous?.toolbarItems || next.brandGearBadge != previous?.brandGearBadge { refresh() }
         settingsPanel?.update(hasFullAccess: hasFullAccess)
     }
     /// Enabled primary languages in canonical left-to-right order (`あ`, `中`, `한`).
@@ -167,6 +175,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         case .korean: guard preferences.koreanInputEnabled else { return }
         case .english: return
         }
+        preferences.customKeyboardID = nil
         preferences.inputLanguage = language
         reloadPreferences()
     }
@@ -198,7 +207,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         return keyGuard.evaluate(context: context)
     }
 
-    private static func switchAccessibilityLabel(for target: KeyboardInputLanguage) -> String {
+    static func switchAccessibilityLabel(for target: KeyboardInputLanguage) -> String {
         switch target {
         case .japanese: String(localized: "切换到日语")
         case .chinese: String(localized: "切换到中文")
@@ -208,6 +217,10 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     }
 
     func configureQuickSwitch(_ key: KeyboardKey) {
+        if let rotation = rotationTargets {
+            configureRotationSwitch(key, targets: rotation)
+            return
+        }
         let targets = quickSwitchLanguages
         if targets.isEmpty {
             key.hint = nil; key.alternateTitle = nil; key.alternateAccessibilityName = nil
@@ -257,7 +270,10 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         session.setUndoesCommitOnBackspace(preferences.undoConversionOnBackspace)
         session.setFullWidthSpace(preferences.fullWidthSpace)
         session.setPinyinLookupEnabled(preferences.pinyinLookupInJapanese)
+        session.setKatakanaEnglishEnabled(preferences.katakanaEnglish)
+        session.setKoreanEnglishEnabled(preferences.koreanEnglish)
         session.setTraditionalChinese(preferences.traditionalChinese)
+        session.setTaiwanTraditional(preferences.taiwanTraditional)
         session.setChineseLanguageModel(preferences.chineseLanguageModel)
         session.setFuzzyPinyin(preferences.fuzzyPinyin)
         session.setChineseLayout(preferences.chineseLayout, shuangpin: preferences.shuangpinScheme)
@@ -536,6 +552,16 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     let modeButton = KeyboardToolbarButton(type: .custom)
     let undoButton = KeyboardToolbarButton(type: .system)
     let expandButton = KeyboardToolbarButton(type: .system)
+    /// The buttons the user may add to the toolbar (`vime.toolbarItems`).
+    let editToolbarButton = KeyboardToolbarButton(type: .system)
+    let clipboardToolbarButton = KeyboardToolbarButton(type: .system)
+    let emojiToolbarButton = KeyboardToolbarButton(type: .system)
+    let brandGear = KeyboardBrandGearBadge()
+    /// The clipboard history was opened from the toolbar: its back button
+    /// returns to the keys, not to the quick settings.
+    var clipboardHistoryFromToolbar = false
+    var toolbarItems: [KeyboardToolbarItem] { appliedPreferences?.toolbarItems ?? preferences.toolbarItems }
+    var showsBrandGear: Bool { appliedPreferences?.brandGearBadge ?? preferences.brandGearBadge }
     /// Fills the strip beside one-handed keys and restores full width.
     let oneHandedButton = UIButton(type: .system)
     let divider = UIView()
@@ -546,6 +572,13 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var panelLimit = 40
     let gestureHint = UILabel()
     let deletePrompt = KeyboardDeletePrompt()
+    /// What the delete key's stepwise swipe took, the latest last, so a
+    /// step back gives it back (KeyboardView+Keys).
+    var deleteStepsTaken: [DeleteStepItem] = []
+    /// The composition's keys still left while the stepwise swipe works on
+    /// a composition, nil otherwise. Kept here, as Chinese applies a
+    /// backspace after the call returns.
+    var deleteStepsKeys: String?
     let previewOverlay = UIView()
     let keysContainer = KeyboardTouchSurface()
     let panelScroll = KeyboardCandidateScrollView()
@@ -591,6 +624,9 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     }
     func invalidateKeyGrid() { keyGridGeneration &+= 1; setNeedsLayout() }
     var letterKeys: [KeyboardKey] = []
+    /// The custom keyboard the current rows were built for, and its text keys.
+    var customRowsActive: KeyboardCustomKeyboard?
+    var customTextKeys: [(KeyboardKey, KeyboardCustomKeyboard.Key)] = []
     var shiftKey: KeyboardKey?
     var spaceKey: KeyboardKey?
     /// The comma key beside the space on the letter keys, outside address fields.
@@ -618,7 +654,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var prefersChineseNineKey: Bool {
         preferences.chineseLayout == .nineKey && session.inputTraits.language == .chinese
     }
-    var usesChineseNineKey: Bool { page == .letters && prefersChineseNineKey }
+    var usesChineseNineKey: Bool { page == .letters && prefersChineseNineKey && !usesCustomKeyboard }
     /// The layout the current rows were built for.
     var chineseNineKeyActive = false
     /// The syllables of the nine-key input, or punctuation with none.
@@ -628,7 +664,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     /// The 双拼 scheme whose finals the letter keys should show.
     var wantedShuangpin: ShuangpinScheme? {
         page == .letters && preferences.chineseLayout == .shuangpin && session.inputTraits.language == .chinese
-            ? preferences.shuangpinScheme : nil
+            && !usesCustomKeyboard ? preferences.shuangpinScheme : nil
     }
     /// The 双拼 scheme the current letter keys show, and their hints.
     var shuangpinActive: ShuangpinScheme?
@@ -637,12 +673,13 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     var padGridActive: Bool { usesNumberPad || chineseNineKeyActive }
     /// Japanese input on the flick pad; English keeps QWERTY.
     var prefersKanaLayout: Bool { preferences.kanaLayout && session.inputTraits.language == .japanese }
-    var usesKanaLayout: Bool { page == .letters && prefersKanaLayout }
+    var usesKanaLayout: Bool { page == .letters && prefersKanaLayout && !usesCustomKeyboard }
     /// The layout the current rows were built for.
     var kanaLayoutActive = false
     /// Korean 2-beolsik letter plane active on the letters page.
     var usesBopomofo: Bool {
         page == .letters && preferences.chineseLayout == .bopomofo && session.inputTraits.language == .chinese
+            && !usesCustomKeyboard
     }
     var bopomofoActive = false
     /// The language whose layout the settings panel offers.
@@ -656,20 +693,20 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     /// The shape code layout (仓颉, 速成, 五笔) whose roots the letter keys show.
     /// The 26-key pinyin layouts, whose held vowels offer the four tones.
     var typesPinyinTones: Bool {
-        page == .letters && session.inputTraits.language == .chinese
+        page == .letters && session.inputTraits.language == .chinese && !usesCustomKeyboard
             && [.fullPinyin, .shuangpin].contains(preferences.chineseLayout)
     }
 
     var usesShapeLayout: ChineseShapeLayout? {
-        guard page == .letters, session.inputTraits.language == .chinese else { return nil }
+        guard page == .letters, session.inputTraits.language == .chinese, !usesCustomKeyboard else { return nil }
         return preferences.chineseLayout.shapeSchema.map(ChineseShapeLayout.init(schema:))
     }
     var shapeLayoutActive: ChineseShapeLayout?
     var cangjieActive: Bool { shapeLayoutActive != nil }
-    var usesKoreanLayout: Bool { page == .letters && session.inputTraits.language == .korean && !preferences.koreanTenKey }
+    var usesKoreanLayout: Bool { page == .letters && session.inputTraits.language == .korean && !preferences.koreanTenKey && !usesCustomKeyboard }
     var koreanLayoutActive = false
     /// Korean on the 천지인 ten-key pad; English keeps QWERTY.
-    var usesKoreanTenKey: Bool { page == .letters && session.inputTraits.language == .korean && preferences.koreanTenKey }
+    var usesKoreanTenKey: Bool { page == .letters && session.inputTraits.language == .korean && preferences.koreanTenKey && !usesCustomKeyboard }
     var koreanTenKeyActive = false
     /// Rows laid out as the flick pad: utility columns beside three letter
     /// columns, with return spanning the last two rows.
@@ -728,6 +765,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         brandButton.accessibilityIdentifier = "vime.brand.settings"
         brandButton.accessibilityLabel = String(localized: "键盘设置")
         brandButton.addTarget(self, action: #selector(toggleSettings), for: .touchUpInside)
+        header.addSubview(brandGear)
         addSubview(globeButton)
         globeButton.setImage(Self.footerGlobe, for: .normal)
         globeButton.accessibilityLabel = String(localized: "切换系统键盘")
@@ -777,6 +815,21 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         expandButton.backgroundColor = KeyboardPalette.key
         expandButton.addTarget(self, action: #selector(headerArrow), for: .touchUpInside)
         expandButton.accessibilityLabel = String(localized: "展开候选词")
+        for (button, symbol, label, identifier, action) in [
+            (editToolbarButton, "character.cursor.ibeam", String(localized: "文本编辑"), "vime.toolbar.edit",
+             UIAction { [weak self] _ in self?.openEditPanel() }),
+            (clipboardToolbarButton, "doc.on.clipboard", String(localized: "剪贴板历史"), "vime.toolbar.clipboard",
+             UIAction { [weak self] _ in self?.openClipboardHistory(fromToolbar: true) }),
+            (emojiToolbarButton, "face.smiling", String(localized: "表情"), "vime.toolbar.emoji",
+             UIAction { [weak self] _ in self?.toggleEmoji() })] {
+            header.addSubview(button)
+            button.setImage(UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .medium)),
+                            for: .normal)
+            button.accessibilityLabel = label
+            button.accessibilityIdentifier = identifier
+            button.addAction(action, for: .touchUpInside)
+            button.isHidden = true
+        }
         addSubview(divider)
         addSubview(oneHandedButton)
         oneHandedButton.isHidden = true
@@ -852,9 +905,30 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
                 self.onEdit?([.moveCursor(horizontal: 0, vertical: 0)])
                 self.isMovingCursor = true
             }
+            if gesture == .deleteSteps {
+                self.deleteStepsTaken = []
+                self.deleteStepsKeys = self.session.isComposing ? self.session.raw : nil
+                self.session.invalidateLearningFeedback()
+            } else if gesture == nil {
+                self.deleteStepsTaken = []
+                self.deleteStepsKeys = nil
+            }
             for row in self.rows { for (key, _) in row { key.alpha = gesture == .horizontalCursor || gesture == .spaceCursor ? 0 : 1 } }
             self.gestureHint.text = gesture == .spaceCursor ? String(localized: "上下左右移动光标") : String(localized: "左右移动光标")
-            self.gestureHint.isHidden = gesture == nil || gesture == .deleteLine || gesture == .glide
+            self.gestureHint.isHidden = gesture != .horizontalCursor && gesture != .spaceCursor
+            // The delete key's track: up or left, clearing or stepping.
+            if gesture == .deleteLine || gesture == .deleteSteps {
+                let swapped = self.preferences.deleteSwipeSwapped
+                let steps = gesture == .deleteSteps
+                self.deletePrompt.purpose = steps ? .steps : .clear
+                self.deletePrompt.direction = steps != swapped ? .left : .up
+                self.deletePrompt.reach = 0
+                self.deletePrompt.stepsCaption = self.deleteStepsHint
+                self.deletePrompt.isHidden = false
+                self.layoutIfNeeded(); self.bringSubviewToFront(self.deletePrompt)
+            } else {
+                self.deletePrompt.isHidden = true
+            }
             self.bringSubviewToFront(self.gestureHint)
         }
         keysContainer.letterPrior = { [weak self] held in self?.hitCorrectionPrior(held: held) }
@@ -872,10 +946,12 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             self.onEdit?([.moveCursor(horizontal: x, vertical: y)])
             self.playFeedback(.cursorTick)
         }
+        keysContainer.deleteSwipeSwapped = { [weak self] in self?.preferences.deleteSwipeSwapped ?? false }
+        keysContainer.onDeleteStep = { [weak self] in self?.stepDelete($0) }
+        keysContainer.onDeleteStepsReach = { [weak self] in self?.deletePrompt.reach = $0 }
         keysContainer.onDeletePressChange = { [weak self] held in
-            guard let self else { return }
-            self.deletePrompt.isHidden = !held
-            self.layoutIfNeeded(); self.bringSubviewToFront(self.deletePrompt)
+            guard let self, !held else { return }
+            self.deletePrompt.isHidden = true
         }
         keysContainer.onDeleteArmedChange = { [weak self] in self?.deletePrompt.armed = $0 }
         keysContainer.onDeleteLine = { [weak self] in
@@ -893,7 +969,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             self.apply(composing ? [] : [.deleteToLineStart])
         }
         divider.isHidden = true
-        for button in [brandButton, modeButton, undoButton, expandButton] {
+        for button in [brandButton, modeButton, undoButton, expandButton, editToolbarButton, clipboardToolbarButton, emojiToolbarButton] {
             button.addTarget(self, action: #selector(toolbarFeedback), for: .touchDown)
         }
         configureGlobe()
@@ -935,16 +1011,22 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             // Each target is at least 44 pt, reaches halfway across the 8 pt gap
             // to its neighbour, and spans the header's full height, so no tap
             // between two controls or above and below them is lost.
-            let controls = [globeButton, brandButton, undoButton, modeButton, expandButton, shortenRange, lengthenRange, wholeRange]
+            let controls = [globeButton, brandButton, undoButton, modeButton, expandButton, editToolbarButton, clipboardToolbarButton,
+                            emojiToolbarButton, shortenRange, lengthenRange, wholeRange]
+            // Only controls that sit in the header compete: the footer's globe
+            // shares its x range with the brand button but lies below the keys.
+            // Frames are compared in this view's space, since the globe and the
+            // header controls have different superviews.
             let target = controls.filter { !$0.isHidden && $0.isEnabled && $0.alpha >= 0.01 }
-                .filter { button in
-                    let frame = button.convert(button.bounds, to: self)
+                .map { ($0, $0.convert($0.bounds, to: self)) }
+                .filter { _, frame in
+                    guard header.frame.contains(CGPoint(x: frame.midX, y: frame.midY)) else { return false }
                     let wide = frame.insetBy(dx: -max(4, (44 - frame.width) / 2), dy: 0)
                     return point.x >= wide.minX && point.x <= wide.maxX
                         && point.y >= min(header.frame.minY, frame.midY - 22) && point.y <= max(header.frame.maxY, frame.midY + 22)
                 }.min { lhs, rhs in
-                    abs(lhs.center.x - point.x) < abs(rhs.center.x - point.x)
-                }
+                    abs(lhs.1.midX - point.x) < abs(rhs.1.midX - point.x)
+                }?.0
             if let target { return target }
         }
         let hit = super.hitTest(point, with: event)
@@ -998,11 +1080,21 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         brandArtwork.frame = brandButton.bounds.insetBy(dx: 2, dy: 2)
         brandButton.layer.cornerRadius = diameter / 2
         brandButton.imageView?.isHidden = brandArtwork.image != nil
-        modeButton.frame = metrics.trailingToolbarFrame(index: 1)
-        // Undo sits beside the kana toggle, or takes its place when Chinese hides it.
-        undoButton.frame = metrics.trailingToolbarFrame(index: modeButton.isHidden ? 1 : 2)
+        brandGear.frame = KeyboardBrandGearBadge.frame(for: brandButton.frame)
+        // Dismiss stands rightmost; the user's buttons follow leftwards in
+        // their order, and undo comes after the visible ones.
         expandButton.frame = metrics.trailingToolbarFrame(index: 0)
-        for button in [undoButton, modeButton, expandButton] { button.layer.cornerRadius = diameter / 2 }
+        // Without dismiss, the user's buttons take the rightmost place.
+        var slot = expandButton.isHidden ? 0 : 1
+        for item in KeyboardToolbarItem.trailingOrder(toolbarItems) {
+            guard let button = toolbarButton(for: item), !button.isHidden else { continue }
+            button.frame = metrics.trailingToolbarFrame(index: slot)
+            slot += 1
+        }
+        undoButton.frame = metrics.trailingToolbarFrame(index: slot)
+        for button in [undoButton, modeButton, expandButton, editToolbarButton, clipboardToolbarButton, emojiToolbarButton] {
+            button.layer.cornerRadius = diameter / 2
+        }
         // A toolbar globe keeps its place beside every toolbar state.
         let stripLeft = globeInToolbar ? metrics.leadingToolbarFrame(index: 0).midX + 22 + 2
             : aligned ? metrics.contentLeft : 4 * xScale

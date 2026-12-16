@@ -42,7 +42,8 @@ swift-collections, swift-numerics, swift-tokenizers and the azooKey default
 dictionary (Apache-2.0), AzooKeyKanaKanjiConverter, Jinja and EmojiFonts
 (MIT), the azooKey emoji dictionary built from Mozc data (BSD-3-Clause),
 Unicode Emoji and CLDR data (Unicode License V3), JMdict-derived data
-(CC BY-SA 4.0) and the VimeML Japanese language model. Their notices are in
+(CC BY-SA 4.0), UniDic-derived data (BSD-3-Clause) and the VimeML Japanese
+language model. Their notices are in
 Shared/Resources/ThirdPartyNotices.txt. This License and its additional
 permission apply to Vime's own work and do not relicense those components.
 

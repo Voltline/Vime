@@ -50,7 +50,8 @@ SHUANGPIN_INITIALS) and the key of its final in that scheme (SHUANGPIN); a
 syllable without an initial follows the scheme's rule (SHUANGPIN_ZERO). Only
 those codes (and SHUANGPIN_ALTERNATES) are spellings, and
 one key reads as the initial alone. Like the nine-key schema they share the
-pinyin words and have no typo rules or English words.
+pinyin words and have no typo rules; their English words are placed by
+RimeEngine, after the Chinese ones when the keys spell 双拼 syllables.
 """
 import argparse
 import re
@@ -418,9 +419,9 @@ def render_shuangpin(text, scheme):
          "# Scripts/generate_pinyin_algebra.py --variants; do not edit.\n"),
         ("  schema_id: vime_pinyin\n", f"  schema_id: {name}\n"),
         ("  name: Vime 拼音\n", f"  name: Vime {SHUANGPIN_NAMES[scheme]}\n"),
-        ("  dependencies:\n    - vime_english\n", ""),
-        ("    - table_translator@english\n", ""),
         ("  dictionary: vime_pinyin\n", f"  dictionary: vime_pinyin\n  prism: {name}\n"),
+        # English words stay, as in full pinyin; RimeEngine places them by
+        # whether the keys spell 双拼 syllables.
     ]
     if shuangpin_uses_semicolon(scheme):
         # ing is on the semicolon key; it never starts a syllable.
@@ -428,8 +429,7 @@ def render_shuangpin(text, scheme):
     for old, new in replacements:
         assert old in schema, old
         schema = schema.replace(old, new, 1)
-    english = schema.index("# English words typed in the same composition.")
-    return schema[:english].rstrip() + "\n"
+    return schema
 
 
 # 注音 (大千 layout): each syllable as its 注音 symbols, then as the keys
@@ -509,6 +509,11 @@ def render_bopomofo(text):
         ("  initials: zyxwvutsrqponmlkjihgfedcba\n", f"  initials: \"{DAQIAN_KEYS}\"\n"),
         ("  delimiter: \" '\"\n", f"  delimiter: \" '{DAQIAN_TONES}\"\n"),
         ("  opencc_config: s2t.json\n", "  opencc_config: s2twp.json\n"),
+        # Taiwan forms always, so no separate Taiwan style.
+        ("    - simplifier@taiwan\n", ""),
+        ("# Taiwan forms and words (OpenCC s2twp: 软件 as 軟體) in place of s2t, while\n"
+         "# the app sets this option for the Taiwan 繁体 style.\n"
+         "taiwan:\n  opencc_config: s2twp.json\n  option_name: traditionalization_tw\n", ""),
         # The preedit is keys, which the pinyin ü rules would rewrite.
         ("  preedit_format:\n    - xform/([jqxy])v/$1u/\n    - xform/([nl])ue/$1ve/\n", ""),
     ]

@@ -51,6 +51,9 @@ nonisolated struct RimeState: Sendable, Equatable {
     var commitWord: String?
     var commitCode: String?
     var candidates: [RimeCandidate] = []
+    /// Where the caret stands in `input`, nil at its end (as it is unless
+    /// moved by `setCaret`). The candidates then cover the input before it.
+    var caret: Int?
     /// Time the engine spent on the command, including a cold start.
     var duration: Duration = .zero
 
@@ -65,7 +68,7 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         /// A key the user pressed, which only a showing keyboard sends.
         var isKeystroke: Bool {
             switch self {
-            case .type, .backspace, .select, .space, .commitInput, .commitComposition: true
+            case .type, .backspace, .select, .space, .commitInput, .commitComposition, .setCaret: true
             default: false
             }
         }
@@ -81,6 +84,9 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         /// Commits the whole composition with its current selections.
         case commitComposition
         case setInput(String)
+        /// Moves the caret to this offset in the input; the input's length
+        /// or more puts it back at the end. Keys and BackSpace then act there.
+        case setCaret(Int)
         case clear
         /// Ends Rime's learning transaction, so it is written now and a later
         /// BackSpace cannot take it back.
@@ -90,6 +96,8 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         /// Traditional characters through the schema's simplifier; an open
         /// composition is looked up again so its candidates follow.
         case setTraditional(Bool)
+        /// Taiwan forms and words for traditional (`taiwanForms`).
+        case setTaiwanForms(Bool)
         /// Fuzzy pinyin, through the schema built for these groups; an open
         /// composition is looked up again.
         case setFuzzy(FuzzyPinyin)
@@ -138,17 +146,28 @@ nonisolated final class RimeEngine: @unchecked Sendable {
     private var limit = RimeEngine.candidateLimit
     /// Set again on every new session, which starts with options off.
     private var traditional = false
+    /// Traditional in Taiwan forms and words (s2twp) where the schema has
+    /// them (its `taiwan` simplifier); set again like `traditional`.
+    private var taiwanForms = false
     /// Selected again on every new session, which starts with vime_pinyin.
     private var fuzzy = FuzzyPinyin()
     /// Selected again on every new session in place of the pinyin schema.
     private var layoutSchema: String?
-    /// Active schema's `simplifier/opencc_config` (e.g. "s2t.json", "s2tw.json"),
-    /// updated on `queue` whenever a schema is selected and readable from any thread.
+    /// Active schema's `simplifier/opencc_config` (e.g. "s2t.json"), or its
+    /// `taiwan/opencc_config` ("s2twp.json") in the Taiwan style, updated on
+    /// `queue` whenever a schema or the style changes; readable from any thread.
     private let openCCConfigLock = NSLock()
     private var cachedOpenCCConfig: String?
     var activeOpenCCConfig: String? {
         openCCConfigLock.lock(); defer { openCCConfigLock.unlock() }
         return cachedOpenCCConfig
+    }
+    /// The config continuations turn traditional by: the schema's own when it
+    /// turns simplified text traditional, else s2t (仓颉 and 速成 tables).
+    private var continuationOpenCCConfig: String? {
+        guard traditional else { return nil }
+        if let config = activeOpenCCConfig, config.hasPrefix("s2") { return config }
+        return "s2t.json"
     }
     /// Converts `text` using the given OpenCC config under the bundled data's
     /// `opencc/` directory, with or without a running engine (the editing
@@ -169,6 +188,8 @@ nonisolated final class RimeEngine: @unchecked Sendable {
     /// Initial-typed words shown at most, and the place the first takes.
     static let abbreviationLimit = 5
     static let abbreviationPlace = 1
+    /// The earliest place of an English word whose keys are 双拼 syllables.
+    static let shuangpinEnglishPlace = 3
     /// The split spelling of a lone vowel-led syllable (PinyinVowelSplit)
     /// and the candidates it added after Rime's own, by their text.
     private var split: (spelling: String, texts: [String])?
@@ -177,7 +198,7 @@ nonisolated final class RimeEngine: @unchecked Sendable {
     private var lookupSession: VimeRimeSession = 0
     private var lookupStart = 0
     /// The lookup session's schema and simplifier option, set when they change.
-    private var lookupOptions: (schema: String, traditional: Bool)?
+    private var lookupOptions: (schema: String, traditional: Bool, taiwan: Bool)?
     /// Set when `closeUserDictionaries` ended this engine's session, with the
     /// composition then, which the next session takes up.
     private var reopens = false
@@ -333,7 +354,7 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         // The 粤拼 table is traditional already: its text turns Hong Kong or
         // simplified here, as the schema's filters turn its candidates.
         let traditionalTable = layoutSchema == Jyutping.shared.schema
-        var raw = vime_rime_continuations(session, word, code, Int32(limit), traditional && !traditionalTable)
+        var raw = vime_rime_continuations(session, word, code, Int32(limit), traditionalTable ? nil : continuationOpenCCConfig)
         defer { vime_rime_continuations_free(&raw) }
         let config = traditional ? "t2hk.json" : "t2s.json"
         return (0..<Int(raw.count)).map { index in
@@ -378,13 +399,13 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         }
         // Follows the typing session's schema and options.
         let schema = nineKey ? Self.nineKeySchema : fuzzy.schema
-        if lookupOptions?.schema != schema || lookupOptions?.traditional != traditional {
+        if lookupOptions?.schema != schema || lookupOptions?.traditional != traditional || lookupOptions?.taiwan != taiwanForms {
             if !vime_rime_select_schema(lookupSession, schema) {
                 guard !nineKey else { lookupOptions = nil; return false }
                 _ = vime_rime_select_schema(lookupSession, "vime_pinyin")
             }
-            vime_rime_set_option(lookupSession, "traditionalization", traditional)
-            lookupOptions = (schema, traditional)
+            setScriptOptions(lookupSession)
+            lookupOptions = (schema, traditional, taiwanForms)
         }
         return true
     }
@@ -400,7 +421,9 @@ nonisolated final class RimeEngine: @unchecked Sendable {
             var found: [RimeContinuation] = []
             if prepareLookupSession() {
                 let word = Self.convertOpenCC(word, config: "t2s.json") ?? word
-                var raw = vime_rime_text_continuations(lookupSession, word, Int32(limit), traditional)
+                let taiwan = taiwanForms ? Self.openCCConfig(lookupSession, nameSpace: "taiwan") : nil
+                let config = traditional ? taiwan ?? "s2t.json" : nil
+                var raw = vime_rime_text_continuations(lookupSession, word, Int32(limit), config)
                 found = (0..<Int(raw.count)).map { index in
                     let item = raw.items[index]
                     return RimeContinuation(text: String(cString: item.text), genuine: String(cString: item.genuine),
@@ -453,6 +476,7 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         case .commitInput: _ = vime_rime_process_key(session, 0xFF0D, 0)
         case .commitComposition: _ = vime_rime_commit_composition(session)
         case .setInput(let input): _ = vime_rime_set_input(session, input)
+        case .setCaret(let position): vime_rime_set_caret(session, max(0, position))
         case .clear: vime_rime_clear(session)
         case .finishLearning:
             // Escape outside a composition is unhandled, which closes the transaction.
@@ -461,6 +485,11 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         case .setTraditional(let value):
             traditional = value
             setScriptOptions(session)
+            lookUpAgain(currentInput())
+        case .setTaiwanForms(let value):
+            taiwanForms = value
+            setScriptOptions(session)
+            refreshActiveOpenCCConfig()
             lookUpAgain(currentInput())
         case .selectSpelling(let input, let text):
             let original = currentInput()
@@ -514,10 +543,11 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         case .setInput(let input): closedInput = input.isEmpty ? nil : input
         case .setCandidateLimit(let value): limit = max(1, value)
         case .setTraditional(let value): traditional = value
+        case .setTaiwanForms(let value): taiwanForms = value
         case .setFuzzy(let value): fuzzy = value
         case .setLayoutSchema(let value):
             if value != layoutSchema { layoutSchema = value; closedInput = nil }
-        case .type, .backspace, .select, .space, .commitInput, .commitComposition, .finishLearning, .selectSpelling: break
+        case .type, .backspace, .select, .space, .commitInput, .commitComposition, .finishLearning, .selectSpelling, .setCaret: break
         }
     }
 
@@ -537,22 +567,27 @@ nonisolated final class RimeEngine: @unchecked Sendable {
     }
 
     private func refreshActiveOpenCCConfig() {
-        let config: String?
-        if let raw = vime_rime_schema_opencc_config(session) {
-            config = String(cString: raw)
-            vime_rime_string_free(raw)
-        } else {
-            config = nil
-        }
+        let taiwan = taiwanForms ? Self.openCCConfig(session, nameSpace: "taiwan") : nil
+        let config = taiwan ?? Self.openCCConfig(session, nameSpace: "simplifier")
         openCCConfigLock.lock()
         cachedOpenCCConfig = config
         openCCConfigLock.unlock()
     }
 
-    /// Simplified schemas turn traditional through `traditionalization`; the
+    /// The schema's `<nameSpace>/opencc_config`, or nil.
+    private static func openCCConfig(_ session: VimeRimeSession, nameSpace: String) -> String? {
+        guard let raw = vime_rime_schema_opencc_config(session, nameSpace) else { return nil }
+        defer { vime_rime_string_free(raw) }
+        return String(cString: raw)
+    }
+
+    /// Simplified schemas turn traditional through `traditionalization`, or
+    /// `traditionalization_tw` in the Taiwan style where they have it; the
     /// traditional 仓颉 and 速成 tables turn simplified through `simplification`.
     private func setScriptOptions(_ session: VimeRimeSession) {
-        vime_rime_set_option(session, "traditionalization", traditional)
+        let taiwan = taiwanForms && Self.openCCConfig(session, nameSpace: "taiwan") != nil
+        vime_rime_set_option(session, "traditionalization", traditional && !taiwan)
+        vime_rime_set_option(session, "traditionalization_tw", traditional && taiwan)
         vime_rime_set_option(session, "simplification", !traditional)
     }
 
@@ -564,7 +599,10 @@ nonisolated final class RimeEngine: @unchecked Sendable {
     }
 
     private func lookUpAgain(_ input: String?) {
-        if let input { _ = vime_rime_set_input(session, input) }
+        guard let input else { return }
+        let caret = Self.snapshot(session, limit: 0).0.caret
+        _ = vime_rime_set_input(session, input)
+        if let caret { vime_rime_set_caret(session, caret) }
     }
 
     private static var currentStart: Int {
@@ -629,7 +667,11 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         self.shown = shown
         split = nil
         abbreviations = nil
+        // With the caret inside the input the candidates are Rime's own for
+        // the part before it; the extras read the whole input.
+        guard state.caret == nil else { return state }
         addAbbreviations(to: &state)
+        placeShuangpinEnglish(in: &state)
         // Rime drops a split that leaves letters no syllable starts (e + i)
         // or reads more weakly (e + n), so ei or en alone list only their
         // few own characters; what the shorter syllable starts follows them.
@@ -697,6 +739,31 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         shown.insert(contentsOf: moved.map(\.1), at: place)
     }
 
+    /// English words in 双拼, ranked by weights set for full pinyin: almost
+    /// every key pair is a 双拼 syllable, so they lead only when the keys
+    /// spell none (github), and otherwise come no earlier than
+    /// `shuangpinEnglishPlace`, after the Chinese the keys spell.
+    private func placeShuangpinEnglish(in state: inout RimeState) {
+        guard let layoutSchema, let scheme = ShuangpinScheme.allCases.first(where: { $0.schema == layoutSchema }) else { return }
+        let english = state.candidates.indices.filter { index in
+            let candidate = state.candidates[index]
+            return candidate.coversInput && !candidate.genuine.isEmpty
+                && candidate.genuine.unicodeScalars.allSatisfy { $0.isASCII && !$0.properties.isWhitespace }
+        }
+        guard !english.isEmpty else { return }
+        let keys = state.input.filter { $0 != "'" }.lowercased()
+        let place = scheme.syllables(ofKeys: keys) == nil ? 0 : Self.shuangpinEnglishPlace
+        guard english.contains(where: { $0 < place }) || place == 0 else { return }
+        let moved = english.map { (state.candidates[$0], shown[$0]) }
+        for index in english.reversed() {
+            state.candidates.remove(at: index)
+            shown.remove(at: index)
+        }
+        let at = min(place, state.candidates.count)
+        state.candidates.insert(contentsOf: moved.map(\.0), at: at)
+        shown.insert(contentsOf: moved.map(\.1), at: at)
+    }
+
     /// Spells the input as `split` and chooses its candidate `text` there.
     private func selectSplit(_ index: Int) {
         guard let split, split.texts.indices.contains(index) else { return }
@@ -730,7 +797,15 @@ nonisolated final class RimeEngine: @unchecked Sendable {
         }
         return (RimeState(input: string(raw.input) ?? "", preedit: preedit, commit: string(raw.commit),
                           commitWord: string(raw.commitWord), commitCode: string(raw.commitCode),
-                          candidates: candidates), shown)
+                          candidates: candidates, caret: caret(raw)), shown)
+    }
+
+    /// The caret's offset in the input when it is not at the end. The input is
+    /// ASCII keys, so Rime's byte offset is a character offset.
+    private static func caret(_ raw: VimeRimeSnapshot) -> Int? {
+        guard let input = raw.input else { return nil }
+        let length = strlen(input)
+        return raw.inputCaret >= 0 && Int(raw.inputCaret) < length ? Int(raw.inputCaret) : nil
     }
 
     /// Syllables still being typed: Rime separates them with spaces, and text

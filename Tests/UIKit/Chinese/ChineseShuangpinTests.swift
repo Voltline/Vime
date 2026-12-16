@@ -112,8 +112,28 @@ final class ChineseShuangpinSessionTests: XCTestCase {
         XCTAssertEqual(session.candidatePresentations.first?.text, "你好")
         XCTAssertEqual(session.markedText?.text, "ni" + ChineseInputSession.syllableGap + "hao")
         XCTAssertEqual(session.leadingSyllables, [], "no syllable column")
-        XCTAssertEqual(session.enter(), [.insert("nihao")], "Return commits the pinyin")
+        XCTAssertEqual(session.enter(), [.insert("nihc")], "Return commits the keys as typed")
         XCTAssertFalse(session.isComposing)
+    }
+
+    func testKeysThatSpellNoSyllablesShowAsTyped() throws {
+        let session = try session()
+        _ = session.type("github")
+        waitUntilCurrent(session)
+        // gi is no 小鹤 syllable, so the keys show as typed.
+        XCTAssertEqual(session.markedText?.text, "github")
+        XCTAssertEqual(session.enter(), [.insert("github")])
+    }
+
+    func testEnglishWordsMixIn() throws {
+        let session = try session()
+        _ = session.type("github")
+        waitUntilCurrent(session)
+        XCTAssertEqual(session.candidatePresentations.first?.text, "GitHub", "no syllables: the word leads")
+        session.reset(preservingContext: false)
+        _ = session.type("nihc")
+        waitUntilCurrent(session)
+        XCTAssertEqual(session.candidatePresentations.first?.text, "你好", "keys that spell syllables stay Chinese first")
     }
 
     func testALoneKeyShowsItsInitial() throws {
@@ -129,7 +149,7 @@ final class ChineseShuangpinSessionTests: XCTestCase {
         waitUntilCurrent(session)
         _ = session.type("1")
         // v is zh here, so a digit joins the literal tail instead of opening the 人民币 buffer.
-        XCTAssertEqual(session.markedText?.text, "zh1")
+        XCTAssertEqual(session.markedText?.text, "v1")
         session.reset(preservingContext: false)
         _ = session.type("vsgo")
         waitUntilCurrent(session)

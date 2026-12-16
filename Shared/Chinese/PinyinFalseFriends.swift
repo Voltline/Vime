@@ -35,7 +35,7 @@ nonisolated struct PinyinFalseFriends: Sendable {
     subscript(surface: String) -> Entry? { entries[surface] }
     var count: Int { entries.count }
 
-    static let shared = PinyinFalseFriends(text: Bundle.main.url(forResource: "PinyinFalseFriends", withExtension: "tsv")
+    static let shared = PinyinFalseFriends(text: Bundle.sharedResources.url(forResource: "PinyinFalseFriends", withExtension: "tsv")
         .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? "")
 }
 

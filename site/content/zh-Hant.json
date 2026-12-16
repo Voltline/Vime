@@ -5,17 +5,19 @@
     "privacy": "隱私權政策",
     "changelog": "更新紀錄",
     "language": "語言",
-    "source": "原始碼"
+    "source": "原始碼",
+    "android": "Android"
   },
   "home": {
     "title": "Vime：離線多語言輸入法",
-    "description": "Vime 是一款完全離線的 iOS 多語言輸入法，可以輸入日文、中文、韓文和英文；轉換、糾錯、學習和聯想都在本機完成。",
-    "tagline": "完全離線的 iOS 多語言輸入法",
+    "description": "Vime 是一款完全離線的多語言輸入法，支援 iPhone、iPad 和 Android，可以輸入日文、中文、韓文和英文；轉換、糾錯、學習和聯想都在本機完成。",
+    "tagline": "完全離線的多語言輸入法",
     "intro": "日文、中文、韓文、英文，一個鍵盤就夠。候選排序、糾錯和聯想都由裝置上的模型完成，輸入內容不離開你的手機。",
     "appstore": "在 App Store 下載",
+    "testflight": "加入 TestFlight 測試",
     "source": "查看原始碼",
     "versions": "版本狀態",
-    "requirements": "需要 iOS 18 或以上版本。",
+    "requirements": "需要 iOS 18 或以上版本，或 Android 9 或以上版本。",
     "privacy_title": "隱私",
     "privacy_text": "不需帳號，沒有廣告，也不做任何追蹤。",
     "privacy_link": "閱讀隱私權政策",
@@ -29,11 +31,11 @@
         },
         {
           "name": "中文",
-          "text": "全拼、雙拼、九宮格、注音、倉頡、速成、粵拼，本機模型挑出最通順的整句。"
+          "text": "全拼、雙拼、九宮格、注音、倉頡、速成、五筆、粵拼，本機模型挑出最通順的整句。"
         },
         {
           "name": "한국어",
-          "text": "兩套式自動組字，附聯想與糾錯。"
+          "text": "兩套式或天地人（10 鍵）自動組字，附聯想與糾錯。"
         },
         {
           "name": "English",
@@ -91,8 +93,8 @@
         "mark": "已由本機模型修正",
         "mono": true
       },
-      "zero_unit": "次網路請求。",
-      "zero_text": "轉換、糾錯、學習和聯想都在手機裡完成。不用帳號，沒有統計，程式碼全部開源。",
+      "zero_unit": "筆輸入內容離開手機。",
+      "zero_text": "轉換、糾錯、學習和聯想都在手機裡完成，鍵盤從不連網。不用帳號，沒有統計，程式碼全部開源。",
       "skins_title": "換一身外觀。",
       "skins_text": "內建幾套外觀，也能用自己的圖片和配色製作外觀，匯出 .vimeskin 檔案分享給朋友。",
       "skin_names": [
@@ -125,8 +127,8 @@
           "text": "按鍵和候選列都能換"
         },
         {
-          "title": "iPad 佈局",
-          "text": "為大螢幕重新設計的鍵盤"
+          "title": "平板配置",
+          "text": "iPad 和 Android 平板都有大螢幕鍵盤"
         },
         {
           "title": "使用者字典",
@@ -138,12 +140,59 @@
         }
       ],
       "cta_title": "開始用 Vime 打字。",
-      "cta_text": "需要 iOS 18 或以上版本，iPhone 和 iPad 通用。"
-    }
+      "ios_title": "iPhone 和 iPad",
+      "ios_text": "需要 iOS 18 或以上版本。在 App Store 下載，或加入 TestFlight 搶先試用。",
+      "android_title": "Android",
+      "android_text": "需要 Android 9 或以上版本和 64 位元 ARM 處理器。安裝檔在 GitHub 發布。",
+      "android_more": "了解 Android 版"
+    },
+    "android": "Android 版"
+  },
+  "android": {
+    "title": "Vime for Android",
+    "badge": "測試版",
+    "description": "Vime 的 Android 版，與 iOS 版共用同一套離線輸入引擎，功能與 iOS 版大致相同。",
+    "lead": "與 iOS 版共用同一套輸入引擎，日文、中文、韓文和英文都能打，轉換、校正、學習和預測都在本機完成。功能與 iOS 版大致相同，目前處於測試階段。",
+    "download": "下載 APK",
+    "releases": "所有版本",
+    "source": "檢視原始碼",
+    "latest": "最新版本",
+    "prerelease": "最新測試版",
+    "none": "還沒有發布安裝檔。第一個測試版發布後，可以在這裡下載。",
+    "ready_title": "功能",
+    "ready": [
+      "**日文**：羅馬字全鍵盤或假名九宮格，支援分段轉換和即時轉換，片假名外來語旁附英文原詞。",
+      "**中文**：全拼、六種雙拼、九宮格、注音、倉頡、速成、五筆和粵拼；本機模型產生整句、調整候選順序。",
+      "**韓文**：兩套式和天地人，支援韓英混打。",
+      "**英文**：點按或滑行輸入，離線補全和表情符號建議。",
+      "點按校正、觸控校準、模糊音和拼字校正，行為與 iOS 版一致。",
+      "剪貼簿記錄、文字編輯面板、數字頁計算、單手模式、鍵盤高度調整、橫向和平板配置。",
+      "外觀主題（可匯入匯出 .vimeskin）、自訂字型和鍵位、使用者辭典、學習記錄管理和設定備份。"
+    ],
+    "missing_title": "與 iOS 版的不同",
+    "missing": [
+      "iOS 1.6 新增的自訂鍵盤還沒有加入。",
+      "沒有地球鍵，切換輸入法請用系統導覽列上的按鈕。",
+      "不經過應用程式商店：App 會從 GitHub 檢查並下載更新，驗證後交給系統安裝，可在設定中關閉自動檢查。"
+    ],
+    "install_title": "安裝",
+    "install": [
+      "下載 APK，依系統提示允許從瀏覽器或檔案管理員安裝 App。",
+      "開啟 Vime，依引導在系統設定中啟用 Vime 鍵盤。",
+      "在任何輸入框切換輸入法，選擇 Vime。"
+    ],
+    "install_note": "需要 Android 9 或以上版本，以及 64 位元 ARM 處理器（arm64-v8a）。安裝檔只在 GitHub 發布，簽章始終不變，新版可以直接覆蓋安裝。",
+    "engine_title": "與 iOS 版的關係",
+    "engine": "iOS 鍵盤的輸入引擎（排序、校正、學習和預測）編譯成 Android 上的原生程式庫，裝置端語言模型也在本機執行，候選結果與 iOS 版大致相同。鍵盤從不連網；App 只在檢查和下載更新時連線至 GitHub，請求裡只帶 Vime 版本號，不含輸入內容。",
+    "download_beta": "下載測試版 APK",
+    "privacy_title": "Vime for Android 隱私權政策"
   },
   "privacy": {
     "title": "隱私權政策",
-    "note": "本頁內容與已發布的 Vime 版本一致。"
+    "note": "本頁為 iPhone 和 iPad 版的隱私權政策，內容與已發布的 Vime 版本一致。",
+    "android_note": "本頁內容與 Vime for Android 已發布的版本一致。",
+    "ios_link": "iOS 版（iPhone 和 iPad）隱私權政策",
+    "android_link": "Android 版隱私權政策"
   },
   "changelog": {
     "title": "更新紀錄",
@@ -158,6 +207,7 @@
     "appstore": "App Store",
     "appstore_none": "尚未上架",
     "appstore_link": "開啟 App Store",
+    "testflight_link": "加入公開測試",
     "review": "審查中",
     "review_none": "目前沒有審查中的版本",
     "testflight": "TestFlight",
@@ -195,7 +245,11 @@
       "PROCESSING_FOR_APP_STORE": "正在處理",
       "PROCESSING_FOR_DISTRIBUTION": "正在處理",
       "WAITING_FOR_EXPORT_COMPLIANCE": "等待出口合規"
-    }
+    },
+    "android": "Android",
+    "android_none": "開發中",
+    "android_link": "了解 Android 版",
+    "android_beta": "測試版"
   },
   "footer": {
     "license": "以 GPL-3.0-or-later 授權發布。",

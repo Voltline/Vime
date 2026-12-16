@@ -68,7 +68,24 @@ def translated(localization) -> bool:
     return bool(forms) and all(translated(form) for form in forms)
 
 
+def validate_eval_flag(root: Path) -> None:
+    """VIME_EVAL compiles the eval client (Vime/Testing/ZhEvalRunner.swift) in.
+    Only Scripts/eval.sh may add it, on its command line; no build setting may."""
+    project = (root / "Vime.xcodeproj/project.pbxproj").read_text()
+    for line in project.splitlines():
+        if "VIME_EVAL" in line and ("COMPILATION_CONDITIONS" in line or "SWIFT_FLAGS" in line):
+            raise ValueError("A build setting turns on VIME_EVAL; only Scripts/eval.sh may")
+    for path in (root / "Vime").rglob("*.swift"):
+        text = path.read_text()
+        if "ZhEvalRunner" in text and path.name not in ("ZhEvalRunner.swift", "VimeApp.swift"):
+            raise ValueError(f"{path} uses the eval client")
+    runner = (root / "Vime/Testing/ZhEvalRunner.swift").read_text()
+    if not runner.startswith("#if VIME_EVAL\n") or not runner.rstrip().endswith("#endif"):
+        raise ValueError("ZhEvalRunner.swift must be wrapped in #if VIME_EVAL")
+
+
 def validate(resources: Path, root: Path) -> None:
+    validate_eval_flag(root)
     manifest = json.loads((resources / "LicenseManifest.json").read_text())
     ids = [row["id"] for row in manifest]
     if len(ids) != len(set(ids)) or "vime" not in ids:

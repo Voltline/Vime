@@ -78,6 +78,9 @@ final class KeyboardInputView: UIView, UIInputViewAudioFeedback {
     /// Set at a showing that did not tell the padding: the host's next frame
     /// near our height does (see `KeyboardHostPadding`).
     var readsHostPadding = false
+    /// Whether an exact 17/21 pt short first frame can restore its full
+    /// compensation (foreground reopen in the same process).
+    var trustsCachedHostPadding = false
 
     override var frame: CGRect {
         didSet {
@@ -86,7 +89,8 @@ final class KeyboardInputView: UIView, UIInputViewAudioFeedback {
             // Placeholder frames (the loaded default, the full screen) come first.
             guard frame.height <= full + 1 else { return }
             readsHostPadding = false
-            keyboard.hostTopPadding = KeyboardHostPadding.padding(firstFrame: frame.height, fullHeight: full)
+            keyboard.hostTopPadding = KeyboardHostPadding.padding(
+                firstFrame: frame.height, fullHeight: full, trustCachedFull: trustsCachedHostPadding)
         }
     }
 

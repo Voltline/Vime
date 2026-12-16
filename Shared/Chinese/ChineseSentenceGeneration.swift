@@ -15,10 +15,11 @@ nonisolated enum ChineseSentenceGeneration {
         UserDefaults(suiteName: KeyboardPreferences.appGroup)?.object(forKey: developmentSwitchKey) as? Bool ?? true
     }
     static let mode: ChineseConstrainedGeneration.Mode = .lm
-    static let parameters = ChineseConstrainedGeneration.Parameters()
+    /// The search's beam and limits; the eval client overrides them.
+    nonisolated(unsafe) static var parameters = ChineseConstrainedGeneration.Parameters()
     /// How generated sentences and Rime's whole-input candidates are weighed
-    /// against each other; the local eval harness overrides it.
-    struct Tuning: Sendable {
+    /// against each other; the eval client overrides it.
+    struct Tuning: Sendable, Codable {
         /// Weight of the reranking model's log probability against the task model's.
         var rescoreWeight = 1.6
         /// One pool: Rime's first whole-input candidates are scored by the task

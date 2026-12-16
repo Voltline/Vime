@@ -18,6 +18,16 @@ enum KeyboardGlyphs {
     /// collection is current. The active glyph is cut out of its fill and
     /// shows the key beneath.
     static func language(active: KeyboardInputLanguage, other: KeyboardInputLanguage, ink: UIColor) -> UIImage {
+        let segments = active == .english ? [other, active] : [active, other]
+        return language(segments: segments.map(\.glyph), activeIndex: active == .english ? 1 : 0, ink: ink)
+    }
+
+    /// The same pill for a custom keyboard: its own glyph beside English.
+    static func language(customGlyph: String, englishActive: Bool, ink: UIColor) -> UIImage {
+        language(segments: [customGlyph, KeyboardInputLanguage.english.glyph], activeIndex: englishActive ? 1 : 0, ink: ink)
+    }
+
+    private static func language(segments: [String], activeIndex: Int, ink: UIColor) -> UIImage {
         let size = CGSize(width: 38, height: 22)
         return UIGraphicsImageRenderer(size: size).image { renderer in
             let outline = UIBezierPath(roundedRect: CGRect(origin: .zero, size: size).insetBy(dx: 0.75, dy: 0.75),
@@ -25,18 +35,17 @@ enum KeyboardGlyphs {
             outline.lineWidth = 1.2
             ink.withAlphaComponent(0.35).setStroke()
             outline.stroke()
-            let segments = active == .english ? [other, active] : [active, other]
-            for (index, language) in segments.enumerated() {
+            for (index, glyph) in segments.enumerated() {
                 let half = CGRect(x: CGFloat(index) * size.width / 2, y: 0, width: size.width / 2, height: size.height)
-                let isActive = language == active
+                let isActive = index == activeIndex
                 if isActive {
                     let fill = half.insetBy(dx: 2.5, dy: 2.5)
                     ink.setFill()
                     UIBezierPath(roundedRect: fill, cornerRadius: fill.height / 2).fill()
                 }
-                let text = language.glyph as NSString
+                let text = glyph as NSString
                 let attributes: [NSAttributedString.Key: Any] = [
-                    .font: UIFont.systemFont(ofSize: 12, weight: .semibold),
+                    .font: UIFont.systemFont(ofSize: glyph.count > 1 ? 9 : 12, weight: .semibold),
                     .foregroundColor: isActive ? UIColor.black : ink.withAlphaComponent(0.45),
                 ]
                 let textSize = text.size(withAttributes: attributes)

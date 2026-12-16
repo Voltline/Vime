@@ -5,7 +5,7 @@ enum KeyboardSymbolCatalog {
     struct Group: Decodable { let name: String; let items: [Item] }
     struct Catalog: Decodable { let version: String; let groups: [Group] }
     static let emoji: Catalog = {
-        guard let url = Bundle.main.url(forResource: "EmojiCatalog", withExtension: "json"),
+        guard let url = Bundle.sharedResources.url(forResource: "EmojiCatalog", withExtension: "json"),
               let data = try? Data(contentsOf: url), let catalog = try? JSONDecoder().decode(Catalog.self, from: data)
         else { return Catalog(version: "", groups: []) }
         return catalog

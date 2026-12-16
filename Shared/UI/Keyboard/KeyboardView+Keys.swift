@@ -24,6 +24,7 @@ extension KeyboardView {
         let pad = padPlan.map { padFrames($0, metrics: metrics) }
         padGlobeFrame = pad?.globe
         keysContainer.pullDownSymbols = padPlan != nil
+        let customFrames = customRowsActive != nil ? customKeyFrames(metrics: metrics) : []
         for (rowIndex, row) in rows.enumerated() {
             for (column, pair) in row.enumerated() {
                 if let pad {
@@ -41,6 +42,11 @@ extension KeyboardView {
                     }
                 } else if rowIndex == rows.count - 1, let widths = bottomRowWidths {
                     pair.0.frame = metrics.bottomFrame(column: column, middle: widths)
+                } else if rowIndex < customFrames.count {
+                    pair.0.frame = customFrames[rowIndex][column]
+                } else if customRowsActive != nil {
+                    // However many custom rows there are, the bottom row keeps its place.
+                    pair.0.frame = metrics.frame(row: 3, column: column, bottomKeys: row.count)
                 } else if padGridActive {
                     pair.0.frame = metrics.numberPadFrame(row: rowIndex, column: column + (rowIndex < 3 ? 1 : 0), equalColumns: usesNumberPad)
                 } else {
@@ -211,6 +217,8 @@ extension KeyboardView {
         for row in rows { for (button, _) in row { button.stopTracking(); button.removeFromSuperview() } }
         rows = []
         letterKeys = []
+        customRowsActive = nil
+        customTextKeys = []
         shiftKey = nil
         spaceKey = nil
         languageKey = nil
@@ -248,7 +256,9 @@ extension KeyboardView {
             buildChineseNineKeys()
             applyKeySkins(); updateKeyLabels(); refresh(); setNeedsLayout(); return
         }
-        if page == .letters && bopomofoActive {
+        if let custom = customKeyboardLayout {
+            buildCustomRows(custom)
+        } else if page == .letters && bopomofoActive {
             buildBopomofoRows()
         } else if page == .letters {
             let isKorean = koreanLayoutActive
@@ -709,6 +719,68 @@ extension KeyboardView {
         return values.map { $0 == "、" ? traits.comma : $0 == "。" ? traits.period : $0 }
     }
 
+    /// One step of the delete key's stepwise swipe: `count` below zero
+    /// deletes that many characters, above zero gives back that many of
+    /// them, the latest first. A swipe begun on a composition steps through
+    /// its keys only and leaves the host's text alone, as the line-clearing
+    /// swipe does.
+    func stepDelete(_ count: Int) {
+        if count < 0 {
+            for _ in 0 ..< -count {
+                guard hasDeletableContent else { break }
+                kanaToggle = nil
+                if let keys = deleteStepsKeys {
+                    guard !keys.isEmpty else { break }
+                    let edits = session.backspace()
+                    let after = session.raw
+                    // Japanese and Korean show the backspace at once; Chinese
+                    // applies it later (raw lags behind several quick steps),
+                    // so its last key is the one taken.
+                    let taken: String
+                    if session is ChineseInputSession {
+                        taken = String(keys.last!)
+                    } else if after.count < keys.count, keys.hasPrefix(after) {
+                        taken = String(keys.dropFirst(after.count))
+                    } else {
+                        taken = ""
+                    }
+                    deleteStepsKeys = String(keys.dropLast(taken.count))
+                    deleteStepsTaken.append(.keys(taken))
+                    apply(edits)
+                } else {
+                    // Only what the host shows can be given back.
+                    guard let last = session.leftContextProvider?()?.last else { break }
+                    deleteStepsTaken.append(.text(String(last)))
+                    session.noteDeletedBackward(count: 1)
+                    apply([.deleteBackward])
+                }
+                playFeedback(.repeatDelete)
+            }
+        } else {
+            for _ in 0 ..< count {
+                guard let item = deleteStepsTaken.popLast() else { break }
+                switch item {
+                case .keys(let keys):
+                    if !keys.isEmpty { apply(session.type(keys)) }
+                    deleteStepsKeys?.append(contentsOf: keys)
+                case .text(let text): apply(session.insertLiteral(text))
+                }
+                playFeedback(.cursorTick)
+            }
+        }
+        deletePrompt.stepsCaption = deleteStepsHint
+    }
+
+    /// The text the stepwise swipe has taken so far, as the document read it.
+    var deleteStepsHint: String {
+        let taken = deleteStepsTaken.reversed().map { item -> String in
+            switch item { case .keys(let keys): keys; case .text(let text): text }
+        }.joined()
+        guard !taken.isEmpty else { return String(localized: "左右滑动逐字删除") }
+        let shown = taken.count > 12 ? String(taken.prefix(12)) + "…" : taken
+        return String(localized: "删除 \(shown)")
+    }
+
     var hasDeletableContent: Bool {
         session.isComposing || (deletionAvailabilityProvider?() ?? true)
     }
@@ -805,6 +877,23 @@ extension KeyboardView {
         key.alternateTitle = traits.isEnglish ? "," : traits.period
     }
 
+    /// Letters read lowercase until Shift makes them capitals, as Apple's do:
+    /// always on the iPad, and in English on the iPhone, whose other
+    /// languages keep capital keycaps.
+    func refreshLetterCase() {
+        guard page == .letters, !koreanLayoutActive, !cangjieActive, !bopomofoActive else { return }
+        // 双拼 keycaps carry their own titles on the phone.
+        guard padPlan != nil || shuangpinActive == nil else { return }
+        let lowercase = padPlan != nil || session.inputTraits.isEnglish
+        let upper = !lowercase || (shifted && shiftTypesCapitals)
+        for key in letterKeys {
+            guard let id = key.accessibilityIdentifier, id.hasPrefix("vime.key.") else { continue }
+            let letter = String(id.dropFirst("vime.key.".count))
+            let title = upper ? letter.uppercased() : letter
+            if key.title(for: .normal) != title { key.setTitle(title, for: .normal) }
+        }
+    }
+
     func updateKeyLabels() {
         let active = shifted
         let locked = capsLocked && shiftTypesCapitals
@@ -814,16 +903,8 @@ extension KeyboardView {
             shiftKey?.accessibilityValue = locked ? String(localized: "大写锁定") : active ? String(localized: "已开启") : nil
             shiftKey?.accessibilityTraits = active ? [.keyboardKey, .selected] : .keyboardKey
         }
-        // iPad letters read lowercase until Shift makes them capitals, as Apple's do.
-        if padPlan != nil && page == .letters && !koreanLayoutActive && !cangjieActive && !bopomofoActive {
-            let upper = active && shiftTypesCapitals
-            for key in letterKeys {
-                guard let id = key.accessibilityIdentifier, id.hasPrefix("vime.key.") else { continue }
-                let letter = String(id.dropFirst("vime.key.".count))
-                let title = upper ? letter.uppercased() : letter
-                if key.title(for: .normal) != title { key.setTitle(title, for: .normal) }
-            }
-        }
+        refreshLetterCase()
+        refreshCustomKeyCase()
         if koreanLayoutActive && page == .letters {
             for key in letterKeys {
                 guard let id = key.accessibilityIdentifier, id.hasPrefix("vime.key."),
@@ -946,4 +1027,12 @@ extension KeyboardView {
         item.0.footnote = shuangpinHints?[";"]
         return item
     }
+}
+
+/// One thing the delete key's stepwise swipe took.
+enum DeleteStepItem: Equatable {
+    /// Keys taken from the composition, typed again to give them back.
+    case keys(String)
+    /// A character of the host's text, inserted again.
+    case text(String)
 }

@@ -72,6 +72,10 @@ struct ContentView: View {
                                                    set: { if !$0 { router.acknowledgeAlreadyImported() } })) {
             Button("好", role: .cancel) { router.acknowledgeAlreadyImported() }
         } message: { Text("「\(router.alreadyImported ?? "")」已经在“我的皮肤”里。") }
+        .alert("自定义键盘", isPresented: Binding(get: { router.keyboardImportMessage != nil },
+                                              set: { if !$0 { router.acknowledgeKeyboardImport() } })) {
+            Button("好", role: .cancel) { router.acknowledgeKeyboardImport() }
+        } message: { Text(router.keyboardImportMessage ?? "") }
     }
 }
 

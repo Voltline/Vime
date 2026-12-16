@@ -13,7 +13,7 @@ import Foundation
 /// and opened from their sealed copies in `ci_scripts` on Xcode Cloud.
 /// Without a file nothing is filtered for that language.
 nonisolated enum PredictionBlocklist {
-    static let shared = LearningExclusionList(bundle: .main, resource: "PredictionBlocklist")
-    static let japanese = LearningExclusionList(bundle: .main, resource: "PredictionBlocklistJapanese")
-    static let korean = LearningExclusionList(bundle: .main, resource: "PredictionBlocklistKorean")
+    static let shared = LearningExclusionList(bundle: .sharedResources, resource: "PredictionBlocklist")
+    static let japanese = LearningExclusionList(bundle: .sharedResources, resource: "PredictionBlocklistJapanese")
+    static let korean = LearningExclusionList(bundle: .sharedResources, resource: "PredictionBlocklistKorean")
 }

@@ -25,8 +25,9 @@
 # VIME_SIMULATOR picks the simulator by name or UDID. Otherwise, when simlease
 # is installed (outside CI), the run leases a simulator no other agent holds
 # and gives it back when it ends; SIMLEASE_AGENT names the holder (default
-# test.sh). Without simlease: the booted one, else the first available
-# iPhone. VIME_DERIVED_DATA overrides the build folder; while another run
+# test.sh). A simulator named with VIME_SIMULATOR is leased too, so a run
+# stops at once when another session holds it (Scripts/lease.sh). Without
+# simlease: the booted one, else the first available iPhone. VIME_DERIVED_DATA overrides the build folder; while another run
 # holds it, this one builds in the same path with -2, -3… appended, so runs
 # on separate simulators never share a build or its results. For evidence
 # kept with a review, use verify_review.sh.
@@ -71,10 +72,11 @@ if [ "$list" = 1 ]; then
     printf '%s\n' ${classes[@]+"${classes[@]}"}
     exit 0
 fi
-lease=""; lock=""
+. Scripts/lease.sh
+lock=""
 cleanup() {
     if [ -n "$lock" ]; then rm -rf "$lock"; fi
-    if [ -n "$lease" ]; then simlease release "$lease" > /dev/null 2>&1 || true; fi
+    lease_release_all
 }
 trap cleanup EXIT
 # One run per build folder: a folder another live run holds is skipped for
@@ -100,15 +102,38 @@ mkdir -p "$results" "$base/Results"
 failed_list=$base/Results/failed-$target.txt
 
 simulator=${VIME_SIMULATOR:-}
-if [ -z "$simulator" ] && [ -z "${CI:-}" ] && command -v simlease > /dev/null; then
+if [ -z "${CI:-}" ] && command -v simlease > /dev/null; then
     # Leased for as long as this script runs, so agents never share a simulator.
-    lease_status=0
-    simulator=$(simlease acquire --agent "${SIMLEASE_AGENT:-test.sh}" --pid $$ --ttl 4h) || lease_status=$?
-    if [ "$lease_status" != 0 ] || [ -z "$simulator" ]; then
-        echo "simlease could not lease a simulator (exit $lease_status); see simlease list, or set VIME_SIMULATOR" >&2
-        exit 2
+    # What the run is for: the named classes, else the mode with its first classes.
+    if [ "$mode" = named ]; then shown=("$@"); else shown=(${classes[@]+"${classes[@]}"}); fi
+    purpose="test.sh $mode"
+    if [ ${#shown[@]} -gt 0 ]; then
+        purpose="test.sh ${shown[*]:0:3}"
+        [ ${#shown[@]} -le 3 ] || purpose="$purpose +$(( ${#shown[@]} - 3 ))"
     fi
-    lease=$simulator
+    lease_status=0
+    if [ -n "$simulator" ]; then
+        if lease_enabled; then
+            # Named by the user: --force lets it be the excluded screenshot simulator.
+            lease_acquire leased --agent "${SIMLEASE_AGENT:-test.sh}" --ttl 4h --purpose "$purpose" \
+                --udid "$(lease_resolve "$simulator")" --force --no-wait || lease_status=$?
+            if [ "$lease_status" != 0 ]; then
+                echo "Cannot lease VIME_SIMULATOR=$simulator: $(lease_why "$lease_status")" >&2
+                exit 2
+            fi
+        fi
+    else
+        if lease_enabled; then
+            lease_acquire simulator --agent "${SIMLEASE_AGENT:-test.sh}" --ttl 4h --purpose "$purpose" || lease_status=$?
+        else
+            simulator=$(simlease acquire --agent "${SIMLEASE_AGENT:-test.sh}" --pid $$ --ttl 4h) || lease_status=$?
+            lease_udids+=("$simulator")
+        fi
+        if [ "$lease_status" != 0 ] || [ -z "$simulator" ]; then
+            echo "simlease could not lease a simulator ($(lease_why "$lease_status")); see simlease list, or set VIME_SIMULATOR" >&2
+            exit 2
+        fi
+    fi
 fi
 if [ -z "$simulator" ]; then
     simulator=$(xcrun simctl list devices booted -j | python3 -c '

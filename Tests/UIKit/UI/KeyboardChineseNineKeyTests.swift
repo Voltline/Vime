@@ -52,6 +52,35 @@ final class KeyboardChineseNineKeyTests: XCTestCase {
         keyboard.layoutIfNeeded()
     }
 
+    /// The pad's keys learn touch offsets like the letter rows: a key whose
+    /// taps land to its right takes the gap beside it, and a committed word
+    /// teaches the keys that typed it, by digit.
+    func testPadKeysTakePartInTouchCalibration() throws {
+        let (keyboard, surface, _, _) = try makeKeyboard()
+        let calibration = KeyHitCalibration(directory: nil)
+        keyboard.hitCalibration = calibration
+        let two = try key("vime.nineKey.2", in: keyboard), three = try key("vime.nineKey.3", in: keyboard)
+        XCTAssertEqual(two.correctionLetter, "2")
+        XCTAssertGreaterThan(three.frame.minX, two.frame.maxX, "the keys have a gap between them")
+        let gap = CGPoint(x: two.frame.maxX + (three.frame.minX - two.frame.maxX) * 0.75, y: two.frame.midY)
+        XCTAssertTrue(surface.resolvedKey(at: gap) === three, "untrained, the gap's right part is 3's")
+        let bucket = keyboard.hitCalibrationBucket
+        for _ in 0..<200 {
+            calibration.learnCommittedTap(letter: "2", point: CGPoint(x: two.frame.midX + two.frame.width * 0.22, y: two.frame.midY),
+                                          body: two.frame, bucket: bucket)
+        }
+        XCTAssertTrue(surface.resolvedKey(at: gap) === two, "2's taps land right, so it takes the gap")
+
+        let fresh = KeyHitCalibration(directory: nil)
+        keyboard.hitCalibration = fresh
+        press(try key("vime.nineKey.6", in: keyboard), on: surface)
+        press(try key("vime.nineKey.4", in: keyboard), on: surface)
+        keyboard.recordCalibrationEdits([.insert("你")])
+        let learned = fresh.currentSnapshot().buckets[bucket.storageKey(prolongedRow: false)]
+        XCTAssertEqual(learned?["6"]?.count, 1)
+        XCTAssertEqual(learned?["4"]?.count, 1)
+    }
+
     func testPadTypesDigitsAndTheRailPicksSyllables() throws {
         let (keyboard, surface, session, _) = try makeKeyboard()
         XCTAssertTrue(keyboard.chineseNineKeyActive)

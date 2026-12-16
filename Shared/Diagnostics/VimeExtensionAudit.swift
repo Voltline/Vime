@@ -196,6 +196,13 @@ nonisolated final class VimeExtensionAudit: @unchecked Sendable {
     }
 
     private func sampleAndWriteIfNeeded() {
+        #if os(Android)
+        // No task_info on Android: the audit records timing only.
+        let result: Int32 = -1
+        struct VMInfo { var phys_footprint = 0, resident_size = 0, ledger_phys_footprint_peak = 0, compressed = 0 }
+        let info = VMInfo()
+        let KERN_SUCCESS: Int32 = 0
+        #else
         var info = task_vm_info_data_t()
         var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
         let capacity = Int(count)
@@ -204,6 +211,7 @@ nonisolated final class VimeExtensionAudit: @unchecked Sendable {
                 task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
             }
         }
+        #endif
         let seconds = ProcessInfo.processInfo.systemUptime - started
         let ended = seconds >= Double(configuration.durationSeconds)
         var value = ["seconds": seconds]
@@ -211,7 +219,7 @@ nonisolated final class VimeExtensionAudit: @unchecked Sendable {
             value["physical_mib"] = Double(info.phys_footprint) / 1_048_576
             value["resident_mib"] = Double(info.resident_size) / 1_048_576
             value["process_lifetime_peak_mib"] = Double(info.ledger_phys_footprint_peak) / 1_048_576
-            value["available_memory_mib"] = Double(os_proc_available_memory()) / 1_048_576
+            value["available_memory_mib"] = Double(ProcessMemory.available()) / 1_048_576
             value["compressed_mib"] = Double(info.compressed) / 1_048_576
             value["internal_mib"] = Double(info.internal) / 1_048_576
             value["external_mib"] = Double(info.external) / 1_048_576

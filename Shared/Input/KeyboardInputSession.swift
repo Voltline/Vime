@@ -130,6 +130,11 @@ protocol KeyboardInputSession: AnyObject {
     /// dakuten and small kana). nil: nothing to edit; type a new character.
     func replaceLastKana(_ transform: (Character) -> Character?) -> [KeyboardEdit]?
     func chooseCandidate(_ token: CandidateSelectionToken) -> [KeyboardEdit]
+    /// The user put the caret at `offset` (UTF-16) in `markedText`: later
+    /// keys and BackSpace act there, the composition staying open. Nil when
+    /// the session keeps its caret at the end (the host then does as before);
+    /// otherwise edits to apply, usually none, and `markedText` shows the caret.
+    func moveCaret(toPreeditOffset offset: Int) -> [KeyboardEdit]?
     /// Chinese: the syllables the open input can start with, for the
     /// expanded panel's column; empty when none spells a syllable.
     var leadingSyllables: [String] { get }
@@ -151,8 +156,13 @@ protocol KeyboardInputSession: AnyObject {
     func setJapanesePunctuation(_ style: JapanesePunctuationStyle)
     /// Japanese mode also offers kanji words typed by their Mandarin reading.
     func setPinyinLookupEnabled(_ enabled: Bool)
+    /// Japanese mode shows English next to katakana loanwords and offers
+    /// the katakana for typed English.
+    func setKatakanaEnglishEnabled(_ enabled: Bool)
     /// Chinese mode shows traditional characters.
     func setTraditionalChinese(_ enabled: Bool)
+    /// Chinese traditional characters in Taiwan forms and words.
+    func setTaiwanTraditional(_ enabled: Bool)
     /// Chinese mode lets the Chinese model reorder candidates.
     func setChineseLanguageModel(_ enabled: Bool)
     /// Chinese mode also reads these similar sounds (zi for zhi).
@@ -164,6 +174,8 @@ protocol KeyboardInputSession: AnyObject {
     func setCorrectionSpellingHints(_ enabled: Bool)
     /// Chinese full pinyin: input starting with u looks characters up by their components.
     func setRadicalLookup(_ enabled: Bool)
+    /// Korean 2-beolsik: the keys of a word also offer the English word they spell.
+    func setKoreanEnglishEnabled(_ enabled: Bool)
     /// Chinese mode writes its date and time conversions in these formats.
     func setSpecialConversionFormats(date: ChineseSpecialConversions.DateFormat, time: ChineseSpecialConversions.TimeFormat)
     /// The conversion just committed, which the toolbar offers to reconvert.
@@ -199,6 +211,7 @@ protocol KeyboardInputSession: AnyObject {
 
 extension KeyboardInputSession {
     var publishesCandidatesSynchronously: Bool { false }
+    func moveCaret(toPreeditOffset offset: Int) -> [KeyboardEdit]? { nil }
     func retryLanguageModel(requestID: String) {}
     func noteDeletedBackward(count: Int) {}
     func setUndoesCommitOnBackspace(_ enabled: Bool) {}
@@ -207,12 +220,15 @@ extension KeyboardInputSession {
     func setLiveConversion(_ enabled: Bool) {}
     func setJapanesePunctuation(_ style: JapanesePunctuationStyle) {}
     func setPinyinLookupEnabled(_ enabled: Bool) {}
+    func setKatakanaEnglishEnabled(_ enabled: Bool) {}
     func setTraditionalChinese(_ enabled: Bool) {}
+    func setTaiwanTraditional(_ enabled: Bool) {}
     func setChineseLanguageModel(_ enabled: Bool) {}
     func setFuzzyPinyin(_ groups: FuzzyPinyin) {}
     func setChineseLayout(_ layout: ChineseKeyboardLayout, shuangpin: ShuangpinScheme) {}
     func setCorrectionSpellingHints(_ enabled: Bool) {}
     func setRadicalLookup(_ enabled: Bool) {}
+    func setKoreanEnglishEnabled(_ enabled: Bool) {}
     func setSpecialConversionFormats(date: ChineseSpecialConversions.DateFormat, time: ChineseSpecialConversions.TimeFormat) {}
     func acceptsCompositionSymbol(_ text: String) -> Bool { false }
     var reconvertibleCommit: (text: String, reading: String)? { nil }

@@ -94,7 +94,7 @@ final class JapaneseCandidateWorker {
         /// no notice: the dictionary covered the gap. True when it lifted.
         @discardableResult
         func resumeAfterPressure(now: TimeInterval = ProcessInfo.processInfo.systemUptime,
-                                 available: Int = os_proc_available_memory()) -> Bool {
+                                 available: Int = ProcessMemory.available()) -> Bool {
             let delay = resumeDelay
             lock.lock()
             guard suspended, let since = suspendedAt, now - since >= delay,
