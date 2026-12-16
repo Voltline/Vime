@@ -6,7 +6,7 @@ import tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from language_pack import (
     DIGITS, FINALS, FLOOR_WORD, time_phrases, double_pinyin, toneless, zhuyin, jamo,
-    is_extended_cjk, downweight_digest, mandarin,
+    is_extended_cjk, downweight_digest, mandarin, japanese,
     load_glyph_ranges, glyphs_supported, load_zh_supplements, load_zh_downweights,
     load_ja_supplements, load_ja_orthography, load_ja_preferred,
     load_zh_collocations, load_zh_web_collocations, load_zh_bangumi,
@@ -173,3 +173,46 @@ class ReadingTests(unittest.TestCase):
             self.assertGreaterEqual(results["你好"], zh_cost(FLOOR_WORD))
             self.assertNotIn("平安", results)
             self.assertGreater(results["世界"], results["东西"])
+
+    def test_jpinyin_proper_noun_and_person_suffix_penalties(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "TSCharacters.txt").write_text("經\t经\n濟\t济\n議\t议\n員\t员\n宮\t宫\n", encoding="utf-8")
+            (root / "JPShinjitaiCharacters.txt").write_text("経\t經\n済\t濟\n", encoding="utf-8")
+            (root / "pinyin.txt").write_text(
+                "经济: jing ji\n京急: jing ji\n公私: gong si\n宫司: gong si\n"
+                "议员: yi yuan\n役员: yi yuan\n", encoding="utf-8")
+            (root / "kTGHZ2013.txt").write_text(
+                "U+7ECF: jīng\nU+6D4E: jì\nU+4EAC: jīng\nU+6025: jí\n"
+                "U+516C: gōng\nU+79C1: sī\nU+5BAB: gōng\nU+53F8: sī\n"
+                "U+8BAE: yì\nU+5458: yuán\nU+5F79: yì\nU+5DE5: gōng\n", encoding="utf-8")
+            (root / "kMandarin_8105.txt").write_text("", encoding="utf-8")
+            (root / "cc_cedict.txt").write_text("", encoding="utf-8")
+            with zipfile.ZipFile(root / "Unihan.zip", "w") as zf:
+                zf.writestr("Unihan_Readings.txt", "")
+            # Build minimal contiguous id.def covering up to 2041.
+            id_lines = [f"{i} 名詞,一般,*,*,*,*,*" for i in range(2042)]
+            (root / "id.def").write_text("\n".join(id_lines) + "\n", encoding="utf-8")
+            (root / "connection_single_column.txt").write_text("2042\n", encoding="utf-8")
+            for idx in range(10):
+                (root / f"dictionary{idx:02}.txt").write_text("", encoding="utf-8")
+            (root / "dictionary00.txt").write_text(
+                "けいきゅう\t1929\t1929\t3382\t京急\n"
+                "けいざい\t1851\t1851\t3608\t経済\n"
+                "ぐうじ\t2040\t2040\t3840\t宮司\n"
+                "ぐうじ\t1851\t1851\t5836\t宮司\n"
+                "こうし\t1851\t1851\t5715\t公私\n"
+                "ぎいん\t2040\t2040\t2275\t議員\n"
+                "ぎいん\t1851\t1851\t4256\t議員\n"
+                "やくいん\t1841\t1841\t4097\t役員\n",
+                encoding="utf-8",
+            )
+            (root / "suffix.txt").write_text("", encoding="utf-8")
+            jp = {}
+            for row in japanese(lambda name: root / name, {}):
+                if row[0] == "jpinyin":
+                    _, _, text, weight, code = row
+                    jp.setdefault((code, text), []).append(weight)
+            self.assertLess(min(jp[("jingji", "経済")]), min(jp[("jingji", "京急")]))
+            self.assertLess(min(jp[("gongsi", "公私")]), min(jp[("gongsi", "宮司")]))
+            self.assertLess(min(jp[("yiyuan", "役員")]), min(jp[("yiyuan", "議員")]))

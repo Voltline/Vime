@@ -942,6 +942,18 @@ def emoji_words(source, readings, chinese):
                     yield "emoji", readings[term][1], symbol, weight + 1, ""
 
 
+# Proper-noun cost penalties and person-name POS exclusions for Japanese
+# pinyin-kanji lookup, aligned with Scripts/build_pinyin_kanji_lookup.py.
+JP_PINYIN_PERSON_IDS = {1921, 1922, 1923, 1999, 2040, 2041}
+JP_PINYIN_PROPER_PENALTY = {
+    1920: 1500,  # 名詞,固有名詞,一般
+    1924: 1000, 1925: 1000, 1926: 1000, 1927: 1000,  # 地域 (places)
+    1928: 0,     # 地域,国 (countries: 中国, 日本)
+    1929: 2500,  # 組織 (organizations: 京急)
+}
+JP_PINYIN_JAPANESE_ONLY = set("畑畠辻込")
+
+
 def japanese(source, readings, supplements=(), orthography=None, preferred=None):
     simplified = translations(source("TSCharacters.txt"))
     traditional = translations(source("JPShinjitaiCharacters.txt"))
@@ -993,12 +1005,18 @@ def japanese(source, readings, supplements=(), orthography=None, preferred=None)
                     category = classes[int(left)].split(" ", 1)[1].split(",")[0]
                     if category in ("名詞", "動詞", "形容詞", "助詞", "助動詞", "接続詞"):
                         next_words.setdefault(category, []).append((value, text, reading, left, right))
-                if value > 8600 or 1921 <= int(left) <= 1924 or not han.fullmatch(text):
+                left_id = int(left)
+                if value > 8600 or left_id in JP_PINYIN_PERSON_IDS or not han.fullmatch(text):
+                    continue
+                if any(c in JP_PINYIN_JAPANESE_ONLY for c in text):
+                    continue
+                jpinyin_cost = value + JP_PINYIN_PROPER_PENALTY.get(left_id, 0)
+                if jpinyin_cost > 9000:
                     continue
                 zh = text.translate(traditional).translate(simplified)
                 code = spellings.get(zh) or "".join(spellings.get(c, "?") for c in zh)
                 if code.isascii() and code.isalpha():
-                    yield "jpinyin", reading, text, value, code
+                    yield "jpinyin", reading, text, jpinyin_cost, code
     for reading, text, value in supplements:
         if not kana.fullmatch(reading) or not text or text.strip() != text or "  " in text:
             continue

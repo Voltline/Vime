@@ -251,7 +251,50 @@ struct vime_host {
         std::vector<std::string> exact, corrections;
         void clear() { *this = {}; }
     } leading;
+    struct KatakanaRank {
+        uint64_t pending_revision = 0;
+        uint32_t core_count = 0;
+        std::string pending_text;
+        uint64_t applied_revision = 0;
+        size_t applied_pos = 0;
+        std::string applied_text;
+        void clear() { *this = {}; }
+        void clear_pending() { pending_revision = 0; core_count = 0; pending_text.clear(); }
+    } katakana_rank;
     bool calibration_loaded = false;
+
+    static bool ends_with_ascii_letter(std::string_view text) {
+        if (text.empty()) return false;
+        unsigned char c = static_cast<unsigned char>(text.back());
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+    }
+
+    static bool weak_katakana_lead(uint32_t flags, std::string_view text) {
+        return (flags & VIME_LITERAL) != 0 || ends_with_ascii_letter(text);
+    }
+
+    vime_status finish_rank(uint64_t revision, const int32_t *costs, uint32_t count) {
+        if (katakana_rank.pending_revision == revision && katakana_rank.core_count > 0 &&
+            count == katakana_rank.core_count + 1) {
+            const uint32_t core = katakana_rank.core_count;
+            const int32_t overlay_cost = costs[core];
+            std::string text = std::move(katakana_rank.pending_text);
+            katakana_rank.clear_pending();
+            auto status = vime_rank_finish(session.get(), revision, costs, core);
+            if (status == VIME_OK) {
+                size_t better = 0;
+                for (uint32_t i = 0; i < core; ++i) {
+                    if (costs[i] <= overlay_cost) ++better;
+                }
+                katakana_rank.applied_revision = candidate_revision(session.get());
+                katakana_rank.applied_pos = better;
+                katakana_rank.applied_text = std::move(text);
+            }
+            return status;
+        }
+        katakana_rank.clear();
+        return vime_rank_finish(session.get(), revision, costs, count);
+    }
 
     void load_resources(std::string_view dict_path) {
         auto slash = dict_path.find_last_of("/\\");
@@ -952,7 +995,15 @@ struct vime_host {
             if (!kata.empty() && !has_text(kata) && !prediction_blocked(kata) && !learning_excluded(kata)) {
                 const bool romaji = KatakanaEnglishTable::is_plausible_romaji(vime_preedit(s));
                 if (!romaji || raw.size() >= 4) {
-                    const size_t pos = romaji ? std::min<size_t>(3, items.size()) : 0;
+                    const bool weak_lead = items.empty() || weak_katakana_lead(items[0].flags, items[0].text);
+                    size_t pos = (!romaji || weak_lead) ? 0 : std::min<size_t>(3, items.size());
+                    if (katakana_rank.applied_revision == revision && katakana_rank.applied_text == kata) {
+                        pos = std::min<size_t>(katakana_rank.applied_pos, items.size());
+                        if (pos == 0 && !items.empty() &&
+                            (items[0].flags & (VIME_LEARNED | VIME_REGISTERED | VIME_SHORTCUT | VIME_CALENDAR))) {
+                            pos = 1;
+                        }
+                    }
                     std::string hint(katakana_english.hint(kata));
                     items.insert(items.begin() + pos,
                                  DisplayItem{true, 0, std::string(kata), std::string(kata), japanese_input_keys(s),
@@ -1302,6 +1353,7 @@ struct vime_host {
         english_overlay = false;
         tail = {};
         leading.clear();
+        katakana_rank.clear();
         highlighted.reset();
         grid_count = 0;
         expanded = false;
@@ -2131,10 +2183,11 @@ struct vime_host {
                 if (*parsed.ptr != ',') return VIME_INVALID_ARGUMENT;
                 list.remove_prefix(size_t(parsed.ptr - list.data()) + 1);
             }
-            return vime_rank_finish(s, revision, costs, count);
+            return finish_rank(revision, costs, count);
         }
         if (cmd == "rankFreeze" || cmd == "expandedCandidates" || cmd == "candidateActions" ||
             cmd == "deleteStepsBegin" || cmd == "hostChanged" || (cmd == "setExpanded" && value)) {
+            katakana_rank.clear_pending();
             vime_rank_freeze(s);
         }
         if (cmd == "state" || cmd == "expandedCandidates" || cmd == "rankFreeze") return VIME_OK;
@@ -3268,8 +3321,21 @@ vime_status vime::rank_input(vime_host *host, uint64_t expected, uint32_t budget
     vime_candidate item{};
     if (vime_candidate_at(s, 0, &item) != VIME_OK) return VIME_OUT_OF_RANGE;
     if (expected && expected != item.revision) return VIME_STALE;
+    host->katakana_rank.clear_pending();
+    std::string_view overlay_kata;
+    if (language == VIME_JA && host->layout == VIME_ROMAJI && (host->preferences & VIME_PREF_KATAKANA) &&
+        !host->katakana_english.empty() && host->composing()) {
+        const auto raw = japanese_raw_keys(s);
+        const auto kata = host->katakana_english.first_katakana(raw);
+        const uint32_t lead_flags = vime_candidate_flags(s, item.revision, 0);
+        if (!kata.empty() && !host->prediction_blocked(kata) && !host->learning_excluded(kata) &&
+            KatakanaEnglishTable::is_plausible_romaji(vime_preedit(s)) && raw.size() >= 4 &&
+            !vime_host::weak_katakana_lead(lead_flags, item.text)) {
+            overlay_kata = kata;
+        }
+    }
     vime_rank_batch batch{};
-    auto status = vime_rank_begin(s, 8, budget_us, &batch);
+    auto status = vime_rank_begin(s, overlay_kata.empty() ? 8u : 7u, budget_us, &batch);
     if (status != VIME_OK) return status;
     RankInput job;
     job.revision = batch.revision;
@@ -3279,6 +3345,7 @@ vime_status vime::rank_input(vime_host *host, uint64_t expected, uint32_t budget
         std::erase(job.reading, ' ');
         job.reading = vime_host::hiragana_of(job.reading);
     }
+    bool overlay_present = false;
     for (uint32_t i = 0; i < batch.count; ++i) {
         if (vime_candidate_at(s, i, &item) != VIME_OK || item.revision != batch.revision ||
             item.consumed != batch.consumed) return VIME_STALE;
@@ -3286,8 +3353,15 @@ vime_status vime::rank_input(vime_host *host, uint64_t expected, uint32_t budget
             auto simp = convert_script(host->dict.get(), item.text, VIME_SIMPLIFIED);
             job.candidates.emplace_back(simp.empty() ? std::string(item.text) : std::move(simp));
         } else {
+            if (!overlay_kata.empty() && overlay_kata == item.text) overlay_present = true;
             job.candidates.emplace_back(item.text);
         }
+    }
+    if (!overlay_kata.empty() && !overlay_present && job.candidates.size() < 8) {
+        host->katakana_rank.pending_revision = batch.revision;
+        host->katakana_rank.core_count = batch.count;
+        host->katakana_rank.pending_text.assign(overlay_kata);
+        job.candidates.emplace_back(overlay_kata);
     }
     out = std::move(job);
     return VIME_OK;
@@ -3296,7 +3370,7 @@ vime_status vime::rank_input(vime_host *host, uint64_t expected, uint32_t budget
 const char *vime::apply_rank(vime_host *host, uint64_t revision, std::span<const int32_t> costs) {
     if (!host || host->tail.active() || host->private_input || host->expanded || host->grid_count || host->highlighted ||
         costs.empty() || costs.size() > 8) return nullptr;
-    if (vime_rank_finish(host->session.get(), revision, costs.data(), uint32_t(costs.size())) != VIME_OK)
+    if (host->finish_rank(revision, costs.data(), uint32_t(costs.size())) != VIME_OK)
         return nullptr;
     return host->state({}, VIME_OK, 0);
 }

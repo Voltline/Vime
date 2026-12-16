@@ -87,7 +87,9 @@ static void test_host_integration(const char *demo_vdict) {
     fs::copy_file(demo_vdict, dict_copy, fs::copy_options::overwrite_existing);
     {
         std::ofstream out(tmp / "KatakanaEnglish.tsv", std::ios::binary);
-        out << "H\tタクシー\ttaxi\nH\tコンピューター\tcomputer\nT\ttaxi\tタクシー\nT\tcomputer\tコンピューター\nT\tgame\tゲーム\n";
+        out << "H\tタクシー\ttaxi\nH\tコンピューター\tcomputer\n"
+            << "T\ttaxi\tタクシー\nT\tcomputer\tコンピューター\nT\tgame\tゲーム\n"
+            << "T\tbeef\tビーフ\nT\tkyou\tキョウ英語\n";
     }
     {
         std::ofstream out(tmp / "PinyinFalseFriends.tsv", std::ios::binary);
@@ -210,6 +212,32 @@ static void test_host_integration(const char *demo_vdict) {
     CHECK(contains(send("select", "", 0), "\"insert\":\"コンピューター\""));
     auto taxi = send("type", "taxi");
     CHECK(contains(taxi, "\"text\":\"タクシー\"") && contains(taxi, "\"hint\":\"taxi\""));
+    send("clearComposition");
+    // Plausible-romaji English with only a literal fallback promotes katakana to lead.
+    auto beef = send("type", "beef");
+    CHECK(contains(beef, "\"candidates\":[{\"text\":\"ビーフ\""));
+    send("clearComposition");
+    // Plausible-romaji English with real Japanese dictionary leads includes katakana in rankBegin
+    // and promotes it to rank 0 when model scoring prefers it.
+    auto kyou_ke = send("type", "kyou");
+    CHECK(!contains(kyou_ke, "\"candidates\":[{\"text\":\"キョウ英語\""));
+    CHECK(contains(kyou_ke, "\"text\":\"キョウ英語\""));
+    auto rb = send("rankBegin", "", 500000);
+    CHECK(contains(rb, "\"rankCandidates\":[") && contains(rb, "\"キョウ英語\""));
+    size_t rev_pos = rb.find("\"revision\":");
+    CHECK(rev_pos != std::string::npos);
+    uint64_t rb_rev = std::stoull(rb.substr(rev_pos + 11));
+    size_t cnt_pos = rb.find("\"rankCount\":");
+    CHECK(cnt_pos != std::string::npos);
+    int rb_cnt = std::stoi(rb.substr(cnt_pos + 12));
+    CHECK(rb_cnt >= 3);
+    std::string rank_costs;
+    for (int i = 0; i < rb_cnt; ++i) {
+        if (i) rank_costs += ",";
+        rank_costs += (i == rb_cnt - 1) ? "0" : std::to_string((i + 1) * 1000000);
+    }
+    auto rf = send("rankFinish", rank_costs.c_str(), 0, 0, rb_rev);
+    CHECK(contains(rf, "\"candidates\":[{\"text\":\"キョウ英語\""));
     send("clearComposition");
     send("configure", "", 0);
     auto comp_off = send("type", "computer");
