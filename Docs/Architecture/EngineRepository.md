@@ -10,7 +10,7 @@ Xcode 直接引用相邻的 `../Vime-Engine`。仓内 `Packages/VimeEngine` 是�
 | `VimeCore/Android` 与 `AndroidSupport` | JSON 会话、文件路径、Foundation 适配及 INT8 推理，平台条件由包管理 |
 | `Packages/VimeEngine/Dependencies` | Rime 与 SentencePiece，包含从安卓移来的读音查询、Boost Linux 头和按平台选择的 LevelDB 配置 |
 | `Shared`、`Keyboard`、`Vime` | UIKit、SwiftUI、剪贴板、字体、皮肤、系统交互、App 与扩展入口 |
-| `Vime-Android/engine` | C 入口、JNI、动态库产品和引擎指纹。Kotlin 仍加载 `libVimeEngine.so` |
+| `Vime-Android/engine` | JNI、动态库产品和引擎指纹。Kotlin 仍加载 `libVimeEngine.so` |
 
 App 与键盘扩展均链接 `VimeCore`。只有扩展链接 `VimeDictionary`，带入 azooKey 默认词典。azooKey 的版本由包清单指定。会话之间仍有相互依赖，暂时共用一个 Swift 模块。宿主使用显式导入和 public 接口，只有测试目标能访问内部实现。
 
@@ -32,6 +32,10 @@ azooKey 固定在 `d59a28e4`。本轮沿用两个宿主原有的 SwiftPM 解析�
 1. 在 iOS 仓库运行 `Scripts/prepare_engine.sh`。没有相邻检出时，脚本从公开仓库获取 `Packages/VimeEngine.revision` 指定的提交。未发布的开发提交需要预先在相邻目录检出。Xcode Cloud 在恢复资源前执行同一检查。
 2. 更新时先在引擎仓库运行 `swift test`，再从 iOS 仓库执行 `git -C ../Vime-Engine rev-parse HEAD > Packages/VimeEngine.revision` 并复测。Android 还需在其仓库执行 `python3 scripts/verify_engine.py --update` 并重建动态库。
 3. 发布依赖提交后再发布客户端。回退时同时还原两个客户端的版本记录、引擎检出和配套资源，重新构建。请保留独立仓库的许可证和对应源码。
+
+## M3 共享接口
+
+三个仓库统一使用 `shared-engine` 分支，具体版本以 `Packages/VimeEngine.revision` 为准。iOS 直接调用 Swift 会话的 `perform`，Android 从 JNI 调用引擎包的[版本化 C 接口](../../Packages/VimeEngine/Docs/SessionABI.md)。两端沿用同一组输入命令和语言实现。
 
 ## M2 本地验收（2026-12-16）
 
