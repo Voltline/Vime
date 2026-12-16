@@ -73,7 +73,7 @@ extension KeyboardView {
         punctuation.0.flickAction = { [weak self, weak button = punctuation.0] flick in
             guard let self else { return }
             if flick == .center { button?.action?(); return }
-            self.apply(self.session.insertLiteral(Self.cheonjiinPunctuation[flick.rawValue]))
+            self.apply(self.session.perform(.literal(Self.cheonjiinPunctuation[flick.rawValue])))
         }
         punctuation.0.accessibilityLabel = String(localized: "标点")
         punctuation.0.accessibilityIdentifier = "vime.cheonjiin.punctuation"

@@ -54,7 +54,7 @@ extension KeyboardView {
 
     func insertClipboardText(_ text: String) {
         panel = .keyboard
-        let edits = session.confirmAll()
+        let edits = session.perform(.confirmAll)
         session.invalidateLearningFeedback()
         session.reset()
         apply(edits + [.insert(text)])

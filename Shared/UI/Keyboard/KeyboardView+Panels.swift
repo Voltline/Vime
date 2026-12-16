@@ -89,7 +89,7 @@ extension KeyboardView {
                 guard let self else { return }
                 self.playFeedback()
                 let composes = self.session.isComposing && self.session.inputTraits.compositionInputSymbols.contains(text)
-                if composes { self.apply(self.session.type(text)) } else { self.insertSymbol(text) }
+                if composes { self.apply(self.session.perform(.type(text))) } else { self.insertSymbol(text) }
                 if panel?.displayedMode == .symbols {
                     self.closeSymbolPanelToInput()
                 }
@@ -103,7 +103,7 @@ extension KeyboardView {
                 guard let self else { return }
                 guard self.hasDeletableContent else { self.apply([.deleteBackward]); return }
                 self.kanaToggle = nil
-                self.apply(self.session.backspace())
+                self.apply(self.session.perform(.backspace))
             }
             addSubview(panel); symbolPanel = panel
             panel.applyTheme()

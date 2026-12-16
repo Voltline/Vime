@@ -49,7 +49,7 @@ extension KeyboardView {
         let space = key(String(localized: "空格"), utility: true, weight: 1) { [weak self] in
             guard let self else { return }
             self.kanaToggle = nil
-            self.apply(self.session.space())
+            self.apply(self.session.perform(.space))
             self.announceConversion()
         }
         space.0.accessibilityLabel = String(localized: "空格，转换候选")
@@ -74,7 +74,7 @@ extension KeyboardView {
         punctuation.0.flickAction = { [weak self] flick in
             guard let self else { return }
             self.kanaToggle = nil
-            self.apply(self.session.insertLiteral(self.japaneseMarks(KeyboardKanaLayout.punctuation)[flick.rawValue]))
+            self.apply(self.session.perform(.literal(self.japaneseMarks(KeyboardKanaLayout.punctuation)[flick.rawValue])))
         }
         punctuation.0.action = { [weak button = punctuation.0] in button?.flickAction?(.center) }
         punctuation.0.accessibilityLabel = String(localized: "标点")
@@ -99,7 +99,7 @@ extension KeyboardView {
         }
         let text = KeyboardKanaLayout.keys[index][flick.rawValue]
         guard !text.isEmpty else { return }
-        apply(session.type(text))
+        apply(session.perform(.type(text)))
         kanaToggle = flick == .center ? (index, Character(text), now) : nil
     }
 }
