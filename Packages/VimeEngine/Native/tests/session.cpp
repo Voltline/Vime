@@ -555,6 +555,65 @@ static void chinese_layouts(vime_dictionary *d) {
     found.clear();
     CHECK(vime_lookup(d, VIME_ZH, "你", 1, 2, receive, &found) == VIME_OK);
     CHECK(found.size() == 1 && found.front() == "好/ni hao");
+
+    // DIFF-056: Multi-syllable toned Jyutping preserves word.breaks while matching syllables.
+    CHECK(vime_session_create(d, VIME_JYUTPING, &s) == VIME_OK);
+    type(s, "nei5hou2");
+    CHECK(get(s).text == "你好"sv && get(s).consumed == 8);
+    vime_session_destroy(s);
+
+    // DIFF-053: Korean 1-jamo prefix completion.
+    CHECK(vime_session_create(d, VIME_KOREAN, &s) == VIME_OK);
+    type(s, "ㅎ");
+    CHECK(get(s).text == "ㅎ"sv && get(s, 1).text == "한글"sv &&
+          (vime_candidate_flags(s, get(s, 1).revision, 1) & VIME_COMPLETION));
+    vime_session_destroy(s);
+
+    // DIFF-054: English mixed-case completion and URL/mention/quote glide spacing.
+    CHECK(vime_session_create(d, VIME_ENGLISH, &s) == VIME_OK);
+    type(s, "swi");
+    CHECK(get(s).text == "Swift"sv);
+    for (auto before : {"http://", "user@", "「", "—"}) CHECK(!vime_glide_needs_space(before));
+    CHECK(vime_glide_needs_space("hello") == 1);
+    vime_session_destroy(s);
+
+    // DIFF-050: Shuangpin 1st-key initial display & scheme-aware initial abbreviations.
+    CHECK(vime_session_create(d, VIME_SHUANGPIN, &s) == VIME_OK);
+    CHECK(vime_set_shuangpin(s, "flypy") == VIME_OK);
+    CHECK(vime_set_options(s, VIME_INITIALS | VIME_DISPLAY_READING) == VIME_OK);
+    type(s, "u");
+    CHECK(vime_preedit(s) == "sh"sv);
+    vime_reset(s);
+    type(s, "vg");
+    CHECK(get(s).text == "中国"sv && vime_preedit(s) == "zh g"sv &&
+          (vime_candidate_flags(s, get(s).revision, 0) & VIME_INITIALS));
+    vime_session_destroy(s);
+
+    // DIFF-021: Nine-Key prefix completions, abbreviation rail, and reading layout with options enabled.
+    CHECK(vime_session_create(d, VIME_NINE_KEY, &s) == VIME_OK);
+    CHECK(vime_set_options(s, VIME_INITIALS | VIME_DISPLAY_READING) == VIME_OK);
+    type(s, "6");
+    CHECK(vime_candidate_count(s) > 0 && vime_preedit(s) == "n"sv);
+    vime_reset(s);
+    type(s, "6442");
+    CHECK(get(s).text == "你好"sv && vime_preedit(s) == "ni ha"sv);
+    vime_reset(s);
+    type(s, "94");
+    CHECK(get(s).text == "中国"sv && vime_preedit(s) == "z g"sv);
+    vime_reset(s);
+    type(s, "64426");
+    std::vector<std::string> nk_syls;
+    CHECK(vime_syllables(s, [](void *ctx, const char *, const char *reading, uint32_t) {
+        static_cast<std::vector<std::string> *>(ctx)->emplace_back(reading);
+    }, &nk_syls) == VIME_OK);
+    CHECK(!nk_syls.empty() && std::find(nk_syls.begin(), nk_syls.end(), "ni") != nk_syls.end());
+    CHECK(std::find(nk_syls.begin(), nk_syls.end(), "n") != nk_syls.end());
+    CHECK(std::find(nk_syls.begin(), nk_syls.end(), "m") != nk_syls.end());
+    CHECK(vime_lock_syllable(s, "n") == VIME_OK);
+    CHECK(get(s).text == "你好"sv);
+    for (uint32_t i = 0; i < std::min<uint32_t>(8, vime_candidate_count(s)); ++i)
+        CHECK(get(s, i).text != "米号"sv);
+    vime_session_destroy(s);
 }
 
 static void chinese_edits(vime_dictionary *d) {

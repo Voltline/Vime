@@ -1,5 +1,6 @@
 #include "plist.hpp"
 #include "backup_keys.hpp"
+#include "registry.hpp"
 #include <iostream>
 #include <cstdlib>
 
@@ -25,7 +26,18 @@ int main(int argc, char **argv) {
     CHECK(run("import", "zh", incoming) == "{\"added\":1,\"skipped\":1}");
     CHECK(run("import", "zh", incoming) == "{\"added\":0,\"skipped\":2}");
     CHECK(run("list", "zh").find("\"count\":22") != std::string::npos);
+    CHECK(run("list", "ja").find("\"reading\":\"カナ\"") != std::string::npos);
     CHECK(run("export", "ja").find(base64("仮名\tかな\t2\n")) != std::string::npos);
+    {
+        Personal ja_space("");
+        CHECK(ja_space.edit([](PersonalWords &rows) {
+            rows[{VIME_JA, "かなへんかん", "かなへんかん", "仮名変換", VIME_LEARNED}] = {3, 0};
+            return VIME_OK;
+        }) == VIME_OK);
+        CHECK((LearnedRequest{"list", "ja", "", "", ""}.run(ja_space, dict)).find("\"reading\":\"カナヘンカン\"") != std::string::npos);
+        CHECK((LearnedRequest{"forget", "ja", "仮名変換", "かな へんかん", ""}.run(ja_space, dict)) == "{\"ok\":true}");
+        CHECK(ja_space.words().empty());
+    }
     CHECK(run("export", "ko").find(base64("한국\t4\n")) != std::string::npos);
     CHECK(run("summary", "all").starts_with("{\"dictionary\":1,\"learned\":3,"));
     CHECK(run("clear", "ja") == "{\"ok\":true}");
@@ -39,6 +51,16 @@ int main(int argc, char **argv) {
     }) == VIME_STALE);
     CHECK(store.words().size() == 2);
     for (auto raw : {"a", "ab", "abc", "你好", "رمز"}) CHECK(unbase64(base64(raw), 12) == raw);
+    {
+        ExchangeFile android_legacy("/tmp/app/cache/vime", "/tmp/app/cache/import-user.txt", "import-");
+        ExchangeFile android_native("/tmp/app/cache/vime-native/", "/tmp/app/cache/export-zh.txt", "export-");
+        CHECK(android_legacy.path == "/tmp/app/cache/import-user.txt");
+        CHECK(android_native.path == "/tmp/app/cache/export-zh.txt");
+        bool rejected_bad_prefix = false;
+        try { ExchangeFile("/tmp/app/cache/vime-native", "/tmp/other/export-zh.txt", "export-"); }
+        catch (decltype(VIME_INVALID_ARGUMENT) st) { rejected_bad_prefix = (st == VIME_INVALID_ARGUMENT); }
+        CHECK(rejected_bad_prefix);
+    }
     Registry zh{dict, false}, ja{dict, true};
     zh.parse_lines("你好\tnihao\n错误\t123\n");
     CHECK(zh.skipped == 1 && zh.entries.size() == 1);
@@ -125,6 +147,38 @@ int main(int argc, char **argv) {
     CHECK(rejected(loop));
     bytes.back() = char(0xff);
     bytes[bytes.size()-8] = char(0xff);
+    {
+        Personal ordered("");
+        Registry reg{dict, false};
+        reg.parse_lines("你\tni\n好\thao\n");
+        CHECK(reg.entries.size() == 2);
+        CHECK(ordered.edit([&](PersonalWords &rows) {
+            reg.apply(rows, false);
+            return VIME_OK;
+        }) == VIME_OK);
+        Registry loaded{dict, false};
+        loaded.collect(ordered.words());
+        CHECK(loaded.serialize(false) == "你\tni\n好\thao\n");
+    }
+    // B-28 / B-29 / P2-004a: UTF-16LE BOM import, c=N / c=0 / swapped columns, and separate kind count.
+    {
+        Personal p("");
+        std::string utf16_tsv("\xff\xfe", 2);
+        std::u16string body = u"ni hao\t\u4f60\u597d\tc=3\n\u9519\tni\t0\n";
+        for (char16_t ch : body) {
+            utf16_tsv.push_back(char(ch & 0xff));
+            utf16_tsv.push_back(char(ch >> 8));
+        }
+        const auto imp_res = LearnedRequest{"import", "zh", "", "", base64(utf16_tsv)}.run(p, dict);
+        CHECK(imp_res == "{\"added\":1,\"skipped\":1}");
+        CHECK(p.edit([](PersonalWords &rows) {
+            rows[{VIME_JA, "かな", "かな", "仮名", VIME_REGISTERED}] = {1, 0};
+            rows[{VIME_JA, "かな", "かな", "仮名", VIME_SHORTCUT}] = {1, 0};
+            return VIME_OK;
+        }) == VIME_OK);
+        const auto sum_res = LearnedRequest{"summary", "all", "", "", ""}.run(p, dict);
+        CHECK(sum_res.starts_with("{\"dictionary\":2,\"learned\":1,"));
+    }
     CHECK(rejected(bytes));
     vime_dictionary_close(dict);
 }

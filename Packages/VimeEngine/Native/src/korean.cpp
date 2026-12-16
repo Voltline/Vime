@@ -292,7 +292,7 @@ std::vector<Suggestion> Hangul::compose(const Dictionary &dict, bool pad, bool a
     bool exact_known = false;
     bool has_prefix = false;
     bool valid_noun_particle = false;
-    if (keys.size() >= 2) {
+    if (keys.size() >= 1) {
         dict.lookup(VIME_KOREAN, reading, false, true, [&](const Word &w) {
             korean_match = true;
             if (w.key == reading) {
@@ -303,6 +303,8 @@ std::vector<Suggestion> Hangul::compose(const Dictionary &dict, bool pad, bool a
             add(w.text, w.cost, VIME_COMPLETION);
             return true;
         });
+    }
+    if (keys.size() >= 2) {
 
         size_t pcount = 0;
         dict.lookup(ko_noun, reading, false, false, [&](const Word &) {

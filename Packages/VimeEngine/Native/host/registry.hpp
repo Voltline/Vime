@@ -36,6 +36,7 @@ struct Registry {
     const vime_dictionary *dictionary;
     bool japanese;
     std::set<Registration> entries;
+    std::vector<Registration> order;
     unsigned skipped = 0;
     std::map<Registration, std::string> identifiers{};
 
@@ -64,12 +65,13 @@ struct Registry {
         }
         auto [entry, fresh] = entries.insert({reading, std::string(surface), shortcut});
         if (!fresh) ++skipped;
+        if (fresh) order.push_back(*entry);
         if (fresh && !id.empty()) {
             if (!valid_uuid(id)) throw VIME_INVALID_INPUT;
             for (auto &c : id) if (c >= 'a' && c <= 'f') c += 'A' - 'a';
             identifiers.emplace(*entry, std::move(id));
         }
-        if (entries.size() > 1024) throw VIME_OUT_OF_RANGE;
+        if (order.size() > 1024) throw VIME_OUT_OF_RANGE;
         return true;
     }
 
@@ -91,15 +93,26 @@ struct Registry {
         return k.language == language() && (k.kind == VIME_REGISTERED || (japanese && k.kind == VIME_SHORTCUT));
     }
     void collect(const PersonalWords &words) {
+        struct Item { uint32_t count; Registration row; std::string uuid; };
+        std::vector<Item> collected;
         for (const auto &[k, value] : words) if (owns(k)) {
-            auto it = entries.insert({k.reading, k.text, k.kind == VIME_SHORTCUT}).first;
-            if (!value.uuid.empty()) identifiers.emplace(*it, value.uuid);
+            collected.push_back({value.count, {k.reading, k.text, k.kind == VIME_SHORTCUT}, value.uuid});
+        }
+        std::stable_sort(collected.begin(), collected.end(), [](const Item &a, const Item &b) {
+            return std::tie(a.count, a.row) < std::tie(b.count, b.row);
+        });
+        for (auto &item : collected) {
+            auto [it, fresh] = entries.insert(item.row);
+            if (fresh) {
+                order.push_back(*it);
+                if (!item.uuid.empty()) identifiers.emplace(*it, std::move(item.uuid));
+            }
         }
     }
     std::string serialize(bool json = true) const {
         std::string body;
         std::set<std::string> ids;
-        for (const auto &row : entries) {
+        for (const auto &row : order) {
             if (!json) {
                 if (japanese) body += row.reading + "\t" + row.surface + (row.shortcut ? "\t短縮よみ\t\n" : "\t固有名詞\t\n");
                 else body += row.surface + "\t" + row.reading + "\n";
@@ -127,17 +140,24 @@ struct Registry {
         Registry combined{dictionary, japanese};
         if (merge) combined.collect(words);
         size_t previous = combined.entries.size();
-        for (const auto &entry : entries) {
-            if (combined.entries.insert(entry).second && identifiers.contains(entry))
-                combined.identifiers.emplace(entry, identifiers.at(entry));
+        for (const auto &entry : order) {
+            auto [it, fresh] = combined.entries.insert(entry);
+            if (fresh) {
+                combined.order.push_back(*it);
+                if (identifiers.contains(entry))
+                    combined.identifiers.emplace(*it, identifiers.at(entry));
+            }
         }
-        if (combined.entries.size() > 1024) throw VIME_OUT_OF_RANGE;
+        if (combined.order.size() > 1024) throw VIME_OUT_OF_RANGE;
         combined.serialize();
-        if (!merge) std::erase_if(words, [&](auto &entry) { return owns(entry.first); });
-        for (const auto &entry : entries) {
+        std::erase_if(words, [&](auto &entry) { return owns(entry.first); });
+        uint32_t seq = 0;
+        for (const auto &entry : combined.order) {
+            ++seq;
+            const auto uuid = combined.identifiers.contains(entry) ? combined.identifiers.at(entry) : std::string{};
             auto put = [&](const std::string &keys) {
-                words.try_emplace({language(), keys, entry.reading, entry.surface,
-                                   entry.shortcut ? VIME_SHORTCUT : VIME_REGISTERED}, PersonalValue{1, 0, identifiers.contains(entry) ? identifiers.at(entry) : std::string{}});
+                words[{language(), keys, entry.reading, entry.surface,
+                       entry.shortcut ? VIME_SHORTCUT : VIME_REGISTERED}] = PersonalValue{seq, 0, uuid};
             };
             if (japanese) put(entry.reading);
             else {
@@ -154,7 +174,9 @@ struct Registry {
 struct ExchangeFile {
     std::string path;
     ExchangeFile(std::string cache, std::string file, std::string_view prefix) : path(std::move(file)) {
+        while (cache.size() > 1 && cache.back() == '/') cache.pop_back();
         if (cache.ends_with("/vime")) cache.resize(cache.size() - 5);
+        else if (cache.ends_with("/vime-native")) cache.resize(cache.size() - 12);
         auto slash = path.rfind('/');
         if (cache.empty() || slash == path.npos || path.substr(0, slash) != cache ||
             !std::string_view(path).substr(slash + 1).starts_with(prefix)) throw VIME_INVALID_ARGUMENT;

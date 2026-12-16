@@ -124,13 +124,15 @@ def export_files(inputs, rows, out):
         elif kind == "ko":
             old_ko = load(path)
             old_words.update((item["surface"], item) for item in old_ko["words"])
+        elif kind == "ja_learned":
+            continue
         else:
             for entry in load(path)["entries"]:
                 normalized = next(records(kind, json.dumps(dict(version=1, entries=[entry])), Counter()))
                 ids[normalized[0], normalized[1], normalized[4], normalized[5]] = entry
 
     report = Counter()
-    phrases, japanese, words, learned = {}, [], [], {}
+    phrases, japanese, words, learned, ja_learned = {}, [], [], {}, {}
     for lang, kind, n, keys, reading, text, identifier in rows:
         prior = ids.get((lang, kind, reading, text))
         if lang == ZH and kind == REGISTERED:
@@ -143,6 +145,9 @@ def export_files(inputs, rows, out):
             original = prior["reading"] if prior else reading
             japanese.append(dict(id=identifier or identity(prior, "ja", mode, reading, text),
                                  reading=original, surface=text, kind=mode))
+        elif lang == JA and kind == LEARNED and n > 0:
+            jkey = reading, text
+            ja_learned[jkey] = max(ja_learned.get(jkey, 0), min(1000, n))
         elif lang == ZH and kind == LEARNED and re.fullmatch("[a-z]+( [a-z]+)*", reading):
             key = text, reading
             learned[key] = max(learned.get(key, 0), n)
@@ -166,8 +171,18 @@ def export_files(inputs, rows, out):
     write_json(out / "ko.json", old_ko)
     write_json(out / "ja.json", dict(version=1, entries=japanese))
     write_json(out / "zh.json", dict(version=1, entries=list(phrases.values())))
+    if ja_learned:
+        ja_entries = {
+            f"conversion|{reading}|{surface}": dict(
+                scope="conversion", reading=reading, surface=surface, confirmations=count
+            )
+            for (reading, surface), count in sorted(ja_learned.items())
+        }
+        write_json(out / "ja_learned.json", dict(version=2, entries=ja_entries))
+        report["learned_ja"] = len(ja_learned)
 
-    if any((out / name).stat().st_size > 1024 * 1024 for name in ("zh.json", "ja.json")):
+    size_checked = ["zh.json", "ja.json"] + (["ja_learned.json"] if ja_learned else [])
+    if any((out / name).stat().st_size > 1024 * 1024 for name in size_checked):
         raise ValueError("Legacy archive size exceeded")
 
     def tsv(name, keys, counts):
@@ -193,6 +208,8 @@ def rollback(root, tool, output):
             report = export_files(sources(root, ready["kinds"]), rows, temp)
             # Read the generated files back through the same importer before publishing.
             inputs = [(kind, temp / f"{kind}.json") for kind in ("zh", "ja", "ko")]
+            if (temp / "ja_learned.json").exists():
+                inputs.append(("ja_learned", temp / "ja_learned.json"))
             inputs.append(("learned", temp / "learned.tsv"))
             migrate(inputs, tool, temp / "preview.vusr", dry_run=True)
             write_json(temp / "ready.json", dict(version=1, files=manifest(temp), report=report))

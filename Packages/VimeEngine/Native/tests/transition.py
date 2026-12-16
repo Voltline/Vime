@@ -109,3 +109,25 @@ with tempfile.TemporaryDirectory() as directory:
     (published / "original" / "1").write_text("{}")
     reject(upgrade)
     reject(lambda: rollback(published, binary, root / "bad"))
+
+    # A1-10: Japanese learned entries export cleanly to ja_learned.json on rollback.
+    ja_root = root / "ja_pub"
+    ja_exp = root / "ja_exp"
+    ja_learned_src = root / "ja_src.json"
+    ja_learned_src.write_text(json.dumps(dict(
+        version=2,
+        entries=dict(a=dict(scope="conversion", reading="ニホン", surface="日本", confirmations=3)),
+    )))
+    ja_report = prepare([("ja_learned", ja_learned_src)], binary, ja_root)
+    assert ja_report["events"] == 1
+    subprocess.run(
+        [binary, ja_root / "native.vusr"],
+        input="VIME-EVENTS\t1\n9\t2\t2048\t2\tとうきょう\tとうきょう\t東京\n",
+        encoding="utf-8",
+        check=True,
+        stdout=subprocess.PIPE,
+    )
+    rb_report = rollback(ja_root, binary, ja_exp)
+    assert rb_report["learned_ja"] == 2 and rb_report.get("native_only", 0) == 0
+    ja_back = load(ja_exp / "ja_learned.json")
+    assert ja_back["version"] == 2 and len(ja_back["entries"]) == 2

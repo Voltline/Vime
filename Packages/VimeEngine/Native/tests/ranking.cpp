@@ -91,6 +91,43 @@ static void ranking(vime_dictionary *d) {
         CHECK(at(s, cal_slots[k]).text == cal_texts[k]);
     }
     vime_session_destroy(s);
+
+    // DIFF-067: learned Chinese phrases and mixed-English candidates remain pinned during vime_rank_finish.
+    {
+        vime_store *store = nullptr;
+        CHECK(vime_store_open(nullptr, &store) == VIME_OK);
+        CHECK(vime_session_create(d, VIME_ZH, &s) == VIME_OK);
+        CHECK(vime_session_set_store(s, store) == VIME_OK);
+        CHECK(vime_type(s, "nihao", 5) == VIME_OK);
+        const auto pick = at(s, 0);
+        CHECK(std::string_view(pick.text) == "你好");
+        CHECK(vime_select(s, pick.revision, 0, &commit) == VIME_OK);
+        CHECK(vime_acknowledge(s, pick.revision, 1) == VIME_OK);
+        vime_reset(s);
+        CHECK(vime_type(s, "nihao", 5) == VIME_OK);
+        CHECK(vime_candidate_flags(s, at(s, 0).revision, 0) & VIME_LEARNED);
+        CHECK(vime_rank_begin(s, 8, 1000000, &batch) == VIME_OK);
+        std::vector<int32_t> zh_scores(batch.count, INT32_MIN);
+        zh_scores[0] = INT32_MAX;
+        CHECK(vime_rank_finish(s, batch.revision, zh_scores.data(), batch.count) == VIME_OK);
+        CHECK(std::string_view(at(s, 0).text) == "你好");
+
+        vime_reset(s);
+        CHECK(vime_set_options(s, VIME_MIXED_ENGLISH) == VIME_OK);
+        CHECK(vime_type(s, "nihaoVime", 9) == VIME_OK);
+        const auto mix0 = at(s, 0);
+        const std::string mix0_text(mix0.text);
+        CHECK(vime_candidate_flags(s, mix0.revision, 0) & VIME_MIXED_ENGLISH);
+        CHECK(vime_rank_begin(s, 8, 1000000, &batch) == VIME_OK);
+        std::vector<int32_t> mix_scores(batch.count, INT32_MIN);
+        mix_scores[0] = INT32_MAX;
+        CHECK(vime_rank_finish(s, batch.revision, mix_scores.data(), batch.count) == VIME_OK);
+        CHECK(std::string_view(at(s, 0).text) == mix0_text);
+
+        vime_session_set_store(s, nullptr);
+        vime_session_destroy(s);
+        vime_store_close(store);
+    }
 }
 
 // The same immutable dictionary backs four languages. On every step compare

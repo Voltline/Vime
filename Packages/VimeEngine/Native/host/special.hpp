@@ -220,14 +220,73 @@ inline std::vector<std::string> chinese_candidates(std::string_view raw, const O
     return {};
 }
 
-inline std::vector<std::string> japanese_candidates(std::string_view reading, const Options &opt) {
-    if (reading.empty()) return {};
+inline std::vector<std::string> japanese_candidates(std::string_view reading, const Options &opt,
+                                                   std::string_view raw_keys = {}) {
+    if (reading.empty() && raw_keys.empty()) return {};
     std::string normalized(reading);
-    if (normalized.back() == 'n') normalized.replace(normalized.size() - 1, 1, "ん");
+    if (!normalized.empty() && normalized.back() == 'n')
+        normalized.replace(normalized.size() - 1, 1, "ん");
+    auto ascii_digits_only = [](std::string_view s) {
+        return !s.empty() && std::all_of(s.begin(), s.end(), [](unsigned char c) { return c >= '0' && c <= '9'; });
+    };
+    auto to_ascii_number = [](std::string_view utf8) {
+        std::string out;
+        for (size_t i = 0; i < utf8.size();) {
+            const unsigned char c = static_cast<unsigned char>(utf8[i]);
+            if (c < 0x80) {
+                out.push_back(char(c));
+                ++i;
+            } else if (i + 2 < utf8.size() && c == 0xEF && static_cast<unsigned char>(utf8[i + 1]) == 0xBC &&
+                       static_cast<unsigned char>(utf8[i + 2]) >= 0x90 && static_cast<unsigned char>(utf8[i + 2]) <= 0x99) {
+                out.push_back(char('0' + (static_cast<unsigned char>(utf8[i + 2]) - 0x90)));
+                i += 3;
+            } else {
+                return std::string{};
+            }
+        }
+        return out;
+    };
+    auto utf8_hiragana = [](std::string_view utf8) {
+        std::string out;
+        out.reserve(utf8.size());
+        for (size_t i = 0; i < utf8.size();) {
+            const unsigned char c = static_cast<unsigned char>(utf8[i]);
+            if (c < 0x80) { out.push_back(char(c)); ++i; continue; }
+            int n = (c < 0xE0) ? 2 : (c < 0xF0) ? 3 : 4;
+            if (i + size_t(n) > utf8.size()) return std::string{};
+            uint32_t cp = c & (0x3F >> (n - 1));
+            for (int j = 1; j < n; ++j) cp = (cp << 6) | (static_cast<unsigned char>(utf8[i + size_t(j)]) & 0x3F);
+            i += size_t(n);
+            if (cp >= 0xFF10 && cp <= 0xFF19) cp = '0' + (cp - 0xFF10);
+            else if (cp >= 0x30A1 && cp <= 0x30F6) cp -= 0x60;
+            if (cp < 0x80) out.push_back(char(cp));
+            else if (cp < 0x800) {
+                out.push_back(char(0xC0 | (cp >> 6)));
+                out.push_back(char(0x80 | (cp & 0x3F)));
+            } else if (cp < 0x10000) {
+                out.push_back(char(0xE0 | (cp >> 12)));
+                out.push_back(char(0x80 | ((cp >> 6) & 0x3F)));
+                out.push_back(char(0x80 | (cp & 0x3F)));
+            } else {
+                out.push_back(char(0xF0 | (cp >> 18)));
+                out.push_back(char(0x80 | ((cp >> 12) & 0x3F)));
+                out.push_back(char(0x80 | ((cp >> 6) & 0x3F)));
+                out.push_back(char(0x80 | (cp & 0x3F)));
+            }
+        }
+        return out;
+    };
     const auto now = current_clock(opt);
+    static constexpr std::string_view jp_wdays[] = {"日", "月", "火", "水", "木", "金", "土"};
+    std::vector<std::string> extra;
+    auto push_extra = [&](std::string s) {
+        if (!s.empty() && std::find(extra.begin(), extra.end(), s) == extra.end())
+            extra.push_back(std::move(s));
+    };
+
     if (normalized == "いま") {
         char buf1[16], buf2[32];
-        std::snprintf(buf1, sizeof(buf1), "%02d:%02d", now.hour, now.minute);
+        std::snprintf(buf1, sizeof(buf1), "%d:%02d", now.hour, now.minute);
         std::snprintf(buf2, sizeof(buf2), "%d時%d分", now.hour, now.minute);
         return {buf1, buf2};
     }
@@ -235,7 +294,6 @@ inline std::vector<std::string> japanese_candidates(std::string_view reading, co
         {"きょう", 0}, {"ほんじつ", 0}, {"あした", 1}, {"あす", 1}, {"みょうにち", 1},
         {"あさって", 2}, {"きのう", -1}, {"さくじつ", -1}, {"おととい", -2}
     };
-    static constexpr std::string_view jp_wdays[] = {"日", "月", "火", "水", "木", "金", "土"};
     for (const auto &entry : rel_days) {
         if (normalized != entry.reading) continue;
         const auto d = add_days(now, entry.delta);
@@ -247,21 +305,188 @@ inline std::vector<std::string> japanese_candidates(std::string_view reading, co
                                 std::string(jp_wdays[size_t(d.wday % 7)]) + ")";
         std::vector<std::string> out{slash, jp, mdw};
         const int ymd = d.year * 10000 + d.month * 100 + d.day;
-        if (ymd >= 20190501) {
-            const std::string reiwa = d.year == 2019 ? "元年" : std::to_string(d.year - 2018) + "年";
-            out.push_back("令和" + reiwa + std::to_string(d.month) + "月" + std::to_string(d.day) + "日");
-        }
+        auto push_era = [&](std::string_view era, int base_year) {
+            const std::string yr = d.year == base_year ? "元年" : std::to_string(d.year - base_year + 1) + "年";
+            out.push_back(std::string(era) + yr + std::to_string(d.month) + "月" + std::to_string(d.day) + "日");
+        };
+        if (ymd >= 20190501) push_era("令和", 2019);
+        else if (ymd >= 19890108) push_era("平成", 1989);
+        else if (ymd >= 19261225) push_era("昭和", 1926);
         return out;
     }
-    int year_delta = 0;
-    if (normalized == "ことし") year_delta = 0;
-    else if (normalized == "きょねん") year_delta = -1;
-    else if (normalized == "らいねん") year_delta = 1;
-    else return {};
-    const int year = now.year + year_delta;
-    std::vector<std::string> out{std::to_string(year) + "年"};
-    if (year == 2019) out.emplace_back("令和元年");
-    else if (year > 2019) out.emplace_back("令和" + std::to_string(year - 2018) + "年");
-    return out;
+    if (normalized == "ことし" || normalized == "きょねん" || normalized == "らいねん") {
+        const int year = now.year + (normalized == "ことし" ? 0 : normalized == "きょねん" ? -1 : 1);
+        std::vector<std::string> out{std::to_string(year) + "年"};
+        auto push_era = [&](std::string_view era, int base_year) {
+            out.emplace_back(std::string(era) + (year == base_year ? "元年" : std::to_string(year - base_year + 1) + "年"));
+        };
+        if (year >= 2019) push_era("令和", 2019);
+        else if (year >= 1989) push_era("平成", 1989);
+        else if (year >= 1926) push_era("昭和", 1926);
+        return out;
+    }
+
+    // 1. Calendar: Wareki <-> Seireki and M/D weekday.
+    const std::string hira = utf8_hiragana(normalized);
+    if (!hira.empty()) {
+        if (hira == "めいじがんねん") push_extra("1868年");
+        else if (hira == "たいしょうがんねん") push_extra("1912年");
+        else if (hira == "しょうわがんねん") push_extra("1926年");
+        else if (hira == "へいせいがんねん") push_extra("1989年");
+        else if (hira == "れいわがんねん") push_extra("2019年");
+        else if (hira.ends_with("ねん")) {
+            std::string_view body(hira);
+            body.remove_suffix(6); // "ねん"
+            auto parse_1_or_2 = [&](std::string_view s, int &val) {
+                if (s.empty() || s.size() > 2 || !ascii_digits_only(s)) return false;
+                val = 0;
+                for (char c : s) val = val * 10 + (c - '0');
+                return val > 0;
+            };
+            static constexpr struct { std::string_view pfx; int base; } eras[] = {
+                {"れいわ", 2018}, {"へいせい", 1988}, {"しょうわ", 1925},
+                {"たいしょう", 1911}, {"めいじ", 1867}
+            };
+            int n = 0;
+            for (const auto &e : eras) {
+                if (body.starts_with(e.pfx) && parse_1_or_2(body.substr(e.pfx.size()), n)) {
+                    push_extra(std::to_string(e.base + n) + "年");
+                    break;
+                }
+            }
+            if (body.size() == 4 && ascii_digits_only(body)) {
+                int y = 0;
+                for (char c : body) y = y * 10 + (c - '0');
+                if (y == 2019) { push_extra("令和元年"); push_extra("平成31年"); }
+                else if (y >= 2020 && y <= 2099) push_extra("令和" + std::to_string(y - 2018) + "年");
+                else if (y == 1989) { push_extra("平成元年"); push_extra("昭和64年"); }
+                else if (y >= 1990 && y <= 2018) push_extra("平成" + std::to_string(y - 1988) + "年");
+                else if (y == 1926) { push_extra("昭和元年"); push_extra("大正15年"); }
+                else if (y >= 1927 && y <= 1988) push_extra("昭和" + std::to_string(y - 1925) + "年");
+                else if (y == 1912) { push_extra("大正元年"); push_extra("明治45年"); }
+                else if (y >= 1913 && y <= 1925) push_extra("大正" + std::to_string(y - 1911) + "年");
+                else if (y == 1868) { push_extra("明治元年"); push_extra("慶應4年"); }
+                else if (y >= 1869 && y <= 1911) push_extra("明治" + std::to_string(y - 1867) + "年");
+            }
+        }
+    }
+    const std::string_view target = !raw_keys.empty() ? raw_keys : std::string_view(normalized);
+    if (auto slash = target.find('/'); slash != target.npos && slash > 0 && slash + 1 < target.size()) {
+        auto ms = target.substr(0, slash), ds = target.substr(slash + 1);
+        if (ms.size() <= 2 && ds.size() <= 2 && ascii_digits_only(ms) && ascii_digits_only(ds)) {
+            int m = 0, d = 0;
+            for (char c : ms) m = m * 10 + (c - '0');
+            for (char c : ds) d = d * 10 + (c - '0');
+            if (m >= 1 && m <= 12 && d >= 1 && d <= month_days(now.year, m)) {
+                push_extra(std::to_string(m) + "月" + std::to_string(d) + "日(" +
+                           std::string(jp_wdays[size_t(day_of_week(now.year, m, d) % 7)]) + ")");
+            }
+        }
+    }
+
+    // 2. TimeExpression (3/4 ASCII digits) & CommaSeparatedNumber (>3 integer digits).
+    const std::string num_str = ascii_digits_only(target) ? std::string(target) : to_ascii_number(reading);
+    if (num_str.size() == 3 && ascii_digits_only(num_str)) {
+        int h = num_str[0] - '0';
+        int m = (num_str[1] - '0') * 10 + (num_str[2] - '0');
+        if (m >= 0 && m <= 59) {
+            char buf[16];
+            std::snprintf(buf, sizeof(buf), "%d:%02d", h, m);
+            push_extra(buf);
+        }
+    } else if (num_str.size() == 4 && ascii_digits_only(num_str)) {
+        int h = (num_str[0] - '0') * 10 + (num_str[1] - '0');
+        int m = (num_str[2] - '0') * 10 + (num_str[3] - '0');
+        if (h >= 0 && h <= 24 && m >= 0 && m <= 59) {
+            char buf[16];
+            std::snprintf(buf, sizeof(buf), "%02d:%02d", h, m);
+            push_extra(buf);
+        }
+    }
+    if (!target.empty()) {
+        std::string_view body = target;
+        bool neg = false;
+        if (body.front() == '-') { neg = true; body.remove_prefix(1); }
+        auto dot = body.find('.');
+        auto int_part = body.substr(0, dot);
+        auto frac_part = dot == body.npos ? std::string_view{} : body.substr(dot + 1);
+        if (int_part.size() > 3 && int_part.size() <= 24 && ascii_digits_only(int_part) &&
+            (dot == body.npos || (!frac_part.empty() && frac_part.find('.') == frac_part.npos && ascii_digits_only(frac_part)))) {
+            std::string formatted;
+            if (neg) formatted.push_back('-');
+            for (size_t i = 0; i < int_part.size(); ++i) {
+                if (i && (int_part.size() - i) % 3 == 0) formatted.push_back(',');
+                formatted.push_back(int_part[i]);
+            }
+            if (dot != body.npos) {
+                formatted.push_back('.');
+                formatted.append(frac_part);
+            }
+            push_extra(std::move(formatted));
+        }
+    }
+
+    // 3. Unicode (u+XXXX / U+XXXX / uXXXX / UXXXX).
+    if (!raw_keys.empty() && std::all_of(raw_keys.begin(), raw_keys.end(),
+                                         [](unsigned char c) { return c >= 0x20 && c < 0x7F; })) {
+        if (raw_keys.front() == 'u' || raw_keys.front() == 'U') {
+            const bool has_plus = raw_keys.size() >= 2 && raw_keys[1] == '+';
+            auto hex = raw_keys.substr(has_plus ? 2 : 1);
+            if (!hex.empty() && (has_plus || hex.size() >= 4) && hex.size() <= 6) {
+                uint32_t cp = 0;
+                bool ok = true;
+                for (char ch : hex) {
+                    int v = -1;
+                    if (ch >= '0' && ch <= '9') v = ch - '0';
+                    else if (ch >= 'a' && ch <= 'f') v = 10 + (ch - 'a');
+                    else if (ch >= 'A' && ch <= 'F') v = 10 + (ch - 'A');
+                    else { ok = false; break; }
+                    cp = (cp << 4) | uint32_t(v);
+                }
+                if (ok && cp >= 0x20 && !(cp >= 0x7F && cp <= 0x9F) &&
+                    !(cp >= 0xD800 && cp <= 0xDFFF) && cp <= 0x10FFFF) {
+                    std::string ch;
+                    if (cp < 0x80) ch.push_back(char(cp));
+                    else if (cp < 0x800) {
+                        ch.push_back(char(0xC0 | (cp >> 6)));
+                        ch.push_back(char(0x80 | (cp & 0x3F)));
+                    } else if (cp < 0x10000) {
+                        ch.push_back(char(0xE0 | (cp >> 12)));
+                        ch.push_back(char(0x80 | ((cp >> 6) & 0x3F)));
+                        ch.push_back(char(0x80 | (cp & 0x3F)));
+                    } else {
+                        ch.push_back(char(0xF0 | (cp >> 18)));
+                        ch.push_back(char(0x80 | ((cp >> 12) & 0x3F)));
+                        ch.push_back(char(0x80 | ((cp >> 6) & 0x3F)));
+                        ch.push_back(char(0x80 | (cp & 0x3F)));
+                    }
+                    push_extra(std::move(ch));
+                }
+            }
+        }
+        // 4. EmailAddress (@domain completion).
+        if (auto at = raw_keys.rfind('@'); at != raw_keys.npos) {
+            auto local = raw_keys.substr(0, at);
+            auto domain_prefix = raw_keys.substr(at);
+            const bool valid_local = std::all_of(local.begin(), local.end(), [](unsigned char c) {
+                return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                       (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-' || c == '+';
+            });
+            if (valid_local) {
+                static constexpr std::string_view domains[] = {
+                    "@gmail.com", "@icloud.com", "@yahoo.co.jp", "@au.com", "@docomo.ne.jp",
+                    "@excite.co.jp", "@ezweb.ne.jp", "@googlemail.com", "@hotmail.co.jp", "@hotmail.com",
+                    "@i.softbank.jp", "@live.jp", "@me.com", "@mineo.jp", "@nifty.com",
+                    "@outlook.com", "@outlook.jp", "@softbank.ne.jp", "@yahoo.ne.jp", "@ybb.ne.jp",
+                    "@ymobile.ne.jp"
+                };
+                for (auto dom : domains) {
+                    if (dom.starts_with(domain_prefix))
+                        push_extra(std::string(local) + std::string(dom));
+                }
+            }
+        }
+    }
+    return extra;
 }
 } // namespace vime::special

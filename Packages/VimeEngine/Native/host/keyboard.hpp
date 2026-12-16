@@ -105,7 +105,7 @@ struct KeyLabels {
         static constexpr Hold tones[] = {
             {'a',U"āáǎà"}, {'e',U"ēéěè"}, {'i',U"īíǐì"}, {'o',U"ōóǒò"}, {'u',U"ūúǔù"}, {'v',U"üǖǘǚǜ"}
         };
-        if (layout == VIME_ZH) for (auto [key, values] : tones) put(holds, key, characters(values));
+        if (layout == VIME_ZH || layout == VIME_SHUANGPIN) for (auto [key, values] : tones) put(holds, key, characters(values));
         if (layout == VIME_ENGLISH) for (auto [key, values] : accents) put(holds, key, characters(values));
         return "\"swipes\":{" + swipes + "},\"holds\":{" + holds + "},\"keys\":{" + layout_keys(layout, dictionary)
             + "},\"comma\":" + quote(punctuation_mark(language, preferences, false))

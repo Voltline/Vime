@@ -38,16 +38,41 @@ class SentMessage {
         return breaks.find(c) != breaks.npos;
     }
 
+    static bool decode_text(std::string_view bytes, std::u32string &out) {
+        out.clear();
+        for (size_t i = 0; i < bytes.size();) {
+            const auto lead = static_cast<uint8_t>(bytes[i++]);
+            if (lead < 0x80) {
+                if ((lead < 0x20 && lead != '\t' && lead != '\n' && lead != '\r') || lead == 0x7f) return false;
+                out.push_back(lead);
+                continue;
+            }
+            if (lead < 0xc2 || lead > 0xf4) return false;
+            const unsigned extra = lead < 0xe0 ? 1 : lead < 0xf0 ? 2 : 3;
+            char32_t scalar = lead & (0x3f >> extra);
+            if (bytes.size() - i < extra) return false;
+            for (unsigned j = 0; j < extra; ++j) {
+                const auto byte = static_cast<uint8_t>(bytes[i++]);
+                if ((byte & 0xc0) != 0x80) return false;
+                scalar = (scalar << 6) | (byte & 0x3f);
+            }
+            if ((extra == 2 && scalar < 0x800) || (extra == 3 && scalar < 0x10000) ||
+                (scalar >= 0xd800 && scalar <= 0xdfff) || scalar > 0x10ffff) return false;
+            out.push_back(scalar);
+        }
+        return true;
+    }
+
     static bool all_whitespace(std::string_view s) {
         std::u32string u;
-        if (!decode(s, u)) return false;
+        if (!decode_text(s, u)) return false;
         for (char32_t c : u) if (!is_space(c)) return false;
         return true;
     }
 
     static std::string trim_and_tail(std::string_view s) {
         std::u32string u;
-        if (!decode(s, u)) return {};
+        if (!decode_text(s, u)) return {};
         size_t start = 0, end = u.size();
         while (start < end && is_space(u[start])) ++start;
         while (end > start && is_space(u[end - 1])) --end;
@@ -58,7 +83,7 @@ class SentMessage {
 
     static std::string build_context(std::string_view message) {
         std::u32string u;
-        if (!decode(message, u)) return {};
+        if (!decode_text(message, u)) return {};
         while (!u.empty() && is_trailing_punct(u.back())) u.pop_back();
         if (u.empty()) return {};
         size_t start = u.size();

@@ -8,7 +8,7 @@ from language_pack import (
     DIGITS, FINALS, FLOOR_WORD, time_phrases, double_pinyin, toneless, zhuyin, jamo,
     is_extended_cjk, downweight_digest, mandarin,
     load_glyph_ranges, glyphs_supported, load_zh_supplements, load_zh_downweights,
-    load_ja_supplements, load_ja_orthography,
+    load_ja_supplements, load_ja_orthography, load_ja_preferred,
     load_zh_collocations, load_zh_web_collocations, load_zh_bangumi,
     numbered_syllable, rank_scale, map_wanxiang_weight, zh_cost,
 )
@@ -78,8 +78,19 @@ class ReadingTests(unittest.TestCase):
             ])
 
             ortho = root / "ortho.json"
-            ortho.write_text('[{"reading":"あいすらんど","preferred":"アイスランド","alternatives":["愛斯蘭"],"weight":1.2}]', encoding="utf-8")
-            self.assertEqual(load_ja_orthography(ortho), {("あいすらんど", "愛斯蘭"): 1800})
+            ortho.write_text(
+                '[{"reading":"あいすらんど","preferred":"アイスランド","alternatives":["愛斯蘭"],"weight":1.2},'
+                '{"reading":"わるふざけ","preferred":"わるふざけ","alternatives":["悪ふざけ"],"authority":"atejiGuidance","weight":1.4}]',
+                encoding="utf-8",
+            )
+            self.assertEqual(load_ja_orthography(ortho), {
+                ("あいすらんど", "愛斯蘭"): 1800,
+                ("わるふざけ", "悪ふざけ"): 2100,
+            })
+            self.assertEqual(load_ja_preferred(ortho), {
+                ("あいすらんど", "アイスランド"): (240, ("愛斯蘭",)),
+                ("わるふざけ", "わるふざけ"): (280, ("悪ふざけ",)),
+            })
 
             col = root / "col.txt"
             col.write_text("# words: 1000\n我 的\t10\n", encoding="utf-8")

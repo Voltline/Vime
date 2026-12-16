@@ -22,7 +22,7 @@ public final class NativeInputSession: KeyboardInputSession {
 
     private(set) var frame: NativeFrame?
     private var preferences: NativePreferences = {
-        var initial: NativePreferences = [.phraseSuggestions, .disableJapaneseNumberForms]
+        var initial: NativePreferences = [.phraseSuggestions]
         if LearningExclusionPolicy.isActive() { initial.insert(.regionCN) }
         return initial
     }()
@@ -75,6 +75,8 @@ public final class NativeInputSession: KeyboardInputSession {
     private var lastInserted: String?
     /// Tracks committed text locally so offline reconversion still knows what was inserted when `leftContextProvider` is nil.
     private var committedLeftContext = ""
+    private var previousFramePreedit = ""
+    private var reconversionLayout: (layout: ChineseKeyboardLayout, shuangpin: ShuangpinScheme, typing: Bool)?
 
     /// Model ranking: Chinese has its own switch, Japanese follows the
     /// shared ranking mode, as in the old sessions.
@@ -150,26 +152,26 @@ public final class NativeInputSession: KeyboardInputSession {
     }
 
     /// Keeps `next` as the current frame and returns its edits.
-    private func accept(_ next: NativeFrame) -> [KeyboardEdit] {
+    private func accept(_ next: NativeFrame, preserveStripGeneration: Bool = false) -> [KeyboardEdit] {
+        previousFramePreedit = frame?.composing == true ? (frame?.preedit ?? "") : ""
         frame = next
         if language != .english {
             englishMode = next.language == "english"
         }
         stateRevision += 1
-        stripGeneration += 1
-        rankedFrom = nil
-        presentations = next.candidates.enumerated().map { index, candidate in
-            Self.presentation(candidate, token: CandidateSelectionToken(
-                sessionID: sessionID, generation: stripGeneration, index: index,
-                kind: next.composing ? .composition : .suggestion))
+        if !preserveStripGeneration {
+            stripGeneration += 1
         }
+        rankedFrom = nil
+        presentations = Self.stripPresentations(for: next, sessionID: sessionID, generation: stripGeneration)
         if isPanelExpanded {
             if next.composing, let list = try? host.send("expandedCandidates", value: 512) {
                 expandedGeneration += 1
+                let origRaw = list.language == "japanese" ? list.raw : nil
                 let items = list.candidates.enumerated().map { index, candidate in
                     Self.presentation(candidate, token: CandidateSelectionToken(
                         sessionID: sessionID, generation: expandedGeneration, index: index,
-                        kind: .composition))
+                        kind: .composition), originalInput: origRaw)
                 }
                 expanded = (expandedGeneration, list, items)
             } else {
@@ -260,10 +262,21 @@ public final class NativeInputSession: KeyboardInputSession {
               let job = try? host.beginRanking(frame, budgetMicroseconds: Int32(NativeModelRanking.deadline * 1_000_000))
         else { return }
         let japanese = language == .japanese
-        let context = String((leftContextProvider?() ?? "").suffix(64))
+        var rawCtx = leftContextProvider?() ?? committedLeftContext
+        if !japanese {
+            let pre = frame.preedit.replacingOccurrences(of: "\u{2006}", with: "")
+            let chosenPrefix = String(pre.prefix { !$0.isASCII })
+            if !chosenPrefix.isEmpty && !rawCtx.hasSuffix(chosenPrefix) {
+                rawCtx += chosenPrefix
+            }
+        }
+        var context = VimeLanguageModel.sentenceContext(rawCtx)
+        if !japanese && frame.traditional {
+            context = simplified(context)
+        }
         let fromState = stateRevision
         let fromGen = stripGeneration
-        let before = presentations.map(\.text)
+        let before = frame.candidates.map(\.text)
         ranking = Task { [weak self] in
             guard let costs = await NativeModelRanking.costs(for: job, japanese: japanese, context: context),
                   !Task.isCancelled, let self, self.allowsLearning, !self.isPanelExpanded,
@@ -273,6 +286,15 @@ public final class NativeInputSession: KeyboardInputSession {
             self.rankedFrom = (fromGen, before)
             self.onCandidatesChange?()
         }
+    }
+
+    private func effectiveLeftContext(after word: String) -> String {
+        var left = leftContextProvider?() ?? ""
+        if left.isEmpty { left = committedLeftContext }
+        if !previousFramePreedit.isEmpty && left.hasSuffix(previousFramePreedit) {
+            left.removeLast(previousFramePreedit.count)
+        }
+        return left.hasSuffix(word) ? left : left + word
     }
 
     /// After a Chinese commit, the model reorders the dictionary's next
@@ -287,8 +309,7 @@ public final class NativeInputSession: KeyboardInputSession {
            frame.revision > 0,
            let word = Self.insertedText(of: frame) {
             let rev = frame.revision
-            let left = leftContextProvider?() ?? ""
-            let combined = left.hasSuffix(word) ? left : left + word
+            let combined = effectiveLeftContext(after: word)
             let tailCtx = String(combined.unicodeScalars.suffix(8))
             guard !japaneseBlockedOrExcluded(word, regionCN: regionCN),
                   !japaneseBlockedOrExcluded(tailCtx, regionCN: regionCN) else { return }
@@ -297,7 +318,7 @@ public final class NativeInputSession: KeyboardInputSession {
             guard !prompt.isEmpty else { return }
             let fromState = stateRevision
             let fromGen = stripGeneration
-            let before = presentations.map(\.text)
+            let before = frame.candidates.map(\.text)
             let req = ChineseCandidateRanking.Request(
                 deadline: ProcessInfo.processInfo.systemUptime + ChineseModelSuggestions.deadline)
             suggestionRequest = req
@@ -305,15 +326,18 @@ public final class NativeInputSession: KeyboardInputSession {
             let exclusions = exclusionList
             JapaneseCandidateWorker.modelQueue.async { [weak self] in
                 let storage = JapaneseCandidateWorker.LanguageModelStorage.shared
-                guard !req.isCancelled, storage.isReady(for: .japanese), !storage.isSuspended,
-                      let v6 = storage.japaneseV6Model,
+                guard !req.isCancelled, !storage.isSuspended else { return }
+                let warm = storage.isReady(for: .japanese)
+                let loaded = storage.japaneseV6Model
+                guard warm, let v6 = loaded,
                       let scored = try? v6.scoredNextWords(prompt: prompt, history: baseWords,
                                                            cancelled: { req.isCancelled || storage.isSuspended }),
                       !req.isCancelled else { return }
-                var ordered = (scored.generated + scored.history)
+                var ordered = baseWords
+                let rankedV6 = (scored.generated + scored.history)
                     .sorted { $0.logProbabilitySum > $1.logProbabilitySum }
                     .map(\.text)
-                for item in baseWords where !ordered.contains(item) { ordered.append(item) }
+                for item in rankedV6 where !ordered.contains(item) { ordered.append(item) }
                 var deduped: [String] = []
                 for cand in ordered {
                     if cand.isEmpty || cand == word || deduped.contains(cand) { continue }
@@ -330,6 +354,9 @@ public final class NativeInputSession: KeyboardInputSession {
                     guard let self, self.allowsLearning, self.preferences.contains(.phraseSuggestions),
                           self.stateRevision == fromState, self.engine.owner === self,
                           !req.isCancelled else { return }
+                    if let nowLeft = self.leftContextProvider?(), !nowLeft.isEmpty, !nowLeft.hasSuffix(word) {
+                        return
+                    }
                     let regionNow = self.currentRegionCN()
                     let finalWords = deduped.filter { cand in
                         !self.japaneseBlockedOrExcluded(cand, regionCN: regionNow) &&
@@ -340,8 +367,10 @@ public final class NativeInputSession: KeyboardInputSession {
                                                          text: finalWords.joined(separator: "\n"),
                                                          revision: rev)
                     else { return }
-                    _ = self.accept(next)
-                    self.rankedFrom = (fromGen, before)
+                    _ = self.accept(next, preserveStripGeneration: !baseWords.isEmpty)
+                    if baseWords.isEmpty {
+                        self.rankedFrom = (fromGen, before)
+                    }
                     self.onCandidatesChange?()
                 }
             }
@@ -353,7 +382,11 @@ public final class NativeInputSession: KeyboardInputSession {
               let word = Self.insertedText(of: frame), word.unicodeScalars.last.map(Self.isHan) == true
         else { return }
         let rev = frame.revision
-        let left = leftContextProvider?() ?? ""
+        var left = leftContextProvider?() ?? ""
+        if left.isEmpty { left = committedLeftContext }
+        if !previousFramePreedit.isEmpty && left.hasSuffix(previousFramePreedit) {
+            left.removeLast(previousFramePreedit.count)
+        }
         let combined = left.hasSuffix(word) ? left : left + word
         let tailCtx = String(combined.unicodeScalars.suffix(8))
         guard !chineseBlockedOrExcluded(word, regionCN: regionCN),
@@ -370,15 +403,30 @@ public final class NativeInputSession: KeyboardInputSession {
         }
         let fromState = stateRevision
         let fromGen = stripGeneration
-        let before = presentations.map(\.text)
+        let before = frame.candidates.map(\.text)
         ChineseModelSuggestions.rank(word: wordSimp, context: context, rime: dictionary,
                                      limit: ChineseInputSession.suggestionLimit, display: display) { [weak self] ranked in
             guard let self, self.allowsLearning, self.preferences.contains(.phraseSuggestions),
                   let ranked, !ranked.isEmpty, self.stateRevision == fromState, self.engine.owner === self else { return }
+            if let nowLeft = self.leftContextProvider?(), !nowLeft.isEmpty, !nowLeft.hasSuffix(word) {
+                return
+            }
             let regionNow = self.currentRegionCN()
+            let baseTexts = dictionary.map(\.text)
             var seen = Set<String>()
             var filtered: [String] = []
+            for base in baseTexts {
+                let simpBase = traditional ? self.simplified(base) : base
+                if base.isEmpty || self.chineseBlockedOrExcluded(base, regionCN: regionNow) ||
+                    self.chineseBlockedOrExcluded(tailCtx + base, regionCN: regionNow) ||
+                    self.chineseBlockedOrExcluded(simpBase, regionCN: regionNow) ||
+                    self.chineseBlockedOrExcluded(tailCtx + simpBase, regionCN: regionNow) {
+                    continue
+                }
+                if seen.insert(base).inserted { filtered.append(base) }
+            }
             for item in ranked {
+                if filtered.count >= ChineseInputSession.suggestionLimit { break }
                 let candidateText = item.text
                 let checkKey = item.genuine.isEmpty ? candidateText : item.genuine
                 if candidateText.isEmpty || self.chineseBlockedOrExcluded(candidateText, regionCN: regionNow) ||
@@ -389,13 +437,15 @@ public final class NativeInputSession: KeyboardInputSession {
                 }
                 if seen.insert(candidateText).inserted { filtered.append(candidateText) }
             }
-            guard !filtered.isEmpty, filtered != dictionary.map(\.text),
+            guard !filtered.isEmpty, filtered != baseTexts,
                   let next = try? self.host.send("setSuggestions",
                                                  text: filtered.joined(separator: "\n"),
                                                  revision: rev)
             else { return }
-            _ = self.accept(next)
-            self.rankedFrom = (fromGen, before)
+            _ = self.accept(next, preserveStripGeneration: !baseTexts.isEmpty)
+            if baseTexts.isEmpty {
+                self.rankedFrom = (fromGen, before)
+            }
             self.onCandidatesChange?()
         }
     }
@@ -481,21 +531,57 @@ public final class NativeInputSession: KeyboardInputSession {
         return text.isEmpty ? nil : text
     }
 
-    static func presentation(_ candidate: NativeFrame.Candidate, token: CandidateSelectionToken) -> CandidatePresentation {
+    static func presentation(_ candidate: NativeFrame.Candidate, token: CandidateSelectionToken,
+                             originalInput: String? = nil) -> CandidatePresentation {
         let source: CandidateSource = token.kind == .suggestion ? .contextPrediction
+            : candidate.emoji == true ? .emoji
+            : candidate.special == true ? .specialConversion
             : candidate.suggestion == true ? .prediction
             : candidate.correction == true ? .typoCorrection : .conversion
         let correction: CorrectionSuggestion? = {
             guard candidate.correction == true,
                   let orig = candidate.originalReading, let sugg = candidate.suggestedReading,
                   !orig.isEmpty, !sugg.isEmpty else { return nil }
-            return CorrectionSuggestion(originalReading: orig, suggestedReading: sugg,
-                                        correctedRomanInput: nil, kind: .phonetic, rangeOffset: 0,
-                                        rangeLength: orig.count, rangeUnit: .kanaReading, errorCost: 1)
+            let kind = candidate.correctionKind.flatMap(CorrectionKind.init(rawValue:)) ?? .phonetic
+            let unit: CorrectionSuggestion.Unit = candidate.correctionRomanUnit == true ? .romanInput : .kanaReading
+            var soundEdits: [CorrectionSoundEdit] = []
+            if kind == .phonetic {
+                let origChars = Array(orig), suggChars = Array(sugg)
+                if origChars.count == suggChars.count {
+                    for idx in origChars.indices where origChars[idx] != suggChars[idx] {
+                        soundEdits.append(CorrectionSoundEdit(offset: idx, original: String(origChars[idx]),
+                                                              replacement: String(suggChars[idx])))
+                    }
+                }
+            }
+            var item = CorrectionSuggestion(
+                originalReading: orig, suggestedReading: sugg,
+                correctedRomanInput: candidate.correctedRoman, kind: kind,
+                rangeOffset: candidate.correctionOffset ?? 0,
+                rangeLength: candidate.correctionLength ?? orig.count,
+                rangeUnit: unit, errorCost: candidate.correctionCost ?? 1,
+                originalInput: originalInput,
+                method: soundEdits.count >= 2 ? "phoneticPair" : "topologyOrPhonetic")
+            item.soundEdits = soundEdits
+            return item
         }()
         return CandidatePresentation(text: candidate.text, source: source, consumedInputCount: candidate.consumed,
                                      correction: correction, selectionToken: token,
                                      detailAnnotation: candidate.note ?? candidate.hint, rubyReading: candidate.ruby)
+    }
+
+    private static func stripPresentations(for frame: NativeFrame, sessionID: UUID,
+                                           generation: Int) -> [CandidatePresentation] {
+        let origRaw = frame.language == "japanese" ? frame.raw : nil
+        return frame.candidates.enumerated().compactMap { index, candidate in
+            if frame.composing, let note = candidate.note,
+               note.hasPrefix("半角片假名") || note.hasPrefix("全角英数字") {
+                return nil
+            }
+            return presentation(candidate, token: CandidateSelectionToken(
+                sessionID: sessionID, generation: generation, index: index,
+                kind: frame.composing ? .composition : .suggestion), originalInput: origRaw)
+        }
     }
 
     // MARK: State
@@ -515,6 +601,7 @@ public final class NativeInputSession: KeyboardInputSession {
                 compositionSpaceTitle: nil)
         case .japanese:
             var symbols = Set(frame?.compositionSymbols ?? []).union(["'", "-", "ー", "@"])
+            if composing { symbols.formUnion([":", "%", "/"]) }
             let rawLower = (frame?.raw ?? "").lowercased()
             if rawLower.hasPrefix("u") { symbols.insert("+") }
             if rawLower.contains("@") { symbols.insert(".") }
@@ -523,7 +610,7 @@ public final class NativeInputSession: KeyboardInputSession {
                 primaryVariantAccessibilityLabel: KeyboardInputTraits.Titles.switchKana,
                 prolongedInput: frame?.prolonged ?? "ー",
                 compositionInputSymbols: symbols,
-                convertsNumbers: frame?.convertsNumbers == true,
+                convertsNumbers: frame?.convertsNumbers ?? !preferences.contains(.disableJapaneseNumberForms),
                 comma: frame?.comma ?? "、", period: frame?.period ?? "。",
                 compositionSpaceTitle: (frame?.space == "次候補" || selectedIndex != nil)
                     ? KeyboardInputTraits.Titles.nextCandidate : KeyboardInputTraits.Titles.convert,
@@ -549,8 +636,12 @@ public final class NativeInputSession: KeyboardInputSession {
     public var raw: String { isComposing ? (frame?.raw ?? composition) : "" }
     public var markedText: KeyboardPreedit? {
         guard let frame, frame.composing else { return nil }
-        return KeyboardPreedit(text: frame.preedit, selectedRange: frame.selectedRange)
-            ?? KeyboardPreedit(text: frame.preedit)
+        let shown = frame.language == "chinese" &&
+            ["nineKey", "shuangpin", "jyutping"].contains(frame.chineseLayout)
+            ? frame.preedit.replacingOccurrences(of: " ", with: "\u{2006}")
+            : frame.preedit
+        return KeyboardPreedit(text: shown, selectedRange: frame.selectedRange)
+            ?? KeyboardPreedit(text: shown)
     }
     public var candidatePresentations: [CandidatePresentation] { isComposing ? presentations : [] }
     public var stripPresentations: [CandidatePresentation] { presentations }
@@ -580,6 +671,9 @@ public final class NativeInputSession: KeyboardInputSession {
     // MARK: Typing
 
     public func type(_ text: String) -> [KeyboardEdit] {
+        if let held = reconversionLayout, !held.typing, !(text == "'" && isComposing) {
+            return restoreReconversionLayout(confirming: true) + type(text)
+        }
         activate()
         flushConfirmedLearningIfReady()
         let started = ProcessInfo.processInfo.systemUptime
@@ -613,7 +707,7 @@ public final class NativeInputSession: KeyboardInputSession {
     public func space() -> [KeyboardEdit] { run("space") }
     public func space(alternateWidth: Bool) -> [KeyboardEdit] { run(alternateWidth ? "spaceAlternate" : "space") }
     public func enter() -> [KeyboardEdit] { run("enter") }
-    public func confirm() -> [KeyboardEdit] { run("confirm") }
+    public func confirm() -> [KeyboardEdit] { isComposing ? run("confirmUnit") : [] }
     public func confirmAll() -> [KeyboardEdit] { isComposing ? run("confirm") : [] }
     public func insertLiteral(_ text: String) -> [KeyboardEdit] { run("insertLiteral", text: text) }
     public func dismissSuggestions() { run("dismissSuggestions") }
@@ -623,16 +717,27 @@ public final class NativeInputSession: KeyboardInputSession {
     public func replaceLastKana(_ transform: (Character) -> Character?) -> [KeyboardEdit]? {
         guard language == .japanese, frame?.language == "japanese", isComposing, selectedIndex == nil,
               let reading = frame?.range?.replacingOccurrences(of: "｜", with: ""),
-              let last = reading.last, let next = transform(last) else { return nil }
+              let rawLast = reading.last else { return nil }
+        let last: Character = {
+            guard rawLast.unicodeScalars.count == 1, let scalar = rawLast.unicodeScalars.first,
+                  (0x30A1...0x30F4).contains(scalar.value),
+                  let hira = UnicodeScalar(scalar.value - 0x60) else { return rawLast }
+            return Character(hira)
+        }()
+        guard let next = transform(last) else { return nil }
         return run("replaceLastKana", text: String(next))
     }
 
     public func acceptsCompositionSymbol(_ text: String) -> Bool {
-        guard isComposing else { return false }
+        guard isComposing, frame?.language == "chinese" else { return false }
         if inputTraits.compositionInputSymbols.contains(text) { return true }
+        if frame?.chineseLayout == "fullPinyin", let raw = frame?.raw,
+           raw == "v" || (raw.hasPrefix("v") && raw.dropFirst().allSatisfy { ("0"..."9").contains($0) || $0 == "." }) {
+            return ChineseSpecialConversions.canAppendToVBuffer(raw, text: text)
+        }
         // Digits join Chinese input (nihao1, v123), as in the old session;
         // nine-key has its own digits.
-        return frame?.language == "chinese" && frame?.chineseLayout != "nineKey"
+        return frame?.chineseLayout != "nineKey"
             && !text.isEmpty && text.unicodeScalars.allSatisfy { ("0"..."9").contains($0) }
     }
 
@@ -676,12 +781,24 @@ public final class NativeInputSession: KeyboardInputSession {
         var index = token.index
         // Tapped on the list just before the model reordered it.
         if let rankedFrom, token.generation == rankedFrom.generation, rankedFrom.texts.indices.contains(index),
-           let moved = presentations.firstIndex(where: { $0.text == rankedFrom.texts[index] }) {
+           let currentFrame = frame,
+           let moved = currentFrame.candidates.firstIndex(where: { $0.text == rankedFrom.texts[index] }) {
             index = moved
         } else if token.generation != stripGeneration {
             return []
         }
         guard let frame, frame.candidates.indices.contains(index) else { return [] }
+        if !frame.composing {
+            if learningContextProvider?()?.hasSelection == true {
+                dismissSuggestions()
+                return []
+            }
+            if let provider = leftContextProvider, let inserted = lastInserted, !inserted.isEmpty,
+               !(provider() ?? "").hasSuffix(inserted) {
+                dismissSuggestions()
+                return []
+            }
+        }
         activate()
         flushConfirmedLearningIfReady()
         // Which position was chosen, and from which list: no text.
@@ -715,10 +832,11 @@ public final class NativeInputSession: KeyboardInputSession {
         guard let list = try? host.send("expandedCandidates", value: 512) else { return }
         isPanelExpanded = true
         expandedGeneration += 1
+        let origRaw = list.language == "japanese" ? list.raw : nil
         let items = list.candidates.enumerated().map { index, candidate in
             Self.presentation(candidate, token: CandidateSelectionToken(
                 sessionID: sessionID, generation: expandedGeneration, index: index,
-                kind: list.composing ? .composition : .suggestion))
+                kind: list.composing ? .composition : .suggestion), originalInput: origRaw)
         }
         expanded = (expandedGeneration, list, items)
     }
@@ -739,7 +857,7 @@ public final class NativeInputSession: KeyboardInputSession {
             return (expanded.frame, "expanded", token.index)
         }
         if let rankedFrom, token.generation == rankedFrom.generation, rankedFrom.texts.indices.contains(token.index),
-           let frame, let moved = presentations.firstIndex(where: { $0.text == rankedFrom.texts[token.index] }),
+           let frame, let moved = frame.candidates.firstIndex(where: { $0.text == rankedFrom.texts[token.index] }),
            frame.candidates.indices.contains(moved) {
             return (frame, "", moved)
         }
@@ -790,7 +908,8 @@ public final class NativeInputSession: KeyboardInputSession {
 
     /// Reopens the host's selection as a composition. The host reads it
     /// from its own dictionary, so every Chinese layout can reconvert
-    /// without switching to full pinyin.
+    /// without switching to full pinyin. When no selection exists, temporarily
+    /// switches to full pinyin so non-full-pinyin layouts can still edit the reading.
     public func reconvert(_ reading: [String], chineseLayout: ChineseKeyboardLayout,
                           shuangpin: ShuangpinScheme) -> [KeyboardEdit] {
         guard allowsLearning, !reading.isEmpty, !isComposing, language != .korean else { return [] }
@@ -800,13 +919,32 @@ public final class NativeInputSession: KeyboardInputSession {
         }
         switch language {
         case .japanese: return type(reading.joined())
-        case .chinese where self.chineseLayout == .fullPinyin: return type(reading.joined(separator: "'"))
+        case .chinese:
+            let restoreLayout = chineseLayout != .fullPinyin ? chineseLayout : self.chineseLayout
+            if restoreLayout != .fullPinyin {
+                reconversionLayout = (restoreLayout, shuangpin, true)
+                setChineseLayout(.fullPinyin, shuangpin: shuangpin)
+            }
+            let edits = type(reading.joined(separator: "'"))
+            reconversionLayout?.typing = false
+            return edits
         default: return []
         }
     }
 
-    /// The host's reconversion holds no layout, so there is nothing to return.
-    public func endReconversion() {}
+    /// Returns the user's held layout once the reconversion's composition ends.
+    public func endReconversion() {
+        guard !isComposing else { return }
+        _ = restoreReconversionLayout(confirming: false)
+    }
+
+    private func restoreReconversionLayout(confirming: Bool) -> [KeyboardEdit] {
+        guard let held = reconversionLayout else { return [] }
+        reconversionLayout = nil
+        let edits = confirming && isComposing ? confirm() : []
+        setChineseLayout(held.layout, shuangpin: held.shuangpin)
+        return edits
+    }
 
     // MARK: Korean 천지인
 
@@ -817,10 +955,20 @@ public final class NativeInputSession: KeyboardInputSession {
     // MARK: Preferences
 
     public func updateIntelligence(ranking: CandidateRankingMode, suggestionsEnabled: Bool) {
+        let wasRanking = japaneseModelRanking
         japaneseModelRanking = ranking == .languageModel
+        if !wasRanking && japaneseModelRanking {
+            JapaneseCandidateWorker.LanguageModelStorage.shared.setSuspended(false)
+        }
         setPreference(.phraseSuggestions, suggestionsEnabled)
     }
-    public func setChineseLanguageModel(_ enabled: Bool) { chineseModelEnabled = enabled }
+    public func setChineseLanguageModel(_ enabled: Bool) {
+        let wasEnabled = chineseModelEnabled
+        chineseModelEnabled = enabled
+        if !wasEnabled && enabled {
+            JapaneseCandidateWorker.LanguageModelStorage.shared.setSuspended(false)
+        }
+    }
     public func setUndoesCommitOnBackspace(_ enabled: Bool) { setPreference(.undoConversion, enabled) }
     public func setFullWidthSpace(_ enabled: Bool) { setPreference(.fullWidthSpace, enabled) }
     public func setLiveConversion(_ enabled: Bool) { setPreference(.liveConversion, enabled) }
@@ -882,6 +1030,7 @@ public final class NativeInputSession: KeyboardInputSession {
     // MARK: Fields and learning
 
     public func prepareForInput() {
+        _ = JapaneseCandidateWorker.LanguageModelStorage.shared.resumeAfterPressure()
         refreshRegionPolicy()
         activate()
         noteLeftContext()
@@ -890,6 +1039,7 @@ public final class NativeInputSession: KeyboardInputSession {
     public func reset(preservingContext: Bool) {
         cancelAsyncModelWork()
         if pendingLearning != nil { invalidateLearningFeedback() }
+        if reconversionLayout != nil { _ = restoreReconversionLayout(confirming: false) }
         refreshRegionPolicy()
         if preservingContext {
             run("clearComposition")
@@ -957,9 +1107,13 @@ public final class NativeInputSession: KeyboardInputSession {
             noteLeftContext(afterEdits: false)
             return
         }
-        if edits.contains(.deleteToLineStart) {
+        let hasInsert = edits.contains {
+            if case .insert = $0 { return true }
+            return false
+        }
+        if edits.contains(.deleteToLineStart) || (!hasInsert && edits.contains(.deleteBackward)) {
             invalidateLearningFeedback()
-        } else if let pending = pendingLearning, editorConfirms(pending.inserted) {
+        } else if hasInsert, let pending = pendingLearning, editorConfirms(pending.inserted) {
             pendingLearning?.confirmed = true
         }
         noteLeftContext(afterEdits: true)
@@ -989,8 +1143,13 @@ public final class NativeInputSession: KeyboardInputSession {
     public func handleMemoryPressure() {
         cancelAsyncModelWork()
         JapaneseCandidateWorker.LanguageModelStorage.shared.setSuspended(true)
+        JapaneseCandidateWorker.modelQueue.async {
+            JapaneseCandidateWorker.LanguageModelStorage.shared.release()
+        }
         ChineseCandidateRanking.release()
-        run("handleMemoryPressure")
+        if engine.owner === self {
+            _ = try? host.send("handleMemoryPressure")
+        }
         KeyboardDiagnosticLog.record(.memoryPressureHandled, KeyboardDiagnosticLog.memory(), tags: ["engine": "native"])
     }
 

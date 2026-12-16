@@ -122,17 +122,25 @@ WordHints english_word(const Dictionary &dict, std::string_view word) {
     }
     auto key = normalize(prefix);
     if (key.empty()) return hints;
-    if (key == prefix) {
-        dict.lookup(emoji, key, false, false, [&](const Word &entry) {
-            auto &list = hints.emoji;
-            if (std::find(list.begin(), list.end(), entry.text) == list.end()) list.emplace_back(entry.text);
-            return list.size() < 2;
-        });
-    }
+    dict.lookup(emoji, key, false, false, [&](const Word &entry) {
+        auto &list = hints.emoji;
+        if (std::find(list.begin(), list.end(), entry.text) == list.end()) list.emplace_back(entry.text);
+        return list.size() < 2;
+    });
     // Unlike spelling correction, the panel shows literal prefix matches in frequency order.
     std::vector<std::pair<uint32_t, std::string_view>> best;
     dict.lookup(latin, key, false, true, [&](const Word &entry) {
-        if (!entry.text.starts_with(prefix) || entry.text == prefix) return true;
+        if (normalize(entry.text) == key) return true;
+        auto it = entry.text.begin();
+        bool matches = true;
+        for (char c : prefix) {
+            while (it != entry.text.end() && !lower(*it) && !upper(*it) && *it != '\'') ++it;
+            if (it == entry.text.end()) { matches = false; break; }
+            char lc = upper(*it) ? char(*it + 32) : *it;
+            if (lc != c) { matches = false; break; }
+            ++it;
+        }
+        if (!matches) return true;
         auto choice = std::pair{entry.cost, entry.text};
         auto at = std::lower_bound(best.begin(), best.end(), choice);
         if (at != best.end() || best.size() < 3) {
@@ -308,6 +316,8 @@ extern "C" int32_t vime_glide_needs_space(const char *before) {
     std::string_view text(before);
     if (text.empty()) return 0;
     if (text.back() == '"' || text.back() == '\'') text.remove_suffix(1);
-    if (text.empty() || std::string_view(" \n\r\t([{").find(text.back()) != text.npos) return 0;
-    return !(text.ends_with("“") || text.ends_with("‘") || text.ends_with("（") || text.ends_with("　"));
+    if (text.empty() || std::string_view(" \n\r\t([{/\\-@").find(text.back()) != text.npos) return 0;
+    return !(text.ends_with("“") || text.ends_with("‘") || text.ends_with("（") ||
+             text.ends_with("【") || text.ends_with("《") || text.ends_with("「") ||
+             text.ends_with("『") || text.ends_with("—") || text.ends_with("　"));
 }

@@ -20,11 +20,21 @@ struct JapaneseChoice {
     uint32_t cost;
     size_t rank;
 };
+struct JapaneseCorrectionMeta {
+    std::string reading;
+    std::string roman;
+    std::string kind{"phonetic"};
+    uint32_t range_offset = 0;
+    uint32_t range_length = 0;
+    bool roman_unit = false;
+    double error_cost = 1.0;
+};
 struct JapaneseCorrection {
     std::string text;
     std::string reading;
     uint32_t cost;
     bool leads;
+    JapaneseCorrectionMeta meta{};
 };
 inline bool japanese_digit(char32_t c) {
     return (c >= U'0' && c <= U'9') || (c >= U'０' && c <= U'９');
@@ -34,7 +44,8 @@ inline bool japanese_symbol(char32_t c) {
     case U'、': case U'，': case U'。': case U'．': case U'・':
     case U'「': case U'」': case U'〜': case U'ー': case U'！':
     case U'？': case U'…': case U'@': case U'+': case U'.':
-    case U'\'': case U',':
+    case U'\'': case U',': case U':': case U'%': case U'/':
+    case U'：': case U'％': case U'／':
         return true;
     default:
         return false;

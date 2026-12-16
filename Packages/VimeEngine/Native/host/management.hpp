@@ -8,6 +8,39 @@
 #include <optional>
 
 namespace vime {
+inline std::string utf16(std::string_view bytes, bool little, bool terminated = false) {
+    if (bytes.size() % 2) throw VIME_INVALID_INPUT;
+    std::u32string chars;
+    uint32_t high = 0;
+    for (size_t i = 0; i < bytes.size(); i += 2) {
+        uint32_t scalar = uint8_t(bytes[i + !little]) | uint32_t(uint8_t(bytes[i + little])) << 8;
+        if (!scalar && terminated) break;
+        if (!scalar) throw VIME_INVALID_INPUT;
+        if (high) {
+            if (scalar < 0xdc00 || scalar > 0xdfff) throw VIME_INVALID_INPUT;
+            scalar = (high - 0xd800) * 1024 + scalar - 0xdc00 + 0x10000;
+            high = 0;
+        } else if (scalar >= 0xd800 && scalar <= 0xdbff) {
+            high = scalar;
+            continue;
+        } else if (scalar >= 0xdc00 && scalar <= 0xdfff) throw VIME_INVALID_INPUT;
+        chars += scalar;
+    }
+    if (high) throw VIME_INVALID_INPUT;
+    return encode(chars);
+}
+
+inline std::string decode_document(std::string_view bytes) {
+    if (bytes.starts_with("\xFF\xFE")) return utf16(bytes.substr(2), true);
+    if (bytes.starts_with("\xFE\xFF")) return utf16(bytes.substr(2), false);
+    if (bytes.starts_with("\xEF\xBB\xBF")) bytes.remove_prefix(3);
+    std::string checked(bytes);
+    for (auto &c : checked) if (c == '\r' || c == '\n' || c == '\t') c = ' ';
+    std::u32string valid;
+    if (!decode(checked, valid)) throw VIME_INVALID_INPUT;
+    return std::string(bytes);
+}
+
 inline constexpr std::string_view alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 inline std::string base64(std::string_view bytes) {
     std::string out;
@@ -72,24 +105,39 @@ inline std::string spelling(std::string_view reading, bool initials = false) {
 inline std::string import_learned(Personal &store, const vime_dictionary *dictionary, std::string_view encoded,
                                   const ExclusionList *exclusions = nullptr) {
     auto bytes = unbase64(encoded, 4 * 1024 * 1024);
-    std::string_view source = bytes;
-    if (source.starts_with("\xEF\xBB\xBF")) source.remove_prefix(3);
+    auto doc = decode_document(bytes);
+    std::string_view source = doc;
     unsigned added = 0, skipped = 0;
     PersonalWords rows;
     while (!source.empty()) {
         auto line = take_field(source, '\n');
         if (trimmed(line).empty() || trimmed(line).starts_with('#')) continue;
-        auto surface = trimmed(take_field(line, '\t'));
-        auto reading = normalize_pinyin(dictionary, trimmed(take_field(line, '\t')));
+        auto col0 = trimmed(take_field(line, '\t'));
+        auto col1 = trimmed(take_field(line, '\t'));
         auto number = trimmed(take_field(line, '\t'));
+        if (number.starts_with("c=")) number = trimmed(number.substr(2));
         unsigned count = 1;
-        std::u32string scalars;
-        bool valid = !surface.empty() && !reading.empty() && decode(surface, scalars) && scalars.size() <= 64;
+        bool valid_count = true;
         if (!number.empty()) {
             auto end = number.data() + number.size();
             auto parsed = std::from_chars(number.data(), end, count);
-            valid = valid && parsed.ec == std::errc{} && parsed.ptr == end && count;
+            valid_count = parsed.ec == std::errc{} && parsed.ptr == end;
         }
+        if (valid_count && !number.empty() && count == 0) {
+            ++skipped;
+            continue;
+        }
+        auto surface = col0;
+        auto reading = normalize_pinyin(dictionary, col1);
+        if (reading.empty() && !col0.empty() && !col1.empty()) {
+            if (auto swapped = normalize_pinyin(dictionary, col0); !swapped.empty()) {
+                surface = col1;
+                reading = std::move(swapped);
+            }
+        }
+        std::u32string scalars;
+        bool valid = valid_count && !surface.empty() && !reading.empty() && decode(surface, scalars) &&
+                     scalars.size() <= 64;
         const bool excluded = exclusions &&
             (exclusions->matches(surface) ||
              (dictionary && exclusions->matches(convert_script(dictionary, surface, VIME_SIMPLIFIED))));
@@ -124,11 +172,21 @@ struct LearnedRequest {
         if (language != "zh" && language != "ja" && language != "ko" &&
             !(language == "all" && (operation == "summary" || operation == "clear"))) throw VIME_INVALID_INPUT;
         if (operation == "clear" || operation == "forget") {
+            auto ja_norm_reading = [](std::string_view raw_rdg) {
+                std::u32string chars;
+                if (!decode(raw_rdg, chars)) return std::string(raw_rdg);
+                std::erase(chars, U' ');
+                for (auto &c : chars) if (c >= U'ァ' && c <= U'ヶ') c -= 0x60;
+                return encode(chars);
+            };
+            const std::string want_ja_reading = language == "ja" ? ja_norm_reading(reading) : std::string{};
             auto status = store.edit([&](PersonalWords &words) -> vime_status {
                 auto n = std::erase_if(words, [&](const auto &item) {
                     auto &k = item.first;
                     return matches(k) && (operation == "clear" ||
-                        (k.text == text && (language == "ko" ? (reading.empty() || k.reading == reading) : k.reading == reading)));
+                        (k.text == text && (language == "ko" ? (reading.empty() || k.reading == reading)
+                                                             : language == "ja" ? ja_norm_reading(k.reading) == want_ja_reading
+                                                                                : k.reading == reading)));
                 });
                 return n || operation == "clear" ? VIME_OK : VIME_STALE;
             });
@@ -138,14 +196,16 @@ struct LearnedRequest {
 
         // Distinct key encodings can refer to the same visible word.
         using Row = std::tuple<uint32_t, std::string_view, std::string_view>;
+        using RegisteredRow = std::tuple<uint32_t, uint32_t, std::string_view, std::string_view>;
         std::map<Row, uint64_t> rows;
-        std::set<Row> registered;
+        std::set<RegisteredRow> registered;
         for (const auto &[key, value] : store.words()) {
             auto lang = chinese_layout(key.language) ? uint32_t(VIME_ZH) : key.language;
             Row row{lang, key.text, lang == VIME_KOREAN ? std::string_view{} : std::string_view(key.reading)};
             if (matches(key) && (lang == VIME_ZH || lang == VIME_JA || lang == VIME_KOREAN))
                 rows[row] += value.count;
-            if (key.kind != VIME_LEARNED && (lang == VIME_ZH || lang == VIME_JA)) registered.insert(row);
+            if (key.kind != VIME_LEARNED && (lang == VIME_ZH || lang == VIME_JA))
+                registered.emplace(lang, key.kind, key.text, std::string_view(key.reading));
         }
         if (operation == "summary")
             return "{\"dictionary\":" + std::to_string(registered.size()) + ",\"learned\":" + std::to_string(rows.size())
@@ -160,7 +220,16 @@ struct LearnedRequest {
         for (auto it : order) {
             auto &[lang, word, pronunciation] = it->first;
             if (operation == "list") {
-                add(output, "{\"text\":" + quote(word) + ",\"reading\":" + quote(pronunciation)
+                std::string shown_reading(pronunciation);
+                if (lang == VIME_JA) {
+                    std::u32string kana;
+                    if (decode(pronunciation, kana)) {
+                        std::erase(kana, U' ');
+                        for (auto &c : kana) if (c >= U'ぁ' && c <= U'ゖ') c += 0x60;
+                        shown_reading = encode(kana);
+                    }
+                }
+                add(output, "{\"text\":" + quote(word) + ",\"reading\":" + quote(shown_reading)
                             + ",\"count\":" + std::to_string(it->second) + "}");
             } else {
                 output += word;

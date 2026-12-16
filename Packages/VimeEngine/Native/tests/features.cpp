@@ -66,6 +66,11 @@ static void test_exclusions_unit() {
     // Everyday word "xab" (0..3) cuts through short match "abc" (1..4, len <= 3).
     CHECK(!list.matches("xabc"));
     CHECK(!list.matches("normal"));
+
+    auto nfc_bytes = vime::ExclusionList::encode_table({"バ"}, {});
+    vime::ExclusionList nfd_list;
+    CHECK(nfd_list.load_bytes(nfc_bytes.data(), nfc_bytes.size()));
+    CHECK(nfd_list.matches("ハ\xE3\x82\x99"));
 }
 
 static void test_host_integration(const char *demo_vdict) {
@@ -418,6 +423,10 @@ static void test_host_integration(const char *demo_vdict) {
     CHECK(sent.generation_context(t0 + std::chrono::seconds(4)).empty());
     sent.observe("chat2", "", "", true, t0 + std::chrono::seconds(5)); // ownDeletion must not count as sent
     CHECK(sent.generation_context(t0 + std::chrono::seconds(6)).empty());
+    sent.observe("chat3", "Line 1\nSecond line", "", false, t0 + std::chrono::seconds(7));
+    sent.observe("chat3", "", "", false, t0 + std::chrono::seconds(8));
+    auto multiline = sent.generation_context(t0 + std::chrono::seconds(9));
+    CHECK(!multiline.empty() && multiline.find("Second line") != std::string::npos);
 }
 
 static void test_stage4_features(const char *dict_path) {

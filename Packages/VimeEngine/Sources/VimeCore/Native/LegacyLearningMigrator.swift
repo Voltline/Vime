@@ -86,17 +86,36 @@ public enum LegacyLearningMigrator {
             if trimmed.isEmpty || trimmed.hasPrefix("#") { continue }
             let columns = rawLine.split(separator: "\t", omittingEmptySubsequences: false)
             guard columns.count >= 2 else { throw MigrationError.invalidFormat }
-            let surface = columns[0].trimmingCharacters(in: .whitespaces)
-            let reading = try pinyinKeys(String(columns[1]))
+            let col0 = columns[0].trimmingCharacters(in: .whitespaces)
+            let col1 = columns[1].trimmingCharacters(in: .whitespaces)
             let weight: Int
-            if columns.count >= 3 && !columns[2].trimmingCharacters(in: .whitespaces).isEmpty {
-                guard let parsed = Int(columns[2].trimmingCharacters(in: .whitespaces)), parsed != 0 else {
-                    throw MigrationError.invalidFormat
+            if columns.count >= 3 {
+                var countField = columns[2].trimmingCharacters(in: .whitespaces)
+                if countField.hasPrefix("c=") {
+                    countField = String(countField.dropFirst(2)).trimmingCharacters(in: .whitespaces)
                 }
-                weight = parsed
+                if countField.isEmpty {
+                    weight = 1
+                } else {
+                    guard let parsed = Int(countField) else {
+                        throw MigrationError.invalidFormat
+                    }
+                    if parsed == 0 { continue }
+                    weight = parsed
+                }
             } else {
                 weight = 1
             }
+            let surface: String
+            let reading: String
+            if let direct = try? pinyinKeys(col1) {
+                surface = col0
+                reading = direct
+            } else {
+                reading = try pinyinKeys(col0)
+                surface = col1
+            }
+            guard !surface.isEmpty else { throw MigrationError.invalidFormat }
             rows.append(EventRow(
                 language: chineseLanguage,
                 kind: learnedKind,
@@ -119,9 +138,10 @@ public enum LegacyLearningMigrator {
         }
         struct Pair: Hashable { let key: String; let surface: String }
         var best: [Pair: Int] = [:]
+        let allowedScopes: Set<String> = version == 2 ? ["conversion", "choice", "wordChoice"] : ["conversion"]
         for value in entries.values {
             guard let item = value as? [String: Any] else { throw MigrationError.invalidFormat }
-            guard (item["scope"] as? String) == "conversion" else { continue }
+            guard let scope = item["scope"] as? String, allowedScopes.contains(scope) else { continue }
             guard let rawReading = item[version == 2 ? "reading" : "context"] as? String,
                   let surface = item["surface"] as? String,
                   let number = item[version == 2 ? "confirmations" : "count"] as? NSNumber,
@@ -254,13 +274,13 @@ public enum LegacyLearningMigrator {
         guard store.integer(forKey: importVersionKey) < currentVersion else { return }
 
         let resets = KeyboardLearningResetRequests(defaults: store)
-        // If the user cleared all learning in settings, mark as handled without importing.
-        if resets.requestID != nil {
+        // Only skip or prune migration while a reset request is still pending.
+        if resets.isPending {
             markImported(in: store)
             return
         }
-        let includeChinese = resets.chinese.requestID == nil
-        let includeJapanese = resets.japanese.requestID == nil
+        let includeChinese = !resets.chinese.isPending
+        let includeJapanese = !resets.japanese.isPending
         let exclusionsActive = LearningExclusionPolicy.isActive(defaults: store)
 
         inFlightLock.lock()

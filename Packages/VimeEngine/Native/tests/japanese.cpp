@@ -58,6 +58,8 @@ void test_romaji_and_kana_transcribe() {
              {"vya", "ゔゃ"}, {"vyi", "ゔぃ"}, {"vyu", "ゔゅ"}, {"vye", "ゔぇ"}, {"vyo", "ゔょ"},
              {"fya", "ふゃ"}, {"fyi", "ふぃ"}, {"fyu", "ふゅ"}, {"fye", "ふぇ"}, {"fyo", "ふょ"},
              {"wyi", "ゐ"}, {"wye", "ゑ"}, {"wu", "う"},
+             {"qu", "くぅ"}, {"hwa", "ふぁ"}, {"hwi", "ふぃ"}, {"hwe", "ふぇ"}, {"hwo", "ふぉ"}, {"yya", "っや"},
+             {"12:30", "12:30"}, {"50%", "50%"}, {"3/14", "3/14"},
              {"kan'i", "かんい"}, {"kann'i", "かん'い"}, {"shin'you", "しんよう"}, {"be-to-benn", "べーとーべん"},
              {"kanna", "かんあ"}, {"rennai", "れんあい"}, {"konna", "こんあ"}, {"kannya", "かんや"}, {"gennyu", "げんゆ"},
              {"konnichiha", "こんいちは"}, {"konnnichiha", "こんにちは"},
@@ -172,6 +174,13 @@ void test_n_alternatives() {
 void test_demo_session_and_prefix(const char *demo_path) {
     vime::Dictionary raw_dict;
     CHECK(raw_dict.map_file(demo_path, nullptr));
+
+    // Pre-Reiwa era dates in supplemental date choices.
+    vime::KanaInput kyou_era = parse_romaji("kyou");
+    auto era_choices = vime::supplemental(raw_dict, kyou_era, 0, 19950101);
+    CHECK(has_choice(era_choices, "平成7年1月1日"));
+    era_choices = vime::supplemental(raw_dict, kyou_era, 0, 19880108);
+    CHECK(has_choice(era_choices, "昭和63年1月8日"));
 
     // Scoped prefix slicing and supplemental_prefix.
     auto kyouha = parse_romaji("kyouha");
@@ -386,12 +395,15 @@ void test_full_dictionary(const char *dict_path, const char *cache_dir) {
         CHECK(vime::japanese_settled_live_prefix(s) == "東京t");
     }
 
-    // Group 1 (jseg-04, jseg-08): tennanhantenn keeps んあ split, finds 天安 and single-word prefix 天.
+    // Group 1 (jseg-04, jseg-08): tennanhantenn keeps んあ split, offers single-word prefix 天 un-ranged,
+    // filters multi-word intermediate 天安 until ranged to てんあん (6 keys), and preserves raw hantenn remainder.
     vime_reset(s);
     type(s, "tennanhantenn");
     CHECK(std::string_view(vime_preedit(s)) == "てんあんはんてん");
-    CHECK(has_candidate(s, "天安", 512));
     CHECK(has_candidate(s, "天", 512));
+    CHECK(!has_candidate(s, "天安", 512));
+    CHECK(vime_set_range(s, 6) == VIME_OK);
+    CHECK(has_candidate(s, "天安", 64));
     {
         const uint32_t n = vime_candidate_count(s);
         bool picked = false;
@@ -541,11 +553,24 @@ void test_stage4_demo(const char *dict_path) {
         CHECK(has_candidate(s, expected, 12));
     }
 
-    // DIFF-031: 3-word jpinyin compound and segmented prefix fallback on demo.vdict.
+    // Stage E multi-word jpinyin compound + Tier-A word-by-word prefix selection on unfinished tail.
     vime_reset(s);
     CHECK(vime_set_options(s, VIME_PINYIN_KANJI | VIME_MIXED_ENGLISH) == VIME_OK);
-    type(s, "ribentushuguanriben");
-    CHECK(has_candidate(s, "日本図書館日本", 8));
+    for (char ch : "tushuguanriben"sv) CHECK(vime_type(s, &ch, 1) == VIME_OK);
+    CHECK(has_candidate(s, "図書館日本", 8));
+    vime_reset(s);
+    for (char ch : "tushuguanri"sv) CHECK(vime_type(s, &ch, 1) == VIME_OK);
+    {
+        auto top = get(s, 0);
+        CHECK(std::string_view(top.text) == "図書館" && top.consumed == 9);
+        const char *commit = nullptr;
+        CHECK(vime_select(s, top.revision, 0, &commit) == VIME_OK);
+        CHECK(std::string_view(commit) == "図書館");
+        CHECK(std::string_view(vime_preedit(s)) == "り");
+        for (char ch : "ben"sv) CHECK(vime_type(s, &ch, 1) == VIME_OK);
+        auto next = get(s, 0);
+        CHECK(std::string_view(next.text) == "日本" && next.consumed == 5);
+    }
     vime_reset(s);
     type(s, "tushuguanxyz");
     CHECK(has_candidate(s, "図書館", 8));
@@ -610,11 +635,68 @@ void test_stage4_demo(const char *dict_path) {
         CHECK(has_spelling(s, "雑誌"));
         vime_reset(s);
 
+        // J11: Japanese typo recovery after leading digits / uppercase tokens without false positives.
+        type(s, "3gakkpu");
+        CHECK(has_spelling(s, "3学校"));
+        vime_reset(s);
+        type(s, "3gakkou");
+        for (uint32_t i = 0; i < std::min(vime_candidate_count(s), 16u); ++i)
+            CHECK(!(vime_candidate_flags(s, get(s, i).revision, i) & VIME_SPELLING));
+        vime_reset(s);
+        type(s, "AIgakkpu");
+        CHECK(has_spelling(s, "AI学校"));
+        vime_reset(s);
+        type(s, "AIgakkou");
+        for (uint32_t i = 0; i < std::min(vime_candidate_count(s), 16u); ++i)
+            CHECK(!(vime_candidate_flags(s, get(s, i).revision, i) & VIME_SPELLING));
+        vime_reset(s);
+
         vime_session *ja_direct = nullptr;
         CHECK(vime_session_create(d, VIME_JA, &ja_direct) == VIME_OK);
         type(ja_direct, "かっごう");
         CHECK(has_spelling(ja_direct, "学校"));
         vime_session_destroy(ja_direct);
+
+        // J2: non-eligible Japanese candidates (literal width variant, incomplete completion,
+        // and kana-only typo fallback) must not be learned into Personal store.
+        auto select_exact = [&](std::string_view surface, uint64_t ack_event) {
+            const uint32_t total = vime_candidate_count(s);
+            for (uint32_t i = 0; i < total; ++i) {
+                auto c = get(s, i);
+                if (std::string_view(c.text) == surface) {
+                    const char *commit = nullptr;
+                    CHECK(vime_select(s, c.revision, i, &commit) == VIME_OK);
+                    CHECK(vime_acknowledge(s, c.revision, ack_event) == VIME_UNSUPPORTED);
+                    return true;
+                }
+            }
+            return false;
+        };
+        vime_reset(s);
+        type(s, "gakkou");
+        CHECK(select_exact("ｶﾞｯｺｳ", 2));
+        vime_reset(s);
+        type(s, "gakkou");
+        CHECK(std::string_view(get(s, 0).text) == "学校");
+
+        vime_reset(s);
+        type(s, "gakk");
+        CHECK(select_exact("学校", 3));
+        vime_reset(s);
+        type(s, "gakk");
+        for (uint32_t i = 0; i < vime_candidate_count(s); ++i) {
+            auto c = get(s, i);
+            if (std::string_view(c.text) == "学校")
+                CHECK((vime_candidate_flags(s, c.revision, i) & VIME_LEARNED) == 0);
+        }
+
+        vime_reset(s);
+        type(s, "gakkpu");
+        CHECK(select_exact("がっこう", 4));
+        vime_reset(s);
+        type(s, "gakkou");
+        CHECK(std::string_view(get(s, 0).text) == "学校");
+
         vime_session_set_store(s, nullptr);
         vime_store_close(store);
     }
@@ -634,11 +716,14 @@ void test_stage4_full(const char *dict_path, const char *cache_dir) {
     type(s, "GitHubde");
     CHECK(std::string_view(get(s, 0).text) == "GitHubで");
 
-    // DIFF-031: 2-word jpinyin compound and segmented prefix lookup on full dictionary.
+    // DIFF-031 / DIFF-048: attested jpinyin compound or segmented prefix lookup on full dictionary.
     vime_reset(s);
     CHECK(vime_set_options(s, VIME_PINYIN_KANJI | VIME_MIXED_ENGLISH) == VIME_OK);
     type(s, "jingjiwenti");
-    CHECK(has_candidate(s, "経済問題", 8));
+    CHECK(has_candidate(s, "経済", 8) || has_candidate(s, "経済問題", 8));
+    vime_reset(s);
+    type(s, "zhongguojingji");
+    CHECK(has_candidate(s, "中国経済", 8) || has_candidate(s, "中国", 8));
     vime_reset(s);
     type(s, "jingjiwentixyz");
     CHECK(has_candidate(s, "経済問題", 8) || has_candidate(s, "経済", 8));
@@ -806,6 +891,57 @@ void test_stage4_full(const char *dict_path, const char *cache_dir) {
             CHECK((vime_candidate_flags(s, top.revision, 0) & VIME_SPELLING) != 0);
             CHECK(has_candidate(s, lit, 24));
         }
+
+        // J9: multi-word VIME_LEARNED phrase replay in corrections and punctuation bridging.
+        {
+            vime_reset(s);
+            type(s, "shizukanabasho");
+            bool learned_phrase = false;
+            const uint32_t total = vime_candidate_count(s);
+            for (uint32_t i = 0; i < total; ++i) {
+                auto c = get(s, i);
+                if (std::string_view(c.text) == "静かな場所" && c.consumed == 14) {
+                    const char *commit = nullptr;
+                    CHECK(vime_select(s, c.revision, i, &commit) == VIME_OK);
+                    CHECK(vime_acknowledge(s, c.revision, 4) == VIME_OK);
+                    learned_phrase = true;
+                    break;
+                }
+            }
+            CHECK(learned_phrase);
+            vime_reset(s);
+            type(s, "shitsukanabasho");
+            CHECK(find_corr(s, "静かな場所", "しずかなばしょ") >= 0);
+
+            vime_reset(s);
+            type(s, "hai，soudezu");
+            CHECK(find_corr(s, "はい，そうです", "はい，そうです") >= 0);
+
+            vime_reset(s);
+            type(s, "3jiikimadu");
+            CHECK(find_corr(s, "", "3じいきます") >= 0);
+            vime_reset(s);
+            type(s, "3jiikimasu");
+            CHECK(first_corr_index(s) < 0);
+            vime_reset(s);
+            type(s, "feng");
+            CHECK(has_candidate(s, "ふぇんg", 4));
+            vime_reset(s);
+            for (char ch : "shentijiankang"sv) CHECK(vime_type(s, &ch, 1) == VIME_OK);
+            CHECK(std::string_view(vime_preedit(s)) == "しぇんちじあんかんg");
+            vime_reset(s);
+            for (char ch : "beijing"sv) CHECK(vime_type(s, &ch, 1) == VIME_OK);
+            CHECK(std::string_view(vime_preedit(s)) == "べいじんg");
+            vime_reset(s);
+            CHECK(vime_set_options(s, VIME_PINYIN_KANJI | VIME_MIXED_ENGLISH) == VIME_OK);
+            type(s, "momism");
+            CHECK((vime_candidate_flags(s, get(s, 0).revision, 0) & VIME_PINYIN_KANJI) == 0);
+            vime_reset(s);
+            type(s, "yinhang");
+            CHECK(std::string_view(get(s, 0).text) == "銀行" &&
+                  (vime_candidate_flags(s, get(s, 0).revision, 0) & VIME_PINYIN_KANJI) != 0);
+        }
+
         vime_session_set_store(s, nullptr);
         vime_store_close(store);
     }

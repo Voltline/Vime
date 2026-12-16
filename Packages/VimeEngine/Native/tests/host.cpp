@@ -1,6 +1,10 @@
 #include <vime/vime.h>
 #include <vime/host.h>
 #include "exclusions.hpp"
+#include "android_commands.hpp"
+#include "presentation.hpp"
+#include "rank.hpp"
+#include "special.hpp"
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
@@ -18,6 +22,10 @@ namespace fs = std::filesystem;
 static void test_matrix_closure(const char *dict_path);
 static void test_parity_groups(const char *demo_dict_path, const std::string &dictc_path);
 static void test_cross_layer_seams(const std::string &dictc_path);
+static void test_wave1_p0(const std::string &dictc_path);
+static void test_wave2_a(const std::string &dictc_path);
+static void test_wave2_b(const std::string &dictc_path);
+static void test_wave2_c(const std::string &dictc_path);
 
 static uint64_t revision(const std::string &json) {
     constexpr std::string_view token = "\"revision\":";
@@ -960,6 +968,10 @@ int main(int argc, char **argv) {
     CHECK(fs::exists(dictc));
     test_parity_groups(argv[1], dictc);
     test_cross_layer_seams(dictc);
+    test_wave1_p0(dictc);
+    test_wave2_a(dictc);
+    test_wave2_b(dictc);
+    test_wave2_c(dictc);
 }
 
 static uint64_t json_u64(const std::string &json, std::string_view key) {
@@ -1314,6 +1326,11 @@ static void test_parity_groups(const char *demo_dict_path, const std::string &di
     }
     const std::string cmd = "\"" + dictc_path + "\" \"" + tsv.string() + "\" \"" + vdict.string() + "\"";
     CHECK(std::system(cmd.c_str()) == 0);
+    {
+        std::ofstream rad(dir / "vime_radical.dict.yaml");
+        rad << "明\triyue\n"
+            << "林\tmumu\n";
+    }
 
     std::unique_ptr<vime_host, decltype(&vime_host_close)> host(
         vime_host_open(vdict.string().c_str()), vime_host_close);
@@ -1566,6 +1583,11 @@ static void test_cross_layer_seams(const std::string &dictc_path) {
     }
     const std::string cmd = "\"" + dictc_path + "\" \"" + tsv.string() + "\" \"" + vdict.string() + "\"";
     CHECK(std::system(cmd.c_str()) == 0);
+    {
+        std::ofstream rad(dir / "vime_radical.dict.yaml");
+        rad << "明\triyue\n"
+            << "林\tmumu\n";
+    }
 
     auto write_bin = [&](const char *name, const std::vector<std::string> &blocked) {
         auto bytes = vime::ExclusionList::encode_table(blocked, {});
@@ -1729,4 +1751,674 @@ static void test_cross_layer_seams(const std::string &dictc_path) {
 
     host.reset();
     fs::remove_all(dir);
+}
+
+static void test_wave1_p0(const std::string &dictc_path) {
+    const fs::path dir = fs::temp_directory_path() /
+                         ("vime_wave1_p0_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    fs::create_directories(dir);
+    struct Cleanup {
+        fs::path path;
+        ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); }
+    } cleanup{dir};
+
+    const fs::path tsv = dir / "wave1.tsv";
+    const fs::path vdict = dir / "wave1.vdict";
+    {
+        std::ofstream out(tsv);
+        out << "s2t\t余\t餘\t0\n"
+            << "s2t\t广东\t廣東\t0\n"
+            << "t2s\t廣東\t广东\t0\n"
+            << "t2s\t話\t话\t0\n"
+            << "hk\t裏\t裡\t0\n"
+            << "zh\tguang dong\t廣東\t1\n"
+            << "jyutping\tjyu4\t余\t1\tjyu\n"
+            << "jyutping\tleoi5\t裏\t1\tleoi\n"
+            << "jyutping\tgwong2 dung1\t廣東\t1\tgwong dung\n"
+            << "jyutping\tgwong2 dung1 waa2\t廣東話\t1\tgwong dung waa\n"
+            << "initials\tni hao\t你好\t1\tn h\n"
+            << "nineKey\tni\t你\t2\t64\n"
+            << "nineKey\tmi\t米\t3\t64\n"
+            << "nineKey\thao\t好\t3\t426\n"
+            << "nineKey\tshi\t是\t1\t744\n"
+            << "nineKey\tni hao\t你好\t1\t64 426\n"
+            << "nineKey\tni hao shi\t你好是\t1\t64 426 744\n"
+            << "ja\tあ\t亜\t1\n"
+            << "ja\tい\t以\t1\n";
+    }
+    const std::string cmd = "\"" + dictc_path + "\" \"" + tsv.string() + "\" \"" + vdict.string() + "\"";
+    CHECK(std::system(cmd.c_str()) == 0);
+    {
+        std::ofstream rad(dir / "vime_radical.dict.yaml");
+        rad << "明\triyue\n"
+            << "林\tmumu\n";
+    }
+
+    std::unique_ptr<vime_host, decltype(&vime_host_close)> host(
+        vime_host_open(vdict.string().c_str()), vime_host_close);
+    CHECK(host);
+    auto send = [&](const char *action, const char *arg = "", int value = 0, int extra = 0) {
+        auto raw = vime_host_send(host.get(), action, value, extra, arg, 0);
+        CHECK(raw);
+        std::string json(raw);
+        for (size_t at; (at = json.find("\xE2\x80\x86")) != json.npos;) json.erase(at, 3);
+        if (!json.starts_with("{\"status\":0,"))
+            std::cerr << action << " " << arg << " -> " << json.substr(0, 300) << '\n';
+        CHECK(json.starts_with("{\"status\":0,"));
+        return json;
+    };
+    auto contains = [](const std::string &s, std::string_view text) { return s.find(text) != s.npos; };
+
+    send("startInput");
+    send("privateInput", "", 0);
+    send("configure", "", VIME_PREF_SUGGESTIONS | VIME_PREF_TRADITIONAL | VIME_PREF_TRADITIONAL_LAYOUTS);
+
+    // DIFF-057: Cantonese VIME_HONG_KONG applies t2hk without running s2t over Traditional entries,
+    // while Simplified anchors convert Simplified -> Traditional before looking up Jyutping continuations.
+    send("setMode", "", 0, 7);
+    auto jyu = send("type", "jyu4");
+    CHECK(contains(jyu, "\"text\":\"余\"") && !contains(jyu, "\"text\":\"餘\""));
+    send("clearComposition");
+    auto leoi = send("type", "leoi5");
+    CHECK(contains(leoi, "\"text\":\"裡\""));
+    send("clearComposition");
+    send("configure", "", VIME_PREF_SUGGESTIONS);
+    send("type", "gwong2dung1");
+    auto jp_sug = send("select");
+    CHECK(contains(jp_sug, "\"insert\":\"广东\"") && contains(jp_sug, "\"text\":\"话\""));
+
+    // DIFF-042: 12-key Kana selection, modifier/undo no-op while highlighted, and flick symbol inside composition.
+    send("setMode", "", 1, 0);
+    send("kana", "", 0, 0); // あ
+    auto hl = send("space");
+    CHECK(contains(hl, "\"selected\":true") && contains(hl, "\"text\":\"亜\""));
+    auto mod_hl = send("kanaModifier");
+    CHECK(contains(mod_hl, "\"selected\":true") && contains(mod_hl, "\"text\":\"亜\""));
+    auto undo_hl = send("kanaUndo");
+    CHECK(contains(undo_hl, "\"selected\":true") && contains(undo_hl, "\"text\":\"亜\""));
+    auto next_k = send("kana", "", 0, 0);
+    CHECK(contains(next_k, "\"insert\":\"亜\"") && contains(next_k, "\"preedit\":\"あ\""));
+    auto sym_open = send("kana", "", 7, 1); // 「 flick inside composition
+    CHECK(contains(sym_open, "\"composing\":true") && contains(sym_open, "\"preedit\":\"あ「\""));
+    send("kana", "", 0, 1); // い
+    CHECK(contains(send("state"), "\"text\":\"亜「以\""));
+    send("clearComposition");
+
+    // DIFF-021: Nine-Key host syllable rail strips multiple/1-letter locked prefixes cleanly.
+    send("setMode", "", 0, 1);
+    send("type", "64");
+    auto lock_init = send("chooseSyllable", "n");
+    CHECK(contains(lock_init, "\"lockedSyllables\":\"n\"") && contains(lock_init, "\"text\":\"你好\""));
+    send("clearComposition");
+    send("type", "64426744");
+    auto lock_ni = send("chooseSyllable", "ni");
+    CHECK(contains(lock_ni, "\"lockedSyllables\":\"ni\"") && contains(lock_ni, "\"syllable\":\"hao\""));
+    auto lock_hao = send("chooseSyllable", "hao");
+    CHECK(contains(lock_hao, "\"lockedSyllables\":\"ni hao\"") && contains(lock_hao, "\"syllable\":\"shi\""));
+}
+
+static void test_wave2_a(const std::string &dictc_path) {
+    const fs::path dir = fs::temp_directory_path() /
+                         ("vime_wave2a_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    fs::create_directories(dir);
+    struct Cleanup {
+        fs::path path;
+        ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); }
+    } cleanup{dir};
+
+    const fs::path tsv = dir / "wave2a.tsv";
+    const fs::path vdict = dir / "wave2a.vdict";
+    {
+        std::ofstream out(tsv);
+        out << "ja\tぱん\tパン\t1\n"
+            << "ja\tこん\t今\t1\n"
+            << "ja\tきょう\t今日\t1\n"
+            << "ja\tきょ\t虚\t1\n"
+            << "ja\tう\t右\t1\n"
+            << "ja\tにほんご\tン゙\t1\n"
+            << "ja\tさんかげつ\t3ヶ月\t2\n"
+            << "ja\tいちまん\t1万\t2\n"
+            << "ja\tひゃくぱーせんと\t一00%\t2\n"
+            << "ja\tええ\tAぇ!\t2\n"
+            << "ja\tちゅうごくけいざい\t中国経済\t2\n"
+            << "ja\tけいざいもんだい\t仮名語\t9000\n"
+            << "jpinyin\tけいざい\t経済\t1000\tjingji\n"
+            << "jpinyin\tもんだい\t問題\t1000\twenti\n"
+            << "jpinyin\tちゅうごく\t中国\t1000\tzhongguo\n"
+            << "emoji\tぱん\t🍞\t1\n"
+            << "emoji\tきょう\t📅\t1\n";
+    }
+    const std::string cmd = "\"" + dictc_path + "\" \"" + tsv.string() + "\" \"" + vdict.string() + "\"";
+    CHECK(std::system(cmd.c_str()) == 0);
+    {
+        std::ofstream rad(dir / "vime_radical.dict.yaml");
+        rad << "明\triyue\n"
+            << "林\tmumu\n";
+    }
+
+    // DIFF-047 special.hpp unit checks: "いま" unpadded hour, Era <-> Seireki, M/D weekday.
+    {
+        vime::special::Options ima_opt;
+        const std::time_t now_utc = std::time(nullptr);
+        const int cur_sod = int((now_utc % 86400 + 86400) % 86400);
+        ima_opt.has_offset = true;
+        ima_opt.offset_seconds = (9 * 3600 + 5 * 60) - cur_sod;
+        auto ima = vime::special::japanese_candidates("いま", ima_opt);
+        CHECK(!ima.empty() && ima[0] == "9:05");
+        ima_opt.fixed_date = 20240501;
+        auto rel = vime::special::japanese_candidates("きょう", ima_opt);
+        CHECK(std::find(rel.begin(), rel.end(), "令和6年5月1日") != rel.end());
+        ima_opt.fixed_date = 19950101;
+        rel = vime::special::japanese_candidates("きょう", ima_opt);
+        CHECK(std::find(rel.begin(), rel.end(), "平成7年1月1日") != rel.end());
+        auto yr = vime::special::japanese_candidates("2024ねん", ima_opt);
+        CHECK(std::find(yr.begin(), yr.end(), "令和6年") != yr.end());
+        auto rev_yr = vime::special::japanese_candidates("れいわ6ねん", ima_opt);
+        CHECK(std::find(rev_yr.begin(), rev_yr.end(), "2024年") != rev_yr.end());
+        ima_opt.fixed_date = 20260314;
+        auto md = vime::special::japanese_candidates("3/14", ima_opt, "3/14");
+        CHECK(std::find(md.begin(), md.end(), "3月14日(土)") != md.end());
+    }
+
+    std::unique_ptr<vime_host, decltype(&vime_host_close)> host(
+        vime_host_open(vdict.string().c_str()), vime_host_close);
+    CHECK(host);
+    auto send = [&](const char *action, const char *arg = "", int value = 0, int extra = 0) {
+        auto raw = vime_host_send(host.get(), action, value, extra, arg, 0);
+        CHECK(raw);
+        std::string json(raw);
+        for (size_t at; (at = json.find("\xE2\x80\x86")) != json.npos;) json.erase(at, 3);
+        if (!json.starts_with("{\"status\":0,"))
+            std::cerr << action << " " << arg << " -> " << json.substr(0, 300) << '\n';
+        CHECK(json.starts_with("{\"status\":0,"));
+        return json;
+    };
+    auto contains = [](const std::string &s, std::string_view text) { return s.find(text) != s.npos; };
+
+    send("startInput");
+    send("systemLexicon", "j\tコン\tこんにちは\n");
+    send("setDate", "", 20261214);
+    send("setMode", "", 1, 0);
+
+    // DIFF-044: VIME_PREF_NO_JA_NUMBERS suppresses convertsNumbers and kanji numeral forms.
+    send("configure", "", VIME_PREF_NO_JA_NUMBERS | VIME_PREF_SUGGESTIONS);
+    auto num_off = send("type", "123");
+    CHECK(!contains(num_off, "\"convertsNumbers\":true") && !contains(num_off, "\"text\":\"百二十三\""));
+    send("clearComposition");
+
+    send("configure", "", VIME_PREF_SUGGESTIONS | VIME_PREF_PINYIN_KANJI);
+    // DIFF-047: 123 preserves number forms ahead of 1:23; 1000000 -> 1,000,000; u+3042 -> あ; foo@ -> foo@gmail.com.
+    auto t123 = send("type", "123");
+    CHECK(contains(t123, "\"text\":\"1:23\""));
+    CHECK(t123.find("\"text\":\"百二十三\"") < t123.find("\"text\":\"1:23\""));
+    send("clearComposition");
+    CHECK(contains(send("type", "1000000"), "\"text\":\"1,000,000\""));
+    send("clearComposition");
+    CHECK(contains(send("type", "u+3042"), "\"text\":\"あ\""));
+    send("clearComposition");
+    CHECK(contains(send("type", "foo@"), "\"text\":\"foo@gmail.com\""));
+    send("clearComposition");
+
+    // DIFF-046: Japanese inline emoji & system shortcut trigger on pending 'n' and narrowed range.
+    auto pan = send("type", "pan");
+    CHECK(contains(pan, "\"text\":\"🍞\""));
+    send("clearComposition");
+    auto kon = send("type", "kon");
+    CHECK(contains(kon, "\"text\":\"こんにちは\""));
+    send("clearComposition");
+    send("type", "kyouu");
+    send("setRange", "", 4);
+    CHECK(contains(send("state"), "\"text\":\"📅\""));
+    send("clearComposition");
+
+    // Stage E keeps multi-word jpinyin compounds ("経済問題", "中国経済"); unfinished tail "jingjiwen"
+    // leads with "経済" prefix & shows "経済wen", and live VIME_PREF_PINYIN_KANJI toggle freezes when highlighted.
+    auto jjwt = send("type", "jingjiwenti");
+    CHECK(contains(jjwt, "\"text\":\"経済問題\""));
+    send("clearComposition");
+    auto jj = send("type", "jingjiwen");
+    CHECK(contains(jj, "\"text\":\"経済\""));
+    auto jj_sp = send("space");
+    CHECK(contains(jj_sp, "\"preedit\":\"経済wen\""));
+    send("configure", "", VIME_PREF_SUGGESTIONS);
+    CHECK(contains(send("state"), "\"selected\":true") && contains(send("state"), "\"text\":\"経済\""));
+    send("clearComposition");
+    send("configure", "", VIME_PREF_SUGGESTIONS);
+    send("type", "jingjiwen");
+    CHECK(!contains(send("state"), "\"text\":\"経済\""));
+    send("configure", "", VIME_PREF_SUGGESTIONS | VIME_PREF_PINYIN_KANJI);
+    CHECK(contains(send("state"), "\"text\":\"経済\""));
+    send("clearComposition");
+    auto zgj = send("type", "zhongguojingji");
+    CHECK(contains(zgj, "\"text\":\"中国経済\""));
+    send("clearComposition");
+
+    // DIFF-049: Width annotations ("半角片假名", "全角英数字") & Katakana "range".
+    auto k5 = send("type", "5kiro");
+    CHECK(contains(k5, "\"text\":\"5ｷﾛ\"") && contains(k5, "\"note\":\"半角片假名\""));
+    send("clearComposition");
+    auto fw = send("type", "12345");
+    CHECK(contains(fw, "\"text\":\"１２３４５\"") && contains(fw, "\"note\":\"全角英数字\""));
+    send("clearComposition");
+    send("togglePrimaryVariant"); // ア
+    send("type", "kyouu");
+    send("setRange", "", 4);
+    CHECK(contains(send("state"), "\"range\":\"キョウ｜ウ\""));
+    send("clearComposition");
+    send("togglePrimaryVariant"); // あ
+
+    // DIFF-059: Malformed surface filter drops "ン゙" and "一00%" while preserving "3ヶ月", "1万", "Aぇ!".
+    CHECK(!contains(send("type", "nihongo"), "\"text\":\"ン゙\""));
+    send("clearComposition");
+    CHECK(!contains(send("type", "hyakupa-sento"), "\"text\":\"一00%\""));
+    send("clearComposition");
+    CHECK(contains(send("type", "sankagetsu"), "\"text\":\"3ヶ月\""));
+    send("clearComposition");
+    CHECK(contains(send("type", "ichiman"), "\"text\":\"1万\""));
+    send("clearComposition");
+    CHECK(contains(send("type", "ee"), "\"text\":\"Aぇ!\""));
+    send("clearComposition");
+}
+
+static void test_wave2_b(const std::string &dictc_path) {
+    const fs::path dir = fs::temp_directory_path() /
+                         ("vime_wave2b_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    fs::create_directories(dir);
+    struct Cleanup {
+        fs::path path;
+        ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); }
+    } cleanup{dir};
+
+    const fs::path tsv = dir / "wave2b.tsv";
+    const fs::path vdict = dir / "wave2b.vdict";
+    const fs::path store_path = dir / "personal.vusr";
+    {
+        std::ofstream out(tsv);
+        out << "zh\tni\t你\t1\n"
+            << "zh\tba\t八\t1\n"
+            << "zh\ter\t二\t1\n"
+            << "zh\tlun\t论\t1\n"
+            << "zh\tnve\t虐\t1\n"
+            << "zh\tju xing\t举行\t1\n"
+            << "zh\tni hao\t你好\t1\n"
+            << "zh\tzao an\t早安\t10\n"
+            << "bopomofo\tba\t八\t1\tㄅㄚ\n"
+            << "bopomofo\tni\t你\t1\tㄋㄧ\n"
+            << "bopomofo\tni hao\t你好\t1\tㄋㄧ ㄏㄠ\n"
+            << "initials\tni hao\t你好\t1\tn h\n"
+            << "initials\tzhong guo\t中国\t1\tz g\n"
+            << "initials\tju xing\t举行\t1\tj x\n"
+            << "spCode\tni\tni\t0\tflypy\n"
+            << "spCode\thao\thc\t0\tflypy\n"
+            << "spCode\tshi\tui\t0\tflypy\n"
+            << "spCode\tni\tni\t0\tmspy\n"
+            << "spCode\ter\tor\t0\tmspy\n"
+            << "ja\tかし\t貸し\t1\n"
+            << "korean\t한\t한\t10\tㅎㅏㄴ\n"
+            << "korean\t한글\t한글\t1\tㅎㅏㄴㄱㅡㄹ\n"
+            << "latin\tiphone\tiPhone\t10\n"
+            << "latin\twave\twave\t10\n"
+            << "emoji\twave\t👋\t1\n"
+            << "emoji\t你\t👋\t1\n"
+            << "emoji\tne\t🅰️\t1\n"
+            << "emoji\tね\t🅱️\t1\n";
+    }
+    const std::string cmd = "\"" + dictc_path + "\" \"" + tsv.string() + "\" \"" + vdict.string() + "\"";
+    CHECK(std::system(cmd.c_str()) == 0);
+    {
+        vime_store *raw = nullptr;
+        CHECK(vime_store_open(store_path.c_str(), &raw) == VIME_OK);
+        vime_user_event ev[] = {
+            {1, VIME_ZH, VIME_REGISTERED, "zaoan", "zao an", "早安{date:yyyy}", 1}
+        };
+        uint32_t applied = 0;
+        CHECK(vime_store_apply(raw, ev, 1, &applied) == VIME_OK && applied == 1);
+        vime_store_close(raw);
+    }
+
+    // B-11: shuangpin_hints includes "er" on mspy ("or").
+    {
+        vime_dictionary *raw_dict = nullptr;
+        CHECK(vime_dictionary_map(vdict.string().c_str(), &raw_dict) == VIME_OK);
+        auto hints = vime::shuangpin_hints(raw_dict, "mspy");
+        bool has_er = false;
+        for (const auto &[k, label] : hints)
+            if (k == 'r' && label.find("er") != std::string::npos) has_er = true;
+        CHECK(has_er);
+        vime_dictionary_close(raw_dict);
+    }
+
+    std::unique_ptr<vime_host, decltype(&vime_host_close)> host(
+        vime_host_open_with_store(vdict.string().c_str(), nullptr, store_path.c_str()), vime_host_close);
+    CHECK(host);
+    auto send = [&](const char *action, const char *arg = "", int value = 0, int extra = 0) {
+        auto raw = vime_host_send(host.get(), action, value, extra, arg, 0);
+        CHECK(raw);
+        std::string json(raw);
+        for (size_t at; (at = json.find("\xE2\x80\x86")) != json.npos;) json.erase(at, 3);
+        if (!json.starts_with("{\"status\":0,"))
+            std::cerr << action << " " << arg << " -> " << json.substr(0, 300) << '\n';
+        CHECK(json.starts_with("{\"status\":0,"));
+        return json;
+    };
+    auto contains = [](const std::string &s, std::string_view text) { return s.find(text) != s.npos; };
+
+    // B-05: releaseInactiveResources clears in_field so management() unblocks after private startInput.
+    send("startInput");
+    bool mgmt_blocked = false;
+    try { (void)vime::management(host.get()); }
+    catch (vime_status st) { mgmt_blocked = (st == VIME_UNSUPPORTED); }
+    CHECK(mgmt_blocked);
+    send("releaseInactiveResources");
+    CHECK(vime::management(host.get()).path == store_path.string());
+
+    send("startInput");
+    send("privateInput", "", 0);
+    send("setDate", "", 20261215);
+    send("configure", "", VIME_PREF_SUGGESTIONS | VIME_PREF_TRADITIONAL_LAYOUTS);
+
+    // B-09 & B-10: emojiTones applies to both emojiSearch and englishWord; Hiragana precedes ASCII in emojiSearch.
+    send("emojiTones", "👋\t👋🏽\n");
+    auto es_wave = send("emojiSearch", "wave");
+    CHECK(contains(es_wave, "\"results\":[\"👋🏽\"]"));
+    auto es_ne = send("emojiSearch", "ne");
+    CHECK(es_ne.find("🅱️") < es_ne.find("🅰️"));
+    auto ew_wave = send("englishWord", "wave");
+    CHECK(contains(ew_wave, "\"emoji\":[\"👋🏽\"]"));
+
+    // DIFF-052 & B-12: inline emoji emits "emoji":true, v123.45 emits "special":true,
+    // and held registered phrase template expands across partial selection + suffix selection.
+    send("setMode", "", 0, 0);
+    auto em_ni = send("type", "ni");
+    CHECK(contains(em_ni, "\"text\":\"👋🏽\"") && contains(em_ni, "\"emoji\":true"));
+    send("clearComposition");
+    auto v_amt = send("type", "v123.45");
+    CHECK(contains(v_amt, "\"text\":\"壹佰贰拾叁元肆角伍分\"") && contains(v_amt, "\"special\":true"));
+    send("clearComposition");
+    send("type", "zaoanni");
+    send("setRange", "", 5);
+    auto part_tpl = send("select", "", 0);
+    CHECK(contains(part_tpl, "\"preedit\":\"早安2026ni\""));
+    auto done_tpl = send("select", "", 0);
+    CHECK(contains(done_tpl, "\"insert\":\"早安2026你\""));
+
+    // DIFF-062 & B-07: luen/nue/jvx, Bopomofo 1-symbol & separator, and toned selectionFallback.
+    CHECK(contains(send("type", "luen"), "\"text\":\"论\""));
+    send("clearComposition");
+    CHECK(contains(send("type", "nue"), "\"text\":\"虐\""));
+    send("clearComposition");
+    CHECK(contains(send("type", "jvx"), "\"text\":\"举行\""));
+    send("clearComposition");
+    send("selectionFallback", "陌词\tnǐ hǎo");
+    auto sr = send("selectionReading", "陌词", 1);
+    CHECK(contains(sr, "\"reading\":\"ni hao\"") && contains(sr, "\"text\":\"你好\""));
+    send("clearComposition");
+    send("setMode", "", 0, 3);
+    CHECK(contains(send("type", "ㄅ"), "\"text\":\"八\""));
+    send("clearComposition");
+    CHECK(contains(send("type", "ㄋ'ㄏㄠ"), "\"text\":\"你好\""));
+    send("clearComposition");
+
+    // DIFF-050: Flypy 1st-key display "sh" and scheme-aware "vg" -> "中国".
+    send("setMode", "", 0, 2);
+    send("shuangpinScheme", "flypy");
+    CHECK(contains(send("type", "u"), "\"preedit\":\"sh\""));
+    send("clearComposition");
+    CHECK(contains(send("type", "vg"), "\"text\":\"中国\""));
+    send("clearComposition");
+
+    // DIFF-043: Korean raw jamo strokes and multi-char Japanese deleteStep.
+    send("setMode", "", 2, 0);
+    CHECK(contains(send("type", "ㅎㅏㄴ"), "\"raw\":\"ㅎㅏㄴ\""));
+    send("clearComposition");
+    send("setMode", "", 1, 0);
+    send("type", "kashi");
+    send("deleteStepsBegin");
+    CHECK(contains(send("deleteStep", "", -1), "\"deleteTaken\":\"shi\""));
+    send("clearComposition");
+
+    // DIFF-054: English mixed-case "iph" -> "iPhone".
+    send("setMode", "", 0, 0);
+    send("toggleEnglish");
+    send("type", "iph");
+    CHECK(contains(send("state"), "\"text\":\"iPhone\""));
+    send("toggleEnglish");
+}
+
+static void test_wave2_c(const std::string &dictc_path) {
+    const fs::path dir = fs::temp_directory_path() /
+                         ("vime_wave2c_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    fs::create_directories(dir);
+    struct Cleanup {
+        fs::path path;
+        ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); }
+    } cleanup{dir};
+
+    const fs::path tsv = dir / "wave2c.tsv";
+    const fs::path vdict = dir / "wave2c.vdict";
+    {
+        std::ofstream out(tsv);
+        out << "zh\txue\t学\t1\n"
+            << "zh\txue\t穴\t2\n"
+            << "zh\tguo\t国\t1\n"
+            << "zh\te\t鹅\t1\n"
+            << "zh\tei\t诶\t1\n"
+            << "zh\tli\t理\t1\n"
+            << "zh\tli fa\t理发\t1\n"
+            << "cangjie\tonf\t理\t1\n"
+            << "cangjie\tonf\t你\t2\n"
+            << "s2t\t学\t學\t0\n"
+            << "s2t\t国\t國\t0\n"
+            << "s2t\t发\t發\t0\n"
+            << "s2t\t理发\t理髮\t0\n"
+            << "tw\t理髮\t理髪\t0\n"
+            << "t2s\t學\t学\t0\n"
+            << "t2s\t國\t国\t0\n"
+            << "ja\tにほんご\t日本語\t1\n"
+            << "ja\tです\tです\t1\n"
+            << "ja\tかぞく\t家族\t1\n"
+            << "ja\tかな\t仮名\t1\n"
+            << "ja\tかな\tかな\t4\n"
+            << "ja\tへんかん\t変換\t1\n"
+            << "ja\tで\tで\t10\n"
+            << "ja\tを\tを\t10\n"
+            << "ja\tか\tか\t10\n"
+            << "ja\tぎんこう\t銀行\t10\n"
+            << "latin\tgithub\tGitHub\t10\n"
+            << "latin\tiphone\tiPhone\t10\n"
+            << "jpinyin\tけんさ\t検査\t1000\tjiancha\n"
+            << "jpinyin\tけいざい\t経済\t1000\tjingji\n"
+            << "jpinyin\tもんだい\t問題\t1000\twenti\n"
+            << "jpinyin\tごんし\t公私\t1000\tgongsi\n"
+            << "jpinyin\tぎんこう\t銀行\t3000\tyinhang\n";
+    }
+    {
+        std::ofstream ff(dir / "PinyinFalseFriends.tsv");
+        ff << "公私\t私事\t会社\tかいしゃ\n";
+    }
+    {
+        std::ofstream ke(dir / "KatakanaEnglish.tsv");
+        ke << "T\ttaxi\tタクシー\n"
+           << "H\tタクシー\t英語: taxi\n";
+    }
+    const std::string cmd = "\"" + dictc_path + "\" \"" + tsv.string() + "\" \"" + vdict.string() + "\"";
+    CHECK(std::system(cmd.c_str()) == 0);
+    {
+        std::ofstream rad(dir / "vime_radical.dict.yaml");
+        rad << "明\triyue\n"
+            << "林\tmumu\n";
+    }
+
+    std::unique_ptr<vime_host, decltype(&vime_host_close)> host(
+        vime_host_open(vdict.string().c_str()), vime_host_close);
+    CHECK(host);
+    auto send = [&](const char *action, const char *arg = "", int value = 0, int extra = 0) {
+        auto raw = vime_host_send(host.get(), action, value, extra, arg, 0);
+        CHECK(raw);
+        std::string json(raw);
+        if (!json.starts_with("{\"status\":0,"))
+            std::cerr << action << " " << arg << " -> " << json.substr(0, 300) << '\n';
+        CHECK(json.starts_with("{\"status\":0,"));
+        return json;
+    };
+    auto contains = [](const std::string &s, std::string_view text) { return s.find(text) != s.npos; };
+    auto candidate_index = [](const std::string &json, std::string_view needle) -> int {
+        const auto pos = json.find("\"candidates\":[");
+        if (pos == json.npos) return -1;
+        const auto end = json.find("],\"syllables\"", pos);
+        const std::string_view slice = end == json.npos ? std::string_view(json).substr(pos)
+                                                        : std::string_view(json).substr(pos, end - pos);
+        const std::string pat = "\"text\":\"" + std::string(needle) + "\"";
+        const auto hit = slice.find(pat);
+        if (hit == slice.npos) return -1;
+        int idx = 0;
+        for (size_t p = 0; (p = slice.find("\"text\":\"", p)) < hit; p += 8) ++idx;
+        return idx;
+    };
+
+    send("startInput");
+    send("privateInput", "", 0);
+    send("configure", "", VIME_PREF_SUGGESTIONS | VIME_PREF_PINYIN_KANJI | VIME_PREF_KATAKANA | VIME_PREF_TRADITIONAL);
+
+    // DIFF-066: rank_input converts Traditional Chinese candidates to Simplified and Japanese reading to Hiragana.
+    send("setMode", "", 0, 0);
+    auto zh_xue = send("type", "xue");
+    CHECK(contains(zh_xue, "\"text\":\"學\""));
+    vime::RankInput zh_job;
+    CHECK(vime::rank_input(host.get(), 0, 1000000, zh_job) == VIME_OK);
+    CHECK(zh_job.candidates.size() >= 2 && zh_job.candidates[0] == "学");
+    send("clearComposition");
+
+    send("setMode", "", 1, 0);
+    send("togglePrimaryVariant"); // ア
+    send("type", "kana");
+    vime::RankInput ja_job;
+    CHECK(vime::rank_input(host.get(), 0, 1000000, ja_job) == VIME_OK);
+    CHECK(ja_job.reading == "かな");
+    send("clearComposition");
+    send("togglePrimaryVariant"); // あ
+
+    // J5 & J6: Tier-A jpinyin prefix leads at index 0; narrowed range hides pinyin lookup; backspace clears range then drops 1 letter.
+    auto jj = send("type", "jingjiwen");
+    CHECK(contains(jj, "\"candidates\":[{\"text\":\"経済\",\"reading\":\"けいざい\",\"consumed\":6"));
+    auto jj_rng = send("setRange", "", 4);
+    CHECK(!contains(jj_rng, "\"text\":\"経済\""));
+    send("clearComposition");
+    for (char ch : std::string_view("jiancha")) {
+        char buf[2]{ch, 0};
+        send("type", buf);
+    }
+    send("adjustRange", "", -1);
+    auto jc_bs = send("backspace");
+    CHECK(contains(jc_bs, "\"preedit\":\"jianch\""));
+    send("clearComposition");
+
+    // J7: confirmUnit commits only active segment while confirm commits entire remaining composition.
+    send("type", "kanahenkann");
+    send("setRange", "", 4);
+    auto unit_ok = send("confirmUnit");
+    CHECK(contains(unit_ok, "\"edits\":[{\"insert\":\"仮名\"}]") && contains(unit_ok, "\"composing\":true") &&
+          contains(unit_ok, "\"preedit\":\"へんかん\""));
+    auto unit_rest = send("confirm");
+    CHECK(contains(unit_rest, "\"edits\":[{\"insert\":\"へんかん\"}]") && contains(unit_rest, "\"composing\":false"));
+
+    // J8: correction metadata JSON + Katakana mode kana typo fallback surface & ordering.
+    auto dedu = send("type", "dedu");
+    CHECK(contains(dedu, "\"correction\":true") && contains(dedu, "\"correctionKind\":\"neighboringKey\"") &&
+          contains(dedu, "\"correctedRoman\":\"desu\"") && contains(dedu, "\"correctionOffset\":2") &&
+          contains(dedu, "\"correctionLength\":1") && contains(dedu, "\"correctionRomanUnit\":true"));
+    send("clearComposition");
+    send("togglePrimaryVariant"); // ア
+    auto gaz = send("type", "gazogu");
+    CHECK(contains(gaz, "\"text\":\"カゾク\"") && contains(gaz, "\"correction\":true"));
+    CHECK(gaz.find("\"text\":\"ガゾグ\"") < gaz.find("\"text\":\"カゾク\""));
+    int kz_idx = candidate_index(gaz, "カゾク");
+    CHECK(kz_idx >= 0);
+    CHECK(contains(send("select", "", kz_idx), "\"insert\":\"カゾク\""));
+    send("togglePrimaryVariant"); // あ
+
+    // J10: unchanged literal kana omits reconvert, whereas false-friend equivalent & KatakanaEnglish overlays preserve reconvertCommit.
+    auto nhg = send("type", "nihongo");
+    int lit_idx = candidate_index(nhg, "にほんご");
+    CHECK(lit_idx >= 0);
+    auto lit_sel = send("select", "", lit_idx);
+    CHECK(contains(lit_sel, "\"insert\":\"にほんご\"") && !contains(lit_sel, "\"reconvert\""));
+
+    auto gs = send("type", "gongsi");
+    int eq_idx = candidate_index(gs, "会社");
+    CHECK(eq_idx >= 0);
+    auto eq_sel = send("select", "", eq_idx);
+    CHECK(contains(eq_sel, "\"insert\":\"会社\"") && contains(eq_sel, "\"reconvert\":\"ごんgし\"") &&
+          !contains(eq_sel, "\"learningRevision\""));
+    send("setLeftContext", "会社");
+    auto eq_rc = send("reconvertCommit");
+    CHECK(contains(eq_rc, "\"edits\":[{\"delete\":2}]") && contains(eq_rc, "\"composing\":true") &&
+          contains(eq_rc, "\"preedit\":\"gongsi\""));
+    send("clearComposition");
+
+    auto tx = send("type", "taxi");
+    int tx_idx = candidate_index(tx, "タクシー");
+    CHECK(tx_idx >= 0);
+    auto tx_sel = send("select", "", tx_idx);
+    CHECK(contains(tx_sel, "\"insert\":\"タクシー\"") && contains(tx_sel, "\"reconvert\""));
+    send("setLeftContext", "タクシー");
+    auto tx_rc = send("reconvertCommit");
+    CHECK(contains(tx_rc, "\"edits\":[{\"delete\":4}]") && contains(tx_rc, "\"composing\":true"));
+    send("clearComposition");
+
+    // Wave 3 + Golden P0/P1 + polish: mixed uppercase English preserves raw preedit without
+    // latching shows_pinyin_letters, and yinhang promotes 銀行 with raw preedit "yinhang".
+    // B-22 lone-vowel syllable split ("ei" -> ["ei","e"]); B-23 radical lookup stays active when
+    // caret moves left; B-25 Shuangpin holds vowel tones; A1-11 contextual Traditional suggestions
+    // and Cangjie suggestion_script ignoring Taiwan preference.
+    send("configure", "", VIME_PREF_LIVE | VIME_PREF_PINYIN_KANJI | VIME_PREF_SUGGESTIONS);
+    send("setMode", "", 1, 0);
+    auto gh_ja = send("type", "GitHubde");
+    CHECK(contains(gh_ja, "\"preedit\":\"GitHubde\"") && contains(gh_ja, "\"text\":\"GitHubで\""));
+    CHECK(contains(send("backspace"), "\"preedit\":\"GitHubd\""));
+    CHECK(contains(send("type", "e"), "\"preedit\":\"GitHubde\""));
+    CHECK(contains(send("enter"), "\"insert\":\"GitHubde\""));
+    auto ip_ja = send("type", "iPhonewo");
+    CHECK(contains(ip_ja, "\"preedit\":\"iPhonewo\"") && contains(ip_ja, "\"text\":\"iPhoneを\""));
+    send("clearComposition");
+    auto u_ja = send("type", "AIka");
+    CHECK(contains(u_ja, "\"preedit\":\"AIka\"") && contains(u_ja, "\"text\":\"AIか\""));
+    send("clearComposition");
+    auto yh_ja = send("type", "yinhang");
+    CHECK(contains(yh_ja, "\"preedit\":\"yinhang\"") && contains(yh_ja, "\"text\":\"銀行\""));
+    send("clearComposition");
+
+    send("setMode", "", 0, 0);
+    send("configure", "", VIME_PREF_SUGGESTIONS);
+    auto ei_syl = send("type", "ei");
+    CHECK(contains(ei_syl, "\"syllables\":[\"ei\",\"e\""));
+    send("clearComposition");
+
+    send("type", "umumu");
+    CHECK(contains(send("setCaret", "", 2), "\"text\":\"林\""));
+    send("clearComposition");
+
+    send("setMode", "", 0, 2);
+    CHECK(contains(send("keyInfo"), "\"holds\":{\"a\":"));
+
+    send("setMode", "", 0, 0);
+    send("privateInput", "", 0);
+    send("setLeftContext", "");
+    send("configure", "", VIME_PREF_TRADITIONAL | VIME_PREF_SUGGESTIONS);
+    send("type", "li");
+    CHECK(contains(send("select", "", 0), "\"text\":\"髮\""));
+    send("clearComposition");
+
+    send("setMode", "", 0, 4);
+    send("setLeftContext", "");
+    send("configure", "", VIME_PREF_TRADITIONAL_LAYOUTS | VIME_PREF_TAIWAN | VIME_PREF_SUGGESTIONS);
+    send("type", "onf");
+    auto cj_sugg = send("select", "", 0);
+    CHECK(contains(cj_sugg, "\"text\":\"髮\"") && !contains(cj_sugg, "\"text\":\"髪\""));
+    send("clearComposition");
+
+    send("setMode", "", 1, 0);
+    send("configure", "", VIME_PREF_PINYIN_KANJI | VIME_PREF_SUGGESTIONS);
+    CHECK(contains(send("type", "momism"), "\"preedit\":\"もみsm\""));
+    send("clearComposition");
 }

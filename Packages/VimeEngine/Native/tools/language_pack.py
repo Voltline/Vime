@@ -457,6 +457,29 @@ def load_ja_orthography(path):
     return penalties
 
 
+def load_ja_preferred(path):
+    preferred_map = {}
+    if not path:
+        return preferred_map
+    for item in json.loads(path.read_text(encoding="utf-8")):
+        reading = item.get("reading", "")
+        preferred = item.get("preferred", "")
+        authority = item.get("authority", "")
+        alts = tuple(a for a in item.get("alternatives", ()) if a and a != preferred)
+        if not reading or not preferred or not alts:
+            continue
+        if preferred == reading and authority != "atejiGuidance":
+            continue
+        weight = float(item.get("weight", 1.0))
+        bonus = min(350, max(100, round(weight * 200)))
+        prev = preferred_map.get((reading, preferred))
+        if prev:
+            bonus = max(bonus, prev[0])
+            alts = tuple(dict.fromkeys(prev[1] + alts))
+        preferred_map[(reading, preferred)] = (bonus, alts)
+    return preferred_map
+
+
 def _load_zh_characters(source):
     readings = {}
     for line in source("kTGHZ2013.txt").read_text(encoding="utf-8").splitlines():
@@ -919,10 +942,17 @@ def emoji_words(source, readings, chinese):
                     yield "emoji", readings[term][1], symbol, weight + 1, ""
 
 
-def japanese(source, readings, supplements=(), orthography=None):
+def japanese(source, readings, supplements=(), orthography=None, preferred=None):
     simplified = translations(source("TSCharacters.txt"))
     traditional = translations(source("JPShinjitaiCharacters.txt"))
     orthography = orthography or {}
+    preferred = preferred or {}
+    alt_targets = {}
+    for pref_key, (_, alts) in preferred.items():
+        for alt in alts:
+            alt_targets.setdefault((pref_key[0], alt), []).append(pref_key)
+    seen_preferred = set()
+    best_alt = {}
     spellings = mandarin_spellings(source)
     han = re.compile("[㐀-鿿]{1,8}")
     next_words = {}
@@ -943,7 +973,18 @@ def japanese(source, readings, supplements=(), orthography=None):
                     continue
                 if int(left) >= len(classes) or int(right) >= len(classes):
                     raise ValueError(f"Invalid class in {name}")
-                value = int(weight) + orthography.get((reading, text), 0)
+                raw_weight = int(weight)
+                delta = orthography.get((reading, text), 0)
+                if not delta and (reading, text) in preferred:
+                    delta = -preferred[(reading, text)][0]
+                    seen_preferred.add((reading, text))
+                value = max(1, raw_weight + delta)
+                if len(text) >= 4 and text.isascii() and text.isalpha() and text.isupper():
+                    value += 400
+                for pref_key in alt_targets.get((reading, text), ()):
+                    prev = best_alt.get(pref_key)
+                    if prev is None or raw_weight < prev[0]:
+                        best_alt[pref_key] = (raw_weight, left, right)
                 yield "ja", reading, text, value, f"{left}\t{right}"
                 if value <= 6000 and len(text) <= 12:
                     if text not in readings or value < readings[text][0]:
@@ -952,7 +993,7 @@ def japanese(source, readings, supplements=(), orthography=None):
                     category = classes[int(left)].split(" ", 1)[1].split(",")[0]
                     if category in ("名詞", "動詞", "形容詞", "助詞", "助動詞", "接続詞"):
                         next_words.setdefault(category, []).append((value, text, reading, left, right))
-                if value > 7200 or 1921 <= int(left) <= 1924 or not han.fullmatch(text):
+                if value > 8600 or 1921 <= int(left) <= 1924 or not han.fullmatch(text):
                     continue
                 zh = text.translate(traditional).translate(simplified)
                 code = spellings.get(zh) or "".join(spellings.get(c, "?") for c in zh)
@@ -961,7 +1002,17 @@ def japanese(source, readings, supplements=(), orthography=None):
     for reading, text, value in supplements:
         if not kana.fullmatch(reading) or not text or text.strip() != text or "  " in text:
             continue
+        if (reading, text) in preferred:
+            seen_preferred.add((reading, text))
         yield "ja", reading, text, value, f"{noun_id}\t{noun_id}"
+    for (reading, pref_text), (bonus, _) in preferred.items():
+        if (reading, pref_text) in seen_preferred or (reading, pref_text) in orthography:
+            continue
+        alt_info = best_alt.get((reading, pref_text))
+        if not alt_info or not kana.fullmatch(reading) or not pref_text or pref_text.strip() != pref_text or "  " in pref_text:
+            continue
+        alt_weight, alt_left, alt_right = alt_info
+        yield "ja", reading, pref_text, max(1, alt_weight - bonus), f"{alt_left}\t{alt_right}"
     for group in next_words.values():
         for weight, text, reading, left, right in sorted(group)[:256]:
             yield "jaNext", reading, text, weight, f"{left}\t{right}"
@@ -1028,12 +1079,12 @@ def records(layouts, source, scheme, zh_supplements=(), zh_downweights=None,
             zh_glyphs=None, ja_supplements=(), ja_orthography=None, zh_downweight_hashes=None,
             zh_collocations=None, zh_web_collocations=None, zh_bangumi=None,
             zh_hard_downweight_hashes=None, zh_soft_downweight_factors=None,
-            zh_tencent_limit=TENCENT_LIMIT):
+            zh_tencent_limit=TENCENT_LIMIT, ja_preferred=None):
     if "korean" in layouts:
         yield from korean(source)
     readings = {} if "ja" in layouts else None
     if "ja" in layouts:
-        yield from japanese(source, readings, ja_supplements, ja_orthography)
+        yield from japanese(source, readings, ja_supplements, ja_orthography, ja_preferred)
     if layouts.intersection(("ja", "korean", "english")) and "zh" not in layouts:
         yield from english(source)
     yield from emoji_words(source, readings, bool(layouts.intersection(ZH)))
@@ -1220,6 +1271,7 @@ def main():
     zh_glyphs = load_glyph_ranges(args.zh_glyphs)
     ja_supplements = load_ja_supplements(args.ja_supplement)
     ja_orthography = load_ja_orthography(args.ja_orthography)
+    ja_preferred = load_ja_preferred(args.ja_orthography)
     stats = Counter()
     sources = {}
 
@@ -1232,7 +1284,7 @@ def main():
                 set(args.layouts), source, args.scheme, zh_supplements, zh_downweights,
                 zh_glyphs, ja_supplements, ja_orthography, zh_downweight_hashes,
                 zh_collocations, zh_web_collocations, zh_bangumi,
-                zh_hard_hashes, zh_soft_factors, args.zh_tencent_limit):
+                zh_hard_hashes, zh_soft_factors, args.zh_tencent_limit, ja_preferred):
             if len(reading if layout == "ja" else keys or reading) > 64 or len(text.encode()) > 255 or len(reading.encode()) > 255:
                 stats["too_long"] += 1
                 continue

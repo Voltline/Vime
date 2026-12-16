@@ -351,7 +351,8 @@ jstring request(JNIEnv *env, const char *command, jint value = 0, jint extra = 0
 #endif
             return result(env, frame);
         }
-        if (key != "setPreferences" && key != "keyInfo" && key != "setMode" && key != "state")
+        if (key != "setPreferences" && key != "keyInfo" && key != "setMode" && key != "state" &&
+            key != "hanReading" && key != "kanaReading")
             pending_learning = false;
         if (key == "privateInput") pending_learning = value == 0;
         if (key == "resolveLetterTap" || key == "letterTapDone")

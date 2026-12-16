@@ -32,6 +32,7 @@ void Dictionary::lookup_jyutping(std::string_view keys, const Visitor &visit) co
     lookup(VIME_JYUTPING, {plain, length}, false, false, [&](Word word) {
         auto rest = keys;
         auto reading = word.reading;
+        const uint64_t orig_breaks = word.breaks;
         word.breaks = 0;
         size_t key_pos = 0;
         while (!reading.empty()) {
@@ -39,7 +40,7 @@ void Dictionary::lookup_jyutping(std::string_view keys, const Visitor &visit) co
             auto part = reading.substr(0, end);
             if (part.size() < 2 || part.back() < '1' || part.back() > '6') return true;
             size_t syl_end = key_pos + 1;
-            while (syl_end < word.key.size() && !((word.breaks >> (word.key.size() - syl_end)) & 1))
+            while (syl_end < word.key.size() && !((orig_breaks >> (word.key.size() - syl_end)) & 1))
                 ++syl_end;
             const auto syllable = word.key.substr(key_pos, syl_end - key_pos);
             key_pos = syl_end;
@@ -147,13 +148,19 @@ void Dictionary::lookup_mandarin(std::string_view keys, const Visitor &visit) co
     const bool has_v_ue = keys.find('v') != keys.npos || keys.find("ue") != keys.npos;
     const bool has_iou = keys.find("iou") != keys.npos;
     if (!has_v_ue && !has_iou) return;
+    auto is_vowel = [](char c) {
+        return c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u' || c == 'v';
+    };
     std::string normalized(keys);
     for (size_t i = 0; i + 1 < normalized.size(); ++i) {
         const char a = normalized[i], b = normalized[i + 1];
         if ((a == 'j' || a == 'q' || a == 'x' || a == 'y') && b == 'v')
             normalized[i + 1] = 'u';
-        else if (i + 2 < normalized.size() && (a == 'n' || a == 'l') && b == 'u' && normalized[i + 2] == 'e')
-            normalized[i + 1] = 'v';
+        else if (i + 2 < normalized.size() && (a == 'n' || a == 'l') && b == 'u' && normalized[i + 2] == 'e') {
+            const bool is_uen = i + 3 < normalized.size() && normalized[i + 3] == 'n' &&
+                                (i + 4 == normalized.size() || !is_vowel(normalized[i + 4]));
+            if (!is_uen) normalized[i + 1] = 'v';
+        }
     }
     std::vector<size_t> deleted_at;
     auto is_consonant = [](char c) {
@@ -166,11 +173,13 @@ void Dictionary::lookup_mandarin(std::string_view keys, const Visitor &visit) co
     for (size_t i = 1; i + 2 < normalized.size(); ++i) {
         const char prev = normalized[i - 1];
         if (!is_consonant(prev)) continue;
-        if (normalized[i] == 'u' && normalized[i + 1] == 'e' && normalized[i + 2] == 'i') {
+        if (prev != 'j' && prev != 'q' && prev != 'x' && prev != 'y' &&
+            normalized[i] == 'u' && normalized[i + 1] == 'e' && normalized[i + 2] == 'i') {
             erase_e_or_o(i + 1); // uei -> ui
         } else if (prev != 'y' && normalized[i] == 'i' && normalized[i + 1] == 'o' && normalized[i + 2] == 'u') {
             erase_e_or_o(i + 1); // iou -> iu
-        } else if (prev != 'j' && prev != 'q' && prev != 'x' && prev != 'y' &&
+        } else if (prev != 'b' && prev != 'p' && prev != 'm' && prev != 'f' &&
+                   prev != 'j' && prev != 'q' && prev != 'x' && prev != 'y' &&
                    normalized[i] == 'u' && normalized[i + 1] == 'e' && normalized[i + 2] == 'n') {
             erase_e_or_o(i + 1); // uen -> un
         }
@@ -205,42 +214,62 @@ void Dictionary::lookup_nine_key(std::string_view keys, const Visitor &visit, bo
         }
         return true;
     });
-    if (!allow_initials || keys.size() < 2 || keys.size() > 4) return;
+    if (!allow_initials || keys.empty() || keys.size() > 5) return;
     static constexpr std::string_view pad[10] = {
         "", "", "abc", "def", "ghi", "jkl", "mno", "pqrs", "tuv", "wxyz"
     };
     for (char c : keys) if (c < '2' || c > '9') return;
-    std::vector<Word> abbr;
-    std::string prefix;
-    prefix.reserve(keys.size());
-    const uint64_t breaks = (uint64_t{1} << keys.size()) - 2;
-    const size_t per_key_cap = keys.size() == 2 ? 6u : keys.size() == 3 ? 4u : 2u;
-    const uint32_t floor_cost = min_exact == UINT32_MAX ? 0u : min_exact + 200u;
-    auto search = [&](auto &self, size_t at) -> void {
-        if (at == keys.size()) {
-            size_t taken = 0;
-            lookup(initials, prefix, false, false, [&](Word w) {
-                w.language = VIME_NINE_KEY;
-                w.key = keys;
-                w.breaks = breaks;
-                w.cost = std::max<uint32_t>(w.cost + 500u, floor_cost);
-                abbr.push_back(w);
-                return ++taken < per_key_cap;
-            });
-            return;
-        }
-        for (char c : pad[size_t(keys[at] - '0')]) {
-            prefix.push_back(c);
-            self(self, at + 1);
-            prefix.pop_back();
-        }
-    };
-    search(search, 0);
-    std::sort(abbr.begin(), abbr.end(), [](const Word &a, const Word &b) {
-        return std::tie(a.cost, a.reading, a.text) < std::tie(b.cost, b.reading, b.text);
-    });
-    (void)stopped;
-    for (const auto &w : abbr) if (!visit(w)) break;
+    if (keys.size() >= 2 && keys.size() <= 4) {
+        std::vector<Word> abbr;
+        std::string prefix;
+        prefix.reserve(keys.size());
+        const uint64_t breaks = (uint64_t{1} << keys.size()) - 2;
+        const size_t per_key_cap = keys.size() == 2 ? 6u : keys.size() == 3 ? 4u : 2u;
+        const uint32_t floor_cost = min_exact == UINT32_MAX ? 0u : min_exact + 200u;
+        auto search = [&](auto &self, size_t at) -> void {
+            if (at == keys.size()) {
+                size_t taken = 0;
+                lookup(initials, prefix, false, false, [&](Word w) {
+                    w.language = VIME_NINE_KEY;
+                    w.key = keys;
+                    w.breaks = breaks;
+                    w.cost = std::max<uint32_t>(w.cost + 500u, floor_cost);
+                    abbr.push_back(w);
+                    return ++taken < per_key_cap;
+                });
+                return;
+            }
+            for (char c : pad[size_t(keys[at] - '0')]) {
+                prefix.push_back(c);
+                self(self, at + 1);
+                prefix.pop_back();
+            }
+        };
+        search(search, 0);
+        std::sort(abbr.begin(), abbr.end(), [](const Word &a, const Word &b) {
+            return std::tie(a.cost, a.reading, a.text) < std::tie(b.cost, b.reading, b.text);
+        });
+        for (const auto &w : abbr) if (!visit(w)) break;
+    }
+    if (!stopped && (keys.size() == 1 || min_exact == UINT32_MAX)) {
+        std::vector<Word> completions;
+        size_t scanned = 0;
+        lookup(VIME_NINE_KEY, keys, false, true, [&](Word w) {
+            if (++scanned > 384) return false;
+            if (w.key.size() <= keys.size() || w.reading.find(' ') != w.reading.npos) return true;
+            w.language = VIME_NINE_KEY;
+            w.key = keys;
+            w.breaks = 0;
+            w.cost += 3500u;
+            completions.push_back(w);
+            return true;
+        });
+        std::sort(completions.begin(), completions.end(), [](const Word &a, const Word &b) {
+            return std::tie(a.cost, a.reading, a.text) < std::tie(b.cost, b.reading, b.text);
+        });
+        if (completions.size() > 24) completions.resize(24);
+        for (const auto &w : completions) if (!visit(w)) break;
+    }
 }
 
 std::string Dictionary::encode_reading(std::string_view reading) const {
@@ -309,25 +338,49 @@ void Dictionary::lookup_bopomofo(std::string_view keys, const Visitor &visit, bo
     };
     expand(expand, 0, 0);
 
-    if (allow_initials && symbols >= 2 && symbols <= 6) {
-        static constexpr std::pair<std::string_view, std::string_view> bpmf_initials[] = {
-            {"ㄅ", "b"}, {"ㄆ", "p"}, {"ㄇ", "m"}, {"ㄈ", "f"},
-            {"ㄉ", "d"}, {"ㄊ", "t"}, {"ㄋ", "n"}, {"ㄌ", "l"},
-            {"ㄍ", "g"}, {"ㄎ", "k"}, {"ㄏ", "h"},
-            {"ㄐ", "j"}, {"ㄑ", "q"}, {"ㄒ", "x"},
-            {"ㄓ", "zh"}, {"ㄔ", "ch"}, {"ㄕ", "sh"}, {"ㄖ", "r"},
-            {"ㄗ", "z"}, {"ㄘ", "c"}, {"ㄙ", "s"},
-        };
-        auto map_initial = [](std::string_view sym) -> std::string_view {
-            for (const auto &[b, p] : bpmf_initials) if (b == sym) return p;
-            return {};
-        };
-        auto map_medial = [](std::string_view sym) -> std::string_view {
-            if (sym == "ㄧ") return "i";
-            if (sym == "ㄨ") return "u";
-            if (sym == "ㄩ") return "v";
-            return {};
-        };
+    static constexpr std::pair<std::string_view, std::string_view> bpmf_initials[] = {
+        {"ㄅ", "b"}, {"ㄆ", "p"}, {"ㄇ", "m"}, {"ㄈ", "f"},
+        {"ㄉ", "d"}, {"ㄊ", "t"}, {"ㄋ", "n"}, {"ㄌ", "l"},
+        {"ㄍ", "g"}, {"ㄎ", "k"}, {"ㄏ", "h"},
+        {"ㄐ", "j"}, {"ㄑ", "q"}, {"ㄒ", "x"},
+        {"ㄓ", "zh"}, {"ㄔ", "ch"}, {"ㄕ", "sh"}, {"ㄖ", "r"},
+        {"ㄗ", "z"}, {"ㄘ", "c"}, {"ㄙ", "s"},
+    };
+    auto map_initial = [](std::string_view sym) -> std::string_view {
+        for (const auto &[b, p] : bpmf_initials) if (b == sym) return p;
+        return {};
+    };
+    auto map_medial = [](std::string_view sym) -> std::string_view {
+        if (sym == "ㄧ") return "i";
+        if (sym == "ㄨ") return "u";
+        if (sym == "ㄩ") return "v";
+        return {};
+    };
+
+    if (allow_initials && symbols == 1 && words.empty()) {
+        if (auto ini = map_initial(keys); !ini.empty()) {
+            std::vector<Word> single_pfx;
+            size_t scanned = 0;
+            lookup(VIME_ZH, ini, false, true, [&](Word w) {
+                if (++scanned > 256) return false;
+                if (w.reading.find(' ') != w.reading.npos || !w.reading.starts_with(ini)) return true;
+                if (ini.size() == 1 && (ini[0] == 'z' || ini[0] == 'c' || ini[0] == 's') &&
+                    w.reading.size() > 1 && w.reading[1] == 'h')
+                    return true;
+                w.language = VIME_BOPOMOFO;
+                w.key = keys;
+                w.breaks = 0;
+                w.cost += 3500;
+                single_pfx.push_back(w);
+                return true;
+            });
+            std::sort(single_pfx.begin(), single_pfx.end(), [](const Word &a, const Word &b) {
+                return std::tie(a.cost, a.reading, a.text) < std::tie(b.cost, b.reading, b.text);
+            });
+            if (single_pfx.size() > 24) single_pfx.resize(24);
+            for (auto &w : single_pfx) words.push_back(std::move(w));
+        }
+    } else if (allow_initials && symbols >= 2 && symbols <= 12) {
         struct Unit { std::string prefix; bool exact; };
         std::vector<Unit> units;
         std::string init_letters;
@@ -412,6 +465,32 @@ void Dictionary::lookup_bopomofo(std::string_view keys, const Visitor &visit, bo
             }
         };
         abbr_expand(abbr_expand, 0, 0);
+        if (symbols == 2 && words.empty()) {
+            auto ini = map_initial(keys.substr(0, 3));
+            auto med = map_medial(keys.substr(3, 3));
+            if (!ini.empty() && !med.empty()) {
+                std::string pfx(ini);
+                if (med == "v" && (ini == "j" || ini == "q" || ini == "x")) pfx += 'u';
+                else pfx += med;
+                std::vector<Word> im_pfx;
+                size_t scanned = 0;
+                lookup(VIME_ZH, pfx, false, true, [&](Word w) {
+                    if (++scanned > 256) return false;
+                    if (w.reading.find(' ') != w.reading.npos || !w.reading.starts_with(pfx)) return true;
+                    w.language = VIME_BOPOMOFO;
+                    w.key = keys;
+                    w.breaks = 0;
+                    w.cost += 3500;
+                    im_pfx.push_back(w);
+                    return true;
+                });
+                std::sort(im_pfx.begin(), im_pfx.end(), [](const Word &a, const Word &b) {
+                    return std::tie(a.cost, a.reading, a.text) < std::tie(b.cost, b.reading, b.text);
+                });
+                if (im_pfx.size() > 24) im_pfx.resize(24);
+                for (auto &w : im_pfx) words.push_back(std::move(w));
+            }
+        }
     }
 
     std::sort(words.begin(), words.end(), [](const Word &a, const Word &b) {
@@ -423,6 +502,34 @@ void Dictionary::lookup_bopomofo(std::string_view keys, const Visitor &visit, bo
 void Dictionary::lookup_pairs(std::string_view keys, const Visitor &visit, bool allow_initials) const {
     if (keys.empty() || keys.size() > max_reading) return;
     if (keys.size() % 2 == 1) {
+        if (keys.size() == 1) {
+            if (!allow_initials) return;
+            const char tail = keys[0];
+            if (tail < 'a' || tail > 'z') return;
+            const auto ini = scheme_initial(tail);
+            const std::string_view init_prefix = ini.empty() ? keys : ini;
+            std::vector<Word> single;
+            size_t scanned = 0;
+            lookup(VIME_ZH, init_prefix, false, true, [&](Word w) {
+                if (++scanned > 256) return false;
+                if (w.reading.find(' ') != w.reading.npos || !w.reading.starts_with(init_prefix)) return true;
+                if (init_prefix.size() == 1 && (tail == 'z' || tail == 'c' || tail == 's') &&
+                    w.reading.size() > 1 && w.reading[1] == 'h')
+                    return true;
+                w.language = VIME_SHUANGPIN;
+                w.key = keys;
+                w.breaks = 0;
+                w.cost += 3500;
+                single.push_back(w);
+                return true;
+            });
+            std::sort(single.begin(), single.end(), [](const Word &a, const Word &b) {
+                return std::tie(a.cost, a.reading, a.text) < std::tie(b.cost, b.reading, b.text);
+            });
+            if (single.size() > 24) single.resize(24);
+            for (auto &w : single) if (!visit(w)) break;
+            return;
+        }
         if (!allow_initials || keys.size() < 3 || keys.size() > 15) return;
         const char tail = keys.back();
         if (tail < 'a' || tail > 'z') return;
@@ -593,7 +700,7 @@ bool is_key(uint32_t language, char32_t key) {
 
 bool separator(uint32_t language, char32_t key) {
     if (language == VIME_BOPOMOFO)
-        return key == U'ˊ' || key == U'ˇ' || key == U'ˋ' || key == U'˙';
+        return key == U'ˊ' || key == U'ˇ' || key == U'ˋ' || key == U'˙' || key == U'\'';
     return key == U'\'' && (language == VIME_ZH || language == VIME_NINE_KEY ||
                             language == VIME_JYUTPING || language == VIME_SHUANGPIN);
 }

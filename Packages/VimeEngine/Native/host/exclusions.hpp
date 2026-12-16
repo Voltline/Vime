@@ -48,10 +48,36 @@ class ExclusionList {
         return std::binary_search(sorted.begin(), sorted.end(), value);
     }
 
+    static bool decode_tolerant(std::string_view bytes, std::u32string &out) {
+        out.clear();
+        for (size_t i = 0; i < bytes.size();) {
+            const auto lead = static_cast<uint8_t>(bytes[i++]);
+            if (lead < 0x80) {
+                if ((lead < 0x20 && lead != '\t' && lead != '\n' && lead != '\r') || lead == 0x7f) return false;
+                out.push_back(lead);
+                continue;
+            }
+            if (lead < 0xc2 || lead > 0xf4) return false;
+            const unsigned extra = lead < 0xe0 ? 1 : lead < 0xf0 ? 2 : 3;
+            char32_t scalar = lead & (0x3f >> extra);
+            if (bytes.size() - i < extra) return false;
+            for (unsigned j = 0; j < extra; ++j) {
+                const auto byte = static_cast<uint8_t>(bytes[i++]);
+                if ((byte & 0xc0) != 0x80) return false;
+                scalar = (scalar << 6) | (byte & 0x3f);
+            }
+            if ((extra == 2 && scalar < 0x800) || (extra == 3 && scalar < 0x10000) ||
+                (scalar >= 0xd800 && scalar <= 0xdfff) || scalar > 0x10ffff) return false;
+            out.push_back(scalar);
+        }
+        return true;
+    }
+
     static std::u32string normalize(std::string_view text) {
         std::u32string raw;
-        if (!decode(text, raw)) return {};
-        // Mirror NFKC for ASCII, fullwidth ASCII, ideographic space, and halfwidth katakana + voiced marks.
+        if (!decode_tolerant(text, raw)) return {};
+        // Mirror NFKC for ASCII, fullwidth ASCII, ideographic space, halfwidth katakana + voiced marks,
+        // and NFD combining voiced/semi-voiced marks (U+3099 / U+309A).
         static constexpr char32_t hw_base[59] = {
             U'・', U'ヲ', U'ァ', U'ィ', U'ゥ', U'ェ', U'ォ', U'ャ', U'ュ', U'ョ', U'ッ',
             U'ー', U'ア', U'イ', U'ウ', U'エ', U'オ', U'カ', U'キ', U'ク', U'ケ', U'コ',
@@ -60,37 +86,43 @@ class ExclusionList {
             U'ム', U'メ', U'モ', U'ヤ', U'ユ', U'ヨ', U'ラ', U'リ', U'ル', U'レ', U'ロ',
             U'ワ', U'ン', U'゛', U'゜'
         };
+        auto apply_dakuten = [&](char32_t &prev) {
+            if ((prev >= U'か' && prev <= U'ち' && (prev - U'か') % 2 == 0) ||
+                (prev >= U'つ' && prev <= U'と' && (prev - U'つ') % 2 == 0) ||
+                (prev >= U'は' && prev <= U'ほ' && (prev - U'は') % 3 == 0) ||
+                (prev >= U'カ' && prev <= U'チ' && (prev - U'カ') % 2 == 0) ||
+                (prev >= U'ツ' && prev <= U'ト' && (prev - U'ツ') % 2 == 0) ||
+                (prev >= U'ハ' && prev <= U'ホ' && (prev - U'ハ') % 3 == 0) ||
+                prev == U'ゝ' || prev == U'ヽ') {
+                prev += 1;
+                return true;
+            }
+            if (prev == U'う') { prev = U'ゔ'; return true; }
+            if (prev == U'ウ') { prev = U'ヴ'; return true; }
+            if (prev == U'ワ') { prev = U'ヷ'; return true; }
+            if (prev == U'ヰ') { prev = U'ヸ'; return true; }
+            if (prev == U'ヱ') { prev = U'ヹ'; return true; }
+            if (prev == U'ヲ') { prev = U'ヺ'; return true; }
+            return false;
+        };
+        auto apply_handakuten = [&](char32_t &prev) {
+            if ((prev >= U'は' && prev <= U'ほ' && (prev - U'は') % 3 == 0) ||
+                (prev >= U'ハ' && prev <= U'ホ' && (prev - U'ハ') % 3 == 0)) {
+                prev += 2;
+                return true;
+            }
+            return false;
+        };
         std::u32string out;
         out.reserve(raw.size());
         for (char32_t c : raw) {
             if (c >= 0xFF01 && c <= 0xFF5E) c -= 0xFEE0;
             else if (c == 0x3000) c = ' ';
+            else if (c == 0x3099 && !out.empty() && apply_dakuten(out.back())) continue;
+            else if (c == 0x309A && !out.empty() && apply_handakuten(out.back())) continue;
             else if (c >= 0xFF65 && c <= 0xFF9F) {
-                if (c == 0xFF9E && !out.empty()) {
-                    char32_t &prev = out.back();
-                    if (prev == U'カ' || prev == U'キ' || prev == U'ク' || prev == U'ケ' || prev == U'コ' ||
-                        prev == U'サ' || prev == U'シ' || prev == U'ス' || prev == U'セ' || prev == U'ソ' ||
-                        prev == U'タ' || prev == U'チ' || prev == U'ツ' || prev == U'テ' || prev == U'ト' ||
-                        prev == U'ハ' || prev == U'ヒ' || prev == U'フ' || prev == U'ヘ' || prev == U'ホ') {
-                        prev += 1;
-                        continue;
-                    } else if (prev == U'ウ') {
-                        prev = U'ヴ';
-                        continue;
-                    } else if (prev == U'ワ') {
-                        prev = U'ヷ';
-                        continue;
-                    } else if (prev == U'ヲ') {
-                        prev = U'ヺ';
-                        continue;
-                    }
-                } else if (c == 0xFF9F && !out.empty()) {
-                    char32_t &prev = out.back();
-                    if (prev == U'ハ' || prev == U'ヒ' || prev == U'フ' || prev == U'ヘ' || prev == U'ホ') {
-                        prev += 2;
-                        continue;
-                    }
-                }
+                if (c == 0xFF9E && !out.empty() && apply_dakuten(out.back())) continue;
+                if (c == 0xFF9F && !out.empty() && apply_handakuten(out.back())) continue;
                 c = hw_base[c - 0xFF65];
             }
             if (c >= 'A' && c <= 'Z') c += 32;

@@ -89,19 +89,28 @@ with tempfile.TemporaryDirectory() as directory:
         entries=dict(
             e1=dict(scope="conversion", reading="ニホン", context="", surface="日本", evidence=2.0, confirmations=2, selectedAt=100.0),
             e2=dict(scope="conversion", reading="ニホン", context="ctx", surface="日本", evidence=5.0, confirmations=5, selectedAt=200.0),
-            e3=dict(scope="conversion", reading="トウキョウ", context="", surface="東京", evidence=3.0, confirmations=3, selectedAt=150.0),
+            e3=dict(scope="choice", reading="トウキョウ", context="", surface="東京", evidence=3.0, confirmations=3, selectedAt=150.0),
+            e3b=dict(scope="wordChoice", reading="オオサカ", context="", surface="大阪", evidence=2.0, confirmations=2, selectedAt=160.0),
             e4=dict(scope="nextWord", reading="", context="ctx", surface="行く", evidence=4.0, confirmations=4, selectedAt=150.0),
             e5=dict(scope="style", reading="カタカナ", context="", surface="カタカナ", evidence=1.0, confirmations=1, selectedAt=150.0),
         ),
     ))
     ja_mem_store = root / "ja_mem.vusr"
     ja_report = migrate([("ja_learned", ja_mem_v2)], binary, ja_mem_store)
-    assert ja_report["events"] == 2 and ja_report["applied"] == 2 and ja_report["merged"] == 1
+    assert ja_report["events"] == 3 and ja_report["applied"] == 3 and ja_report["merged"] == 1
     ja_text = ja_mem_store.read_text()
     assert "2\t2048\t5\t" in ja_text and "\tにほん\tにほん\t日本\n" in ja_text
     assert "2\t2048\t3\t" in ja_text and "\tとうきょう\tとうきょう\t東京\n" in ja_text
+    assert "2\t2048\t2\t" in ja_text and "\tおおさか\tおおさか\t大阪\n" in ja_text
     assert "行く" not in ja_text
-    assert migrate([("ja_learned", ja_mem_v2)], binary, ja_mem_store)["replayed"] == 2
+    assert migrate([("ja_learned", ja_mem_v2)], binary, ja_mem_store)["replayed"] == 3
+
+    compat_tsv = source("compat.tsv", "ni hao\t你好\tc=6\n旧\tjiu\tc=0\n")
+    compat_store = root / "compat.vusr"
+    compat_report = migrate([("learned", compat_tsv)], binary, compat_store)
+    assert compat_report["events"] == 1 and compat_report["applied"] == 1
+    compat_text = compat_store.read_text()
+    assert "1\t2048\t6\t" in compat_text and "\tnihao\tni hao\t你好\n" in compat_text
 
     ja_mem_v1 = source("ja_mem_v1.json", dict(
         version=1,

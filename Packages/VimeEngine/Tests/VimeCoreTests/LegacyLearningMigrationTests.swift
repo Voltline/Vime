@@ -152,5 +152,45 @@ final class LegacyLearningMigrationTests: XCTestCase {
         XCTAssertEqual(defaults.integer(forKey: LegacyLearningMigrator.importVersionKey),
                        LegacyLearningMigrator.currentVersion)
     }
+
+    func testCompletedResetIsNotPendingForMigrationOrSync() {
+        let suiteName = "vime.test.reset.completed." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let resets = KeyboardLearningResetRequests(defaults: defaults)
+        resets.request()
+        XCTAssertTrue(resets.isPending)
+        guard let reqID = resets.pendingID(for: "native") else {
+            return XCTFail("Expected pending reset ID")
+        }
+        resets.complete(reqID)
+        XCTAssertFalse(resets.isPending)
+        XCTAssertNotNil(resets.pendingID(for: "native"))
+        resets.complete(reqID, for: "native")
+        XCTAssertNil(resets.pendingID(for: "native"))
+    }
+
+    func testChoiceAndWordChoiceScopesAndExportFormats() throws {
+        let rows = try LegacyLearningMigrator.japaneseRows(fromMemoryData: Data("""
+        {
+          "version": 2,
+          "entries": {
+            "a": {"scope": "choice", "reading": "トウキョウ", "surface": "東京", "confirmations": 3},
+            "b": {"scope": "wordChoice", "reading": "オオサカ", "surface": "大阪", "confirmations": 2},
+            "c": {"scope": "nextWord", "reading": "イク", "surface": "行く", "confirmations": 4}
+          }
+        }
+        """.utf8))
+        XCTAssertEqual(rows, [
+            LegacyLearningMigrator.EventRow(language: 2, kind: 2048, count: 2, keys: "おおさか", reading: "おおさか", text: "大阪"),
+            LegacyLearningMigrator.EventRow(language: 2, kind: 2048, count: 3, keys: "とうきょう", reading: "とうきょう", text: "東京"),
+        ])
+
+        let zh = try LegacyLearningMigrator.chineseRows(fromExport: "ni hao\t你好\tc=6\n旧\tjiu\tc=0\n")
+        XCTAssertEqual(zh, [
+            LegacyLearningMigrator.EventRow(language: 1, kind: 2048, count: 6, keys: "nihao", reading: "ni hao", text: "你好"),
+        ])
+    }
 }
 #endif

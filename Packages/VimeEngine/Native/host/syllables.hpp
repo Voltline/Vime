@@ -36,13 +36,16 @@ inline std::vector<std::string> exact_leading(std::string_view raw) {
     auto letters = strip_breaks(raw);
     if (letters.empty()) return {};
     for (char ch : letters) if (ch < 'a' || ch > 'z') return {};
-    const auto &valid = mandarin_input_syllables();
+    const auto &valid = mandarin_syllables();
+    const bool lone_vowel_word = letters.size() >= 2 &&
+        (letters[0] == 'a' || letters[0] == 'e' || letters[0] == 'o') && valid.contains(letters);
     std::vector<std::string> result;
     const size_t max_len = std::min<size_t>(6, letters.size());
     for (size_t len = max_len; len >= 1; --len) {
         auto piece = std::string_view(letters).substr(0, len);
         if (!valid.contains(piece) || !has_vowel(piece)) continue;
-        if (len < letters.size() && (letters[len] == 'i' || letters[len] == 'u' || letters[len] == 'v')) continue;
+        if (len < letters.size() && !lone_vowel_word &&
+            (letters[len] == 'i' || letters[len] == 'u' || letters[len] == 'v')) continue;
         result.emplace_back(piece);
     }
     return result;
@@ -93,7 +96,7 @@ inline std::vector<std::string> corrected_leading(std::string_view syllable,
     std::vector<std::string> found;
     std::unordered_set<std::string> seen(excluding.begin(), excluding.end());
     seen.emplace(syllable);
-    const auto &valid = mandarin_input_syllables();
+    const auto &valid = mandarin_syllables();
     auto add = [&](std::string spelling) {
         if (found.size() >= limit || !valid.contains(spelling) || !has_vowel(spelling)) return;
         if (seen.insert(spelling).second) found.push_back(std::move(spelling));

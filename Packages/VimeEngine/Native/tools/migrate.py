@@ -20,13 +20,23 @@ def records(kind, text, report):
             columns = line.split("\t")
             if len(columns) < 2:
                 raise ValueError("Missing pinyin")
-            surface, pinyin = columns[:2]
-            weight = int(columns[2]) if len(columns) > 2 and columns[2].strip() else 1
+            col0, col1 = columns[0].strip(), columns[1].strip()
+            count_field = columns[2].strip() if len(columns) > 2 else ""
+            if count_field.startswith("c="):
+                count_field = count_field[2:].strip()
+            weight = int(count_field) if count_field else 1
             if not weight:
-                raise ValueError("Zero usage count")
-            reading = pinyin_keys(pinyin)
+                continue
+            try:
+                reading = pinyin_keys(col1)
+                surface = col0
+            except ValueError:
+                reading = pinyin_keys(col0)
+                surface = col1
+            if not surface:
+                raise ValueError("Missing surface")
             report["deletions" if weight < 0 else "learned"] += 1
-            yield ZH, LEARNED, weight, reading.replace(" ", ""), reading, surface.strip()
+            yield ZH, LEARNED, weight, reading.replace(" ", ""), reading, surface
         return
 
     data = json.loads(text)
@@ -36,8 +46,9 @@ def records(kind, text, report):
             raise ValueError("Unknown Japanese learning archive")
         best = {}
         conversions = 0
+        allowed_scopes = ("conversion", "choice", "wordChoice") if version == 2 else ("conversion",)
         for item in data["entries"].values():
-            if item.get("scope") != "conversion":
+            if item.get("scope") not in allowed_scopes:
                 continue
             conversions += 1
             raw_reading = item.get("reading" if version == 2 else "context")

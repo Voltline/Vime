@@ -41,6 +41,20 @@ int main() {
     CHECK(!hit(model, 80).calibrated);
     for (unsigned bucket : {1, 2, 3, 4, 8, 16}) CHECK(!hit(model, 99, bucket).calibrated);
 
+    // DIFF-055: Non-QWERTY pad buckets (bucket & 8) learn more slowly and contract on interval >= 500ms.
+    Calibration pad_model;
+    auto pad_fix = [&](auto interval) {
+        pad_model.record({99, 50, 8, keys[0], false}, now);
+        pad_model.backspace(now);
+        pad_model.record({150, 50, 8, keys[1], false}, now + interval);
+        pad_model.clear();
+    };
+    for (int i = 0; i < 20; ++i) pad_fix(1s);
+    CHECK(!hit(pad_model, 99, 8).calibrated);
+    for (int i = 0; i < 200; ++i) pad_fix(200ms);
+    CHECK(hit(pad_model, 99, 8).calibrated && hit(pad_model, 99, 8).body.letter == 'o');
+    CHECK(!pad_model.resolve(99, 50, 8, keys[0], keys, 600, [&](char32_t) { return true; }).calibrated);
+
     auto directory = fs::temp_directory_path() / ("vime-taps-" + std::to_string(getpid()));
     CHECK(fs::create_directory(directory));
     auto path = directory / "profile.touch";
