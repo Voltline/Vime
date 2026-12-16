@@ -1,3 +1,4 @@
+import VimeCore
 import SwiftUI
 import UniformTypeIdentifiers
 

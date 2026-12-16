@@ -116,9 +116,10 @@ Candidate quality depends on the dictionary, the context and the lookup time bud
 | --- | --- |
 | `Vime/` | Companion app (SwiftUI): home, setup, customization, settings and about |
 | `Keyboard/` | Keyboard extension entry point, `KeyboardViewController` |
-| `Shared/` | Code shared by the app and extension: input session, candidate engine, language model, keyboard UI, preferences and resources |
+| `Shared/` | Keyboard UI, platform integration and host resources |
+| `Packages/VimeEngine/` | Input sessions, candidates, models and shared settings |
 | `Tests/` | XCTest suites for the engine, candidates, session, UI components and the extension |
-| `Dependencies/` | Bundled SentencePiece tokenizer and librime for Chinese input (`VimeRime`) |
+| `Packages/VimeEngine/Dependencies/` | Bundled SentencePiece tokenizer and librime for Chinese input (`VimeRime`) |
 | `Scripts/` | Resource generation, model and app resource validation, reproducible test runs |
 | `Docs/` | Guides, development workflow and architecture notes (in Chinese) |
 
@@ -145,4 +146,4 @@ The detailed documentation is written in Chinese.
 
 ## License and acknowledgements
 
-Vime is released under [GPL-3.0-or-later](../../LICENSE), with an additional permission under GPLv3 section 7 that allows distribution through app stores such as the App Store as long as the Corresponding Source is offered; see [LICENSE-EXCEPTION](../../LICENSE-EXCEPTION). Versions before 2026-10-22 were released under GPL-2.0-only. The bundled [VimeML](https://github.com/Voltline/VimeML) Japanese model uses the same license; its training data attribution is in the third-party notices. Kana-kanji conversion uses [AzooKeyKanaKanjiConverter](https://github.com/azooKey/AzooKeyKanaKanjiConverter), and tokenization uses [SentencePiece](https://github.com/google/sentencepiece). Chinese input uses [librime](https://github.com/rime/librime) and [OpenCC](https://github.com/BYVoid/OpenCC); the pinyin dictionary contains CC BY-SA 4.0 data and is distributed under the same license. Licenses, acknowledgements and sources for third-party code and data are in [ThirdPartyNotices.txt](../../Shared/Resources/ThirdPartyNotices.txt), the [SentencePiece LICENSE](../../Dependencies/VimeSentencePiece/LICENSE) and the [language resource sources](../../Shared/Resources/LanguageResourceSources.json). The full texts are also available in the app under Settings → About Vime → Open Source Licenses.
+Vime is released under [GPL-3.0-or-later](../../LICENSE), with an additional permission under GPLv3 section 7 that allows distribution through app stores such as the App Store as long as the Corresponding Source is offered; see [LICENSE-EXCEPTION](../../LICENSE-EXCEPTION). Versions before 2026-10-22 were released under GPL-2.0-only. The bundled [VimeML](https://github.com/Voltline/VimeML) Japanese model uses the same license; its training data attribution is in the third-party notices. Kana-kanji conversion uses [AzooKeyKanaKanjiConverter](https://github.com/azooKey/AzooKeyKanaKanjiConverter), and tokenization uses [SentencePiece](https://github.com/google/sentencepiece). Chinese input uses [librime](https://github.com/rime/librime) and [OpenCC](https://github.com/BYVoid/OpenCC); the pinyin dictionary contains CC BY-SA 4.0 data and is distributed under the same license. Licenses, acknowledgements and sources for third-party code and data are in [ThirdPartyNotices.txt](../../Shared/Resources/ThirdPartyNotices.txt), the [SentencePiece LICENSE](../../Packages/VimeEngine/Dependencies/VimeSentencePiece/LICENSE) and the [language resource sources](../../Shared/Resources/LanguageResourceSources.json). The full texts are also available in the app under Settings → About Vime → Open Source Licenses.

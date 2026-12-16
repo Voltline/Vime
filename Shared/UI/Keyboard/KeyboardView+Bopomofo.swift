@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 // 注音: the 大千 keyboard's four rows of symbols above the usual bottom row.

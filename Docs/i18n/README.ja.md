@@ -116,9 +116,10 @@ iOS 18 以降と、プロジェクトの SDK に対応した Xcode が必要で�
 | --- | --- |
 | `Vime/` | 本体アプリ（SwiftUI）：ホーム、セットアップ、着せ替え、設定、情報 |
 | `Keyboard/` | キーボード拡張のエントリポイント `KeyboardViewController` |
-| `Shared/` | アプリと拡張の共通コード：入力セッション、候補エンジン、言語モデル、キーボード UI、設定、リソース |
+| `Shared/` | キーボード UI、システム連携、リソース |
+| `Packages/VimeEngine/` | 入力セッション、候補、言語モデル、共通設定 |
 | `Tests/` | エンジン、候補、セッション、UI コンポーネント、拡張の XCTest |
-| `Dependencies/` | 同梱の SentencePiece トークナイザと中国語入力用の librime（`VimeRime`） |
+| `Packages/VimeEngine/Dependencies/` | 同梱の SentencePiece トークナイザと中国語入力用の librime（`VimeRime`） |
 | `Scripts/` | リソース生成、モデルとアプリリソースの検証、再現可能なテスト実行 |
 | `Docs/` | 使い方、開発手順、アーキテクチャの資料（中国語） |
 
@@ -145,4 +146,4 @@ python3 Scripts/validate_app_resources.py
 
 ## ライセンスと謝辞
 
-Vime は [GPL-3.0-or-later](../../LICENSE) で公開しており、GPLv3 第 7 条に基づく追加許可として、対応するソースコードを提供することを条件に App Store などのアプリストアでの配布を認めています（[LICENSE-EXCEPTION](../../LICENSE-EXCEPTION)）。2026-10-22 より前のバージョンは GPL-2.0-only です。同梱の日本語モデル [VimeML](https://github.com/Voltline/VimeML) も同じライセンスで、学習データの帰属表示はサードパーティ通知に記載しています。かな漢字変換には [AzooKeyKanaKanjiConverter](https://github.com/azooKey/AzooKeyKanaKanjiConverter)、トークナイズには [SentencePiece](https://github.com/google/sentencepiece) を使用しています。中国語入力には [librime](https://github.com/rime/librime) と [OpenCC](https://github.com/BYVoid/OpenCC) を使用しており、ピンイン辞書は CC BY-SA 4.0 のデータを含むため同じライセンスで配布しています。サードパーティのコードとデータのライセンス、謝辞、出典は [ThirdPartyNotices.txt](../../Shared/Resources/ThirdPartyNotices.txt)、[SentencePiece LICENSE](../../Dependencies/VimeSentencePiece/LICENSE)、[言語リソースの出典一覧](../../Shared/Resources/LanguageResourceSources.json) にまとめています。アプリ内の「設定 → Vime について → オープンソースとライセンス」でも全文を確認できます。
+Vime は [GPL-3.0-or-later](../../LICENSE) で公開しており、GPLv3 第 7 条に基づく追加許可として、対応するソースコードを提供することを条件に App Store などのアプリストアでの配布を認めています（[LICENSE-EXCEPTION](../../LICENSE-EXCEPTION)）。2026-10-22 より前のバージョンは GPL-2.0-only です。同梱の日本語モデル [VimeML](https://github.com/Voltline/VimeML) も同じライセンスで、学習データの帰属表示はサードパーティ通知に記載しています。かな漢字変換には [AzooKeyKanaKanjiConverter](https://github.com/azooKey/AzooKeyKanaKanjiConverter)、トークナイズには [SentencePiece](https://github.com/google/sentencepiece) を使用しています。中国語入力には [librime](https://github.com/rime/librime) と [OpenCC](https://github.com/BYVoid/OpenCC) を使用しており、ピンイン辞書は CC BY-SA 4.0 のデータを含むため同じライセンスで配布しています。サードパーティのコードとデータのライセンス、謝辞、出典は [ThirdPartyNotices.txt](../../Shared/Resources/ThirdPartyNotices.txt)、[SentencePiece LICENSE](../../Packages/VimeEngine/Dependencies/VimeSentencePiece/LICENSE)、[言語リソースの出典一覧](../../Shared/Resources/LanguageResourceSources.json) にまとめています。アプリ内の「設定 → Vime について → オープンソースとライセンス」でも全文を確認できます。

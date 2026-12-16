@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 // Toolbar navigation between the keyboard, symbol and settings panels.

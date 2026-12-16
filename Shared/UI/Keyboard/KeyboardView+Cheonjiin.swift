@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 // The Korean 천지인 pad, laid out as the flick kana pad: the vowel strokes

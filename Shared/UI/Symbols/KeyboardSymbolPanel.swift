@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 /// The emoji panel with its kaomoji, or the symbol panel.

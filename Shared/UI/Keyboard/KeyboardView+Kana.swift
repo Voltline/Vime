@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 // The flick kana pad: four rows of utility, three kana keys and utility.

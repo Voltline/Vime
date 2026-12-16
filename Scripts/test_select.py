@@ -50,8 +50,14 @@ SOURCE_MODULE = {
     "Shared/Chinese": "zh", "Shared/Korean": "ko", "Shared/Input": "ja", "Shared/Candidates": "ja",
     "Shared/UI": "keyboard", "Shared/Host": "keyboard", "Shared/Preferences": "keyboard",
     "Shared/Models": "models", "Shared/Diagnostics": "diagnostics", "Keyboard": "keyboard", "Vime": "app",
-    "Dependencies/VimeRime": "zh", "Shared/Resources/RimeData.bundle": "zh",
+    "Packages/VimeEngine/Dependencies/VimeRime": "zh", "Shared/Resources/RimeData.bundle": "zh",
 }
+# The core keeps the same module layout as the platform-specific sources.
+SOURCE_MODULE.update({
+    path.replace("Shared/", "Packages/VimeEngine/Sources/VimeCore/"): module
+    for path, module in SOURCE_MODULE.items() if path.startswith("Shared/") and not path.startswith("Shared/Resources/")
+})
+SOURCE_MODULE["Packages/VimeEngine/Dependencies/VimeSentencePiece"] = "models"
 # Changes here need no unit tests.
 NO_TESTS = re.compile(r"^(Docs/|site/|\.github/|Artifacts/|Scripts/|ci_scripts/|Tests/ExtensionUI/)|\.md$|"
                       r"^Shared/Resources/Localizable\.xcstrings$|^(LICENSE|CONTRIBUTING)")
@@ -89,6 +95,14 @@ def changed_files(base):
             files.update(git("diff", "--name-only", merge_base))
     files.update(git("diff", "--name-only", "HEAD"))
     files.update(git("ls-files", "--others", "--exclude-standard"))
+    # Include work in the sibling repository even before its revision is pinned.
+    engine = ROOT.parent / "Vime-Engine"
+    pin = ROOT / "Packages/VimeEngine.revision"
+    if (engine / ".git").exists() and pin.is_file():
+        revision = pin.read_text().strip()
+        for args in (("diff", "--name-only", revision), ("ls-files", "--others", "--exclude-standard")):
+            result = subprocess.run(["git", *args], cwd=engine, capture_output=True, text=True, check=True)
+            files.update("Packages/VimeEngine/" + name for name in result.stdout.splitlines())
     return sorted(f for f in files if f), base
 
 
@@ -103,6 +117,9 @@ def related(base):
             if name not in picked:
                 picked.append(name)
     for path in files:
+        if path in ("Packages/VimeEngine.revision", "Packages/VimeEngine/Package.swift"):
+            add(c for f in test_files() for c in classes_in(f) if not excluded(c))
+            continue
         p = ROOT / path
         if NO_TESTS.search(path):
             continue

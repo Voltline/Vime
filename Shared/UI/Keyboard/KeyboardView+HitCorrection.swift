@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 // Hit correction: which letters can continue the input, per language.

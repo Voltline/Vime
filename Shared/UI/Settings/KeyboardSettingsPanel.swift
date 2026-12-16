@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 /// Compact groups for settings that can be changed without leaving the keyboard.

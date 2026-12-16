@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 /// How the iPad rows in `KeyboardView.rows` are laid out: each key's weight

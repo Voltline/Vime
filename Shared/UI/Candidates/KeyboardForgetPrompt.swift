@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 /// What a long press on a candidate offers: one of its characters (以词定字)

@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 /// A place in the language rotation: one of the built-in languages or one

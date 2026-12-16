@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 /// A word typed by gliding over the letters, or chosen from the English

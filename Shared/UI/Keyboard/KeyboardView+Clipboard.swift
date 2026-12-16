@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 // Clipboard monitoring, the paste suggestion and the history panel.
