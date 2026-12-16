@@ -47,6 +47,14 @@ public:
                 if (ch < 'a' || ch > 'z') { ok = false; break; }
                 key.push_back(ch);
             }
+            for (size_t i = 1; i < key.size(); ++i) {
+                const char prev = key[i - 1];
+                if ((prev == 'j' || prev == 'q' || prev == 'x' || prev == 'y') && key[i] == 'v')
+                    key[i] = 'u';
+                else if (i + 1 < key.size() && (prev == 'n' || prev == 'l') &&
+                         key[i] == 'v' && key[i + 1] == 'e')
+                    key[i] = 'u';
+            }
             if (ok && !key.empty()) entries_.push_back({std::move(key), std::string(hanzi)});
         }
         std::stable_sort(entries_.begin(), entries_.end(),
@@ -71,6 +79,14 @@ public:
             if (ch == '\'') continue;
             if (ch < 'a' || ch > 'z') return out;
             query.push_back(ch);
+        }
+        for (size_t i = 1; i < query.size(); ++i) {
+            const char prev = query[i - 1];
+            if ((prev == 'j' || prev == 'q' || prev == 'x' || prev == 'y') && query[i] == 'v')
+                query[i] = 'u';
+            else if (i + 1 < query.size() && (prev == 'n' || prev == 'l') &&
+                     query[i] == 'v' && query[i + 1] == 'e')
+                query[i] = 'u';
         }
         if (query.empty()) return out;
         auto it = std::lower_bound(entries_.begin(), entries_.end(), query,

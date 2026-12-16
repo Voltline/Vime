@@ -52,12 +52,21 @@ inline std::vector<std::string> exact_leading(std::string_view raw) {
 }
 
 inline std::string first_preedit_syllable(std::string_view preedit) {
-    size_t start = 0;
-    while (start < preedit.size() && (preedit[start] == ' ' || preedit[start] == '\'')) ++start;
-    size_t end = start;
-    while (end < preedit.size() && preedit[end] != ' ' && preedit[end] != '\'') ++end;
-    if (end == start) return {};
-    auto token = preedit.substr(start, end - start);
+    auto skip_sep = [](std::string_view &sv) {
+        while (!sv.empty()) {
+            if (sv.front() == ' ' || sv.front() == '\'') sv.remove_prefix(1);
+            else if (sv.starts_with("\xE2\x80\x86")) sv.remove_prefix(3);
+            else break;
+        }
+    };
+    skip_sep(preedit);
+    size_t end = 0;
+    while (end < preedit.size()) {
+        if (preedit[end] == ' ' || preedit[end] == '\'' || preedit.substr(end).starts_with("\xE2\x80\x86")) break;
+        ++end;
+    }
+    if (end == 0) return {};
+    auto token = preedit.substr(0, end);
     for (char ch : token) if (ch < 'a' || ch > 'z') return {};
     return std::string(token);
 }

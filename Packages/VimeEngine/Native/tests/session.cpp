@@ -1148,6 +1148,66 @@ static void chinese_stage3(vime_dictionary *d) {
     vime_session_destroy(s);
 }
 
+static void chinese_typo_parity(const vime_dictionary *d) {
+    vime_session *s = nullptr;
+    auto type = [](vime_session *sess, std::string_view text) {
+        CHECK(vime_type(sess, text.data(), text.size()) == VIME_OK);
+    };
+    auto get = [](vime_session *sess, uint32_t i = 0) {
+        vime_candidate c{};
+        CHECK(vime_candidate_at(sess, i, &c) == VIME_OK);
+        return c;
+    };
+    auto has_text = [&](std::string_view target) {
+        const uint32_t total = vime_candidate_count(s);
+        for (uint32_t i = 0; i < total; ++i)
+            if (get(s, i).text == target) return true;
+        return false;
+    };
+
+    CHECK(vime_session_create(d, VIME_ZH, &s) == VIME_OK);
+    CHECK(vime_set_options(s, VIME_SPELLING | VIME_INITIALS | VIME_MIXED_ENGLISH) == VIME_OK);
+
+    // 1. Standalone 3-key typo ("hsi") + 2-syllable compound ("hsijie").
+    type(s, "hsi");
+    CHECK(has_text("世") && has_text("还"));
+    CHECK((vime_candidate_flags(s, get(s).revision, 0) & VIME_SPELLING) != 0);
+    vime_reset(s);
+    type(s, "hsijie");
+    CHECK(get(s).text == "世界"sv && (vime_candidate_flags(s, get(s).revision, 0) & VIME_SPELLING));
+    vime_reset(s);
+
+    // 2. Length-changing compound typos + vime_syllable_breaks DP alignment.
+    uint32_t gaps[8]{};
+    type(s, "zhngguo");
+    CHECK(get(s).text == "中国"sv && (vime_candidate_flags(s, get(s).revision, 0) & VIME_SPELLING));
+    CHECK(vime_syllable_breaks(s, gaps, 8) == 1 && gaps[0] == 4);
+    vime_reset(s);
+    type(s, "ruanjjian");
+    CHECK(get(s).text == "软件"sv && (vime_candidate_flags(s, get(s).revision, 0) & VIME_SPELLING));
+    CHECK(vime_syllable_breaks(s, gaps, 8) == 1 && gaps[0] == 4);
+    vime_reset(s);
+
+    // 3. Long >14-letter & multi-typo sentence ("shanghaihsijiezhngguo").
+    type(s, "shanghaihsijiezhngguo");
+    CHECK(get(s).text == "上海世界中国"sv && (vime_candidate_flags(s, get(s).revision, 0) & VIME_SPELLING));
+    vime_reset(s);
+
+    // 4. Clean inputs stay free of typo lead candidates.
+    for (std::string_view clean : {"zhongg"sv, "nihaom"sv, "shanghaijiaotong"sv}) {
+        type(s, clean);
+        for (uint32_t i = 0; i < vime_candidate_count(s); ++i)
+            CHECK(!(vime_candidate_flags(s, get(s, i).revision, i) & VIME_SPELLING));
+        vime_reset(s);
+    }
+
+    // 5. Fuzzy + typo stacked ("niofa" with VIME_FUZZY_INITIALS -> "理发").
+    CHECK(vime_set_options(s, VIME_SPELLING | VIME_INITIALS | VIME_FUZZY_INITIALS) == VIME_OK);
+    type(s, "niofa");
+    CHECK(has_text("理发"));
+    vime_session_destroy(s);
+}
+
 static void invalid_index(std::vector<uint8_t> bytes, size_t offset) {
     // Check structural validation even with a valid checksum.
     bytes[offset] ^= 1;
@@ -1202,6 +1262,7 @@ int main(int argc, char **argv) {
     carets(mapped);
     chinese_stage3(mapped);
     chinese_long_sentence_prefixes(mapped);
+    chinese_typo_parity(mapped);
     vime_dictionary_close(mapped);
     vime_session *zh, *ja;
     CHECK(vime_session_create(d, 0, &zh) == VIME_INVALID_ARGUMENT && !zh);

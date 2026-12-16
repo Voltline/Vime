@@ -47,6 +47,14 @@ static void background(const std::string &root, const char *dictionary) {
         CHECK(frame && std::string_view(frame).starts_with("{\"status\":0,"));
     };
     vime::HostScorer model;
+    vime::RankInput mixed;
+    mixed.language = VIME_ZH;
+    mixed.candidates = {"手机壳", "手机"};
+    mixed.mixed_corrections = 2;
+    auto neutral = model.score(root, mixed, "");
+    CHECK(neutral.size() == 2 && neutral[0] <= neutral[1]);
+    auto contextual = model.score(root, mixed, "刚买了一部新");
+    CHECK(contextual.size() == 2 && contextual[1] < contextual[0]);
     vime::RankInput job;
     for (int language : {0, 1}) {
         send("startInput");

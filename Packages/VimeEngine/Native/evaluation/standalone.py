@@ -46,7 +46,8 @@ def audit(root):
         interface["model"] = exported(native / "model/include/vime/scorer.h", build / "model/libvime-model.a")
     binaries = {}
     for name in ("vime-replay", "vime-host-tests", "vime-dictc", "vime-user"):
-        link_map = checked(name, (build / f"{name}.map").read_text())
+        # Apple ld copies raw string literal bytes into the map, including invalid UTF-8.
+        link_map = checked(name, (build / f"{name}.map").read_text(encoding="utf-8", errors="surrogateescape"))
         if name not in targets or "libvime.a" not in link_map:
             raise ValueError(f"{name}: missing target or native code")
         cmd = ["otool", "-L"] if APPLE else ["readelf", "-d"]

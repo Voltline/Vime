@@ -53,10 +53,24 @@ nonisolated enum NativeModelRanking {
             guard let model = storage.chineseModel, warm,
                   let scores = try? model.scores(context: context, candidates: job.candidates, cancelled: cancelled),
                   scores.count == job.candidates.count else { return nil }
-            values = scores
+            values = mixedInputScores(scores, corrections: job.mixedCorrections, context: context)
         }
         guard !cancelled() else { return nil }
         return adjustments(values, placePenalty: ChineseCandidateRanking.placePenalty)
+    }
+
+    /// A frequent shorter word can outscore a deliberate abbreviation even
+    /// with no context. Keep it available without promoting it on frequency alone.
+    static func mixedInputScores(_ scores: [Double], corrections: UInt32, context: String) -> [Double] {
+        guard corrections != 0, let lead = scores.first else { return scores }
+        let margin = ChineseSentenceCorrection.leadMargin(partial: true)
+        var result = scores
+        for i in scores.indices where corrections & (1 << i) != 0 {
+            if context.isEmpty || scores[i] - lead <= margin {
+                result[i] = min(scores[i], lead)
+            }
+        }
+        return result
     }
 
     /// One step per place: wider than any gap between two shown candidates.

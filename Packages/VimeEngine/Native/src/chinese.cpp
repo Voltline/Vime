@@ -1,7 +1,11 @@
 #include "chinese.hpp"
 #include "mandarin.hpp"
+#include <algorithm>
 #include <array>
 #include <cmath>
+#include <deque>
+#include <map>
+#include <unordered_map>
 
 namespace vime {
 bool chinese_layout(uint32_t language) {
@@ -21,6 +25,7 @@ void lookup_mixed_initials(const Dictionary &dict, std::string_view keys, uint64
     bool has_multi = false;
     const auto &valid = pinyin::mandarin_input_syllables();
     auto norm_part = [](std::string_view p) {
+        if (auto canon = canonical_mandarin_syllable(p); !canon.empty()) return canon;
         std::string s(p);
         if (s.size() >= 2 && (s[0] == 'j' || s[0] == 'q' || s[0] == 'x' || s[0] == 'y') && s[1] == 'v')
             s[1] = 'u';
@@ -91,11 +96,34 @@ void lookup_mixed_initials(const Dictionary &dict, std::string_view keys, uint64
         dict.lookup(VIME_ZH, original_keys, false, true, [&](const Word &word) {
             return check_word(word, 1024);
         });
-        scanned = 0;
     }
-    dict.lookup(initials, {initials_key, count}, false, false, [&](const Word &word) {
-        return check_word(word, 2048);
-    });
+    auto lookup = [&] {
+        scanned = 0;
+        dict.lookup(initials, {initials_key, count}, false, false, [&](const Word &word) {
+            return check_word(word, 2048);
+        });
+    };
+    lookup();
+
+    // The longest split can absorb the next initial (huan-g-d-f becomes
+    // huang-d-f) or join two initials (zhu-y-a-q becomes zhu-ya-q).
+    // Keep the verified word for each complete opening plus initials.
+    const size_t greedy = parts[0].size();
+    const bool single_tail = count == 1 + original_keys.size() - greedy;
+    for (size_t n = 2; n <= greedy && n + 1 < original_keys.size(); ++n) {
+        const auto rest = original_keys.substr(n);
+        if ((n == greedy && single_tail) || rest.size() >= limit ||
+            rest.find_first_of("iuv") != rest.npos || !valid.contains(original_keys.substr(0, n))) continue;
+        parts[0] = original_keys.substr(0, n);
+        count = 1;
+        for (size_t i = 0; i < rest.size(); ++i) {
+            parts[count] = rest.substr(i, 1);
+            initials_key[count++] = rest[i];
+        }
+        full = 1;
+        abbreviated = rest.size();
+        lookup();
+    }
 }
 
 // Positions are byte offsets of complete Unicode scalars in validated text.
@@ -431,5 +459,190 @@ std::vector<Correction> corrections(const Dictionary &dict, std::string_view inp
         for (char c = 'a'; c <= 'z'; ++c) probe(std::string(original).insert(i, 1, c), 3800);
     }
     return result;
+}
+
+std::string canonical_mandarin_syllable(std::string_view input) {
+    if (input.empty() || input.size() > 8) return {};
+    std::string s(input);
+    if (s.size() >= 2 && (s[0] == 'j' || s[0] == 'q' || s[0] == 'x' || s[0] == 'y') && s[1] == 'v')
+        s[1] = 'u';
+    else if (s == "lue") s = "lve";
+    else if (s == "nue") s = "nve";
+
+    const auto &canonicals = pinyin::mandarin_syllables();
+    if (s.size() >= 4 && s.ends_with("uei")) {
+        std::string alt = s.substr(0, s.size() - 3) + "ui";
+        if (canonicals.contains(alt)) return alt;
+    } else if (s.size() >= 4 && s.ends_with("iou")) {
+        std::string alt = s.substr(0, s.size() - 3) + "iu";
+        if (canonicals.contains(alt)) return alt;
+    } else if (s.size() >= 4 && s.ends_with("uen") &&
+               s[0] != 'j' && s[0] != 'q' && s[0] != 'x' && s[0] != 'y') {
+        std::string alt = s.substr(0, s.size() - 3) + "un";
+        if (canonicals.contains(alt)) return alt;
+    }
+    if (canonicals.contains(s)) return s;
+    return {};
+}
+
+bool is_valid_mandarin_spelling(std::string_view input) {
+    return pinyin::mandarin_input_syllables().contains(input);
+}
+
+std::span<const SyllableTypo> lookup_syllable_typo(std::string_view key) {
+    if (key.size() < 3 || key.size() > 7) return {};
+    if (key[0] == 'i' || key[0] == 'u' || key[0] == 'v') return {};
+
+    struct TypoIndex {
+        std::deque<std::string> keys;
+        std::vector<SyllableTypo> entries;
+        std::unordered_map<std::string_view, std::pair<size_t, size_t>> by_key;
+    };
+
+    static const TypoIndex index = [] {
+        auto row_neighbors = [](char ch, char out[2], size_t &n) {
+            n = 0;
+            static constexpr std::string_view rows[] = {"qwertyuiop", "asdfghjkl", "zxcvbnm"};
+            for (auto row : rows) {
+                auto pos = row.find(ch);
+                if (pos == row.npos) continue;
+                if (pos > 0) out[n++] = row[pos - 1];
+                if (pos + 1 < row.size()) out[n++] = row[pos + 1];
+                return;
+            }
+        };
+        std::map<std::string, std::vector<SyllableTypo>> built;
+        auto add = [&](std::string cand, std::string_view syl, uint8_t tier) {
+            if (cand.size() < 3 || cand.size() > 7) return;
+            if (cand[0] == 'i' || cand[0] == 'u' || cand[0] == 'v') return;
+            const bool has_vowel = std::any_of(cand.begin(), cand.end(), [](char c) {
+                return c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u';
+            });
+            if (!has_vowel && cand != "zhng" && cand != "chng" && cand != "shng") return;
+            if (is_valid_mandarin_spelling(cand)) return;
+            auto &vec = built[std::move(cand)];
+            auto it = std::find_if(vec.begin(), vec.end(),
+                                   [&](const SyllableTypo &t) { return t.canonical == syl; });
+            if (it == vec.end()) vec.push_back({syl, tier});
+            else it->tier = std::min(it->tier, tier);
+        };
+
+        for (std::string_view syl : pinyin::mandarin_syllables()) {
+            // Tier 1: adjacent letter swap and 1D same-row substitution.
+            for (size_t i = 0; i + 1 < syl.size(); ++i) {
+                if (syl[i] == syl[i + 1]) continue;
+                std::string cand(syl);
+                std::swap(cand[i], cand[i + 1]);
+                add(std::move(cand), syl, 1);
+            }
+            for (size_t i = 0; i < syl.size(); ++i) {
+                char nb[2];
+                size_t n = 0;
+                row_neighbors(syl[i], nb, n);
+                for (size_t j = 0; j < n; ++j) {
+                    std::string cand(syl);
+                    cand[i] = nb[j];
+                    add(std::move(cand), syl, 1);
+                }
+            }
+            // Tier 2: dropped letter, doubled letter, and 1D fat-finger insertion pair.
+            for (size_t i = 0; i < syl.size(); ++i) {
+                std::string dropped(syl);
+                dropped.erase(i, 1);
+                add(std::move(dropped), syl, 2);
+
+                std::string doubled(syl);
+                doubled.insert(i, 1, syl[i]);
+                add(std::move(doubled), syl, 2);
+
+                char nb[2];
+                size_t n = 0;
+                row_neighbors(syl[i], nb, n);
+                for (size_t j = 0; j < n; ++j) {
+                    std::string after(syl);
+                    after.insert(i + 1, 1, nb[j]);
+                    add(std::move(after), syl, 2);
+
+                    std::string before(syl);
+                    before.insert(i, 1, nb[j]);
+                    add(std::move(before), syl, 2);
+                }
+            }
+        }
+
+        TypoIndex out;
+        out.by_key.reserve(built.size());
+        for (auto &[k, vec] : built) {
+            std::sort(vec.begin(), vec.end(), [](const SyllableTypo &a, const SyllableTypo &b) {
+                return std::tie(a.tier, a.canonical) < std::tie(b.tier, b.canonical);
+            });
+            out.keys.push_back(k);
+            const size_t offset = out.entries.size();
+            const size_t count = vec.size();
+            out.entries.insert(out.entries.end(), vec.begin(), vec.end());
+            out.by_key.emplace(std::string_view(out.keys.back()), std::pair{offset, count});
+        }
+        return out;
+    }();
+
+    auto it = index.by_key.find(key);
+    if (it == index.by_key.end()) return {};
+    return {index.entries.data() + it->second.first, it->second.second};
+}
+
+std::vector<FuzzySyllable> mandarin_syllable_fuzzy(std::string_view canonical, uint32_t options) {
+    std::vector<FuzzySyllable> out;
+    if (!(options & fuzzy_mask) || canonical.empty()) return out;
+    const auto &canonicals = pinyin::mandarin_syllables();
+    auto push_if_valid = [&](const std::string &cand, uint32_t penalty) {
+        if (cand == canonical) return;
+        auto it = canonicals.find(cand);
+        if (it == canonicals.end()) return;
+        auto prev = std::find_if(out.begin(), out.end(),
+                                 [&](const FuzzySyllable &f) { return f.syllable == *it; });
+        if (prev == out.end()) out.push_back({*it, penalty});
+        else prev->penalty = std::min(prev->penalty, penalty);
+    };
+
+    std::vector<std::string> initials_step;
+    auto try_replace_prefix = [&](std::string_view s, std::string_view from, std::string_view to) {
+        if (s.starts_with(from)) {
+            std::string cand = std::string(to) + std::string(s.substr(from.size()));
+            push_if_valid(cand, 1800);
+            initials_step.push_back(std::move(cand));
+        }
+    };
+    if (options & (VIME_FUZZY | VIME_FUZZY_RETROFLEX)) {
+        if (canonical.starts_with("zh")) try_replace_prefix(canonical, "zh", "z");
+        else if (canonical.starts_with("z")) try_replace_prefix(canonical, "z", "zh");
+        if (canonical.starts_with("sh")) try_replace_prefix(canonical, "sh", "s");
+        else if (canonical.starts_with("s")) try_replace_prefix(canonical, "s", "sh");
+        if (canonical.starts_with("ch")) try_replace_prefix(canonical, "ch", "c");
+        else if (canonical.starts_with("c")) try_replace_prefix(canonical, "c", "ch");
+    }
+    if (options & (VIME_FUZZY | VIME_FUZZY_INITIALS)) {
+        try_replace_prefix(canonical, "l", "n");
+        try_replace_prefix(canonical, "n", "l");
+        try_replace_prefix(canonical, "r", "l");
+        try_replace_prefix(canonical, "l", "r");
+        try_replace_prefix(canonical, "f", "h");
+        try_replace_prefix(canonical, "h", "f");
+    }
+    if (options & (VIME_FUZZY | VIME_FUZZY_NASAL)) {
+        auto apply_nasal = [&](std::string_view base, uint32_t penalty) {
+            static constexpr std::pair<std::string_view, std::string_view> nasals[] = {
+                {"ang", "an"}, {"an", "ang"}, {"eng", "en"}, {"en", "eng"}, {"ing", "in"}, {"in", "ing"}
+            };
+            for (auto [from, to] : nasals) {
+                if (base.ends_with(from)) {
+                    push_if_valid(std::string(base.substr(0, base.size() - from.size())) + std::string(to), penalty);
+                    break;
+                }
+            }
+        };
+        apply_nasal(canonical, 1800);
+        for (const auto &mid : initials_step) apply_nasal(mid, 2400);
+    }
+    return out;
 }
 } // namespace vime

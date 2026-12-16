@@ -26,6 +26,7 @@ static void test_wave1_p0(const std::string &dictc_path);
 static void test_wave2_a(const std::string &dictc_path);
 static void test_wave2_b(const std::string &dictc_path);
 static void test_wave2_c(const std::string &dictc_path);
+static void test_chinese_typo_parity(const std::string &dictc_path);
 
 static uint64_t revision(const std::string &json) {
     constexpr std::string_view token = "\"revision\":";
@@ -972,6 +973,7 @@ int main(int argc, char **argv) {
     test_wave2_a(dictc);
     test_wave2_b(dictc);
     test_wave2_c(dictc);
+    test_chinese_typo_parity(dictc);
 }
 
 static uint64_t json_u64(const std::string &json, std::string_view key) {
@@ -2198,6 +2200,13 @@ static void test_wave2_c(const std::string &dictc_path) {
     const fs::path vdict = dir / "wave2c.vdict";
     {
         std::ofstream out(tsv);
+        out << "zh\tshou ji ke\t手机壳\t8000\n"
+            << "initials\tshou ji ke\t手机壳\t8000\ts j k\n"
+            << "zh\tshou ji\t手机\t1\n"
+            << "zh\thuan ge di fang\t换个地方\t100\n"
+            << "initials\thuan ge di fang\t换个地方\t100\th g d f\n"
+            << "zh\tzhu yi an quan\t注意安全\t100\n"
+            << "initials\tzhu yi an quan\t注意安全\t100\tz y a q\n";
         out << "zh\txue\t学\t1\n"
             << "zh\txue\t穴\t2\n"
             << "zh\tguo\t国\t1\n"
@@ -2278,6 +2287,16 @@ static void test_wave2_c(const std::string &dictc_path) {
 
     send("startInput");
     send("privateInput", "", 0);
+    send("setMode", "", 0, 0);
+    CHECK(contains(send("type", "huangdf"), "换个地方"));
+    send("clearComposition");
+    CHECK(contains(send("type", "zhuyaq"), "注意安全"));
+    send("clearComposition");
+    send("type", "shoujk");
+    const auto mixed = send("rankBegin", "", 1000000);
+    CHECK(contains(mixed, "\"rankCandidates\":[\"手机壳\",\"手机\""));
+    CHECK(contains(mixed, "\"rankMixedCorrections\":2"));
+    send("clearComposition");
     send("configure", "", VIME_PREF_SUGGESTIONS | VIME_PREF_PINYIN_KANJI | VIME_PREF_KATAKANA | VIME_PREF_TRADITIONAL);
 
     // DIFF-066: rank_input converts Traditional Chinese candidates to Simplified and Japanese reading to Hiragana.
@@ -2421,4 +2440,185 @@ static void test_wave2_c(const std::string &dictc_path) {
     send("configure", "", VIME_PREF_PINYIN_KANJI | VIME_PREF_SUGGESTIONS);
     CHECK(contains(send("type", "momism"), "\"preedit\":\"もみsm\""));
     send("clearComposition");
+}
+
+static void test_chinese_typo_parity(const std::string &dictc_path) {
+    const fs::path dir = fs::temp_directory_path() /
+                         ("vime_typo_host_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    fs::create_directories(dir);
+    const fs::path pack = dir / "typo.vdict";
+    {
+        const fs::path tsv = dir / "words.tsv";
+        std::ofstream out(tsv);
+        out << "zh\tshi\t是\t10\n"
+               "zh\tshi\t时\t40\n"
+               "zh\tsi\t四\t20\n"
+               "zh\thai\t还\t30\n"
+               "zh\tzhao\t找\t20\n"
+               "zh\tzhong\t中\t20\n"
+               "zh\tguo\t国\t25\n"
+               "zh\tzhong guo\t中国\t15\n"
+               "zh\tming\t明\t30\n"
+               "zh\ttian\t天\t30\n"
+               "zh\tming tian\t明天\t20\n"
+               "zh\tshui\t睡\t40\n"
+               "zh\tjiao\t觉\t40\n"
+               "zh\tle\t了\t20\n"
+               "zh\tshui jiao\t睡觉\t18\n"
+               "zh\two\t我\t15\n"
+               "zh\txian zai\t现在\t20\n"
+               "zh\two xian zai\t我现在\t12\n"
+               "zh\tshen me\t什么\t18\n"
+               "zh\tshi yong\t使用\t22\n"
+               "zh\tshu ru fa\t输入法\t25\n"
+               "zh\tni\t你\t15\n"
+               "zh\thao\t好\t15\n"
+               "zh\tni hao\t你好\t10\n"
+               "zh\txi\t西\t25\n"
+               "zh\tan\t安\t25\n"
+               "zh\txi an\t西安\t15\n"
+               "zh\txian\t先\t80\n"
+               "zh\txin\t新\t20\n"
+               "zh\txin an\t新安\t80\n"
+               "zh\tlve\t略\t20\n"
+               "zh\tju\t句\t20\n"
+               "zh\tnv\t女\t20\n"
+               "zh\tci\t次\t15\n"
+               "zh\tme\t么\t15\n"
+               "nineKey\tni hao\t你好\t10\t64 426\n";
+        std::ofstream rad(dir / "vime_radical.dict.yaml");
+        rad << "略\tlve\n"
+               "句\tjv\n"
+               "女\tnv\n";
+    }
+    const std::string cmd = "\"" + dictc_path + "\" \"" + (dir / "words.tsv").string() + "\" \"" + pack.string() + "\"";
+    CHECK(std::system(cmd.c_str()) == 0);
+    const fs::path store_path = dir / "personal.vusr";
+    vime_host *host = vime_host_open_with_store(pack.c_str(), nullptr, store_path.c_str());
+    CHECK(host);
+    struct Closer { vime_host *h; ~Closer() { vime_host_close(h); } } close{host};
+    auto contains = [](const std::string &haystack, std::string_view needle) {
+        return haystack.find(needle) != haystack.npos;
+    };
+    auto candidate_index = [](const std::string &json, std::string_view needle) -> int {
+        const auto pos = json.find("\"candidates\":[");
+        if (pos == json.npos) return -1;
+        const auto end = json.find("],\"syllables\"", pos);
+        const std::string_view slice = end == json.npos ? std::string_view(json).substr(pos)
+                                                        : std::string_view(json).substr(pos, end - pos);
+        const std::string pat = "\"text\":\"" + std::string(needle) + "\"";
+        const auto hit = slice.find(pat);
+        if (hit == slice.npos) return -1;
+        int idx = 0;
+        for (size_t p = 0; (p = slice.find("\"text\":\"", p)) < hit; p += 8) ++idx;
+        return idx;
+    };
+    auto send = [&](const char *name, const char *text = "", int32_t value = 0, int32_t extra = 0,
+                    uint64_t rev = 0, vime_status expected = VIME_OK) {
+        const char *json = vime_host_send(host, name, value, extra, text, rev);
+        CHECK(json);
+        std::string out(json);
+        CHECK(out.find("\"status\":" + std::to_string(expected)) != out.npos);
+        return out;
+    };
+
+    send("startInput");
+    send("privateInput", "", 0);
+    send("setMode", "", 0, 0);
+
+    // 1. chineseCharacterReadings
+    auto cr = send("chineseCharacterReadings");
+    CHECK(contains(cr, "\"reading\":") && contains(cr, "是\\u0009shi\\u0009") &&
+          contains(cr, "好\\u0009hao\\u0009"));
+
+    // 2. lookupSpellings (fullPinyin & nineKey)
+    auto ls = send("lookupSpellings", "wo'xianzai'shenme\nhsi", 4, 0);
+    CHECK(contains(ls, "\"spelling\":\"wo'xianzai'shenme\"") && contains(ls, "\"genuine\":\"我现在什么\"") &&
+          contains(ls, "\"coversInput\":true") && contains(ls, "\"sentence\":true"));
+    auto ls_nk = send("lookupSpellings", "64426", 4, 1);
+    CHECK(contains(ls_nk, "\"spelling\":\"64426\"") && contains(ls_nk, "\"genuine\":\"你好\""));
+
+    // 3. state() emits openRaw / genuine / sentence + setSentenceCorrection leads & non-lead + stale guard
+    auto f15 = send("type", "woxianzaishenem");
+    CHECK(contains(f15, "\"openRaw\":\"woxianzaishenem\"") && contains(f15, "\"text\":\"我现在什么\""));
+    send("clearComposition");
+
+    auto clean_f = send("type", "woxianzaishenme");
+    CHECK(contains(clean_f, "\"openRaw\":\"woxianzaishenme\"") && contains(clean_f, "\"genuine\":\"我现在什么\"") &&
+          contains(clean_f, "\"sentence\":true"));
+    const uint64_t clean_rev = revision(clean_f);
+    send("setSentenceCorrection", "什么现在我\two xian zai", 1, 0, clean_rev + 1, VIME_STALE);
+    auto sc_lead = send("setSentenceCorrection", "我现在试试\two xian zai shi shi", 1, 0, clean_rev);
+    CHECK(candidate_index(sc_lead, "我现在试试") == 0 && contains(sc_lead, "\"correction\":true"));
+    const uint64_t lead_rev = revision(sc_lead);
+    auto sc_second = send("setSentenceCorrection", "我现在找找\two xian zai zhao zhao", 0, 0, lead_rev);
+    CHECK(candidate_index(sc_second, "我现在找找") == 1 && !contains(sc_second, "我现在试试"));
+    auto next_k = send("type", "a");
+    CHECK(!contains(next_k, "我现在找找"));
+    send("clearComposition");
+
+    // 3b. setGenerated: model sentences under the typed keys. The first may
+    // lead, but not over a leading sentence correction; the rest follow the
+    // lead; both overlays survive each other's refresh; selecting commits.
+    {
+        auto typed = send("type", "woxianzaishenme");
+        const uint64_t rev0 = revision(typed);
+        send("setGenerated", "我现在审美", 1, 0, rev0 + 1, VIME_STALE);
+        auto gen = send("setGenerated", "我现在审美\n我县在什么", 1, 0, rev0);
+        CHECK(candidate_index(gen, "我现在审美") == 0 && candidate_index(gen, "我县在什么") == 1 &&
+              contains(gen, "\"generated\":true"));
+        auto both = send("setSentenceCorrection", "我现在试试\two xian zai shi shi", 1, 0, revision(gen));
+        CHECK(candidate_index(both, "我现在试试") == 0 && candidate_index(both, "我现在审美") >= 1 &&
+              candidate_index(both, "我县在什么") >= 1);
+        auto picked = send("select", "", candidate_index(both, "我县在什么"), 0, revision(both));
+        CHECK(contains(picked, "\"insert\":\"我县在什么\"") && contains(picked, "\"composing\":false"));
+        auto again = send("type", "woxianzaishenme");
+        CHECK(candidate_index(again, "我县在什么") < 0);
+        send("clearComposition");
+    }
+
+    // 4. u-mode radical [jqxy]v <-> [jqxy]u and [nl]ve <-> [nl]ue
+    CHECK(contains(send("type", "ulue"), "\"text\":\"略\""));
+    send("clearComposition");
+    CHECK(contains(send("type", "ulve"), "\"text\":\"略\""));
+    send("clearComposition");
+    CHECK(contains(send("type", "ujv"), "\"text\":\"句\""));
+    send("clearComposition");
+    CHECK(contains(send("type", "unv"), "\"text\":\"女\""));
+    send("clearComposition");
+
+    // 5. refresh_leading uses spaced preedit ("xian" -> "xi'an" -> anchor "xi", exact ["xian","xia","xi"])
+    auto xn = send("type", "xian");
+    CHECK(contains(xn, "\"syllable\":\"xi\"") && contains(xn, "\"syllables\":[\"xian\",\"xia\",\"xi\""));
+    send("clearComposition");
+
+    // 6. Retroflex + typo ("hsi" -> both "是" and "四"), long 26-key typo, 3-key learning under corrected reading
+    send("configure", "", VIME_PREF_RETROFLEX);
+    auto hsi_fuz = send("type", "hsi");
+    CHECK(candidate_index(hsi_fuz, "是") == 0 && candidate_index(hsi_fuz, "四") >= 0);
+    send("clearComposition");
+    send("configure", "", 0);
+
+    auto l26 = send("type", "woxianzaishiyonghsishurufa");
+    CHECK(candidate_index(l26, "我现在使用是输入法") == 0);
+    send("clearComposition");
+
+    auto oov_mix = send("type", "woxianzaivimeshurufa");
+    CHECK(candidate_index(oov_mix, "我现在vime输入法") == 0);
+    send("clearComposition");
+
+    // Learning on corrected "hsi" records under canonical "shi"
+    auto hsi = send("type", "hsi");
+    const int idx_shi2 = candidate_index(hsi, "时");
+    CHECK(idx_shi2 >= 0);
+    auto sel_hsi = send("select", "", idx_shi2);
+    auto lr_pos = sel_hsi.find("\"learningRevision\":");
+    CHECK(lr_pos != sel_hsi.npos);
+    uint64_t lrev = std::stoull(sel_hsi.substr(lr_pos + 19));
+    send("acknowledge", "99", 0, 0, lrev);
+    auto shi_after = send("type", "shi");
+    CHECK(candidate_index(shi_after, "时") == 0);
+    send("clearComposition");
+
+    fs::remove_all(dir);
 }

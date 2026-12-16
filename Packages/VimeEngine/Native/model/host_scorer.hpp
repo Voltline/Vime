@@ -67,6 +67,13 @@ public:
         std::vector<float> values(items.size());
         if (vime_scorer_score(model, context.c_str(), job.reading.c_str(), items.data(),
                               uint32_t(items.size()), values.data()) != VIME_OK) return {};
+        // ChineseSentenceCorrection.partialLeadMargin, in model log units.
+        constexpr float partial_margin = 4.0f;
+        for (size_t i = 1; i < values.size(); ++i) {
+            if ((job.mixed_corrections & (1u << i)) &&
+                (context.empty() || values[i] - values.front() <= partial_margin))
+                values[i] = std::min(values[i], values.front());
+        }
         const auto best = *std::max_element(values.begin(), values.end());
         std::vector<int32_t> costs;
         for (float value : values) {

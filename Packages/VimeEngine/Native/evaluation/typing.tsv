@@ -1,0 +1,80 @@
+dev	早饭	zao fan
+dev	牛奶	niu nai
+dev	鸡蛋	ji dan
+dev	豆浆	dou jiang
+dev	咖啡	ka fei
+dev	面包	mian bao
+dev	苹果	ping guo
+dev	水果	shui guo
+dev	蛋糕	dan gao
+dev	米饭	mi fan
+dev	手机	shou ji
+dev	电脑	dian nao
+dev	键盘	jian pan
+dev	充电	chong dian
+dev	耳机	er ji
+dev	照片	zhao pian
+dev	音乐	yin yue
+dev	视频	shi pin
+dev	消息	xiao xi
+dev	地址	di zhi
+dev	地铁	di tie
+dev	公交	gong jiao
+dev	车站	che zhan
+dev	机场	ji chang
+dev	酒店	jiu dian
+dev	出发	chu fa
+dev	回家	hui jia
+dev	晚上	wan shang
+dev	中午	zhong wu
+dev	周末	zhou mo
+dev	学习	xue xi
+dev	考试	kao shi
+dev	作业	zuo ye
+dev	教室	jiao shi
+dev	学校	xue xiao
+dev	时间	shi jian
+dev	工作	gong zuo
+dev	休息	xiu xi
+dev	睡觉	shui jiao
+dev	天气	tian qi
+dev	图书馆	tu shu guan
+dev	电影院	dian ying yuan
+dev	没关系	mei guan xi
+dev	等一下	deng yi xia
+dev	不好意思	bu hao yi si
+dev	早点休息	zao dian xiu xi
+dev	生日快乐	sheng ri kuai le
+dev	注意安全	zhu yi an quan
+dev	我在路上	wo zai lu shang
+dev	下班了吗	xia ban le ma
+dev	我马上到	wo ma shang dao
+dev	你在哪里	ni zai na li
+dev	今天吃什么	jin tian chi shen me
+dev	晚上一起吃饭	wan shang yi qi chi fan
+dev	我想喝咖啡	wo xiang he ka fei
+dev	你什么时候回来	ni shen me shi hou hui lai
+dev	今天有点冷	jin tian you dian leng
+dev	记得带伞	ji de dai san
+dev	明天见	ming tian jian
+dev	我们出发吧	wo men chu fa ba
+holdout	西瓜	xi gua
+holdout	火锅	huo guo
+holdout	冰箱	bing xiang
+holdout	毛巾	mao jin
+holdout	超市	chao shi
+holdout	商场	shang chang
+holdout	快递	kuai di
+holdout	运动	yun dong
+holdout	跑步	pao bu
+holdout	公园	gong yuan
+holdout	高铁	gao tie
+holdout	行李	xing li
+holdout	会议	hui yi
+holdout	笔记本	bi ji ben
+holdout	打电话	da dian hua
+holdout	一路顺风	yi lu shun feng
+holdout	好久不见	hao jiu bu jian
+holdout	今天星期几	jin tian xing qi ji
+holdout	我到家了	wo dao jia le
+holdout	周末一起出去玩	zhou mo yi qi chu qu wan

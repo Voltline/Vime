@@ -308,6 +308,88 @@ static void test_host_integration(const char *demo_vdict) {
     auto dismissed = send("dismissSuggestions");
     CHECK(contains(dismissed, "\"candidates\":[]") && contains(dismissed, "\"strip\":false"));
 
+    // 9a. A longer word over the committed tail is offered as a replacement
+    // (日本 -> 日本語): picking it deletes the tail and inserts the word, and
+    // a text that no longer ends with the tail makes it stale.
+    {
+        auto index_of = [&](const std::string &frame, std::string_view text) {
+            auto list = frame.substr(frame.find("\"candidates\":["));
+            auto at = list.find(std::string("{\"text\":\"") + std::string(text) + "\"");
+            CHECK(at != list.npos);
+            int index = 0;
+            for (size_t i = list.find("{\"text\":"); i < at; i = list.find("{\"text\":", i + 1)) ++index;
+            return index;
+        };
+        send("type", "nihon");
+        auto offered = send("select", "", 0);
+        CHECK(contains(offered, "\"text\":\"日本語\",\"reading\":\"\",\"consumed\":0,\"flags\":" +
+                       std::to_string(VIME_COMPLETION) + ",\"suggestion\":true,\"replace\":\"日本\"}"));
+        CHECK(contains(offered, "\"text\":\"を\"") && !contains(offered, "\"text\":\"を\",\"reading\":\"\",\"consumed\":0,\"flags\":" +
+                       std::to_string(VIME_COMPLETION) + ",\"suggestion\":true,\"replace\""));
+        send("setLeftContext", "日本");
+        auto replaced = send("select", "", index_of(offered, "日本語"));
+        CHECK(contains(replaced, "\"edits\":[{\"delete\":2},{\"insert\":\"日本語\"}]"));
+        send("type", "nihon");
+        auto again = send("select", "", 0);
+        send("setLeftContext", "日本で");
+        send("select", "", index_of(again, "日本語"), 0, 0, VIME_STALE);
+        send("dismissSuggestions");
+        send("setLeftContext", "");
+    }
+
+    // 9b. A picked suggestion is remembered after its sentence: recalled at
+    // once in the same context, scored higher with each pick, kept across
+    // reopening, and gone after clearing Japanese learning. Nothing without
+    // a context, and nothing in another sentence.
+    {
+        auto pick_after_nihon = [&] {
+            send("type", "nihon");
+            send("select", "", 0);
+            send("setLeftContext", "日本");
+            CHECK(contains(send("select", "", 0), "\"insert\":\"を\""));
+        };
+        auto score_of = [&](const std::string &frame) {
+            constexpr std::string_view key = "\"text\":\"を\",\"score\":";
+            auto at = frame.find(key);
+            CHECK(at != frame.npos);
+            return std::stod(frame.substr(at + key.size()));
+        };
+        send("clearLearning", "ja");
+        send("setLeftContext", "");
+        send("type", "nihon");
+        send("select", "", 0);
+        send("select", "", 0);
+        send("setLeftContext", "日本");
+        CHECK(contains(send("nextWordScores", "を"), "\"remembered\":[]"));
+        pick_after_nihon();
+        send("setLeftContext", "日本");
+        auto once = send("nextWordScores", "を\nが");
+        CHECK(contains(once, "\"remembered\":[\"を\"]") && contains(once, "\"text\":\"が\",\"score\":0.0000"));
+        pick_after_nihon();
+        send("setLeftContext", "日本");
+        auto twice = send("nextWordScores", "を");
+        CHECK(contains(twice, "\"remembered\":[\"を\"]") && score_of(twice) > score_of(once));
+        auto unlisted = send("nextWordScores", "");
+        CHECK(contains(unlisted, "\"scores\":[{\"text\":\"を\",\"score\":"));
+        send("setLeftContext", "東京");
+        CHECK(contains(send("nextWordScores", "を"), "\"remembered\":[]"));
+        {
+            std::unique_ptr<vime_host, decltype(&vime_host_close)> reopened(
+                vime_host_open_with_store(dict_copy.c_str(), nullptr, store_path.c_str()), vime_host_close);
+            CHECK(reopened);
+            vime_host_send(reopened.get(), "startInput", 0, 0, "", 0);
+            vime_host_send(reopened.get(), "privateInput", 0, 0, "", 0);
+            vime_host_send(reopened.get(), "setMode", 1, 0, "", 0);
+            vime_host_send(reopened.get(), "setLeftContext", 0, 0, "日本", 0);
+            std::string frame = vime_host_send(reopened.get(), "nextWordScores", 0, 0, "を", 0);
+            CHECK(contains(frame, "\"remembered\":[\"を\"]"));
+        }
+        send("clearLearning", "ja");
+        send("setLeftContext", "日本");
+        CHECK(contains(send("nextWordScores", "を"), "\"remembered\":[]"));
+        send("setLeftContext", "");
+    }
+
     // Suggestions must not invalidate reconvertCommit / backspace-undo receipt.
     send("configure", "", VIME_PREF_SUGGESTIONS | VIME_PREF_UNDO_CONVERSION);
     send("type", "nihon");

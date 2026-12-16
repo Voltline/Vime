@@ -26,6 +26,8 @@ public final class NativeEngine {
     private var appliedJapaneseForgets: [[String]] = []
     private var chineseUserDictRevision: String?
     private var japaneseUserDictRevision: String?
+    private var cachedPinyinLexicon: ChinesePinyinLexicon?
+    private var loadedPinyinLexicon = false
 
     /// - Parameters:
     ///   - dictionary: `native.vdict`, with the host's tables beside it.
@@ -41,6 +43,16 @@ public final class NativeEngine {
     }
 
     func nextEventID() -> UInt64 { eventIDs() }
+
+    func chinesePinyinLexicon() -> ChinesePinyinLexicon? {
+        if let bundled = ChinesePinyinLexicon.bundled { return bundled }
+        if loadedPinyinLexicon { return cachedPinyinLexicon }
+        loadedPinyinLexicon = true
+        if let lines = (try? host.send("chineseCharacterReadings"))?.reading, !lines.isEmpty {
+            cachedPinyinLexicon = ChinesePinyinLexicon(lines: lines)
+        }
+        return cachedPinyinLexicon
+    }
 
     /// Gives the host the skin tone last chosen for each emoji, when changed.
     func syncEmojiTones(_ tones: [String: String]) {

@@ -8,6 +8,11 @@ extension Bundle {
         #if os(Android)
         return VimePlatform.resourcesURL.flatMap(Bundle.init(url:)) ?? .main
         #else
+        #if DEBUG && os(macOS)
+        // SwiftPM tests run outside the keyboard extension.
+        if let path = ProcessInfo.processInfo.environment["VIME_TEST_KEYBOARD_RESOURCES"],
+           let bundle = Bundle(path: path) { return bundle }
+        #endif
         if Bundle.main.url(forResource: "KoreanLexicon", withExtension: "bin") != nil { return .main }
         if let url = Bundle.main.builtInPlugInsURL?.appendingPathComponent("VimeKeyboard.appex"),
            let bundle = Bundle(url: url) { return bundle }

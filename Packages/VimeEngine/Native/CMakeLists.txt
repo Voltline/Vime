@@ -78,6 +78,9 @@ if(VIME_HOST_TOOLS)
             add_test(NAME caret COMMAND "${Python3_EXECUTABLE}" -B
                      "${CMAKE_CURRENT_SOURCE_DIR}/tests/caret.py" $<TARGET_FILE:vime-replay>
                      $<TARGET_FILE:vime-dictc> "${CMAKE_CURRENT_SOURCE_DIR}/data/demo.tsv")
+            add_test(NAME word-correction COMMAND "${Python3_EXECUTABLE}" -B
+                     "${CMAKE_CURRENT_SOURCE_DIR}/tests/word_correction.py" $<TARGET_FILE:vime-replay>
+                     $<TARGET_FILE:vime-dictc> "${CMAKE_CURRENT_SOURCE_DIR}/evaluation/word_correction.tsv")
             add_test(NAME migration COMMAND "${Python3_EXECUTABLE}" -B
                      "${CMAKE_CURRENT_SOURCE_DIR}/tests/migration.py" $<TARGET_FILE:vime-user>)
             add_test(NAME transition COMMAND "${Python3_EXECUTABLE}" -B

@@ -41,6 +41,7 @@ public struct NativeRanking: Sendable {
     public let language: String
     public let reading: String
     public let candidates: [String]
+    public let mixedCorrections: UInt32
     public let revision: UInt64
 }
 
@@ -73,6 +74,26 @@ public struct NativeFrame: Decodable, Sendable {
         public let correctionLength: Int?
         public let correctionRomanUnit: Bool?
         public let correctionCost: Double?
+        public let genuine: String?
+        public let sentence: Bool?
+        public let userPhrase: Bool?
+        /// A Japanese suggestion that replaces this committed tail.
+        public let replace: String?
+        /// A sentence the client's model generated under the typed keys.
+        public let generated: Bool?
+    }
+
+    public struct SpellingLookup: Decodable, Sendable {
+        public struct Item: Decodable, Sendable {
+            public let text: String
+            public let genuine: String
+            public let reading: String
+            public let coversInput: Bool
+            public let userPhrase: Bool
+            public let sentence: Bool
+        }
+        public let spelling: String
+        public let candidates: [Item]
     }
 
     public struct Catalogs: Decodable, Sendable {
@@ -118,9 +139,12 @@ public struct NativeFrame: Decodable, Sendable {
     public let preedit: String
     public let composition: String?
     public let raw: String?
+    public let openRaw: String?
+    public let chosen: String?
     public let caret: Int
     public let revision: UInt64
     public let candidates: [Candidate]
+    public let spellings: [SpellingLookup]?
     public let syllables: [String]
     public let correctedSyllables: [String]?
     public let syllable: String?
@@ -138,12 +162,21 @@ public struct NativeFrame: Decodable, Sendable {
     /// Decoder order for rankFinish. The displayed list can include extra rows.
     public let rankCandidates: [String]?
     public let rankReading: String?
+    public let rankMixedCorrections: UInt32?
     public let learningRevision: UInt64?
     public let forget: String?
     public let reconvert: String?
     public let suppressEnglish: Bool?
     public let imported: Int?
     public let skipped: Int?
+    /// nextWordScores: Japanese words the user chose after this sentence, and
+    /// the user's evidence for listed and remembered words, in score units.
+    public struct NextWordScore: Decodable, Sendable {
+        public let text: String
+        public let score: Double
+    }
+    public let remembered: [String]?
+    public let scores: [NextWordScore]?
     public var selectedRange: NSRange { NSRange(location: caret, length: 0) }
 }
 
@@ -223,7 +256,8 @@ public final class NativeSession {
             guard let count = current.rankCount, (2...8).contains(count),
                   let words = current.rankCandidates, words.count == count else { throw Failure.request }
             return NativeRanking(language: current.language, reading: current.rankReading ?? "",
-                                 candidates: words, revision: current.revision)
+                                 candidates: words, mixedCorrections: current.rankMixedCorrections ?? 0,
+                                 revision: current.revision)
         } catch Failure.engine(4), Failure.engine(7) {
             return nil
         } catch Failure.stale {

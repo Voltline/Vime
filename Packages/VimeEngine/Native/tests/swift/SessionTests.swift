@@ -35,7 +35,7 @@ final class SessionTests: XCTestCase {
         XCTAssertNil(try session.finishRanking(old, costs: old.candidates.map { _ in 0 }))
     }
 
-    func testRankingUsesDecoderOrderWithHostOverlay() throws {
+    func testRankingIncludesAndPromotesKatakanaOverlay() throws {
         guard let path = ProcessInfo.processInfo.environment["VIME_TEST_PACK"] else {
             throw XCTSkip("Set VIME_TEST_PACK to a compiled demo or full dictionary")
         }
@@ -54,13 +54,13 @@ final class SessionTests: XCTestCase {
         let frame = try session.send("type", text: "kyou")
         let job = try XCTUnwrap(session.beginRanking(frame, budgetMicroseconds: 1_000_000))
         XCTAssertTrue(frame.candidates.contains { $0.text == "キョウ追加" })
-        XCTAssertFalse(job.candidates.contains("キョウ追加"))
-        let index = try XCTUnwrap(job.candidates.firstIndex(of: "キョウ"))
+        XCTAssertEqual(job.candidates.last, "キョウ追加")
+        let index = try XCTUnwrap(job.candidates.firstIndex(of: "キョウ追加"))
         var costs = Array(repeating: Int32(0), count: job.candidates.count)
         costs[index] = -50000
         let ranked = try XCTUnwrap(session.finishRanking(job, costs: costs))
-        XCTAssertEqual(ranked.candidates.first?.text, "キョウ")
-        XCTAssertTrue(ranked.candidates.contains { $0.text == "キョウ追加" })
+        XCTAssertEqual(ranked.candidates.first?.text, "キョウ追加")
+        XCTAssertEqual(ranked.candidates.filter { $0.text == "キョウ追加" }.count, 1)
         XCTAssertEqual(ranked.candidates.firstIndex { $0.text.contains("/") },
                        frame.candidates.firstIndex { $0.text.contains("/") })
     }
@@ -135,13 +135,17 @@ final class SessionTests: XCTestCase {
         let s = try NativeSession(dictionary: URL(fileURLWithPath: path))
         let original = try s.send("type", text: "nihaoshijie")
         XCTAssertEqual(original.selectedRange.location, original.preedit.utf16.count)
-        XCTAssertEqual(try s.moveCaret(toPreeditOffset: 5).preedit, original.preedit)
-        XCTAssertEqual(try s.send("backspace").preedit, "nihashijie")
+        let gap = "\u{2006}"
+        XCTAssertEqual(original.preedit, "ni\(gap)hao\(gap)shi\(gap)jie")
+        let moved = try s.moveCaret(toPreeditOffset: 6)
+        XCTAssertEqual(moved.preedit, original.preedit)
+        XCTAssertEqual(moved.caret, 6)
+        XCTAssertEqual(try s.send("backspace").preedit.replacingOccurrences(of: gap, with: ""), "nihashijie")
         let corrected = try s.send("type", text: "i")
         XCTAssertThrowsError(try s.select(0, in: original))
         let prefix = try s.select(XCTUnwrap(corrected.candidates.firstIndex { $0.text == "你还" }), in: corrected)
-        XCTAssertEqual(prefix.preedit, "你还shijie")
-        XCTAssertEqual(prefix.caret, 8)
+        XCTAssertEqual(prefix.preedit, "你还shi\(gap)jie")
+        XCTAssertEqual(prefix.caret, prefix.preedit.utf16.count)
         XCTAssertTrue(prefix.edits.isEmpty)
         XCTAssertEqual(try s.moveCaret(toPreeditOffset: 0).caret, 2)
         let end = try s.moveCaret(toPreeditOffset: Int.max)

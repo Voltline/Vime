@@ -118,6 +118,12 @@ vime_status vime_emoji_search(const vime_dictionary *dictionary, const char *que
                               vime_word_callback callback, void *context);
 vime_status vime_japanese_next(const vime_dictionary *dictionary, const char *preceding, uint32_t limit,
                                vime_word_callback callback, void *context);
+/* Longer words that begin with the end of `preceding` (the last committed
+   conversion): each result is the whole word, with `reading` set to the
+   committed tail it replaces. Costs include the grammar connection from the
+   word before that tail, as in vime_japanese_next. */
+vime_status vime_japanese_extend(const vime_dictionary *dictionary, const char *preceding, uint32_t limit,
+                                 vime_word_callback callback, void *context);
 /* Calendar candidates use a host-provided local date (YYYYMMDD), zero disables. */
 vime_status vime_set_date(vime_session *session, uint32_t date);
 /* A read-only preview. No insertion is performed. */

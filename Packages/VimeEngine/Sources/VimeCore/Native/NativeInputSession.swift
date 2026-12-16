@@ -84,6 +84,14 @@ public final class NativeInputSession: KeyboardInputSession {
     private var japaneseModelRanking = false
     private var ranking: Task<Void, Never>?
     private var suggestionRequest: ChineseCandidateRanking.Request?
+    private var sentenceRequest: ChineseCandidateRanking.Request?
+    private var sentenceInput = ""
+    private var generationRequest: ChineseCandidateRanking.Request?
+    private var generationInput = ""
+    /// How long generation may run after the pause; the eval client widens it.
+    var generationWindow = ChineseCandidateRanking.lateWindow
+    private var lateMark: (key: String, text: String, mark: LateCorrectionMark)?
+    private static var lateMarkCount = 0
     /// The list the model reordered, so a tap made on it still lands.
     private var rankedFrom: (generation: Int, texts: [String])?
 
@@ -163,7 +171,18 @@ public final class NativeInputSession: KeyboardInputSession {
             stripGeneration += 1
         }
         rankedFrom = nil
+        let openKey = Self.openKey(of: next)
+        if !next.composing {
+            sentenceInput = ""
+            generationInput = ""
+            lateMark = nil
+        } else if lateMark?.key != openKey {
+            lateMark = nil
+        }
         presentations = Self.stripPresentations(for: next, sessionID: sessionID, generation: stripGeneration)
+        if let lateMark, next.composing, presentations.first?.text == lateMark.text {
+            presentations[0].lateCorrection = lateMark.mark
+        }
         if isPanelExpanded {
             if next.composing, let list = try? host.send("expandedCandidates", value: 512) {
                 expandedGeneration += 1
@@ -210,11 +229,19 @@ public final class NativeInputSession: KeyboardInputSession {
         return edits
     }
 
+    private static func openKey(of frame: NativeFrame) -> String {
+        (frame.chosen ?? "") + "\u{0}" + (frame.openRaw ?? frame.raw ?? "")
+    }
+
     private func cancelAsyncModelWork() {
         ranking?.cancel()
         ranking = nil
         suggestionRequest?.cancel()
         suggestionRequest = nil
+        sentenceRequest?.cancel()
+        sentenceRequest = nil
+        generationRequest?.cancel()
+        generationRequest = nil
     }
 
     private func simplified(_ text: String) -> String {
@@ -260,7 +287,11 @@ public final class NativeInputSession: KeyboardInputSession {
         guard ranksWithModel, allowsLearning, !isPanelExpanded, let frame, frame.composing,
               frame.candidates.count > 1,
               let job = try? host.beginRanking(frame, budgetMicroseconds: Int32(NativeModelRanking.deadline * 1_000_000))
-        else { return }
+        else {
+            scheduleSentenceCorrection()
+            scheduleSentenceGeneration()
+            return
+        }
         let japanese = language == .japanese
         var rawCtx = leftContextProvider?() ?? committedLeftContext
         if !japanese {
@@ -278,14 +309,392 @@ public final class NativeInputSession: KeyboardInputSession {
         let fromGen = stripGeneration
         let before = frame.candidates.map(\.text)
         ranking = Task { [weak self] in
-            guard let costs = await NativeModelRanking.costs(for: job, japanese: japanese, context: context),
-                  !Task.isCancelled, let self, self.allowsLearning, !self.isPanelExpanded,
-                  self.stateRevision == fromState, self.engine.owner === self,
-                  let next = try? self.host.finishRanking(job, costs: costs) else { return }
-            _ = self.accept(next)
-            self.rankedFrom = (fromGen, before)
-            self.onCandidatesChange?()
+            let costs = await NativeModelRanking.costs(for: job, japanese: japanese, context: context)
+            guard !Task.isCancelled, let self, self.allowsLearning, !self.isPanelExpanded,
+                  self.stateRevision == fromState, self.engine.owner === self else { return }
+            if let costs, let next = try? self.host.finishRanking(job, costs: costs) {
+                _ = self.accept(next)
+                self.rankedFrom = (fromGen, before)
+                self.onCandidatesChange?()
+            }
+            self.scheduleSentenceCorrection()
+            self.scheduleSentenceGeneration()
         }
+    }
+
+    /// Keys for whole-sentence generation (ChineseInputSession
+    /// generationPinyinKeys): full pinyin as typed, Shuangpin and Bopomofo
+    /// as separated pinyin ending on an initial; nine-key digits as typed.
+    private func generationKeys(openRaw: String) -> String? {
+        switch chineseLayout {
+        case .fullPinyin: openRaw.hasPrefix("u") ? nil : openRaw
+        case .shuangpin: shuangpin.separatedPinyin(ofKeys: openRaw)
+        case .bopomofo: Bopomofo.shared.pinyin(ofKeys: Bopomofo.shared.rimeKeys(for: openRaw) ?? openRaw,
+                                               endingInitial: true)
+        case .nineKey: openRaw
+        default: nil
+        }
+    }
+
+    /// After the same pause as sentence correction, the model generates
+    /// sentences under the typed keys and weighs them against the lead
+    /// (ChineseSentenceGeneration, as in ChineseInputSession). A new key,
+    /// a changed list, or a commit cancels it.
+    private func scheduleSentenceGeneration() {
+        guard language == .chinese, chineseModelEnabled, allowsLearning, !isPanelExpanded,
+              ChineseSentenceGeneration.isEnabled,
+              let frame, frame.composing, frame.language == "chinese",
+              frame.caret == frame.preedit.utf16.count,
+              let openRaw = frame.openRaw, !openRaw.isEmpty,
+              !openRaw.contains(where: { ("A"..."Z").contains($0) }),
+              let keys = generationKeys(openRaw: openRaw)
+        else { return }
+        let nineKey = chineseLayout == .nineKey
+        let key = Self.openKey(of: frame)
+        let storage = JapaneseCandidateWorker.LanguageModelStorage.shared
+        guard generationInput != key,
+              nineKey ? (frame.chosen ?? "").isEmpty && ChineseSentenceGeneration.NineKey.wants(keys)
+                      : ChineseSentenceGeneration.wants(keys),
+              storage.isReady(for: .chinese), !storage.isSuspended,
+              storage.chineseModelVersion == .v2,
+              let first = frame.candidates.first else { return }
+
+        // The lead, and whether it is protected from being displaced.
+        let covers = first.consumed == openRaw.unicodeScalars.count && first.generated != true
+            && (first.genuine ?? first.text).unicodeScalars.contains(where: { $0.properties.isIdeographic })
+        let lead: String? = covers ? (first.genuine ?? first.text) : nil
+        let protected = first.userPhrase == true || first.correction == true || (covers && first.sentence != true)
+        guard !nineKey || lead != nil else { return }
+        let rimePool = frame.candidates.filter {
+            $0.consumed == openRaw.unicodeScalars.count && $0.generated != true && $0.correction != true
+        }.map { $0.genuine ?? $0.text }
+
+        var rawCtx = leftContextProvider?() ?? committedLeftContext
+        let personal = rawCtx
+        let chosen = frame.chosen ?? ""
+        if !chosen.isEmpty && !rawCtx.hasSuffix(chosen) { rawCtx += chosen }
+        let tailCtx = String(rawCtx.unicodeScalars.suffix(8))
+        let context = frame.traditional ? simplified(rawCtx) : rawCtx
+        let input = frame.raw ?? openRaw
+        let active = currentRegionCN(), list = exclusionList, blocklist = chineseBlocklist
+        let allows: @Sendable (String) -> Bool = { text in
+            LearningExclusionPolicy.allowsLearning(text, active: active, list: list) && !blocklist.matches(text)
+                && LearningExclusionPolicy.allowsLearning(tailCtx + text, active: active, list: list)
+                && !blocklist.matches(tailCtx + text)
+        }
+        let scheduledState = stateRevision
+        let request = ChineseCandidateRanking.Request(deadline: .infinity)
+        generationRequest?.cancel()
+        generationRequest = request
+        generationInput = key
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + ChineseInputSession.correctionDelay) { [weak self] in
+            guard let self, self.generationRequest === request, !request.isCancelled,
+                  self.stateRevision == scheduledState, self.engine.owner === self else { return }
+            let timed = ChineseCandidateRanking.Request(
+                deadline: ProcessInfo.processInfo.systemUptime + self.generationWindow)
+            self.generationRequest = timed
+            let finish: @MainActor (ChineseSentenceGeneration.Decision?) -> Void = { [weak self] decision in
+                self?.finishSentenceGeneration(decision, key: key, scheduledState: scheduledState, request: timed)
+            }
+            if nineKey, let lead {
+                ChineseSentenceGeneration.generateAndWeighNineKey(
+                    digits: keys, leftContext: context, personalContext: personal, personalInput: input,
+                    currentLead: lead, leadProtected: protected, rimeCandidates: rimePool,
+                    request: timed, allows: allows, completion: finish)
+            } else {
+                ChineseSentenceGeneration.generateAndWeigh(
+                    keys: keys, leftContext: context, personalContext: personal, personalInput: input,
+                    currentLead: lead, leadProtected: protected, rimeCandidates: rimePool,
+                    wholePieces: self.chineseLayout == .shuangpin,
+                    request: timed, allows: allows, completion: finish)
+            }
+        }
+    }
+
+    private func finishSentenceGeneration(_ decision: ChineseSentenceGeneration.Decision?, key: String,
+                                          scheduledState: Int, request: ChineseCandidateRanking.Request) {
+        guard generationRequest === request, !request.isCancelled else { return }
+        generationRequest = nil
+        guard let decision, stateRevision == scheduledState, engine.owner === self, !isPanelExpanded,
+              let latest = frame, Self.openKey(of: latest) == key else { return }
+        let fromGen = stripGeneration
+        let before = latest.candidates.map(\.text)
+        let previousLead = presentations.first?.text
+        guard let next = try? host.send("setGenerated", value: decision.leads ? 1 : 0,
+                                        text: decision.candidates.map(\.text).joined(separator: "\n"),
+                                        revision: latest.revision) else { return }
+        if decision.leads, let previous = previousLead, let newLead = next.candidates.first?.text, newLead != previous {
+            let changed = LateCorrectionMark.changedCharacters(from: previous, to: newLead)
+            if changed.count >= LateCorrectionMark.minimumChanges {
+                Self.lateMarkCount += 1
+                lateMark = (key, newLead, LateCorrectionMark(id: Self.lateMarkCount, changed: changed))
+            }
+        }
+        _ = accept(next)
+        rankedFrom = (fromGen, before)
+        onCandidatesChange?()
+    }
+
+    private func scheduleSentenceCorrection() {
+        guard language == .chinese, chineseModelEnabled, allowsLearning, !isPanelExpanded,
+              ChineseSentenceCorrection.isEnabled,
+              let frame, frame.composing, frame.language == "chinese",
+              frame.caret == frame.preedit.utf16.count,
+              [.fullPinyin, .shuangpin, .nineKey, .bopomofo].contains(chineseLayout),
+              let openRaw = frame.openRaw, !openRaw.isEmpty,
+              !(chineseLayout == .fullPinyin && openRaw.hasPrefix("u")),
+              !openRaw.contains(where: { ("A"..."Z").contains($0) })
+        else { return }
+
+        let key = Self.openKey(of: frame)
+        guard sentenceInput != key else { return }
+
+        let isShuangpin = chineseLayout == .shuangpin
+        let isBopomofo = chineseLayout == .bopomofo
+        let isNineKey = chineseLayout == .nineKey
+        let input = isBopomofo ? (Bopomofo.shared.rimeKeys(for: openRaw) ?? openRaw) : openRaw
+        let wants = isNineKey ? ChineseSentenceCorrection.wantsNineKey(input)
+            : isBopomofo ? ChineseSentenceCorrection.wantsBopomofo(input)
+            : ChineseSentenceCorrection.wants(input, semicolon: isShuangpin && shuangpin.usesSemicolon)
+        let storage = JapaneseCandidateWorker.LanguageModelStorage.shared
+        guard wants, storage.isReady(for: .chinese), !storage.isSuspended else { return }
+
+        let literal = frame.candidates.first
+        let expectedConsumed = openRaw.unicodeScalars.count
+        let literalGenuine = literal.map { $0.genuine ?? $0.text }
+        let covers = literal.map { cand in
+            cand.consumed == expectedConsumed
+                && (cand.genuine ?? cand.text).unicodeScalars.contains(where: { $0.properties.isIdeographic })
+        } ?? false
+        let unspelled = isShuangpin ? shuangpin.syllables(ofKeys: input) == nil
+            : isBopomofo ? Bopomofo.shared.syllables(ofKeys: input) == nil : false
+        guard covers || unspelled, literal != nil || isBopomofo else { return }
+
+        let protected = (isShuangpin || isBopomofo || isNineKey)
+            && (literal?.userPhrase == true || literal?.sentence != true)
+        let hint = literal?.hint ?? literal?.reading
+        let lexicon = (!isShuangpin && !isBopomofo && !isNineKey) ? engine.chinesePinyinLexicon() : nil
+        if !isShuangpin && !isBopomofo && !isNineKey && lexicon == nil { return }
+
+        var rawCtx = leftContextProvider?() ?? committedLeftContext
+        let chosen = frame.chosen ?? ""
+        if !chosen.isEmpty && !rawCtx.hasSuffix(chosen) {
+            rawCtx += chosen
+        }
+        let tailCtx = String(rawCtx.unicodeScalars.suffix(8))
+        var context = VimeLanguageModel.sentenceContext(rawCtx)
+        if frame.traditional { context = simplified(context) }
+
+        let text = covers ? (literalGenuine ?? "") : ""
+        let shuangpinScheme = shuangpin
+        let scheduledState = stateRevision
+        let request = ChineseCandidateRanking.Request(deadline: .infinity)
+        sentenceRequest?.cancel()
+        sentenceRequest = request
+        sentenceInput = key
+
+        DispatchQueue.main.asyncAfter(deadline: .now() + ChineseInputSession.correctionDelay) { [weak self] in
+            guard let self, self.sentenceRequest === request, !request.isCancelled,
+                  self.stateRevision == scheduledState, self.engine.owner === self else { return }
+            JapaneseCandidateWorker.modelQueue.async {
+                var found: (score: Double?, spellings: [(spelling: String, edit: ChineseSentenceCorrection.Edit)])?
+                if !request.isCancelled, !storage.isSuspended, let model = storage.chineseModel {
+                    if isBopomofo, !covers {
+                        found = (nil, ChineseSentenceCorrection.bopomofoSpellings(
+                            for: input, windows: ChineseSentenceCorrection.bopomofoUnspelledWindows(input: input)))
+                    } else if isBopomofo {
+                        if let tokens = try? model.tokenScores(context: context, text: text) {
+                            let windows = ChineseSentenceCorrection.bopomofoWindows(tokens: tokens, input: input)
+                            found = (tokens.reduce(0) { $0 + $1.logProbability },
+                                     ChineseSentenceCorrection.bopomofoSpellings(for: input, windows: windows))
+                        }
+                    } else if isNineKey {
+                        if let tokens = try? model.tokenScores(context: context, text: text) {
+                            let windows = ChineseSentenceCorrection.nineKeyWindows(
+                                tokens: tokens, input: input, reading: NineKeyPinyin.reading(of: input, hint: hint))
+                            found = (tokens.reduce(0) { $0 + $1.logProbability },
+                                     ChineseSentenceCorrection.nineKeySpellings(for: input, windows: windows))
+                        }
+                    } else if !covers, isShuangpin {
+                        found = (nil, ChineseSentenceCorrection.shuangpinSpellings(for: input, scheme: shuangpinScheme, windows: nil))
+                    } else if let tokens = try? model.tokenScores(context: context, text: text) {
+                        let score = tokens.reduce(0) { $0 + $1.logProbability }
+                        if isShuangpin {
+                            let windows = ChineseSentenceCorrection.shuangpinWindows(tokens: tokens, input: input)
+                            found = (score, ChineseSentenceCorrection.shuangpinSpellings(for: input, scheme: shuangpinScheme, windows: windows))
+                        } else if let lexicon {
+                            let windows = ChineseSentenceCorrection.windows(tokens: tokens, text: text, input: input, lexicon: lexicon)
+                            found = (score, ChineseSentenceCorrection.spellings(for: input, windows: windows))
+                        }
+                    }
+                }
+                DispatchQueue.main.async {
+                    MainActor.assumeIsolated {
+                        self.lookUpSentenceSpellings(
+                            found, literal: text, protected: protected, input: input, key: key,
+                            tailCtx: tailCtx, context: context, isShuangpin: isShuangpin,
+                            isBopomofo: isBopomofo, isNineKey: isNineKey, shuangpinScheme: shuangpinScheme,
+                            scheduledState: scheduledState, request: request)
+                    }
+                }
+            }
+        }
+    }
+
+    private func lookUpSentenceSpellings(
+        _ found: (score: Double?, spellings: [(spelling: String, edit: ChineseSentenceCorrection.Edit)])?,
+        literal: String, protected: Bool, input: String, key: String, tailCtx: String, context: String,
+        isShuangpin: Bool, isBopomofo: Bool, isNineKey: Bool, shuangpinScheme: ShuangpinScheme,
+        scheduledState: Int, request: ChineseCandidateRanking.Request
+    ) {
+        guard sentenceRequest === request, !request.isCancelled,
+              stateRevision == scheduledState, engine.owner === self,
+              let currentFrame = frame, Self.openKey(of: currentFrame) == key else { return }
+        guard let found, !found.spellings.isEmpty else {
+            sentenceRequest = nil
+            return
+        }
+        let edits = Dictionary(found.spellings.map { ($0.spelling, $0.edit) }, uniquingKeysWith: { first, _ in first })
+        var keysOf: [String: String] = [:]
+        let lookups: [String] = found.spellings.map { item in
+            let spelled: [String]? = isShuangpin ? shuangpinScheme.syllables(ofKeys: item.spelling)
+                : isBopomofo ? Bopomofo.shared.syllables(ofKeys: item.spelling) : nil
+            guard let spelled else { return item.spelling }
+            let pinyin = spelled.joined(separator: "'")
+            keysOf[pinyin] = item.spelling
+            return pinyin
+        }
+        guard !lookups.isEmpty,
+              let looked = try? host.send("lookupSpellings",
+                                           value: Int32(ChineseSentenceCorrection.lookupLimit),
+                                           extra: isNineKey ? 1 : 0,
+                                           text: lookups.joined(separator: "\n")) else {
+            sentenceRequest = nil
+            return
+        }
+        let converted: [(spelling: String, candidates: [RimeCandidate])] = (looked.spellings ?? []).map { entry in
+            let originalSpelling = keysOf[entry.spelling] ?? entry.spelling
+            let mapped = entry.candidates.map { item in
+                RimeCandidate(text: item.text, comment: item.reading.isEmpty ? nil : item.reading,
+                              genuine: item.genuine, coversInput: item.coversInput,
+                              userPhrase: item.userPhrase, sentence: item.sentence)
+            }
+            return (originalSpelling, mapped)
+        }
+        let regionNow = currentRegionCN()
+        let options = ChineseSentenceCorrection.options(converted, edits: edits, literal: literal) { candidate in
+            !self.chineseBlockedOrExcluded(candidate, regionCN: regionNow)
+                && !self.chineseBlockedOrExcluded(tailCtx + candidate, regionCN: regionNow)
+        }
+        guard !options.isEmpty else {
+            sentenceRequest = nil
+            return
+        }
+        let typed = (!isShuangpin && !isBopomofo && !isNineKey) ? input : nil
+        let storage = JapaneseCandidateWorker.LanguageModelStorage.shared
+        JapaneseCandidateWorker.modelQueue.async { [weak self] in
+            let stop = { request.isCancelled || storage.isSuspended }
+            var scores: [Double]?
+            if !stop(), let model = storage.chineseModel {
+                scores = try? ChinesePrefixScoring.scores(
+                    context: context, candidates: options.map(\.candidate.genuine),
+                    model: model.batch, tokenizer: model.tokenizer, cancelled: stop)
+            }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    guard let self, self.sentenceRequest === request, !request.isCancelled else { return }
+                    self.sentenceRequest = nil
+                    guard self.stateRevision == scheduledState, self.engine.owner === self,
+                          !self.isPanelExpanded, let latestFrame = self.frame,
+                          Self.openKey(of: latestFrame) == key,
+                          let scores,
+                          let decision = ChineseSentenceCorrection.decide(
+                              literal: found.score, text: literal, options: options,
+                              scores: scores, protected: protected, typed: typed)
+                    else { return }
+                    let fromGen = self.stripGeneration
+                    let before = latestFrame.candidates.map(\.text)
+                    let previousLead = self.presentations.first?.text
+                    guard let next = try? self.host.send("setSentenceCorrection",
+                                                          value: decision.leads ? 1 : 0,
+                                                          text: "\(decision.option.candidate.genuine)\t\(decision.option.candidate.comment ?? "")",
+                                                          revision: latestFrame.revision)
+                    else { return }
+                    if decision.leads, let previous = previousLead,
+                       let newLead = next.candidates.first?.text, newLead != previous {
+                        let changed = LateCorrectionMark.changedCharacters(from: previous, to: newLead)
+                        if changed.count >= LateCorrectionMark.minimumChanges {
+                            Self.lateMarkCount += 1
+                            self.lateMark = (key, newLead, LateCorrectionMark(id: Self.lateMarkCount, changed: changed))
+                        }
+                    }
+                    _ = self.accept(next)
+                    self.rankedFrom = (fromGen, before)
+                    self.onCandidatesChange?()
+                }
+            }
+        }
+    }
+
+    /// The old engine's post-composition order (JapaneseCandidateWorker):
+    /// dictionary words first; the model's words and the user's history,
+    /// each with the user's evidence, join them; and only when that adds a
+    /// word is the whole pool reranked by the model.
+    /// A replacement (日本 -> 日本語) is scored and merged as the text it
+    /// adds (語), and shown again as the whole word.
+    nonisolated static func rankedJapaneseSuggestions(
+        base: [String], replaces: [String: String] = [:], generated: [ScoredNextWord], history: [ScoredNextWord],
+        userScores: [String: Double], leftContext: String, blocklist: LearningExclusionList,
+        rerank: ([NextWordSuggestion]) -> [NextWordSuggestion]
+    ) -> [String] {
+        var display: [String: String] = [:]
+        let native = base.enumerated().map { rank, text in
+            var added = text
+            if let tail = replaces[text], text.hasPrefix(tail), text.count > tail.count {
+                added = String(text.dropFirst(tail.count))
+                if display[added] == nil { display[added] = text }
+            }
+            return NextWordSuggestion(text: added, source: .enginePrediction, score: -Double(rank),
+                                      userScore: userScores[text] ?? 0)
+        }
+        func shown(_ values: [NextWordSuggestion]) -> [String] { values.map { display[$0.text] ?? $0.text } }
+        let published = PostCompositionSuggestionReranker.merge(native: native, neural: [],
+                                                                 leftContext: leftContext, blocklist: blocklist)
+        let neural = personalizedNextWords(generated, history: history, userScores: userScores)
+        let pool = PostCompositionSuggestionReranker.merge(native: native, neural: neural,
+                                                           leftContext: leftContext, blocklist: blocklist)
+        guard PostCompositionSuggestionReranker.hasNewSuggestions(pool, comparedTo: published) else {
+            return shown(published)
+        }
+        return shown(rerank(pool))
+    }
+
+    /// CandidatePreferenceMemory.nextWords with the host's user scores:
+    /// history must be within the admission margin of the best generated
+    /// word, user evidence adds to the model's log probability, top five.
+    nonisolated static func personalizedNextWords(_ generated: [ScoredNextWord], history: [ScoredNextWord],
+                                                  userScores: [String: Double]) -> [NextWordSuggestion] {
+        let best = generated.map(\.logProbabilitySum).max()
+        var pool: [String: NextWordSuggestion] = [:]
+        for (isHistory, words) in [(false, generated), (true, history)] {
+            for word in words where word.logProbabilitySum.isFinite && !word.text.isEmpty {
+                if isHistory, let best,
+                   word.logProbabilitySum < best - CandidatePreferenceMemory.Policy.historyAdmissionMargin { continue }
+                let user = userScores[word.text] ?? 0
+                let value = NextWordSuggestion(text: word.text, source: isHistory ? .userHistory : .contextPrediction,
+                    score: word.logProbabilitySum + user, userScore: user,
+                    modelScore: word.logProbabilitySum, tokenCount: word.tokenCount)
+                if let old = pool[word.text], old.score >= value.score { continue }
+                pool[word.text] = value
+            }
+        }
+        let order = Dictionary(generated.enumerated().map { ($0.element.text, $0.offset) }, uniquingKeysWith: min)
+        return Array(pool.values.sorted {
+            if $0.score != $1.score { return $0.score > $1.score }
+            let a = order[$0.text] ?? generated.count, b = order[$1.text] ?? generated.count
+            return a == b ? $0.text < $1.text : a < b
+        }.prefix(5))
     }
 
     private func effectiveLeftContext(after word: String) -> String {
@@ -314,6 +723,9 @@ public final class NativeInputSession: KeyboardInputSession {
             guard !japaneseBlockedOrExcluded(word, regionCN: regionCN),
                   !japaneseBlockedOrExcluded(tailCtx, regionCN: regionCN) else { return }
             let baseWords = frame.candidates.filter { $0.suggestion == true }.map(\.text)
+            let baseReplaces = Dictionary(frame.candidates.compactMap { c in
+                c.suggestion == true ? c.replace.map { (c.text, $0) } : nil
+            }, uniquingKeysWith: { a, _ in a })
             let prompt = VimeLanguageModel.sentenceContext(combined)
             guard !prompt.isEmpty else { return }
             let fromState = stateRevision
@@ -324,20 +736,25 @@ public final class NativeInputSession: KeyboardInputSession {
             suggestionRequest = req
             let blocklist = japaneseBlocklist
             let exclusions = exclusionList
+            // The user's next-word history for this sentence (host memory).
+            let history = try? host.send("nextWordScores", text: baseWords.joined(separator: "\n"))
+            let remembered = history?.remembered ?? []
+            let userScores = Dictionary((history?.scores ?? []).map { ($0.text, $0.score) },
+                                        uniquingKeysWith: max)
             JapaneseCandidateWorker.modelQueue.async { [weak self] in
                 let storage = JapaneseCandidateWorker.LanguageModelStorage.shared
                 guard !req.isCancelled, !storage.isSuspended else { return }
                 let warm = storage.isReady(for: .japanese)
                 let loaded = storage.japaneseV6Model
+                let cancelled = { req.isCancelled || storage.isSuspended }
                 guard warm, let v6 = loaded,
-                      let scored = try? v6.scoredNextWords(prompt: prompt, history: baseWords,
-                                                           cancelled: { req.isCancelled || storage.isSuspended }),
+                      let scored = try? v6.scoredNextWords(prompt: prompt, history: remembered, cancelled: cancelled),
                       !req.isCancelled else { return }
-                var ordered = baseWords
-                let rankedV6 = (scored.generated + scored.history)
-                    .sorted { $0.logProbabilitySum > $1.logProbabilitySum }
-                    .map(\.text)
-                for item in rankedV6 where !ordered.contains(item) { ordered.append(item) }
+                let ordered = Self.rankedJapaneseSuggestions(
+                    base: baseWords, replaces: baseReplaces, generated: scored.generated, history: scored.history,
+                    userScores: userScores, leftContext: combined, blocklist: blocklist
+                ) { pool in v6.rerankPostComposition(pool, prompt: prompt, cancelled: cancelled) }
+                guard !req.isCancelled else { return }
                 var deduped: [String] = []
                 for cand in ordered {
                     if cand.isEmpty || cand == word || deduped.contains(cand) { continue }
@@ -567,7 +984,9 @@ public final class NativeInputSession: KeyboardInputSession {
         }()
         return CandidatePresentation(text: candidate.text, source: source, consumedInputCount: candidate.consumed,
                                      correction: correction, selectionToken: token,
-                                     detailAnnotation: candidate.note ?? candidate.hint, rubyReading: candidate.ruby)
+                                     detailAnnotation: candidate.replace.map { String(localized: "替换「\($0)」") }
+                                        ?? candidate.note ?? candidate.hint,
+                                     rubyReading: candidate.ruby)
     }
 
     private static func stripPresentations(for frame: NativeFrame, sessionID: UUID,
@@ -805,6 +1224,16 @@ public final class NativeInputSession: KeyboardInputSession {
         KeyboardDiagnosticLog.count("select.\(frame.composing ? "composition" : "suggestion").index.\(min(index, 10))")
         if rankedFrom != nil { KeyboardDiagnosticLog.count("select.modelRanked") }
         let started = ProcessInfo.processInfo.systemUptime
+        let picked = frame.candidates[index]
+        if frame.composing, picked.generated == true, allowsLearning {
+            // As ChineseInputSession.chooseGenerated: the sentence joins the
+            // contextual cache that generation itself is scored with.
+            ChinesePersonalRankingCache.shared.record(
+                prevText: leftContextProvider?() ?? committedLeftContext,
+                committed: (frame.chosen ?? "") + (picked.genuine ?? picked.text),
+                input: frame.raw ?? frame.openRaw ?? "",
+                exclusionsActive: currentRegionCN(), exclusionList: exclusionList)
+        }
         do {
             let next = try host.select(index, in: frame)
             Self.log("select", since: started, candidates: next.candidates.count)
@@ -1038,6 +1467,8 @@ public final class NativeInputSession: KeyboardInputSession {
 
     public func reset(preservingContext: Bool) {
         cancelAsyncModelWork()
+        sentenceInput = ""
+        lateMark = nil
         if pendingLearning != nil { invalidateLearningFeedback() }
         if reconversionLayout != nil { _ = restoreReconversionLayout(confirming: false) }
         refreshRegionPolicy()
@@ -1061,6 +1492,8 @@ public final class NativeInputSession: KeyboardInputSession {
 
     func didResetUserLearning() {
         cancelAsyncModelWork()
+        sentenceInput = ""
+        lateMark = nil
         pendingLearning = nil
         lastInserted = nil
         committedLeftContext = ""
