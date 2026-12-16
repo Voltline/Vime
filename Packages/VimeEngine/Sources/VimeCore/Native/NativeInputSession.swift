@@ -1272,10 +1272,9 @@ public final class NativeInputSession: KeyboardInputSession {
 
     /// The actions a long press offers: characters to type one by one, and
     /// whether the word was learned and can be forgotten.
-    private func actions(for token: CandidateSelectionToken) -> NativeFrame? {
+    private func actions(for token: CandidateSelectionToken) -> NativeFrame.Candidate? {
         guard let source = source(of: token) else { return nil }
-        return try? host.send("candidateActions", value: Int32(source.index), text: source.panel,
-                              revision: source.frame.revision)
+        return source.frame.candidates[source.index]
     }
 
     /// The list a token was taken from, while it is still the one shown; a
@@ -1296,7 +1295,7 @@ public final class NativeInputSession: KeyboardInputSession {
         return nil
     }
 
-    public func forgettableCandidate(_ token: CandidateSelectionToken) -> String? { actions(for: token)?.forget }
+    public func forgettableCandidate(_ token: CandidateSelectionToken) -> String? { actions(for: token)?.forgetText }
     public func forgetCandidate(_ token: CandidateSelectionToken) {
         guard let source = source(of: token) else { return }
         run("forgetCandidate", value: Int32(source.index), text: source.panel, revision: source.frame.revision)
@@ -1304,8 +1303,8 @@ public final class NativeInputSession: KeyboardInputSession {
     }
 
     public func candidateCharacters(_ token: CandidateSelectionToken) -> [String]? {
-        guard let characters = actions(for: token)?.characters, !characters.isEmpty else { return nil }
-        return characters
+        guard let item = actions(for: token), item.canSplit == true else { return nil }
+        return item.text.unicodeScalars.map { String($0) }
     }
 
     public func chooseCharacter(_ token: CandidateSelectionToken, at offset: Int) -> [KeyboardEdit] {

@@ -1201,6 +1201,37 @@ static void chinese_typo_parity(const vime_dictionary *d) {
         vime_reset(s);
     }
 
+    // Warm the sentence search with edits on either side of the 14-key
+    // boundary. A different suffix or option set must not reuse stale scores.
+    const auto snapshot = [&](vime_session *session) {
+        std::vector<std::tuple<std::string, std::string, uint32_t, uint32_t, uint32_t>> rows;
+        const auto count = vime_candidate_count(session);
+        for (uint32_t i = 0; i < count; ++i) {
+            const auto item = get(session, i);
+            rows.emplace_back(item.text, item.reading, item.cost, item.consumed,
+                              vime_candidate_flags(session, item.revision, i));
+        }
+        return rows;
+    };
+    for (uint32_t opts : {VIME_SPELLING | VIME_INITIALS, VIME_SPELLING | VIME_FUZZY_INITIALS,
+                          VIME_SPELLING | VIME_INITIALS}) {
+        CHECK(vime_set_options(s, opts) == VIME_OK);
+        type(s, "nihaoshijiesh");
+        const auto before = snapshot(s);
+        for (auto suffix : {"anghai"sv, "anghia"sv, "anghai"sv}) {
+            type(s, suffix);
+            vime_session *cold = nullptr;
+            CHECK(vime_session_create(d, VIME_ZH, &cold) == VIME_OK);
+            CHECK(vime_set_options(cold, opts) == VIME_OK);
+            type(cold, std::string("nihaoshijiesh") + std::string(suffix));
+            CHECK(snapshot(s) == snapshot(cold));
+            vime_session_destroy(cold);
+            for (size_t i = 0; i < suffix.size(); ++i) CHECK(vime_backspace(s) == VIME_OK);
+            CHECK(snapshot(s) == before);
+        }
+        vime_reset(s);
+    }
+
     // 5. Fuzzy + typo stacked ("niofa" with VIME_FUZZY_INITIALS -> "理发").
     CHECK(vime_set_options(s, VIME_SPELLING | VIME_INITIALS | VIME_FUZZY_INITIALS) == VIME_OK);
     type(s, "niofa");

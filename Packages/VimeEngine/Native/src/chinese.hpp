@@ -26,7 +26,7 @@ std::span<const SyllableTypo> lookup_syllable_typo(std::string_view key);
 std::vector<FuzzySyllable> mandarin_syllable_fuzzy(std::string_view canonical, uint32_t options);
 // Match e.g. ni+h or n+hao against the existing initials index.
 void lookup_mixed_initials(const Dictionary &dict, std::string_view keys, uint64_t required,
-                           const Dictionary::Visitor &visit);
+                           const Dictionary::Visitor &visit, std::span<uint64_t> absent = {});
 struct Correction {
     Word word;
     uint32_t penalty;

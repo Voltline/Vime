@@ -230,6 +230,118 @@ static bool reads_as_pinyin(std::string_view text, bool open_end) {
     return false;
 }
 
+// Sentence edits share most of their substrings, including across key events.
+// Cache only dictionary edges, never user paths, scores from a previous frame
+// or views into the transient spelling. A collision merely repeats a lookup.
+struct CorrectionCache {
+    struct Edge {
+        Word word;
+        uint32_t flags;
+    };
+    struct Slot {
+        std::string key;
+        std::vector<Edge> best;
+    };
+    std::vector<Slot> slots;
+    std::vector<uint64_t> absent;
+    // Separate short and long misses so long edited strings cannot evict
+    // common syllables. Twelve nonzero five-bit letters fit in each half.
+    struct Miss {
+        uint64_t low = 0, high = 0;
+        bool operator==(const Miss &) const = default;
+    };
+    static constexpr size_t bank = 32768; // Two banks total 1 MiB, allocated on first use.
+    std::vector<Miss> misses;
+    struct Prefix { uint32_t key = 0; bool exists = false; };
+    std::vector<Prefix> prefixes;
+    bool may_match(const Dictionary &dict, std::string_view q) {
+        if (q.size() <= 5) return true;
+        const auto head = q.substr(0, 5);
+        // Normalized spellings can change the first five letters.
+        if (head.find('v') != head.npos || q.substr(0, 7).find("ue") != q.npos ||
+            q.substr(0, 7).find("iou") != q.npos) return true;
+        uint32_t key = 0;
+        for (char c : head) key = key * 27 + (c - 'a' + 1);
+        auto &p = prefixes[key % prefixes.size()];
+        if (p.key != key) {
+            p = {key, false};
+            dict.lookup(VIME_ZH, head, false, true, [&](const Word &) { p.exists = true; return false; });
+        }
+        return p.exists;
+    }
+    uint32_t mode = 0;
+    const std::vector<Edge> &lookup(const Dictionary &dict, std::string_view q, uint32_t options) {
+        if (mode != options || slots.empty()) {
+            slots.clear();
+            slots.resize(4096);
+            prefixes.resize(8192);
+            absent.resize(8192);
+            misses.assign(2 * bank, {});
+            mode = options;
+        }
+        static const std::vector<Edge> empty;
+        if (q.size() > 24 && !may_match(dict, q)) return empty;
+        const size_t hash = std::hash<std::string_view>{}(q);
+        auto &miss = misses[hash % bank + (q.size() > 12 ? bank : 0)];
+        Miss code;
+        if (q.size() <= 24) {
+            for (char c : q.substr(0, 12)) code.low = code.low * 32 + (c - 'a' + 1);
+            for (size_t i = 12; i < q.size(); ++i) code.high = code.high * 32 + (q[i] - 'a' + 1);
+            if (miss == code) return empty;
+        }
+        auto &slot = slots[hash % slots.size()];
+        if (slot.key == q) return slot.best;
+        std::vector<Edge> best;
+        auto add = [&](Word w, uint32_t flags) {
+            if (!best.empty() && w.cost > best.front().word.cost) return;
+            if (!best.empty() && w.cost < best.front().word.cost) best.clear();
+            w.key = {}; // Normalized lookups can point at q. Only reading and text are needed.
+            // Equal-cost homophones can be numerous. For any fixed prefix,
+            // only the first beam distinct suffixes can survive Frame::offer.
+            auto key = std::tie(w.text, w.reading);
+            auto pos = std::lower_bound(best.begin(), best.end(), key, [](const Edge &e, const auto &value) {
+                return std::tie(e.word.text, e.word.reading) < value;
+            });
+            if (pos != best.end() && std::tie(pos->word.text, pos->word.reading) == key) return;
+            if (pos == best.end() && best.size() == beam) return;
+            best.insert(pos, {w, flags});
+            if (best.size() > beam) best.pop_back();
+        };
+        if ((options & VIME_INITIALS) && q.size() >= 2 && q.size() <= 24) {
+            if (q.size() <= 8) dict.lookup(initials, q, false, false, [&](Word w) {
+                w.cost += 4000;
+                if (!best.empty() && w.cost > best.front().word.cost) return false;
+                add(w, VIME_INITIALS);
+                return true;
+            });
+            if (q.size() >= 3) lookup_mixed_initials(dict, q, 0, [&](Word w) {
+                add(w, VIME_INITIALS);
+                return true;
+            }, absent);
+        }
+        if ((options & fuzzy_mask) && q.size() <= 18) {
+            for (auto alt : fuzzy(dict, q, options)) {
+                alt.word.cost += alt.penalty;
+                add(alt.word, VIME_FUZZY);
+            }
+        }
+        if (q.size() > 24 || may_match(dict, q)) {
+            dict.lookup_keys(VIME_ZH, q, [&](Word w) {
+                if (!best.empty() && w.cost > best.front().word.cost) return false;
+                add(w, 0);
+                return true;
+            });
+        }
+        if (best.empty()) {
+            if (q.size() <= 24) miss = code;
+            return empty;
+        }
+        slot.key = q;
+        slot.best = std::move(best);
+        return slot.best;
+    }
+};
+
 struct Composition {
     uint32_t options = 0;
     std::optional<Caret> caret;
@@ -898,7 +1010,7 @@ struct Composition {
     // which the word lookup above cannot reach: each full-syllable spelling
     // is decoded as a sentence, as the old session had Rime do.
     std::vector<Path> sentence_corrections(const Dictionary &dictionary, uint32_t language,
-                                           std::string_view input) const {
+                                           std::string_view input, CorrectionCache &cache) const {
         std::vector<Path> out;
         if (language != VIME_ZH || input.size() < 4 || input.size() > 48 ||
             input.find_first_not_of("abcdefghijklmnopqrstuvwxyz") != input.npos) return out;
@@ -986,16 +1098,31 @@ struct Composition {
                     add(std::string(original).insert(i, 1, c), 3800, i);
         }
         for (const auto &[spelling, penalty, diff_at] : spellings) {
-            Composition decoded;
-            // Initials stay on: a spelling may end in an unfinished syllable.
-            decoded.options = options & ~(VIME_SPELLING | VIME_MIXED_ENGLISH);
-            decoded.raw = spelling;
             const size_t keep = std::min(diff_at, frames.size() - 1);
-            if (keep > 0) decoded.frames.assign(frames.begin(), frames.begin() + std::ptrdiff_t(keep + 1));
-            for (size_t k = keep; k < spelling.size(); ++k)
-                decoded.extend(dictionary, language, static_cast<unsigned char>(spelling[k]));
-            if (decoded.frames.back().paths.empty()) continue;
-            auto path = decoded.frames.back().paths.front();
+            const auto opts = options & (VIME_INITIALS | fuzzy_mask);
+            // There are no locks, separators or contextual transition costs
+            // here. Every continuation adds the same cost to all paths at a
+            // boundary. Only minima can win, but keep ties for Frame::offer's
+            // text/reading order. Borrow the original, unchanged prefix.
+            std::vector<Frame> tail(spelling.size() - keep);
+            for (size_t end = keep + 1; end <= spelling.size(); ++end) {
+                auto &dest = tail[end - keep - 1];
+                for (size_t start = end; start-- > 0;) {
+                    const auto &prev = start <= keep ? frames[start].paths : tail[start - keep - 1].paths;
+                    if (prev.empty()) continue;
+                    auto q = std::string_view(spelling).substr(start, end - start);
+                    for (const auto &edge : cache.lookup(dictionary, q, opts)) {
+                        if (!dest.paths.empty() && dest.paths.front().cost < prev.front().cost + edge.word.cost) break;
+                        for (const auto &prefix : prev) {
+                            if (prefix.cost != prev.front().cost) break;
+                            dest.offer(prefix, edge.word, edge.flags, beam, false, end);
+                        }
+                    }
+                }
+            }
+            const auto &last = tail.empty() ? frames[keep].paths : tail.back().paths;
+            if (last.empty()) continue;
+            auto path = last.front();
             path.cost += penalty;
             path.flags |= VIME_SPELLING;
             path.widths.clear(); // they count the corrected letters, not the typed ones
@@ -1803,6 +1930,7 @@ struct vime_session {
     // hands out pointers into it.
     static constexpr uint32_t completion_penalty = 4000;
     mutable uint64_t completion_revision = 0;
+    mutable CorrectionCache correction_cache;
     mutable std::optional<std::vector<Path>> completion_cache;
 
     const std::vector<Path> &completions(size_t i) const {
@@ -1928,11 +2056,11 @@ struct vime_session {
                             if (!tmp.paths.empty()) add_corr(std::move(tmp.paths.front()));
                         }
                         if (!open_py) {
-                            for (auto &spath : c.sentence_corrections(*dictionary, language, typed))
+                            for (auto &spath : c.sentence_corrections(*dictionary, language, typed, correction_cache))
                                 add_corr(std::move(spath));
                         }
                     } else {
-                        for (auto &spath : c.sentence_corrections(*dictionary, language, typed)) {
+                        for (auto &spath : c.sentence_corrections(*dictionary, language, typed, correction_cache)) {
                             if (!best_plain || (best_plain->flags & VIME_INITIALS) ||
                                 spath.cost + 1500u < best_plain->cost)
                                 add_corr(std::move(spath));

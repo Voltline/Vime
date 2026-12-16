@@ -2137,6 +2137,24 @@ struct vime_host {
         return VIME_OK;
     }
 
+    // Use the same eligibility rules for the displayed menu and the eventual action.
+    void menu_characters(const DisplayItem &picked_item, std::u32string &chars, size_t open_len) {
+        const auto &overlay = picked_item.overlay;
+        const auto consumed = picked_item.consumed;
+        const auto flags = picked_item.flags;
+        chars.clear();
+        if (active() != 0 || (flags & VIME_CALENDAR)) return;
+        if (overlay) {
+            std::string wubi_py;
+            if (consumed != 0 && consumed != open_len && !is_wubi_reverse_lookup(wubi_py)) return;
+        } else if (consumed != open_len) {
+            return;
+        }
+        if (!decode(picked_item.text, chars) || chars.size() < 2 || chars.size() > 8 ||
+            !std::all_of(chars.begin(), chars.end(), ideograph))
+            chars.clear();
+    }
+
     vime_status menu(std::string_view cmd, uint32_t index, std::string_view arg, uint64_t revision, Edits &edits) {
         const bool commit = cmd == "chooseCharacter";
         const bool grid = commit ? arg.starts_with("expanded:") : arg == "expanded";
@@ -2147,24 +2165,10 @@ struct vime_host {
         if (index >= items.size() || (grid && (index >= grid_count || grid_revision != display_rev)) ||
             (revision && display_rev != revision)) return VIME_STALE;
         const DisplayItem picked_item = items[index];
-        auto extract_chars = [&](std::u32string &chars, bool overlay, uint32_t consumed, uint32_t flags) {
-            chars.clear();
-            if (active() != 0 || (flags & VIME_CALENDAR)) return;
-            const size_t open_len = chinese_open_keys(s);
-            if (overlay) {
-                std::string wubi_py;
-                if (consumed != 0 && consumed != open_len && !is_wubi_reverse_lookup(wubi_py)) return;
-            } else if (consumed != open_len) {
-                return;
-            }
-            if (!decode(picked_item.text, chars) || chars.size() < 2 || chars.size() > 8 ||
-                !std::all_of(chars.begin(), chars.end(), ideograph))
-                chars.clear();
-        };
         if (picked_item.overlay) {
             if (cmd == "forgetCandidate") return VIME_UNSUPPORTED;
             std::u32string chars;
-            extract_chars(chars, true, picked_item.consumed, picked_item.flags);
+            menu_characters(picked_item, chars, chinese_open_keys(s));
             if (!commit) {
                 std::string list;
                 for (auto ch : chars) add(list, quote(encode(std::u32string_view(&ch, 1))));
@@ -2205,7 +2209,7 @@ struct vime_host {
             return status;
         }
         std::u32string chars;
-        extract_chars(chars, false, c.consumed, picked_item.flags);
+        menu_characters(picked_item, chars, chinese_open_keys(s));
         if (!commit) {
             std::string list;
             for (auto ch : chars) add(list, quote(encode(std::u32string_view(&ch, 1))));
@@ -3390,10 +3394,21 @@ struct vime_host {
             const bool show_pinyin_raw = shows_pinyin_letters(s, &items);
             if (show_pinyin_raw) pinyin_letters_latched = true;
             const bool show_raw = show_pinyin_raw || shows_mixed_english_letters(s);
+            const auto menu_open = active() == 0 ? chinese_open_keys(s) : 0;
+            std::u32string menu_chars;
             for (uint32_t idx = 0; idx < items.size(); ++idx) {
                 const auto &entry = items[idx];
                 std::string item = "{\"text\":" + quote(entry.text) + ",\"reading\":" + quote(entry.reading)
                     + ",\"consumed\":" + std::to_string(entry.consumed) + ",\"flags\":" + std::to_string(entry.flags);
+                // The strip and grid already have these items. Avoid a full host
+                // round trip per button just to enable long press / VoiceOver.
+                menu_characters(entry, menu_chars, menu_open);
+                if (!menu_chars.empty()) item += ",\"canSplit\":true";
+                if (!entry.overlay && (entry.flags & VIME_LEARNED)) {
+                    vime_candidate original{};
+                    if (vime_candidate_at(s, entry.native_index, &original) == VIME_OK)
+                        item += ",\"forgetText\":" + quote(original.text);
+                }
                 if (entry.flags & VIME_SPELLING) item += ",\"correction\":true";
                 if (entry.flags & VIME_COMPLETION) item += ",\"suggestion\":true";
                 if (entry.is_emoji) item += ",\"emoji\":true";

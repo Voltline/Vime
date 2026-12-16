@@ -290,6 +290,7 @@ int main(int argc, char **argv) {
     auto page = send("expandedCandidates", "", 1);
     CHECK(contains(page, "\"text\":\"你好\""));
     CHECK(!contains(page, "\"text\":\"你\""));
+    CHECK(contains(page, "\"canSplit\":true"));
     send("selectExpanded", "", 1, 0, 0, 5);
     CHECK(contains(send("candidateActions", "expanded"), "\"characters\":[\"你\",\"好\"]"));
     send("chooseCharacter", "expanded:1x", 0, 0, 0, 1);
@@ -465,7 +466,9 @@ int main(int argc, char **argv) {
     send("acknowledge", "3", 0, 0, learning, 7);
     send("privateInput", "", 0);
     send("type", "ni");
-    send("expandedCandidates", "", 1);
+    auto learned_page = send("expandedCandidates", "", 1);
+    CHECK(contains(learned_page, "\"forgetText\":\"尼\""));
+    CHECK(!contains(learned_page, "\"canSplit\":true"));
     CHECK(contains(send("candidateActions", "expanded"), "\"forget\":\"尼\""));
     CHECK(contains(send("forgetCandidate", "expanded"), "\"candidates\":[{\"text\":\"你\""));
     send("forgetCandidate", "expanded", 0, 0, 0, 5);

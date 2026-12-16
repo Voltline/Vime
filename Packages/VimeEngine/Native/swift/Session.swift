@@ -81,6 +81,8 @@ public struct NativeFrame: Decodable, Sendable {
         public let replace: String?
         /// A sentence the client's model generated under the typed keys.
         public let generated: Bool?
+        public let canSplit: Bool?
+        public let forgetText: String?
     }
 
     public struct SpellingLookup: Decodable, Sendable {

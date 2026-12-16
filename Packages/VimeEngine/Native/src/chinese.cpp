@@ -13,7 +13,7 @@ bool chinese_layout(uint32_t language) {
 }
 
 void lookup_mixed_initials(const Dictionary &dict, std::string_view keys, uint64_t required,
-                           const Dictionary::Visitor &visit) {
+                           const Dictionary::Visitor &visit, std::span<uint64_t> absent) {
     // Prefer a whole syllable to a shorter split. An explicit apostrophe is
     // a hard boundary, recorded from the right in the input key mask.
     constexpr size_t limit = 8;
@@ -33,24 +33,53 @@ void lookup_mixed_initials(const Dictionary &dict, std::string_view keys, uint64
         else if (s == "nue") s = "nve";
         return s;
     };
-    auto is_opening = [&](std::string_view p) {
-        if (p == "zh" || p == "ch" || p == "sh") return true;
-        const auto np = norm_part(p);
-        for (auto s : valid) if (s.size() > np.size() && s.starts_with(np)) return true;
-        return false;
-    };
+    // Index the same complete syllables and proper prefixes once, including
+    // spellings normalized before the original longest-match check.
+    struct Node { uint16_t next[26]{}; bool full = false, opening = false; };
+    static const auto trie = [&] {
+        std::unordered_set<std::string_view> openings;
+        for (auto syl : valid)
+            for (size_t n = 1; n < syl.size(); ++n) openings.insert(syl.substr(0, n));
+        std::vector<Node> nodes(1);
+        auto insert = [&](std::string_view spelling) {
+            size_t at = 0;
+            for (size_t n = 0; n < spelling.size(); ++n) {
+                const auto letter = spelling[n] - 'a';
+                if (!nodes[at].next[letter]) {
+                    nodes[at].next[letter] = uint16_t(nodes.size());
+                    nodes.emplace_back();
+                }
+                at = nodes[at].next[letter];
+                const auto part = norm_part(spelling.substr(0, n + 1));
+                nodes[at].full = valid.contains(part);
+                nodes[at].opening = openings.contains(part);
+            }
+        };
+        for (auto syl : valid) {
+            insert(syl);
+            if (syl.size() >= 2 && syl[1] == 'u' && std::string_view("jqxy").find(syl[0]) != syl.npos) {
+                std::string alt(syl);
+                alt[1] = 'v';
+                insert(alt);
+            }
+        }
+        return nodes;
+    }();
     while (!keys.empty()) {
         if (count == limit) return;
-        size_t max_w = 1;
-        while (max_w < keys.size() && max_w < 6 && !(required & (uint64_t{1} << (keys.size() - max_w))))
-            ++max_w;
-        size_t width = max_w;
-        while (width > 1 && !valid.contains(norm_part(keys.substr(0, width)))) --width;
+        size_t at = 0, width = 1, pref = 1;
+        for (size_t n = 0; n < keys.size() && n < 6; ++n) {
+            if (n && (required & (uint64_t{1} << (keys.size() - n)))) break;
+            const unsigned letter = keys[n] - 'a';
+            if (letter >= 26) break;
+            at = trie[at].next[letter];
+            if (!at) break;
+            if (trie[at].full) width = n + 1;
+            if (trie[at].opening && n < 5) pref = n + 1;
+        }
         if (width > 1) {
             ++full;
         } else {
-            size_t pref = std::min<size_t>(max_w, 5);
-            while (pref > 1 && !is_opening(keys.substr(0, pref))) --pref;
             if (pref > 1) {
                 width = pref;
                 has_multi = true;
@@ -71,18 +100,28 @@ void lookup_mixed_initials(const Dictionary &dict, std::string_view keys, uint64
     // Bound work for common initial codes. Verify every syllable prefix:
     // the initials alone would also match unrelated readings.
     unsigned scanned = 0;
+    std::array<std::string, limit> normalized;
+    std::array<bool, limit> complete;
+    auto prepare = [&] {
+        for (size_t i = 0; i < count; ++i) {
+            normalized[i] = norm_part(parts[i]);
+            complete[i] = valid.contains(normalized[i]);
+        }
+    };
+    bool prepared = false;
     auto check_word = [&](const Word &word, unsigned cap) -> bool {
+        if (!prepared) { prepare(); prepared = true; }
         if (++scanned > cap) return false;
         auto reading = word.reading;
         for (size_t i = 0; i < count; ++i) {
             const auto end = reading.find(' ');
             if ((end == reading.npos) != (i + 1 == count)) return true;
-            const auto part = norm_part(parts[i]);
+            const auto &part = normalized[i];
             const auto syl = reading.substr(0, end);
             if (!syl.starts_with(part)) return true;
-            if (part.size() > 1 && valid.contains(part) && syl != part) return true;
+            if (part.size() > 1 && complete[i] && syl != part) return true;
             if (part.size() == 1 && (part[0] == 'z' || part[0] == 'c' || part[0] == 's') &&
-                !valid.contains(part) && syl.size() > 1 && syl[1] == 'h' && !full)
+                !complete[i] && syl.size() > 1 && syl[1] == 'h' && !full)
                 return true;
             if (end != reading.npos) reading.remove_prefix(end + 1);
         }
@@ -99,9 +138,19 @@ void lookup_mixed_initials(const Dictionary &dict, std::string_view keys, uint64
     }
     auto lookup = [&] {
         scanned = 0;
+        // Many spellings collapse to the same initials. Only cache proven
+        // dictionary misses, never a mismatch against this particular split.
+        uint64_t code = 0;
+        uint64_t *slot = nullptr;
+        if (!absent.empty()) {
+            for (size_t i = 0; i < count; ++i) code = (code << 8) | uint8_t(initials_key[i]);
+            slot = &absent[std::hash<std::string_view>{}({initials_key, count}) % absent.size()];
+            if (*slot == code) return;
+        }
         dict.lookup(initials, {initials_key, count}, false, false, [&](const Word &word) {
             return check_word(word, 2048);
         });
+        if (slot && !scanned) *slot = code;
     };
     lookup();
 
@@ -122,6 +171,7 @@ void lookup_mixed_initials(const Dictionary &dict, std::string_view keys, uint64
         }
         full = 1;
         abbreviated = rest.size();
+        prepared = false;
         lookup();
     }
 }
