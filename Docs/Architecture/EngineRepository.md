@@ -31,7 +31,7 @@ azooKey 固定在 `d59a28e4`。本轮沿用两个宿主原有的 SwiftPM 解析�
 
 1. 正常构建直接打开 Xcode 工程。Xcode Cloud 校验版本并恢复受保护资源。重建 Rime 词典或拼音规则时，另行运行 `Scripts/prepare_engine.sh` 准备相邻源码。已有目录不会被自动切换。
 2. 本地联调可在单独的 Xcode workspace 中同时加入 Vime.xcodeproj 和本地 Vime-Engine 包，以同名包覆盖远端依赖。发布验证用原工程和远端锁。
-3. 引擎通过测试并推送后，在 iOS 仓库执行 `python3 Scripts/engine_pin.py --update <完整提交号>`，复查项目、Package.resolved 与 Packages/VimeEngine.revision 的差异。Android 同步版本和源码指纹，重新制包。回退时一起还原两端版本记录及资源。
+3. 引擎通过测试并推送后，在 iOS 仓库执行 `python3 Scripts/engine_pin.py --update <完整提交号>`，可用 `--derived-data <目录>` 指定 Xcode 构建目录。解析失败或锁定值未更新时，脚本还原工程、Package.resolved 与 Packages/VimeEngine.revision。切回旧版时传入旧版完整提交号，再次构建并核验词典与模型。Android 同步版本和源码指纹，重新制包。回退时一起还原两端版本记录及资源。
 
 ## M3 共享接口
 

@@ -25,6 +25,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - run: python3 Scripts/engine_pin.py
+      - run: python3 -m unittest discover -s Scripts -p test_engine_pin.py
 
       - name: Validate App resources
         run: python3 Scripts/validate_app_resources.py
