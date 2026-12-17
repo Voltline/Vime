@@ -1,3 +1,4 @@
+import VimeCore
 import SwiftUI
 
 // Small looping pictures for the first-launch steps. Each plays a few rounds

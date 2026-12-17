@@ -1,3 +1,4 @@
+import VimeCore
 import StoreKit
 
 /// Copies the App Store storefront country into the App Group so the keyboard,

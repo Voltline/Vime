@@ -116,9 +116,10 @@ iOS 18 이상과 프로젝트의 SDK를 지원하는 Xcode가 필요합니다.
 | --- | --- |
 | `Vime/` | 앱(SwiftUI): 홈, 설정 안내, 사용자화, 설정, 정보 |
 | `Keyboard/` | 키보드 확장 프로그램 진입점 `KeyboardViewController` |
-| `Shared/` | 앱과 확장 프로그램의 공용 코드: 입력 세션, 후보 엔진, 언어 모델, 키보드 UI, 설정, 리소스 |
+| `Shared/` | 키보드 UI, 시스템 연동, 리소스 |
+| `Packages/VimeEngine/` | 입력 세션, 후보, 언어 모델, 공용 설정 |
 | `Tests/` | 엔진, 후보, 세션, UI 구성 요소, 확장 프로그램의 XCTest |
-| `Dependencies/` | 내장 SentencePiece 토크나이저와 중국어 입력용 librime(`VimeRime`) |
+| `Packages/VimeEngine/Dependencies/` | 내장 SentencePiece 토크나이저와 중국어 입력용 librime(`VimeRime`) |
 | `Scripts/` | 리소스 생성, 모델 및 앱 리소스 검증, 재현 가능한 테스트 실행 |
 | `Docs/` | 사용 안내, 개발 절차, 아키텍처 문서(중국어) |
 
@@ -145,4 +146,4 @@ python3 Scripts/validate_app_resources.py
 
 ## 라이선스와 감사의 말
 
-Vime은 [GPL-3.0-or-later](../../LICENSE)로 배포되며, GPLv3 제7조에 따른 추가 허가로 대응하는 소스 코드를 함께 제공하는 조건에서 App Store 등 앱 스토어를 통한 배포를 허용합니다([LICENSE-EXCEPTION](../../LICENSE-EXCEPTION) 참고). 2026-10-22 이전 버전은 GPL-2.0-only로 배포되었습니다. 함께 포함된 일본어 모델 [VimeML](https://github.com/Voltline/VimeML)도 같은 라이선스를 따르며, 학습 데이터의 저작자 표시는 서드파티 고지에 있습니다. 가나 한자 변환에는 [AzooKeyKanaKanjiConverter](https://github.com/azooKey/AzooKeyKanaKanjiConverter)를, 토큰화에는 [SentencePiece](https://github.com/google/sentencepiece)를 사용합니다. 중국어 입력에는 [librime](https://github.com/rime/librime)과 [OpenCC](https://github.com/BYVoid/OpenCC)를 사용하며, 병음 사전은 CC BY-SA 4.0 데이터를 포함하므로 같은 라이선스로 배포합니다. 서드파티 코드와 데이터의 라이선스, 감사의 말, 출처는 [ThirdPartyNotices.txt](../../Shared/Resources/ThirdPartyNotices.txt), [SentencePiece LICENSE](../../Dependencies/VimeSentencePiece/LICENSE), [언어 리소스 출처 목록](../../Shared/Resources/LanguageResourceSources.json)에 정리되어 있으며, 앱의 「설정 → Vime에 관하여 → 오픈 소스 라이선스」에서도 전문을 볼 수 있습니다.
+Vime은 [GPL-3.0-or-later](../../LICENSE)로 배포되며, GPLv3 제7조에 따른 추가 허가로 대응하는 소스 코드를 함께 제공하는 조건에서 App Store 등 앱 스토어를 통한 배포를 허용합니다([LICENSE-EXCEPTION](../../LICENSE-EXCEPTION) 참고). 2026-10-22 이전 버전은 GPL-2.0-only로 배포되었습니다. 함께 포함된 일본어 모델 [VimeML](https://github.com/Voltline/VimeML)도 같은 라이선스를 따르며, 학습 데이터의 저작자 표시는 서드파티 고지에 있습니다. 가나 한자 변환에는 [AzooKeyKanaKanjiConverter](https://github.com/azooKey/AzooKeyKanaKanjiConverter)를, 토큰화에는 [SentencePiece](https://github.com/google/sentencepiece)를 사용합니다. 중국어 입력에는 [librime](https://github.com/rime/librime)과 [OpenCC](https://github.com/BYVoid/OpenCC)를 사용하며, 병음 사전은 CC BY-SA 4.0 데이터를 포함하므로 같은 라이선스로 배포합니다. 서드파티 코드와 데이터의 라이선스, 감사의 말, 출처는 [ThirdPartyNotices.txt](../../Shared/Resources/ThirdPartyNotices.txt), [SentencePiece LICENSE](../../Packages/VimeEngine/Dependencies/VimeSentencePiece/LICENSE), [언어 리소스 출처 목록](../../Shared/Resources/LanguageResourceSources.json)에 정리되어 있으며, 앱의 「설정 → Vime에 관하여 → 오픈 소스 라이선스」에서도 전문을 볼 수 있습니다.

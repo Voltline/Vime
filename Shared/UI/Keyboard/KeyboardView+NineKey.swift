@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 // The Chinese nine-key pad: digits 2–9 spell pinyin (vime_t9), laid out as the
@@ -18,7 +19,7 @@ extension KeyboardView {
             rail.onSelect = { [weak self] item in
                 guard let self, self.chineseNineKeyActive, self.panel == .keyboard else { return }
                 self.playFeedback()
-                if self.session.isComposing { self.apply(self.session.chooseLeadingSyllable(item)) }
+                if self.session.isComposing { self.apply(self.session.perform(.syllable(item))) }
                 else { self.insertSymbol(item) }
             }
             syllableRail = rail
@@ -29,7 +30,7 @@ extension KeyboardView {
             let item = key(title) { [weak self] in
                 guard let self else { return }
                 KeyboardPerformance.record(.touchUpToType, since: self.keysContainer.releaseStartedAt)
-                self.apply(self.session.type(String(digit)))
+                self.apply(self.session.perform(.type(String(digit))))
             }
             item.0.showsPreview = previewsEnabled
             item.0.previewHold = previewHold
@@ -46,8 +47,8 @@ extension KeyboardView {
         breakKey.0.showsFlickHints = false
         breakKey.0.flickAction = { [weak self] flick in
             guard let self else { return }
-            if flick == .center, self.session.isComposing { self.apply(self.session.type("'")); return }
-            self.apply(self.session.insertLiteral(punctuation[flick.rawValue]))
+            if flick == .center, self.session.isComposing { self.apply(self.session.perform(.type("'"))); return }
+            self.apply(self.session.perform(.literal(punctuation[flick.rawValue])))
         }
         breakKey.0.action = { [weak button = breakKey.0] in button?.flickAction?(.center) }
         breakKey.0.accessibilityIdentifier = "vime.nineKey.1"

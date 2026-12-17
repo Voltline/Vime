@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 // 注音: the 大千 keyboard's four rows of symbols above the usual bottom row.
@@ -18,7 +19,7 @@ extension KeyboardView {
         let item = key(value) { [weak self] in
             guard let self else { return }
             KeyboardPerformance.record(.touchUpToType, since: self.keysContainer.releaseStartedAt)
-            self.apply(self.session.type(value))
+            self.apply(self.session.perform(.type(value)))
         }
         item.0.showsPreview = previewsEnabled
         item.0.previewHold = previewHold

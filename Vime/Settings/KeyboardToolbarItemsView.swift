@@ -1,3 +1,4 @@
+import VimeCore
 import SwiftUI
 
 /// The row on the Customize page that opens the toolbar editor.

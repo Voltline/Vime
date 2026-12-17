@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 /// The key-press haptic.

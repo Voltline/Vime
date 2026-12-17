@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 nonisolated struct KeyboardQuickCandidate: Equatable {

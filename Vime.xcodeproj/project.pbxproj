@@ -7,16 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A81000000000000000000001 /* VimeSentencePiece in Frameworks */ = {isa = PBXBuildFile; productRef = A82000000000000000000001 /* VimeSentencePiece */; };
-		A81000000000000000000002 /* VimeSentencePiece in Frameworks */ = {isa = PBXBuildFile; productRef = A82000000000000000000002 /* VimeSentencePiece */; };
-		A81000000000000000000003 /* VimeSentencePiece in Frameworks */ = {isa = PBXBuildFile; productRef = A82000000000000000000003 /* VimeSentencePiece */; };
-		A84000000000000000000001 /* VimeRime in Frameworks */ = {isa = PBXBuildFile; productRef = A85000000000000000000001 /* VimeRime */; };
-		A84000000000000000000002 /* VimeRime in Frameworks */ = {isa = PBXBuildFile; productRef = A85000000000000000000002 /* VimeRime */; };
-		A84000000000000000000003 /* VimeRime in Frameworks */ = {isa = PBXBuildFile; productRef = A85000000000000000000003 /* VimeRime */; };
+		A84000000000000000000001 /* VimeCore in Frameworks */ = {isa = PBXBuildFile; productRef = A85000000000000000000001 /* VimeCore */; };
+		A84000000000000000000002 /* VimeCore in Frameworks */ = {isa = PBXBuildFile; productRef = A85000000000000000000002 /* VimeCore */; };
+		A84000000000000000000003 /* VimeCore in Frameworks */ = {isa = PBXBuildFile; productRef = A85000000000000000000003 /* VimeCore */; };
 		C10000000000000000000001 /* VimeKeyboard.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = C10000000000000000000002 /* VimeKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		E10000000000000000000001 /* KanaKanjiConverterModule in Frameworks */ = {isa = PBXBuildFile; productRef = E20000000000000000000001 /* KanaKanjiConverterModule */; };
-		E10000000000000000000002 /* KanaKanjiConverterModuleWithDefaultDictionary in Frameworks */ = {isa = PBXBuildFile; productRef = E20000000000000000000002 /* KanaKanjiConverterModuleWithDefaultDictionary */; };
-		E10000000000000000000003 /* KanaKanjiConverterModule in Frameworks */ = {isa = PBXBuildFile; productRef = E20000000000000000000003 /* KanaKanjiConverterModule */; };
+		E10000000000000000000002 /* VimeDictionary in Frameworks */ = {isa = PBXBuildFile; productRef = E20000000000000000000002 /* VimeDictionary */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -168,18 +163,14 @@
 		B2ED4C053071EF7600C73DB0 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
-				E10000000000000000000001 /* KanaKanjiConverterModule in Frameworks */,
-				A81000000000000000000001 /* VimeSentencePiece in Frameworks */,
-				A84000000000000000000001 /* VimeRime in Frameworks */,
+				A84000000000000000000001 /* VimeCore in Frameworks */,
 			);
 		};
 		C10000000000000000000009 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
-				E10000000000000000000003 /* KanaKanjiConverterModule in Frameworks */,
-				E10000000000000000000002 /* KanaKanjiConverterModuleWithDefaultDictionary in Frameworks */,
-				A81000000000000000000002 /* VimeSentencePiece in Frameworks */,
-				A84000000000000000000002 /* VimeRime in Frameworks */,
+				E10000000000000000000002 /* VimeDictionary in Frameworks */,
+				A84000000000000000000002 /* VimeCore in Frameworks */,
 			);
 		};
 		D10000000000000000000007 /* Frameworks */ = {
@@ -241,9 +232,7 @@
 			);
 			name = Vime;
 			packageProductDependencies = (
-				E20000000000000000000001 /* KanaKanjiConverterModule */,
-				A82000000000000000000001 /* VimeSentencePiece */,
-				A85000000000000000000001 /* VimeRime */,
+				A85000000000000000000001 /* VimeCore */,
 			);
 			productName = Vime;
 			productReference = B2ED4C083071EF7600C73DB0 /* Vime.app */;
@@ -266,10 +255,8 @@
 			);
 			name = VimeKeyboard;
 			packageProductDependencies = (
-				E20000000000000000000003 /* KanaKanjiConverterModule */,
-				E20000000000000000000002 /* KanaKanjiConverterModuleWithDefaultDictionary */,
-				A82000000000000000000002 /* VimeSentencePiece */,
-				A85000000000000000000002 /* VimeRime */,
+				E20000000000000000000002 /* VimeDictionary */,
+				A85000000000000000000002 /* VimeCore */,
 			);
 			productName = VimeKeyboard;
 			productReference = C10000000000000000000002 /* VimeKeyboard.appex */;
@@ -349,9 +336,7 @@
 			mainGroup = B2ED4BFF3071EF7600C73DB0;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				E30000000000000000000001 /* XCRemoteSwiftPackageReference "AzooKeyKanaKanjiConverter" */,
-				A83000000000000000000001 /* XCLocalSwiftPackageReference "Dependencies/VimeSentencePiece" */,
-				A86000000000000000000001 /* XCLocalSwiftPackageReference "Dependencies/VimeRime" */,
+				A86000000000000000000001 /* XCRemoteSwiftPackageReference "Vime-Engine" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = B2ED4C093071EF7600C73DB0 /* Products */;
@@ -730,7 +715,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				OTHER_SWIFT_FLAGS = "$(inherited) -Xfrontend -testable-import-module -Xfrontend Vime";
+				OTHER_SWIFT_FLAGS = "$(inherited) -Xfrontend -testable-import-module -Xfrontend Vime -Xfrontend -testable-import-module -Xfrontend VimeCore";
 				DEVELOPMENT_TEAM = 8R5Q4A3RC7;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSPrincipalClass = VimeTestEnvironment;
@@ -753,7 +738,7 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				OTHER_SWIFT_FLAGS = "$(inherited) -Xfrontend -testable-import-module -Xfrontend Vime";
+				OTHER_SWIFT_FLAGS = "$(inherited) -Xfrontend -testable-import-module -Xfrontend Vime -Xfrontend -testable-import-module -Xfrontend VimeCore";
 				DEVELOPMENT_TEAM = 8R5Q4A3RC7;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSPrincipalClass = VimeTestEnvironment;
@@ -846,73 +831,37 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCLocalSwiftPackageReference section */
-		A83000000000000000000001 /* XCLocalSwiftPackageReference "Dependencies/VimeSentencePiece" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Dependencies/VimeSentencePiece;
-		};
-		A86000000000000000000001 /* XCLocalSwiftPackageReference "Dependencies/VimeRime" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Dependencies/VimeRime;
-		};
-/* End XCLocalSwiftPackageReference section */
-
 /* Begin XCRemoteSwiftPackageReference section */
-		E30000000000000000000001 /* XCRemoteSwiftPackageReference "AzooKeyKanaKanjiConverter" */ = {
+		A86000000000000000000001 /* XCRemoteSwiftPackageReference "Vime-Engine" */ = {
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/azooKey/AzooKeyKanaKanjiConverter";
+			repositoryURL = "https://github.com/Voltline/Vime-Engine.git";
 			requirement = {
 				kind = revision;
-				revision = d59a28e4c7ca049aef04f29a91eae9677a7753f2;
+				revision = 20a4b402e4195ecfac54604c7aa7c4ee0e16f64e;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		A82000000000000000000001 /* VimeSentencePiece */ = {
+		A85000000000000000000001 /* VimeCore */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = A83000000000000000000001 /* XCLocalSwiftPackageReference "Dependencies/VimeSentencePiece" */;
-			productName = VimeSentencePiece;
+			package = A86000000000000000000001 /* XCRemoteSwiftPackageReference "Vime-Engine" */;
+			productName = VimeCore;
 		};
-		A82000000000000000000002 /* VimeSentencePiece */ = {
+		A85000000000000000000002 /* VimeCore */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = A83000000000000000000001 /* XCLocalSwiftPackageReference "Dependencies/VimeSentencePiece" */;
-			productName = VimeSentencePiece;
+			package = A86000000000000000000001 /* XCRemoteSwiftPackageReference "Vime-Engine" */;
+			productName = VimeCore;
 		};
-		A82000000000000000000003 /* VimeSentencePiece */ = {
+		A85000000000000000000003 /* VimeCore */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = A83000000000000000000001 /* XCLocalSwiftPackageReference "Dependencies/VimeSentencePiece" */;
-			productName = VimeSentencePiece;
+			package = A86000000000000000000001 /* XCRemoteSwiftPackageReference "Vime-Engine" */;
+			productName = VimeCore;
 		};
-		A85000000000000000000001 /* VimeRime */ = {
+		E20000000000000000000002 /* VimeDictionary */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = A86000000000000000000001 /* XCLocalSwiftPackageReference "Dependencies/VimeRime" */;
-			productName = VimeRime;
-		};
-		A85000000000000000000002 /* VimeRime */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = A86000000000000000000001 /* XCLocalSwiftPackageReference "Dependencies/VimeRime" */;
-			productName = VimeRime;
-		};
-		A85000000000000000000003 /* VimeRime */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = A86000000000000000000001 /* XCLocalSwiftPackageReference "Dependencies/VimeRime" */;
-			productName = VimeRime;
-		};
-		E20000000000000000000001 /* KanaKanjiConverterModule */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = E30000000000000000000001 /* XCRemoteSwiftPackageReference "AzooKeyKanaKanjiConverter" */;
-			productName = KanaKanjiConverterModule;
-		};
-		E20000000000000000000002 /* KanaKanjiConverterModuleWithDefaultDictionary */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = E30000000000000000000001 /* XCRemoteSwiftPackageReference "AzooKeyKanaKanjiConverter" */;
-			productName = KanaKanjiConverterModuleWithDefaultDictionary;
-		};
-		E20000000000000000000003 /* KanaKanjiConverterModule */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = E30000000000000000000001 /* XCRemoteSwiftPackageReference "AzooKeyKanaKanjiConverter" */;
-			productName = KanaKanjiConverterModule;
+			package = A86000000000000000000001 /* XCRemoteSwiftPackageReference "Vime-Engine" */;
+			productName = VimeDictionary;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

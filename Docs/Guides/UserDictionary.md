@@ -42,7 +42,7 @@
 
 ### 其他输入法的词典
 
-导入时按内容识别格式（文件不超过 4 MiB），实现见 [JapaneseUserDictionaryInterchange.swift](../../Shared/Candidates/Dictionary/JapaneseUserDictionaryInterchange.swift)：
+导入时按内容识别格式（文件不超过 4 MiB），实现见 [JapaneseUserDictionaryInterchange.swift](../../Packages/VimeEngine/Sources/VimeCore/Candidates/Dictionary/JapaneseUserDictionaryInterchange.swift)：
 
 - **制表符分隔文本**：Google 日本語入力 / Mozc、Microsoft IME、ATOK 导出的「读音⇥词语⇥词性⇥…」。编码可为 UTF-8、带 BOM 的 UTF-16 或 Shift_JIS；以 `!` 开头的文件头跳过。词性为「短縮よみ / 短縮読み」的导入为短语，「抑制単語」跳过，其余导入为词语。
 - **macOS 用户词典**：「文本替换」拖出的 plist，`shortcut` 为读音，`phrase` 为词语，导入为词语。
@@ -57,7 +57,7 @@
 
 导入与已有词条合并，可读取 Vime JSON（`{"version": 1, "entries": [{"id", "pinyin", "text"}]}`）或每行「词语⇥拼音」的文本，文件不超过 4 MiB；导出同样提供这两种格式。词典保存在 App Group 的 `Vime/ChineseUserDictionary.json`。
 
-「导入细胞词库（.scel）」读取用户自己选择的 .scel 细胞词库（不超过 32 MiB），按文件中的拼音表还原每个词的读音，音节数与字数不符或含未知音节的词跳过。读出的词（每个文件最多 50,000 个）不进入这本词典，而是以次数 1 写入「学到的词」的待处理文件，下次打开键盘时合并进 Rime 用户词典，因此可以超过 1,024 条，之后仍按你的选择排序。解析实现见 [ScelDictionary.swift](../../Shared/Chinese/ScelDictionary.swift)；Vime 不附带、也不下载任何词库。
+「导入细胞词库（.scel）」读取用户自己选择的 .scel 细胞词库（不超过 32 MiB），按文件中的拼音表还原每个词的读音，音节数与字数不符或含未知音节的词跳过。读出的词（每个文件最多 50,000 个）不进入这本词典，而是以次数 1 写入「学到的词」的待处理文件，下次打开键盘时合并进 Rime 用户词典，因此可以超过 1,024 条，之后仍按你的选择排序。解析实现见 [ScelDictionary.swift](../../Packages/VimeEngine/Sources/VimeCore/Chinese/ScelDictionary.swift)；Vime 不附带、也不下载任何词库。
 
 ### iOS 文本替换与联系人姓名
 
@@ -88,4 +88,4 @@ App 只读取用户词典的副本：删除和导入写成待处理文件，键�
 
 共享读取需要完全访问。共享容器不可用时使用本地 Application Support，此时 App 与扩展可能不再共享数据。读取失败保留最后一个合法 snapshot。编辑入口是主 App 和它的快捷指令动作，两者都在 App 进程里写入；词典文件没有多写入方的事务合并。
 
-实现见 [JapaneseUserDictionary.swift](../../Shared/Candidates/Dictionary/JapaneseUserDictionary.swift)。
+实现见 [JapaneseUserDictionary.swift](../../Packages/VimeEngine/Sources/VimeCore/Candidates/Dictionary/JapaneseUserDictionary.swift)。

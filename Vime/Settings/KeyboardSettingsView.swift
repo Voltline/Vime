@@ -1,3 +1,4 @@
+import VimeCore
 import SwiftUI
 
 /// Settings home: the keyboard's reported status, then destinations as tiles.

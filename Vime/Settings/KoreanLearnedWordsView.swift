@@ -1,3 +1,4 @@
+import VimeCore
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -89,8 +90,4 @@ struct KoreanLearnedWordsList: View {
     private func reload() {
         words = store.allWords()
     }
-}
-
-extension KoreanPersonalLearningStore.WordRecord: Identifiable {
-    var id: String { surface }
 }
