@@ -20,19 +20,27 @@ case "$optimization" in -Onone|-O) ;; *) echo "VIME_SWIFT_OPTIMIZATION must be -
 export TEST_RUNNER_VIME_FULL_TESTS=1
 manifest() {
   python3 - "$1" <<'PY'
-import hashlib, json, pathlib, subprocess, sys
+import hashlib, json, os, pathlib, subprocess, sys
 paths = subprocess.check_output(['git', 'ls-files', '-co', '--exclude-standard', '-z']).decode().split('\0')
-prefixes = ('Shared/', 'Keyboard/', 'Vime/', 'Tests/', 'Scripts/', 'Configuration/', 'Dependencies/')
+prefixes = ('Shared/', 'Keyboard/', 'Vime/', 'Tests/', 'Scripts/', 'Configuration/', 'Packages/')
+engine = pathlib.Path(os.environ["VIME_PACKAGE_CACHE"]).resolve() / "checkouts/Vime-Engine"
+revision = pathlib.Path("Packages/VimeEngine.revision").read_text().strip()
+if subprocess.check_output(["git", "-C", str(engine), "rev-parse", "HEAD"], text=True).strip() != revision:
+    sys.exit("Resolve the pinned Vime-Engine revision in VIME_PACKAGE_CACHE first")
+engine_files = subprocess.check_output(['git', '-C', str(engine), 'ls-files', '-co', '--exclude-standard', '-z']).decode().split('\0')
+paths.extend(str(engine / name) for name in engine_files if name)
 files = {}
 for name in sorted(set(paths)):
     p = pathlib.Path(name)
-    project = name == 'Vime.xcodeproj/project.pbxproj' or name.startswith('Vime.xcodeproj/xcshareddata/')
-    if p.is_file() and (project or name.startswith(prefixes)):
-        files[name] = hashlib.sha256(p.read_bytes()).hexdigest()
+    project = name in ('Vime.xcodeproj/project.pbxproj', 'Vime.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') or name.startswith('Vime.xcodeproj/xcshareddata/')
+    if p.is_file() and (project or name.startswith(prefixes) or engine in p.parents):
+        key = "Packages/VimeEngine/" + str(p.relative_to(engine)) if engine in p.parents else name
+        files[key] = hashlib.sha256(p.read_bytes()).hexdigest()
 head = subprocess.check_output(['git', 'rev-parse', 'HEAD']).decode().strip()
 pathlib.Path(sys.argv[1]).write_text(json.dumps({'head': head, 'files': files}, indent=2, sort_keys=True) + '\n')
 PY
 }
+python3 Scripts/engine_pin.py
 manifest "$output/manifest-before.json"
 finish() {
   local status=$?

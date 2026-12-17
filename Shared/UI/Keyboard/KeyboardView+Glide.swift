@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 /// A word typed by gliding over the letters, or chosen from the English
@@ -87,7 +88,7 @@ extension KeyboardView {
         session.invalidateLearningFeedback()
         glideCommit = commit
         applyingGlide = true
-        apply(session.insertLiteral(space + commit.inserted))
+        apply(session.perform(.literal(space + commit.inserted)))
         applyingGlide = false
     }
 

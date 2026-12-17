@@ -1,3 +1,4 @@
+import VimeCore
 import CoreGraphics
 import Foundation
 import Darwin

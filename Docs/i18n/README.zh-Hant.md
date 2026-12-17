@@ -116,9 +116,10 @@ Vime 是一款完全離線的 iPhone 和 iPad 多語言輸入法，可以輸入�
 | --- | --- |
 | `Vime/` | 主應用程式（SwiftUI）：首頁、引導、自訂、設定和關於 |
 | `Keyboard/` | 鍵盤延伸功能入口 `KeyboardViewController` |
-| `Shared/` | App 與延伸功能共用：輸入工作階段、候選引擎、語言模型、鍵盤 UI、設定和資源 |
+| `Shared/` | 鍵盤 UI、系統整合與資源 |
+| `Packages/VimeEngine/` | 輸入工作階段、候選引擎、語言模型與共用設定 |
 | `Tests/` | 引擎、候選、工作階段、UI 元件和延伸功能的 XCTest |
-| `Dependencies/` | 內建的 SentencePiece 分詞器，以及中文輸入用的 librime（`VimeRime`） |
+| `Packages/VimeEngine/Dependencies/` | 內建的 SentencePiece 分詞器，以及中文輸入用的 librime（`VimeRime`） |
 | `Scripts/` | 資源產生、模型和 App 資源驗證、可重現的測試腳本 |
 | `Docs/` | 使用指南、開發流程和架構文件 |
 
@@ -145,4 +146,4 @@ python3 Scripts/validate_app_resources.py
 
 ## 授權與致謝
 
-Vime 以 [GPL-3.0-or-later](../../LICENSE) 授權發布，並依 GPLv3 第 7 條附加一項額外許可，允許在 App Store 等應用程式商店散布，條件是同時提供對應的原始碼，請見 [LICENSE-EXCEPTION](../../LICENSE-EXCEPTION)。2026-10-22 之前的版本仍以 GPL-2.0-only 發布。隨附的 [VimeML](https://github.com/Voltline/VimeML) 日語模型採用相同授權，訓練語料的署名請見第三方聲明。假名漢字轉換使用 [AzooKeyKanaKanjiConverter](https://github.com/azooKey/AzooKeyKanaKanjiConverter)，分詞使用 [SentencePiece](https://github.com/google/sentencepiece)。中文輸入使用 [librime](https://github.com/rime/librime) 和 [OpenCC](https://github.com/BYVoid/OpenCC)，拼音詞庫含 CC BY-SA 4.0 資料，並以相同授權發布。第三方程式碼與資料的授權、致謝和來源請見 [ThirdPartyNotices.txt](../../Shared/Resources/ThirdPartyNotices.txt)、[SentencePiece LICENSE](../../Dependencies/VimeSentencePiece/LICENSE) 和 [語言資源來源清單](../../Shared/Resources/LanguageResourceSources.json)，App 內「設定 → 關於 Vime → 開放原始碼元件與授權」也可檢視完整原文。
+Vime 以 [GPL-3.0-or-later](../../LICENSE) 授權發布，並依 GPLv3 第 7 條附加一項額外許可，允許在 App Store 等應用程式商店散布，條件是同時提供對應的原始碼，請見 [LICENSE-EXCEPTION](../../LICENSE-EXCEPTION)。2026-10-22 之前的版本仍以 GPL-2.0-only 發布。隨附的 [VimeML](https://github.com/Voltline/VimeML) 日語模型採用相同授權，訓練語料的署名請見第三方聲明。假名漢字轉換使用 [AzooKeyKanaKanjiConverter](https://github.com/azooKey/AzooKeyKanaKanjiConverter)，分詞使用 [SentencePiece](https://github.com/google/sentencepiece)。中文輸入使用 [librime](https://github.com/rime/librime) 和 [OpenCC](https://github.com/BYVoid/OpenCC)，拼音詞庫含 CC BY-SA 4.0 資料，並以相同授權發布。第三方程式碼與資料的授權、致謝和來源請見 [ThirdPartyNotices.txt](../../Shared/Resources/ThirdPartyNotices.txt)、[SentencePiece LICENSE](../../Packages/VimeEngine/Dependencies/VimeSentencePiece/LICENSE) 和 [語言資源來源清單](../../Shared/Resources/LanguageResourceSources.json)，App 內「設定 → 關於 Vime → 開放原始碼元件與授權」也可檢視完整原文。

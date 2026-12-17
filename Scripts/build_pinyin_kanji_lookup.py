@@ -5,7 +5,7 @@ Each word of the shipped Mozc lexicon (JapaneseLexicon.tsv) that contains kanji
 becomes a path of (character, reading segment) edges in a trie. At runtime a
 character can be matched either by one of its Mandarin pinyin syllables or by a
 romaji spelling of its kana segment (検察 = 検|けん + 察|さつ, so jiancha,
-jiansatsu and kencha all reach it). See Shared/Chinese/PinyinKanjiLookup.swift.
+jiansatsu and kencha all reach it). See Packages/VimeEngine/Sources/VimeCore/Chinese/PinyinKanjiLookup.swift.
 
 Sources (pinned; network required unless the cache already holds them):
 - Mozc dictionary_oss at the revision in DictionarySource.json (BSD-3-Clause):

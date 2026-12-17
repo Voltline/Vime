@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 /// The extension host can discard touches on fully transparent rendered pixels

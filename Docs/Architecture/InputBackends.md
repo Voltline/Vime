@@ -22,7 +22,7 @@
 
 ## 中文键盘布局
 
-中文的各种键盘共用 `ChineseInputSession`。双拼、注音、五笔、仓颉、速成和粤拼实现 [ChineseKeyedLayout](../../Shared/Chinese/ChineseKeyedLayout.swift)，把按键换成对应 Rime 方案的输入（五笔、仓颉、速成同为形码，共用 `ChineseShapeLayout`）；全拼和九宫格不经过这一层。切换布局即切换 Rime 方案。
+中文的各种键盘共用 `ChineseInputSession`。双拼、注音、五笔、仓颉、速成和粤拼实现 [ChineseKeyedLayout](../../Packages/VimeEngine/Sources/VimeCore/Chinese/ChineseKeyedLayout.swift)，把按键换成对应 Rime 方案的输入（五笔、仓颉、速成同为形码，共用 `ChineseShapeLayout`）；全拼和九宫格不经过这一层。切换布局即切换 Rime 方案。
 
 ## 接入约定
 
@@ -35,4 +35,4 @@
 
 纠错展示、排序模式等 metadata 的含义由后端决定；一种语言的词典分数、script 特征和模型不能直接用到另一种语言上。
 
-接口定义：[KeyboardInputSession.swift](../../Shared/Input/KeyboardInputSession.swift)、[CandidatePresentation.swift](../../Shared/Candidates/CandidatePresentation.swift)、[KeyboardPreedit.swift](../../Shared/Host/KeyboardPreedit.swift)。
+接口定义：[KeyboardInputSession.swift](../../Packages/VimeEngine/Sources/VimeCore/Input/KeyboardInputSession.swift)、[CandidatePresentation.swift](../../Packages/VimeEngine/Sources/VimeCore/Candidates/CandidatePresentation.swift)、[KeyboardPreedit.swift](../../Packages/VimeEngine/Sources/VimeCore/Host/KeyboardPreedit.swift)。

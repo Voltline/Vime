@@ -3,10 +3,10 @@
 #
 #   Scripts/build_rime_data.sh [source cache dir] [--refresh-tatoeba]
 #
-# The schemas live in Dependencies/VimeRime/Schema, the OpenCC data for
-# traditional characters in Dependencies/VimeRime/OpenCC. Scripts/build_rime_dicts.py
+# The schemas live in Packages/VimeEngine/Dependencies/VimeRime/Schema, the OpenCC data for
+# traditional characters in Packages/VimeEngine/Dependencies/VimeRime/OpenCC. Scripts/build_rime_dicts.py
 # generates the pinyin and English dictionaries from sources pinned to a commit
-# or a SHA-256 and writes SOURCE.txt; Dependencies/VimeRime/UPSTREAM.md lists
+# or a SHA-256 and writes SOURCE.txt; Packages/VimeEngine/Dependencies/VimeRime/UPSTREAM.md lists
 # them with their licenses. The first run downloads about 150 MB into the cache
 # (default /private/tmp/vime-rime-sources; set HTTPS_PROXY if needed), and later
 # runs work offline from it. The same sources give the same dictionaries.
@@ -18,14 +18,14 @@
 # Only compiled files ship, so the keyboard never deploys anything itself.
 # Check the result with
 #
-#   swift test --package-path Dependencies/VimeRime
+#   swift test --package-path Packages/VimeEngine/Dependencies/VimeRime
 set -euo pipefail
 cd "$(dirname "$0")/.."
 cache=/private/tmp/vime-rime-sources
 # The cache folder is optional: an option in its place goes on to build_rime_dicts.py.
 if [ $# -gt 0 ] && [[ $1 != --* ]]; then cache=$1; shift; fi
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
-cp Dependencies/VimeRime/Schema/*.yaml "$work/"
+cp Packages/VimeEngine/Dependencies/VimeRime/Schema/*.yaml "$work/"
 # The fuzzy pinyin, nine-key and 双拼 schemas share the dictionary and differ in spelling only.
 python3 Scripts/generate_pinyin_algebra.py --variants "$work"
 # Rime compiles the schemas default.yaml lists.
@@ -44,8 +44,8 @@ python3 Scripts/build_rime_cangjie.py "$work" --cache "$cache"
 python3 Scripts/build_rime_wubi.py "$work" --cache "$cache"
 python3 Scripts/build_rime_radical.py "$work" --cache "$cache"
 python3 Scripts/build_rime_cantonese.py "$work" --cache "$cache"
-swift build -c release --package-path Dependencies/VimeRime --product vime-rime-build >/dev/null
-"$(swift build -c release --package-path Dependencies/VimeRime --show-bin-path)/vime-rime-build" "$work" "$work/build"
+swift build -c release --package-path Packages/VimeEngine/Dependencies/VimeRime --product vime-rime-build >/dev/null
+"$(swift build -c release --package-path Packages/VimeEngine/Dependencies/VimeRime --show-bin-path)/vime-rime-build" "$work" "$work/build"
 out=Shared/Resources/RimeData.bundle
 rm -rf "$out"; mkdir -p "$out"
 cp "$work"/build/{default.yaml,vime_pinyin.schema.yaml,vime_t9.schema.yaml,vime_cangjie5.schema.yaml,vime_quick5.schema.yaml,vime_wubi86.schema.yaml} "$work"/build/vime_pinyin_fuzzy*.schema.yaml "$work"/build/vime_shuangpin_*.schema.yaml "$work"/build/vime_bopomofo.schema.yaml "$work"/build/vime_jyutping.schema.yaml "$out/"
@@ -55,15 +55,15 @@ cp "$work"/build/vime_pinyin.{prism,table,reverse}.bin "$work"/build/vime_pinyin
   "$work"/build/vime_radical.{prism,table}.bin "$out/"
 cp "$work/SOURCE.txt" "$out/"
 # Simplified to traditional conversion for the traditional option, from the
-# OpenCC data in Dependencies/VimeRime/OpenCC (same commit as the vendored code).
+# OpenCC data in Packages/VimeEngine/Dependencies/VimeRime/OpenCC (same commit as the vendored code).
 mkdir -p "$out/opencc"
 # s2twp adds Taiwan phrasing (软件 → 軟體) and character forms after s2t,
 # for 注音; s2tw keeps only the character forms; t2s turns the
 # traditional 仓颉 and 速成 tables simplified (五笔 turns traditional
 # through s2t); t2hk gives 粤拼 Hong Kong forms.
-cp Dependencies/VimeRime/OpenCC/{s2t,s2tw,s2twp,t2s,t2hk}.json "$out/opencc/"
+cp Packages/VimeEngine/Dependencies/VimeRime/OpenCC/{s2t,s2tw,s2twp,t2s,t2hk}.json "$out/opencc/"
 for dict in STPhrases STCharacters TWVariants TWPhrases TSCharacters HKVariants HKVariantsPhrases; do
-  "$(swift build -c release --package-path Dependencies/VimeRime --show-bin-path)/vime-rime-build" \
-    --opencc "Dependencies/VimeRime/OpenCC/$dict.txt" "$out/opencc/$dict.ocd2"
+  "$(swift build -c release --package-path Packages/VimeEngine/Dependencies/VimeRime --show-bin-path)/vime-rime-build" \
+    --opencc "Packages/VimeEngine/Dependencies/VimeRime/OpenCC/$dict.txt" "$out/opencc/$dict.ocd2"
 done
 du -sh "$out"/*

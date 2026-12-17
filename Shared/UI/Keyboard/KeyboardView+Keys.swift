@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 // Key rows: building each page, layout and touch regions, and key actions.
@@ -287,7 +288,7 @@ extension KeyboardView {
                     lettersRowHasProlongedKey = true
                     let prolonged = key(prolongedInput) { [weak self] in
                         guard let self else { return }
-                        self.apply(self.session.type(prolongedInput))
+                        self.apply(self.session.perform(.type(prolongedInput)))
                     }
                     prolonged.0.accessibilityLabel = String(localized: "长音符号")
                     prolonged.0.accessibilityIdentifier = "vime.key.prolonged"
@@ -301,7 +302,7 @@ extension KeyboardView {
                 rail.onSelect = { [weak self] symbol in
                     guard let self, self.usesNumberPad, self.panel == .keyboard else { return }
                     self.playFeedback()
-                    if self.composesNumberPageInput(symbol) { self.apply(self.session.type(symbol)) }
+                    if self.composesNumberPageInput(symbol) { self.apply(self.session.perform(.type(symbol))) }
                     else { self.insertSymbol(symbol) }
                 }
                 rail.onEdit = { [weak self] in
@@ -330,12 +331,12 @@ extension KeyboardView {
                         guard let self else { return }
                         switch value {
                         case "ABC": self.page = .letters; self.rebuildKeys(); self.updateAutoCapitalization()
-                        case "空格": self.apply(self.session.insertLiteral(" "))
+                        case "空格": self.apply(self.session.perform(.literal(" ")))
                         case "符号": self.openSymbolPanel(mode: .symbols)
                         case "换行": self.returnTapped()
                         default:
                             let composes = self.composesNumberPageInput(value)
-                            if composes { self.apply(self.session.type(value)) } else { self.insertSymbol(value) }
+                            if composes { self.apply(self.session.perform(.type(value))) } else { self.insertSymbol(value) }
                         }
                     }
                     item.0.accessibilityIdentifier = "vime.number." + value
@@ -376,7 +377,7 @@ extension KeyboardView {
                     let item = key(value) { [weak self] in
                         guard let self else { return }
                         if self.composesNumberPageInput(value) {
-                            self.apply(self.session.type(value))
+                            self.apply(self.session.perform(.type(value)))
                         } else {
                             self.insertSymbol(value)
                         }
@@ -444,13 +445,13 @@ extension KeyboardView {
             if self.session.inputTraits.language == .korean,
                let jamo = KoreanLayout.jamo(forQWERTY: character, shifted: self.shifted) {
                 if self.shifted && !self.capsLocked { self.shifted = false; self.updateKeyLabels() }
-                self.apply(self.session.type(String(jamo)))
+                self.apply(self.session.perform(.type(String(jamo))))
                 return
             }
             let upper = self.shifted && self.shiftTypesCapitals
             // Consume Shift first, so auto-capitalization decides the next letter.
             if self.shifted && !self.capsLocked { self.shifted = false; self.updateKeyLabels() }
-            self.apply(self.session.type(upper ? value.uppercased() : value))
+            self.apply(self.session.perform(.type(upper ? value.uppercased() : value)))
         }
         item.0.showsPreview = previewsEnabled
         item.0.previewHold = previewHold
@@ -469,7 +470,7 @@ extension KeyboardView {
             self.lastShiftTap = 0
             if self.shifted && !self.capsLocked { self.shifted = false; self.updateKeyLabels() }
             // A toned vowel is text, not part of a reading: what is being typed goes in first.
-            self.apply(self.session.inputTraits.isEnglish ? self.session.type(letter) : self.session.insertLiteral(letter))
+            self.apply(self.session.inputTraits.isEnglish ? self.session.perform(.type(letter)) : self.session.perform(.literal(letter)))
         }
         if isKorean, let baseJamo = KoreanLayout.jamo(forQWERTY: character, shifted: false),
            let activeJamo = KoreanLayout.jamo(forQWERTY: character, shifted: shifted) {
@@ -521,7 +522,7 @@ extension KeyboardView {
             guard let self else { return }
             if self.page != .letters { self.openSymbolPanel(mode: .symbols); return }
             let traits = self.session.inputTraits
-            self.apply(self.session.insertLiteral(address ? "." : (traits.isEnglish ? "." : traits.comma)))
+            self.apply(self.session.perform(.literal(address ? "." : (traits.isEnglish ? "." : traits.comma))))
         }
         comma.0.accessibilityIdentifier = page == .letters ? (address ? "vime.key.period" : "vime.key.comma") : "vime.key.symbols"
         comma.0.hint = page == .letters ? (address ? "-" : "°") : nil
@@ -529,7 +530,7 @@ extension KeyboardView {
         comma.0.alternateAction = { [weak self] in
             guard let self else { return }
             let traits = self.session.inputTraits
-            self.apply(self.session.insertLiteral(address ? "-" : (traits.isEnglish ? "," : traits.period)))
+            self.apply(self.session.perform(.literal(address ? "-" : (traits.isEnglish ? "," : traits.period))))
         }
         punctuationKey = page == .letters && !address ? comma.0 : nil
         return comma
@@ -542,7 +543,7 @@ extension KeyboardView {
         let (symbol, swipe) = field == .url ? ("/", ":") : ("@", "_")
         let item = key(symbol, weight: weight) { [weak self] in
             guard let self else { return }
-            self.apply(self.session.insertLiteral(symbol))
+            self.apply(self.session.perform(.literal(symbol)))
         }
         item.0.accessibilityIdentifier = "vime.key.field-symbol"
         item.0.accessibilityLabel = symbol
@@ -550,7 +551,7 @@ extension KeyboardView {
         item.0.alternateTitle = swipe
         item.0.alternateAction = { [weak self] in
             guard let self else { return }
-            self.apply(self.session.insertLiteral(swipe))
+            self.apply(self.session.perform(.literal(swipe)))
         }
         return item
     }
@@ -644,7 +645,7 @@ extension KeyboardView {
     /// report it, so the key's accent is checked again a moment later.
     func returnTapped() {
         kanaToggle = nil
-        apply(session.enter())
+        apply(session.perform(.enter))
         DispatchQueue.main.async { [weak self] in self?.refresh() }
     }
 
@@ -661,7 +662,7 @@ extension KeyboardView {
     }
 
     func insertLineBreak() {
-        let edits = session.confirmAll()
+        let edits = session.perform(.confirmAll)
         session.invalidateLearningFeedback()
         session.reset()
         apply(edits + [.insert("\r")])
@@ -681,7 +682,7 @@ extension KeyboardView {
             if self.undoContractionFix() { return }
             if self.glideCommit != nil, self.deleteGlideWord() { return }
             if self.deleteEmptyAutoPair() { return }
-            self.apply(self.session.backspace())
+            self.apply(self.session.perform(.backspace))
         }
         item.0.accessibilityIdentifier = "vime.key.delete"
         item.0.repeats = true
@@ -695,15 +696,15 @@ extension KeyboardView {
         guard hasDeletableContent else { return }
         kanaToggle = nil
         if session.isComposing {
-            var edits = session.backspace()
-            if session.isComposing { edits += session.backspace() }
+            var edits = session.perform(.backspace)
+            if session.isComposing { edits += session.perform(.backspace) }
             apply(edits)
             return
         }
         let before = session.leftContextProvider?() ?? ""
         let count = KeyboardTextNavigation.trailingWordDeletionCount(in: before)
         guard count > 1 else {
-            apply(session.backspace())
+            apply(session.perform(.backspace))
             return
         }
         session.noteDeletedBackward(count: count)
@@ -731,7 +732,7 @@ extension KeyboardView {
                 kanaToggle = nil
                 if let keys = deleteStepsKeys {
                     guard !keys.isEmpty else { break }
-                    let edits = session.backspace()
+                    let edits = session.perform(.backspace)
                     let after = session.raw
                     // Japanese and Korean show the backspace at once; Chinese
                     // applies it later (raw lags behind several quick steps),
@@ -761,9 +762,9 @@ extension KeyboardView {
                 guard let item = deleteStepsTaken.popLast() else { break }
                 switch item {
                 case .keys(let keys):
-                    if !keys.isEmpty { apply(session.type(keys)) }
+                    if !keys.isEmpty { apply(session.perform(.type(keys))) }
                     deleteStepsKeys?.append(contentsOf: keys)
-                case .text(let text): apply(session.insertLiteral(text))
+                case .text(let text): apply(session.perform(.literal(text)))
                 }
                 playFeedback(.cursorTick)
             }
@@ -793,11 +794,11 @@ extension KeyboardView {
 
     func insertSymbol(_ text: String) {
         if session.acceptsCompositionSymbol(text) {
-            apply(session.type(text)); return
+            apply(session.perform(.type(text))); return
         }
         if stepOverAutoClosing(text) { return }
         guard preferences.autoPairBrackets, let closing = Self.bracketPairs[text] else {
-            apply(session.insertLiteral(text)); return
+            apply(session.perform(.literal(text))); return
         }
         insertAutoPair(opening: text, closing: closing)
     }
@@ -805,7 +806,7 @@ extension KeyboardView {
     /// Types both marks with the caret between them, and remembers the pair
     /// so its closing mark can be typed over or deleted with the opening.
     func insertAutoPair(opening: String, closing: String) {
-        let edits = session.confirmAll()
+        let edits = session.perform(.confirmAll)
         session.invalidateLearningFeedback()
         session.reset()
         apply(edits + [.insertPair(opening: opening, closing: closing)])
@@ -831,7 +832,7 @@ extension KeyboardView {
         guard autoPairs.last?.closing == text, let current = currentAutoPair(),
               current.pair.closing == text, current.after.hasPrefix(text) else { return false }
         autoPairs.removeLast()
-        let edits = session.confirmAll()
+        let edits = session.perform(.confirmAll)
         session.invalidateLearningFeedback()
         session.reset()
         // A zero move first: the host lays out the caret's text for each move.
@@ -1020,7 +1021,7 @@ extension KeyboardView {
     func shuangpinSemicolonKey() -> (KeyboardKey, CGFloat) {
         let item = key(";") { [weak self] in
             guard let self else { return }
-            self.apply(self.session.type(";"))
+            self.apply(self.session.perform(.type(";")))
         }
         item.0.accessibilityLabel = String(localized: "分号")
         item.0.accessibilityIdentifier = "vime.key.semicolon"

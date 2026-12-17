@@ -110,7 +110,7 @@ FILE_SHA256 = {
     "wanxiang_mingren": "02baa1530da465f9723b02476c96c527c926067a5a94264ab81413f571294b32",
     "wanxiang_yiren": "ab041efdaf32af2f799c545244c8575cc5d871eccf6f0317a9a1c6182e61ea98",
 }
-OPENCC_ST_CHARS = Path(__file__).resolve().parent.parent / "Dependencies/VimeRime/OpenCC/STCharacters.txt"
+OPENCC_ST_CHARS = Path(__file__).resolve().parent.parent / "Packages/VimeEngine/Dependencies/VimeRime/OpenCC/STCharacters.txt"
 # Tatoeba replaces its export every week and keeps no old ones, so the counts
 # taken from it are kept in COLLOCATIONS, which records the export it counted.
 # --refresh-tatoeba downloads the current export and counts again.

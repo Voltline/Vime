@@ -66,9 +66,12 @@ final class LearningExclusionTests: XCTestCase {
     func testBundledTableLoads() throws {
         // The table is opened from its sealed copy on Xcode Cloud and kept
         // locally; other checkouts build without it.
-        try XCTSkipIf(Bundle(for: Self.self).url(forResource: "LearningExclusions", withExtension: "bin") == nil,
+        let hosts = [Bundle.sharedResources, Bundle.keyboardResources]
+        try XCTSkipIf(hosts.allSatisfy { $0.url(forResource: "LearningExclusions", withExtension: "bin") == nil },
                       "LearningExclusions.bin is not in this checkout")
-        XCTAssertTrue(LearningExclusionList(bundle: Bundle(for: Self.self)).isAvailable)
+        for host in hosts {
+            XCTAssertTrue(LearningExclusionList(bundle: host).isAvailable, host.bundleURL.lastPathComponent)
+        }
         XCTAssertTrue(LearningExclusionList.shared.isAvailable)
         XCTAssertFalse(LearningExclusionList.shared.matches("今天天气很好"))
     }

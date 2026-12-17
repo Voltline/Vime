@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 /// How the iPad rows in `KeyboardView.rows` are laid out: each key's weight
@@ -109,7 +110,7 @@ extension KeyboardView {
     private func prolongedKey(_ text: String) -> (KeyboardKey, CGFloat) {
         let prolonged = key(text) { [weak self] in
             guard let self else { return }
-            self.apply(self.session.type(text))
+            self.apply(self.session.perform(.type(text)))
         }
         prolonged.0.accessibilityLabel = String(localized: "长音符号")
         prolonged.0.accessibilityIdentifier = "vime.key.prolonged"
@@ -133,7 +134,7 @@ extension KeyboardView {
     }
 
     func insertTab() {
-        let edits = session.confirmAll()
+        let edits = session.perform(.confirmAll)
         session.invalidateLearningFeedback()
         session.reset()
         apply(edits + [.insert("\t")])
@@ -219,13 +220,13 @@ extension KeyboardView {
             if stepOverAutoClosing(closing) { return }
             // Inside a quote opened earlier in the paragraph, the key closes it.
             if Self.closesQuote(opening: opening, closing: closing, before: session.leftContextProvider?() ?? "") {
-                apply(session.insertLiteral(closing)); return
+                apply(session.perform(.literal(closing))); return
             }
-            guard preferences.autoPairBrackets else { apply(session.insertLiteral(opening)); return }
+            guard preferences.autoPairBrackets else { apply(session.perform(.literal(opening))); return }
             insertAutoPair(opening: opening, closing: closing)
             return
         }
-        if composesNumberPageInput(text) { apply(session.type(text)) } else { insertSymbol(text) }
+        if composesNumberPageInput(text) { apply(session.perform(.type(text))) } else { insertSymbol(text) }
     }
 
     /// An ASCII symbol in the active language's own punctuation, when its setting is on.
