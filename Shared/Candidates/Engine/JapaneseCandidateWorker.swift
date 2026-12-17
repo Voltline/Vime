@@ -198,6 +198,7 @@ final class JapaneseCandidateWorker {
             }
             guard !attempted else { return }
             attempted = true
+            CoreMLCompileCache.pruneOnce()
             let log = Logger(subsystem: "com.Voltline.Vime", category: "LanguageModel")
             let started = ProcessInfo.processInfo.systemUptime
             do {
