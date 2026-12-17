@@ -65,4 +65,4 @@ translator:
     - "xform/([nl])ue/$1ve/"
   prism: vime_t9
   sentence_abbreviation_cutoff: 10
-  spelling_hints: 8
+  spelling_hints: 64
