@@ -126,7 +126,7 @@ Vime 是一款完全离线的 iPhone 和 iPad 多语言输入法，可以输入�
 
 ## 开发
 
-打开 Xcode 前先执行 `Scripts/prepare_engine.sh`，准备与本仓库同级的 [Vime-Engine](https://github.com/Voltline/Vime-Engine)。
+Xcode 通过 SwiftPM 自动获取固定版本的 [Vime-Engine](https://github.com/Voltline/Vime-Engine)。仅在重建词典等资源时运行 `Scripts/prepare_engine.sh` 准备相邻源码。
 
 ```bash
 python3 Scripts/validate_model_resources.py

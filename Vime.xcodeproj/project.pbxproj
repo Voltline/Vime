@@ -336,7 +336,7 @@
 			mainGroup = B2ED4BFF3071EF7600C73DB0;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				A86000000000000000000001 /* XCLocalSwiftPackageReference "../Vime-Engine" */,
+				A86000000000000000000001 /* XCRemoteSwiftPackageReference "Vime-Engine" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = B2ED4C093071EF7600C73DB0 /* Products */;
@@ -831,32 +831,36 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCLocalSwiftPackageReference section */
-		A86000000000000000000001 /* XCLocalSwiftPackageReference "../Vime-Engine" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = "../Vime-Engine";
+/* Begin XCRemoteSwiftPackageReference section */
+		A86000000000000000000001 /* XCRemoteSwiftPackageReference "Vime-Engine" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Voltline/Vime-Engine.git";
+			requirement = {
+				kind = revision;
+				revision = 20a4b402e4195ecfac54604c7aa7c4ee0e16f64e;
+			};
 		};
-/* End XCLocalSwiftPackageReference section */
+/* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		A85000000000000000000001 /* VimeCore */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = A86000000000000000000001 /* XCLocalSwiftPackageReference "../Vime-Engine" */;
+			package = A86000000000000000000001 /* XCRemoteSwiftPackageReference "Vime-Engine" */;
 			productName = VimeCore;
 		};
 		A85000000000000000000002 /* VimeCore */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = A86000000000000000000001 /* XCLocalSwiftPackageReference "../Vime-Engine" */;
+			package = A86000000000000000000001 /* XCRemoteSwiftPackageReference "Vime-Engine" */;
 			productName = VimeCore;
 		};
 		A85000000000000000000003 /* VimeCore */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = A86000000000000000000001 /* XCLocalSwiftPackageReference "../Vime-Engine" */;
+			package = A86000000000000000000001 /* XCRemoteSwiftPackageReference "Vime-Engine" */;
 			productName = VimeCore;
 		};
 		E20000000000000000000002 /* VimeDictionary */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = A86000000000000000000001 /* XCLocalSwiftPackageReference "../Vime-Engine" */;
+			package = A86000000000000000000001 /* XCRemoteSwiftPackageReference "Vime-Engine" */;
 			productName = VimeDictionary;
 		};
 /* End XCSwiftPackageProductDependency section */

@@ -2,7 +2,7 @@
 
 ## 构建
 
-先运行 `Scripts/prepare_engine.sh`。Xcode 直接使用相邻的 `../Vime-Engine`，版本由 `Packages/VimeEngine.revision` 记录。已有检出需要匹配指定版本，脚本不会覆盖本地修改。详见[引擎接入](Architecture/EngineRepository.md)。
+Xcode 通过 SwiftPM 解析远端引擎。运行 `python3 Scripts/engine_pin.py` 可核对工程、解析锁与资源工具的版本。详见[引擎接入](Architecture/EngineRepository.md)。
 
 最低部署版本为 iOS 18。使用支持工程当前 SDK 的 Xcode 打开 [Vime.xcodeproj](../Vime.xcodeproj)，选择 `Vime` scheme。首次构建需解析 SwiftPM 依赖，固定修订见 [Package.resolved](../Vime.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved)。
 

@@ -1,6 +1,6 @@
 # 共享引擎接入
 
-Xcode 直接引用相邻的 `../Vime-Engine`。仓内 `Packages/VimeEngine` 是给资源生成脚本和本地文档保留的相对符号链接。App 和键盘用同一个 Swift 包，Android 通过 SwiftPM 链接同一目录的 VimeCore。
+Xcode 通过 SwiftPM 按完整提交号获取远端 Vime-Engine。仓内 `Packages/VimeEngine` 是给资源生成脚本和本地文档保留的相对符号链接。App 和键盘用同一个 Swift 包，Android 可从同一提交制备 AAR。
 
 ## 代码边界
 
@@ -29,9 +29,9 @@ azooKey 固定在 `d59a28e4`。本轮沿用两个宿主原有的 SwiftPM 解析�
 
 ## 获取与升级
 
-1. 在 iOS 仓库运行 `Scripts/prepare_engine.sh`。没有相邻检出时，脚本从公开仓库获取 `Packages/VimeEngine.revision` 指定的提交。未发布的开发提交需要预先在相邻目录检出。Xcode Cloud 在恢复资源前执行同一检查。
-2. 更新时先在引擎仓库运行 `swift test`，再从 iOS 仓库执行 `git -C ../Vime-Engine rev-parse HEAD > Packages/VimeEngine.revision` 并复测。Android 还需在其仓库执行 `python3 scripts/verify_engine.py --update` 并重建动态库。
-3. 发布依赖提交后再发布客户端。回退时同时还原两个客户端的版本记录、引擎检出和配套资源，重新构建。请保留独立仓库的许可证和对应源码。
+1. 正常构建直接打开 Xcode 工程。Xcode Cloud 校验版本并恢复受保护资源。重建 Rime 词典或拼音规则时，另行运行 `Scripts/prepare_engine.sh` 准备相邻源码。已有目录不会被自动切换。
+2. 本地联调可在单独的 Xcode workspace 中同时加入 Vime.xcodeproj 和本地 Vime-Engine 包，以同名包覆盖远端依赖。发布验证用原工程和远端锁。
+3. 引擎通过测试并推送后，在 iOS 仓库执行 `python3 Scripts/engine_pin.py --update <完整提交号>`，复查项目、Package.resolved 与 Packages/VimeEngine.revision 的差异。Android 同步版本和源码指纹，重新制包。回退时一起还原两端版本记录及资源。
 
 ## M3 共享接口
 

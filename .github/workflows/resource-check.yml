@@ -24,6 +24,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - run: python3 Scripts/engine_pin.py
+
       - name: Validate App resources
         run: python3 Scripts/validate_app_resources.py
 

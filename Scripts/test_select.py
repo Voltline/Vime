@@ -95,14 +95,8 @@ def changed_files(base):
             files.update(git("diff", "--name-only", merge_base))
     files.update(git("diff", "--name-only", "HEAD"))
     files.update(git("ls-files", "--others", "--exclude-standard"))
-    # Include work in the sibling repository even before its revision is pinned.
-    engine = ROOT.parent / "Vime-Engine"
-    pin = ROOT / "Packages/VimeEngine.revision"
-    if (engine / ".git").exists() and pin.is_file():
-        revision = pin.read_text().strip()
-        for args in (("diff", "--name-only", revision), ("ls-files", "--others", "--exclude-standard")):
-            result = subprocess.run(["git", *args], cwd=engine, capture_output=True, text=True, check=True)
-            files.update("Packages/VimeEngine/" + name for name in result.stdout.splitlines())
+    # The project builds the pinned remote package. A sibling checkout may
+    # be absent or checked out at an unrelated revision.
     return sorted(f for f in files if f), base
 
 

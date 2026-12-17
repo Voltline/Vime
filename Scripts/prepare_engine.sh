@@ -1,5 +1,5 @@
 #!/bin/bash
-# Resolve the sibling package before Xcode opens the project. Never change an existing checkout.
+# Optional sibling checkout for resource generation. Never change an existing checkout.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 rev=$(cat Packages/VimeEngine.revision)
