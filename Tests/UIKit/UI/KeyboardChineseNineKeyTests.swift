@@ -139,6 +139,75 @@ final class KeyboardChineseNineKeyTests: XCTestCase {
         XCTAssertEqual(try key("vime.key.return", in: keyboard).title(for: .normal), String(localized: "确认"))
     }
 
+    /// Held, a pad key offers its digit and each of its letters: a letter
+    /// goes into the input as itself (u and v apart, i, English words), the
+    /// digit goes in as text.
+    func testHoldingAPadKeyPicksALetterOrTheDigit() throws {
+        let (keyboard, surface, session, _) = try makeKeyboard()
+        var edits: [KeyboardEdit] = []
+        keyboard.onEdit = { edits += $0 }
+        func center(_ id: String) throws -> CGPoint {
+            let key = try key(id, in: keyboard)
+            return key.convert(CGPoint(x: key.bounds.midX, y: key.bounds.midY), to: surface)
+        }
+        func popup() -> KeyHoldOptionsPopup? { descendants(keyboard).compactMap { $0 as? KeyHoldOptionsPopup }.first }
+        func pick(_ digit: Character, _ option: String, id: Int) throws {
+            let point = try center("vime.nineKey.\(digit)")
+            surface.beginPress(id: id, at: point)
+            RunLoop.main.run(until: Date().addingTimeInterval(KeyboardKey.holdDelay + 0.15))
+            let row = try XCTUnwrap(popup(), "no row for \(digit)")
+            let index = try XCTUnwrap(row.options.firstIndex(of: option), "\(row.options)")
+            let cell = row.cells[index]
+            let target = cell.convert(CGPoint(x: cell.bounds.midX, y: cell.bounds.midY), to: surface)
+            surface.movePress(id: id, to: target)
+            surface.endPress(id: id, at: target)
+            waitUntilCurrent(session, keyboard: keyboard)
+        }
+        let point = try center("vime.nineKey.8")
+        surface.beginPress(id: 1, at: point)
+        RunLoop.main.run(until: Date().addingTimeInterval(KeyboardKey.holdDelay + 0.15))
+        XCTAssertEqual(popup()?.options, ["8", "t", "u", "v"])
+        surface.endPress(id: 1, at: point)
+        waitUntilCurrent(session, keyboard: keyboard)
+        XCTAssertEqual(edits, [.insert("8")], "released where it started, the digit goes in as text")
+        XCTAssertFalse(session.isComposing)
+
+        try pick("8", "u", id: 2)
+        try pick("7", "s", id: 3)
+        try pick("3", "e", id: 4)
+        XCTAssertEqual(session.raw, "use")
+        XCTAssertEqual(session.markedText?.text, "use")
+        try pick("4", "i", id: 5)
+        XCTAssertEqual(session.raw, "usei")
+        press(try key("vime.key.return", in: keyboard), on: surface)
+        waitUntilCurrent(session, keyboard: keyboard)
+        XCTAssertEqual(edits.last, .insert("usei"), "\(edits)")
+        XCTAssertFalse(session.isComposing)
+    }
+
+    /// The rail offers each letter of the first key too, so u, v and i
+    /// can be typed and an English word spelled letter by letter.
+    func testRailPicksASingleLetter() throws {
+        let (keyboard, surface, session, _) = try makeKeyboard()
+        var edits: [KeyboardEdit] = []
+        keyboard.onEdit = { edits += $0 }
+        let rail = try XCTUnwrap(keyboard.syllableRail)
+        for (digit, letter) in [("8", "u"), ("7", "s"), ("3", "e")] {
+            press(try key("vime.nineKey.\(digit)", in: keyboard), on: surface)
+            waitUntilCurrent(session, keyboard: keyboard)
+            XCTAssertTrue(rail.symbols.contains(letter), "\(letter) in \(rail.symbols)")
+            rail.onSelect?(letter)
+            waitUntilCurrent(session, keyboard: keyboard)
+        }
+        XCTAssertEqual(session.markedText?.text.replacingOccurrences(of: ChineseInputSession.syllableGap, with: ""), "use")
+        press(try key("vime.key.return", in: keyboard), on: surface)
+        waitUntilCurrent(session, keyboard: keyboard)
+        XCTAssertEqual(edits.last, .insert("use"), "\(edits)")
+        press(try key("vime.nineKey.4", in: keyboard), on: surface)
+        waitUntilCurrent(session, keyboard: keyboard)
+        XCTAssertTrue(rail.symbols.contains("i"), "\(rail.symbols)")
+    }
+
     func testHoldingAPinyinVowelOffersItsTones() throws {
         XCTAssertEqual(PinyinTones.options(for: "a", uppercase: false), ["ā", "á", "ǎ", "à"])
         XCTAssertEqual(PinyinTones.options(for: "v", uppercase: false), ["ü", "ǖ", "ǘ", "ǚ", "ǜ"])

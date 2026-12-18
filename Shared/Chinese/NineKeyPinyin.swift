@@ -125,7 +125,7 @@ nonisolated enum NineKeyPinyin {
     }
 
     /// The syllables the digits can start with: whole syllables, longest
-    /// first, then the initials of the first key for an abbreviation;
+    /// first, then each letter of the first key alone;
     /// `natural` (Rime's own reading) leads.
     static func options(for digits: String, preferring natural: String? = nil) -> [String] {
         let digits = Array(digits)
@@ -136,7 +136,10 @@ nonisolated enum NineKeyPinyin {
             let matching = syllables(spelledBy: prefix)
             found.append(contentsOf: matching)
         }
-        for initial in initials(on: digits[0]) where !found.contains(initial) { found.append(initial) }
+        // Then every letter of the first key alone: an initial for an
+        // abbreviation, or a letter no syllable starts with (u, v, i) for
+        // English and other text typed letter by letter.
+        for letter in letters(on: digits[0]) where !found.contains(letter) { found.append(letter) }
         if let natural, let index = found.firstIndex(of: natural), index > 0 {
             found.remove(at: index)
             found.insert(natural, at: 0)
@@ -202,7 +205,7 @@ nonisolated enum NineKeyPinyin {
                                  "zi", "ye", "jin", "ri", "ba", "ma", "pa", "fa", "gong", "kan", "jia", "zuo", "nian"]
 
     /// Initials that may start an abbreviation on a key: not i, u or ü.
-    private static func initials(on key: Character) -> [String] {
-        "bpmfdtnlgkhjqxrzcsyw".filter { digit(for: $0) == key }.map(String.init)
+    private static func letters(on key: Character) -> [String] {
+        "abcdefghijklmnopqrstuvwxyz".filter { digit(for: $0) == key }.map(String.init)
     }
 }

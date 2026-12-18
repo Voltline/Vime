@@ -37,6 +37,15 @@ extension KeyboardView {
             item.0.accessibilityIdentifier = "vime.nineKey.\(digit)"
             // Touch calibration learns each key by its digit: no letter key has one.
             item.0.correctionLetter = Character(String(digit))
+            // Holding offers the digit itself and each letter: a letter goes
+            // into the input as that letter alone (u, v, i, English words),
+            // the digit is text.
+            let options = [String(digit)] + title.lowercased().map(String.init)
+            item.0.holdOptions = { options }
+            item.0.holdOptionAction = { [weak self] option in
+                guard let self else { return }
+                self.apply(option == String(digit) ? self.session.insertLiteral(option) : self.session.type(option))
+            }
             letterKeys.append(item.0)
             return item
         }

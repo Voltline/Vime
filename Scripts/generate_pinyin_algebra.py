@@ -268,7 +268,10 @@ def render_t9(text):
         ("  initials: zyxwvutsrqponmlkjihgfedcba\n", "  initials: zyxwvutsrqponmlkjihgfedcba23456789\n"),
         # Its own spelling index on the shared words. The keyboard shows the
         # pinyin of the candidates, from the spelling hints, in place of digits.
-        ("  dictionary: vime_pinyin\n", "  dictionary: vime_pinyin\n  prism: vime_t9\n  spelling_hints: 8\n"),
+        # Rime leaves out the hints of a candidate longer than spelling_hints
+        # syllables, and the reading fell back to digits from the ninth
+        # syllable on; 64 covers the longest input.
+        ("  dictionary: vime_pinyin\n", "  dictionary: vime_pinyin\n  prism: vime_t9\n  spelling_hints: 64\n"),
         # Every digit is also an initial, so a long input has so many ways
         # to abbreviate that looking up its sentences takes tens of
         # milliseconds a key. From 10 keys on, sentences abbreviate only
