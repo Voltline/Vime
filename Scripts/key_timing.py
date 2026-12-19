@@ -8,12 +8,13 @@ durations, counts and the layout only, never typed text.
   Scripts/key_timing.py --pull [--device UDID]   copy the lines off the phone, then report
   Scripts/key_timing.py [--dir DIR]              report lines already pulled
   Scripts/key_timing.py --clear [--device UDID]  delete the lines on the phone
-  Scripts/key_timing.py --replay [--layouts fullPinyin,nineKey] [--cadences 120,60] [--cold]
+  Scripts/key_timing.py --replay [--layouts fullPinyin,nineKey,romaji] [--cadences 120,60] [--cold]
                                                  the keyboard types the corpus itself, then report
 
 Replay needs the phone unlocked with Vime as its current keyboard. The app
 opens a host field (--key-timing-replay), the keyboard types
-Scripts/key_timing_corpus.tsv by running its own keys at each cadence, and the
+Scripts/key_timing_corpus.tsv (romaji: Scripts/key_timing_corpus_ja.tsv) by
+running its own keys at each cadence, and the
 app restores the layout and timing settings afterwards. --cold ends the
 keyboard's process before each run, so its first keys start cold.
 
@@ -71,12 +72,13 @@ def clear(device):
 
 BUNDLE = "com.Voltline.Vime"
 CORPUS = Path(__file__).with_name("key_timing_corpus.tsv")
+JAPANESE_CORPUS = Path(__file__).with_name("key_timing_corpus_ja.tsv")
 NINE_KEY = {letter: str(digit) for digit, letters in
             zip(range(2, 10), ["abc", "def", "ghi", "jkl", "mno", "pqrs", "tuv", "wxyz"]) for letter in letters}
 
 
-def corpus():
-    lines = [line.split("\t") for line in CORPUS.read_text().splitlines() if line and not line.startswith("#")]
+def corpus(path=CORPUS):
+    lines = [line.split("\t") for line in path.read_text().splitlines() if line and not line.startswith("#")]
     return [pinyin.strip() for _, pinyin in lines]
 
 
@@ -100,10 +102,14 @@ def end_keyboard_process(device):
 
 def replay(device, layouts, cadences, cold, pause_ms=400):
     sentences = corpus()
+    japanese = corpus(JAPANESE_CORPUS)
     stamp = time.strftime("%m%d%H%M")
     run_ids = []
     for layout in layouts:
-        typed = [s if layout != "nineKey" else "".join(NINE_KEY[c] for c in s) for s in sentences]
+        if layout == "romaji":
+            typed = japanese
+        else:
+            typed = [s if layout != "nineKey" else "".join(NINE_KEY[c] for c in s) for s in sentences]
         for cadence in cadences:
             run_id = f"{stamp}-{layout}-{cadence}" + ("-cold" if cold else "")
             request = {"run_id": run_id, "layout": layout, "cadence_ms": cadence, "pause_ms": pause_ms,
@@ -128,7 +134,7 @@ def replay(device, layouts, cadences, cold, pause_ms=400):
             deadline = time.time() + budget
             while f"replay-done-{run_id}.json" not in phone_files(device):
                 if time.time() > deadline:
-                    sys.exit(f"{run_id} did not finish: is Vime the current keyboard, typing Chinese?")
+                    sys.exit(f"{run_id} did not finish: is Vime the current keyboard?")
                 time.sleep(5)
             done = Path(tempfile.mkdtemp()) / "done.json"
             devicectl("copy", "from", "--device", device, "--domain-type", "appGroupDataContainer",

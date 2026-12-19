@@ -5,14 +5,15 @@ import VimeCore
 #if VIME_DEVICE_BUILD
 /// Dev builds only: the host field `KeyTimingReplay` types into. Launched by
 /// Scripts/key_timing.py with `--key-timing-replay` after it has copied a
-/// request into the App Group. Sets the request's Chinese layout and turns
-/// key timing on for the run, then puts the user's settings back.
+/// request into the App Group. Sets the request's Chinese layout, or Japanese
+/// romaji for "romaji", and turns key timing on for the run, then puts the
+/// user's settings back.
 enum KeyTimingReplayHost {
     static var isRequested: Bool { ProcessInfo.processInfo.arguments.contains("--key-timing-replay") }
 
     private static var restoreURL: URL? { KeyTimingRecorder.directory?.appendingPathComponent("replay-restore.json") }
 
-    /// Before the keyboard appears: the layout, Chinese input and timing.
+    /// Before the keyboard appears: the layout, the input language and timing.
     static func prepare() {
         guard let request = KeyTimingReplay.pendingRequest() else { return }
         let preferences = KeyboardPreferences()
@@ -20,12 +21,19 @@ enum KeyTimingReplayHost {
         if let url = restoreURL, !FileManager.default.fileExists(atPath: url.path) {
             let saved: [String: Any] = ["layout": preferences.chineseLayout.rawValue,
                                         "language": preferences.inputLanguage.rawValue,
+                                        "kana": preferences.kanaLayout,
                                         "timing": store?.bool(forKey: KeyTimingRecorder.enabledKey) ?? false]
             try? JSONSerialization.data(withJSONObject: saved).write(to: url, options: .atomic)
         }
-        if let layout = ChineseKeyboardLayout(rawValue: request.layout) { preferences.chineseLayout = layout }
-        preferences.chineseInputEnabled = true
-        preferences.inputLanguage = .chinese
+        if request.layout == KeyTimingReplay.romaji {
+            preferences.japaneseInputEnabled = true
+            preferences.kanaLayout = false
+            preferences.inputLanguage = .japanese
+        } else {
+            if let layout = ChineseKeyboardLayout(rawValue: request.layout) { preferences.chineseLayout = layout }
+            preferences.chineseInputEnabled = true
+            preferences.inputLanguage = .chinese
+        }
         store?.set(true, forKey: KeyTimingRecorder.enabledKey)
     }
 
@@ -40,6 +48,7 @@ enum KeyTimingReplayHost {
         if let raw = saved["language"] as? String, let language = KeyboardInputLanguage(rawValue: raw) {
             preferences.inputLanguage = language
         }
+        if let kana = saved["kana"] as? Bool { preferences.kanaLayout = kana }
         KeyboardPreferences.sharedStore()?.set(saved["timing"] as? Bool ?? false, forKey: KeyTimingRecorder.enabledKey)
         try? FileManager.default.removeItem(at: url)
     }
