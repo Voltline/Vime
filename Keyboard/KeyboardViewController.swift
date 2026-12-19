@@ -178,6 +178,7 @@ class KeyboardViewController: UIInputViewController {
             }
         }
         hostAttached = true
+        KeyTimingRecorder.shared.beginShowing()
         // Before the clear below, which is the first command of this showing.
         RimeEngine.reopenUserDictionaries()
         keyboard.reloadPreferences()
@@ -216,6 +217,7 @@ class KeyboardViewController: UIInputViewController {
     }
 
     override func viewDidAppear(_ animated: Bool) {
+        keyboard.startKeyTimingReplayIfRequested()
         super.viewDidAppear(animated)
         clearOrphanedMarkIfNeeded()
         if orphanedMark.isArmed {
@@ -266,6 +268,7 @@ class KeyboardViewController: UIInputViewController {
             KeyboardHostPadding.SessionTracker.shared.endShowing(
                 pid: ProcessInfo.processInfo.processIdentifier, currentAndNext: list, own: own)
         }
+        KeyTimingRecorder.shared.endShowing()
         keyboard.stopInteractions()
         clipboardVisible = false
         keyboard.setClipboardActive(false)

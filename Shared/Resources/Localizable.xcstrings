@@ -4677,6 +4677,90 @@
         }
       }
     },
+    "诊断" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagnostics"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "診断"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "진단"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "診斷"
+          }
+        }
+      }
+    },
+    "按键计时" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key Timing"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キーのタイミング計測"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키 입력 시간 측정"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按鍵計時"
+          }
+        }
+      }
+    },
+    "记录每次按键到候选显示的各段耗时，不记录输入内容。下次打开键盘时生效。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Records how long each stage takes from a key press to its candidates on screen, never what you type. Takes effect the next time the keyboard opens."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キーを押してから候補が表示されるまでの各段階の時間を記録します。入力内容は記録しません。次にキーボードを開いたときに有効になります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키를 누른 뒤 후보가 표시될 때까지 단계별 시간을 기록하며, 입력 내용은 기록하지 않습니다. 다음에 키보드를 열 때 적용됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記錄每次按鍵到候選顯示的各段耗時，不記錄輸入內容。下次開啟鍵盤時生效。"
+          }
+        }
+      }
+    },
     "输入引擎与许可" : {
       "localizations" : {
         "en" : {
