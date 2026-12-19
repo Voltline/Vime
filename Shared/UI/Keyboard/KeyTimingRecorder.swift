@@ -110,7 +110,13 @@ final class KeyTimingRecorder {
         guard isRecording else { return }
         let now = ProcessInfo.processInfo.systemUptime
         // A key's spans start at most a touch before its input.
-        let taken = spans.take(from: typedAt - 0.25, to: now)
+        let taken = spans.take(from: lastKeyAt > 0 ? min(lastKeyAt, typedAt - 0.25) : typedAt - 0.25, to: now)
+        // Earlier keys that never became current: one line each, with why.
+        let superseded: [KeyboardPerformance.Stage: String] = [.chineseSupersededAwaitingRime: "awaitingRime",
+            .chineseSupersededAwaitingModel: "awaitingModel", .chineseSupersededOther: "other"]
+        for span in taken where superseded[span.stage] != nil && span.end <= typedAt + 0.001 && span.end > lastKeyAt {
+            skipped(typedAt: span.start, reason: superseded[span.stage]!, waitedMs: (span.end - span.start) * 1000)
+        }
         func ms(_ seconds: TimeInterval) -> Double { (seconds * 10_000).rounded() / 10 }
         func last(_ stage: KeyboardPerformance.Stage) -> Spans.Span? {
             taken.last { $0.stage == stage && $0.start >= typedAt - 0.001 }
@@ -143,6 +149,39 @@ final class KeyTimingRecorder {
             fields["rime_ms"] = ms(ranking.start - typedAt)
             fields["model_wait_ms"] = ms(ranking.end - ranking.start)
         }
+        // Chinese: rime_ms split into the key's own command on Rime's serial
+        // queue (waiting, running), the hop back to main, and main-thread work
+        // before ranking; plus what held the queue while the key waited.
+        if let ranking = last(.chineseRankingWait),
+           let wait = taken.first(where: { $0.stage == .rimeQueueWait && $0.start >= typedAt - 0.001 }) {
+            fields["rime_queue_ms"] = ms(wait.end - wait.start)
+            func overlap(_ stage: KeyboardPerformance.Stage) -> Double {
+                ms(taken.filter { $0.stage == stage }.reduce(0) {
+                    $0 + max(0, min($1.end, wait.end) - max($1.start, wait.start))
+                })
+            }
+            fields["queue_lookup_ms"] = overlap(.rimeLookupStep)
+            fields["queue_continuation_ms"] = overlap(.rimeContinuations)
+            fields["queue_command_ms"] = overlap(.rimeCommand)
+            fields["queue_schema_switch_ms"] = overlap(.rimeLookupSchemaSwitch)
+            let blocking = taken.filter { $0.stage == .rimeLookupStep && $0.end > wait.start && $0.start < wait.end }
+            fields["queue_lookup_steps"] = blocking.count
+            fields["longest_lookup_step_ms"] = ms(blocking.map { $0.end - $0.start }.max() ?? 0)
+            if let run = taken.first(where: { $0.stage == .rimeCommand && $0.start >= wait.end - 0.0005 }) {
+                fields["rime_run_ms"] = ms(run.end - run.start)
+                if let hop = taken.first(where: { $0.stage == .rimeMainHop && $0.start >= run.end - 0.0005 }) {
+                    fields["rime_hop_ms"] = ms(hop.end - hop.start)
+                    fields["rime_main_ms"] = ms(ranking.start - hop.end)
+                }
+            }
+            for (stage, key) in [(KeyboardPerformance.Stage.chineseReceive, "receive_ms"),
+                                 (.chineseSuggestionRequest, "suggestion_request_ms"),
+                                 (.chineseRoundPreparation, "round_preparation_ms")] {
+                if let span = taken.last(where: { $0.stage == stage && $0.end <= ranking.start + 0.0005 && $0.start >= wait.end }) {
+                    fields[key] = ms(span.end - span.start)
+                }
+            }
+        }
         // Japanese: the converter and its queues.
         if let compute = last(.candidateCompute) { fields["convert_ms"] = ms(compute.end - compute.start) }
         if let wait = last(.candidateQueueWait) { fields["convert_queue_ms"] = ms(wait.end - wait.start) }
@@ -160,6 +199,16 @@ final class KeyTimingRecorder {
             link.add(to: .main, forMode: .common)
             displayLink = link
         }
+    }
+
+    /// A key whose candidates were published but not measured, and why.
+    func skipped(typedAt: TimeInterval, reason: String, waitedMs: Double? = nil) {
+        guard isRecording else { return }
+        var fields: [String: Any] = ["skipped": reason, "since_last_key_ms": -1,
+                                     "input_length": 0, "t": Int(Date().timeIntervalSince1970)]
+        if let waitedMs { fields["waited_ms"] = (waitedMs * 10).rounded() / 10 }
+        if let replay { fields["run_id"] = replay.runID; fields["cadence_ms"] = replay.cadenceMs }
+        if let data = try? JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys]) { lines.append(data) }
     }
 
     /// The first frame after the candidates' layout: when they reach the screen.

@@ -37,11 +37,12 @@ GROUP = "group.com.Voltline.Vime"
 SOURCE = "Library/Caches/KeyTiming"
 DEFAULT_DIR = Path(tempfile.gettempdir()) / "vime-key-timing"
 DEFAULT_DEVICE = os.environ.get("VIME_DEVICE", "00008140-0005158A2082201C")
-SEGMENTS = ["touch_to_input_ms", "input_to_marked_ms", "rime_ms", "model_wait_ms", "convert_ms",
+SEGMENTS = ["touch_to_input_ms", "input_to_marked_ms", "rime_ms", "rime_queue_ms", "queue_lookup_ms", "queue_schema_switch_ms",
+            "queue_continuation_ms", "rime_run_ms", "rime_hop_ms", "rime_main_ms", "round_preparation_ms", "model_wait_ms", "convert_ms",
             "model_score_ms", "publish_ms", "interactive_ms", "frame_ms", "on_screen_ms"]
 # Parts that add up to interactive_ms for a Chinese key, for the slow-key breakdown.
 # ui_update_ms runs inside publish_ms, so it is not a separate part.
-ZH_PARTS = ["rime_ms", "model_wait_ms", "publish_ms"]
+ZH_PARTS = ["rime_queue_ms", "rime_run_ms", "rime_hop_ms", "rime_main_ms", "model_wait_ms", "publish_ms"]
 
 
 def devicectl(*args):
@@ -128,6 +129,12 @@ def replay(device, layouts, cadences, cold, pause_ms=400):
                 if time.time() > deadline:
                     sys.exit(f"{run_id} did not finish: is Vime the current keyboard, typing Chinese?")
                 time.sleep(5)
+            done = Path(tempfile.mkdtemp()) / "done.json"
+            devicectl("copy", "from", "--device", device, "--domain-type", "appGroupDataContainer",
+                      "--domain-identifier", GROUP, "--source", f"{SOURCE}/replay-done-{run_id}.json",
+                      "--destination", str(done))
+            if done.exists():
+                print(f"  {run_id}: {json.loads(done.read_text())}")
             run_ids.append(run_id)
             time.sleep(3)
     return run_ids
@@ -214,6 +221,14 @@ def main():
     if args.pull:
         pull(args.device, args.dir)
     rows = load(args.dir)
+    skipped = [row for row in rows if "skipped" in row and (runs is None or row.get("run_id") in runs)]
+    if skipped:
+        from collections import Counter
+        print("not measured:", dict(Counter(row["skipped"] for row in skipped)))
+        for reason in sorted({row["skipped"] for row in skipped if "waited_ms" in row}):
+            waited = sorted(row["waited_ms"] for row in skipped if row["skipped"] == reason and "waited_ms" in row)
+            print(f"  {reason}: waited p50 {waited[len(waited) // 2]:.1f} ms, max {waited[-1]:.1f} ms before the next key")
+    rows = [row for row in rows if "skipped" not in row]
     if runs is not None:
         rows = [row for row in rows if row.get("run_id") in runs]
     elif args.run:
@@ -223,6 +238,13 @@ def main():
     print(f"{len(rows)} keys from {args.dir}")
     def label(row):
         return row.get("layout", "?") + (f" · {row['cadence_ms']} ms" if "cadence_ms" in row else " · by hand")
+    letters = sum(len(s) for s in corpus())
+    for run in sorted({row["run_id"] for row in rows if "run_id" in row}):
+        group = [row for row in rows if row.get("run_id") == run]
+        used = sum(1 for row in group if row.get("model_used"))
+        print(f"{run}: model stepped in on {used} of {letters} letter keys ({used / letters:.0%}); "
+              f"{len(group)} reached the screen, {letters - len(group)} were superseded or skipped")
+    print()
     for name in sorted({label(row) for row in rows}):
         group = [row for row in rows if label(row) == name]
         table(f"{name} · warm", [row for row in group if not is_cold(row)])
