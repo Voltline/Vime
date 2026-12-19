@@ -52,7 +52,12 @@ final class KeyboardCandidateStabilityTests: XCTestCase {
     func testShownKanaTailStaysOpenToConversion() {
         let session = KeyboardSession(memoryDirectoryURL: isolatedLearningDirectory())
         _ = session.type("kanashikattaraikimasu")
-        XCTAssertEqual(session.candidates.first, "悲しかったら行きます", "Shown hiragana is not converted text worth protecting")
+        // Which kanji the tail gets is the converter's ranking (azooKey 2ded571
+        // puts 生きます first); the point here is that the shown kana gets converted.
+        let first = session.candidates.first ?? ""
+        XCTAssertTrue(first.hasPrefix("悲しかったら") && first.hasSuffix("きます") && !first.contains("いきます"),
+                      "Shown hiragana is not converted text worth protecting: \(first)")
+        XCTAssertTrue(session.candidates.prefix(5).contains("悲しかったら行きます"))
     }
 
     func testConvertedPrefixIgnoresKanaOnlyText() {
