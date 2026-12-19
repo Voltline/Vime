@@ -17,6 +17,9 @@ struct VimeApp: App {
         if ZhEvalRunner.isRequested { return }
 #endif
         VimeExtensionAudit.configureFromLaunchArguments()
+#if VIME_DEVICE_BUILD
+        if KeyTimingReplayHost.isRequested { KeyTimingReplayHost.prepare() }
+#endif
         Task { await StorefrontRecorder.record() }
 #if DEBUG || VIME_EXTENSION_AUDIT
         // Reproducible settings for opt-in tests of the installed extension.
@@ -70,6 +73,14 @@ struct VimeApp: App {
     }
 
     @ViewBuilder private var regularRoot: some View {
+#if VIME_DEVICE_BUILD
+        if KeyTimingReplayHost.isRequested { KeyTimingReplayHostView() } else { auditRoot }
+#else
+        auditRoot
+#endif
+    }
+
+    @ViewBuilder private var auditRoot: some View {
 #if DEBUG || VIME_EXTENSION_AUDIT
         if ProcessInfo.processInfo.arguments.contains("--keyboard-extension-test") {
             NavigationStack { KeyboardExtensionTestView() }
