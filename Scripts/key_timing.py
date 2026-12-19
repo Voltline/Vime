@@ -60,14 +60,23 @@ def pull(device, destination):
 
 
 def clear(device):
-    # devicectl cannot delete in a group container; overwrite with an empty folder instead.
-    with tempfile.TemporaryDirectory() as empty:
-        result = devicectl("copy", "to", "--device", device, "--domain-type", "appGroupDataContainer",
-                           "--domain-identifier", GROUP, "--source", empty, "--destination", SOURCE,
-                           "--remove-existing-content", "true")
-    if result.returncode != 0:
-        sys.exit("Could not clear the phone's lines:\n" + (result.stderr or result.stdout))
-    print("Cleared", SOURCE)
+    # Never copy a folder with --remove-existing-content into the App Group:
+    # on 2026-12-19 that wiped the whole group container (learned words, user
+    # dictionaries, settings), not just the destination folder. Empty each
+    # timing file in place instead, one file at a time.
+    names = [line.split()[0] for line in phone_files(device).splitlines()
+             if line.split() and line.split()[0].startswith(SOURCE + "/") and line.split()[0].endswith((".jsonl", ".json"))]
+    with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False) as handle:
+        empty = handle.name
+    try:
+        for name in names:
+            result = devicectl("copy", "to", "--device", device, "--domain-type", "appGroupDataContainer",
+                               "--domain-identifier", GROUP, "--source", empty, "--destination", name)
+            if result.returncode != 0:
+                sys.exit("Could not empty " + name + ":\n" + (result.stderr or result.stdout))
+    finally:
+        os.unlink(empty)
+    print(f"Emptied {len(names)} files in {SOURCE}")
 
 
 BUNDLE = "com.Voltline.Vime"
