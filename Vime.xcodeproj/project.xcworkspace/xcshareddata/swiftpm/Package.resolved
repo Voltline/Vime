@@ -59,7 +59,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Voltline/Vime-Engine.git",
       "state" : {
-        "revision" : "2271757f5d4bf945f5676885d66a9a46b63f7f30"
+        "revision" : "9b942953024d5fa4ad4f04506ff3d157b7adf927"
       }
     }
   ],
