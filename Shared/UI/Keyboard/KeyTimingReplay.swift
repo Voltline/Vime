@@ -12,7 +12,8 @@ import VimeCore
 enum KeyTimingReplay {
     struct Request: Codable {
         let runID: String
-        /// "fullPinyin" or "nineKey"; the sentences are already in that layout's keys.
+        /// "fullPinyin", "nineKey" or "romaji" (Japanese); the sentences are
+        /// already in that layout's keys.
         let layout: String
         let cadenceMs: Int
         /// Wait after a sentence's last key before space commits it.
@@ -28,6 +29,9 @@ enum KeyTimingReplay {
     static func doneURL(runID: String) -> URL? {
         KeyTimingRecorder.directory?.appendingPathComponent("replay-done-\(runID).json")
     }
+
+    /// The layout name for Japanese romaji runs.
+    static let romaji = "romaji"
 
     static func pendingRequest() -> Request? {
         guard KeyTimingRecorder.available, let url = requestURL, let data = try? Data(contentsOf: url),
@@ -66,9 +70,10 @@ extension KeyboardView {
         KeyTimingRecorder.shared.isReplaying = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
             guard let self else { return }
-            guard self.session.inputTraits.language == .chinese else {
+            let expected: KeyboardInputLanguage = request.layout == KeyTimingReplay.romaji ? .japanese : .chinese
+            guard self.session.inputTraits.language == expected else {
                 KeyTimingRecorder.shared.isReplaying = false
-                KeyTimingReplay.finish(request, typed: 0, missing: 0, error: "the keyboard is not typing Chinese")
+                KeyTimingReplay.finish(request, typed: 0, missing: 0, error: "the keyboard is not typing \(expected.rawValue)")
                 return
             }
             KeyTimingRecorder.shared.beginReplay(runID: request.runID, cadenceMs: request.cadenceMs)
