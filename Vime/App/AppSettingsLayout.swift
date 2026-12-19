@@ -240,3 +240,71 @@ struct AppPageHeader: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+/// A titled card on a reading page: a caption above, rows inside, an optional note below.
+struct AppCardSection<Content: View>: View {
+    let title: LocalizedStringResource
+    var footer: LocalizedStringResource? = nil
+    private let content: Content
+    init(_ title: LocalizedStringResource, footer: LocalizedStringResource? = nil, @ViewBuilder content: () -> Content) {
+        self.title = title; self.footer = footer; self.content = content()
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 16)
+                .accessibilityAddTraits(.isHeader)
+            AppSettingsActionGroup { content }
+            if let footer {
+                Text(footer).font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 16)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// A label and its value on one line inside an `AppCardSection`.
+struct AppCardRow<Value: View>: View {
+    let title: LocalizedStringResource
+    private let value: Value
+    init(_ title: LocalizedStringResource, @ViewBuilder value: () -> Value) {
+        self.title = title; self.value = value()
+    }
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(title)
+            Spacer(minLength: 8)
+            value.foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Divider between rows of an `AppCardSection`; `inset` clears a leading icon.
+struct AppCardDivider: View {
+    var inset: CGFloat = 16
+    var body: some View { Divider().padding(.leading, inset) }
+}
+
+/// The centered logo, name and tagline at the top of an About page.
+struct AppHeaderCard<Logo: View>: View {
+    let title: String
+    let subtitle: LocalizedStringResource
+    private let logo: Logo
+    init(title: String, subtitle: LocalizedStringResource, @ViewBuilder logo: () -> Logo) {
+        self.title = title; self.subtitle = subtitle; self.logo = logo()
+    }
+    var body: some View {
+        VStack(spacing: 6) {
+            logo.padding(.bottom, 4)
+            Text(verbatim: title).font(.title3.weight(.semibold))
+            Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+        }
+        .multilineTextAlignment(.center)
+        .padding(.vertical, 22).padding(.horizontal, 16)
+        .frame(maxWidth: .infinity)
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
+    }
+}
