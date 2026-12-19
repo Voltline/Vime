@@ -2,14 +2,6 @@
   "originHash" : "c02cb0feeef9d9f1d3caaf98ef27dc7fb8c55f8bc9da8beaaf797dfaa405adc8",
   "pins" : [
     {
-      "identity" : "azookeykanakanjiconverter",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/azooKey/AzooKeyKanaKanjiConverter",
-      "state" : {
-        "revision" : "d59a28e4c7ca049aef04f29a91eae9677a7753f2"
-      }
-    },
-    {
       "identity" : "jinja",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/johnmai-dev/Jinja",
@@ -59,7 +51,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Voltline/Vime-Engine.git",
       "state" : {
-        "revision" : "cfd2eaac2c3b5e782f14dc47b41eac6200501549"
+        "revision" : "12cca8548e2a8f057f93946e078984c3d82bc3ae"
       }
     }
   ],
