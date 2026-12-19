@@ -22,11 +22,12 @@ final class KeyboardHostPaddingTests: XCTestCase {
         func version(_ major: Int, _ minor: Int, _ patch: Int = 0) -> OperatingSystemVersion {
             OperatingSystemVersion(majorVersion: major, minorVersion: minor, patchVersion: patch)
         }
-        XCTAssertFalse(KeyboardHostPadding.compensates(on: version(26, 4)))
-        XCTAssertTrue(KeyboardHostPadding.compensates(on: version(27, 0)))
-        XCTAssertTrue(KeyboardHostPadding.compensates(on: version(27, 3, 1)))
-        XCTAssertFalse(KeyboardHostPadding.compensates(on: version(27, 4)))
-        XCTAssertFalse(KeyboardHostPadding.compensates(on: version(28, 0)))
+        XCTAssertFalse(KeyboardHostPadding.affects(version(26, 4)))
+        XCTAssertTrue(KeyboardHostPadding.affects(version(27, 0)))
+        XCTAssertTrue(KeyboardHostPadding.affects(version(27, 3, 1)))
+        XCTAssertFalse(KeyboardHostPadding.affects(version(27, 4)))
+        XCTAssertFalse(KeyboardHostPadding.affects(version(28, 0)))
+        XCTAssertFalse(KeyboardHostPadding.compensates(on: version(27, 3)), "Compensation is turned off")
     }
 
     func testASettledSwitchIsReadFromItsTime() {
