@@ -1227,6 +1227,10 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
                session.candidatesAreCurrent, stripButtons.first?.selectionToken == timing.token {
                 KeyboardPerformance.record(.inputToCandidateInteractive, since: timing.startedAt)
                 KeyTimingRecorder.shared.candidatesInteractive(typedAt: timing.startedAt, keyboard: self)
+            } else {
+                KeyTimingRecorder.shared.skipped(typedAt: timing.startedAt, reason: window == nil ? "window"
+                    : !(panel == .keyboard || panel == .candidates) ? "panel"
+                    : !session.candidatesAreCurrent ? "notCurrent" : "token")
             }
         }
     }

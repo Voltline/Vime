@@ -37,9 +37,11 @@ enum KeyTimingReplay {
         return request
     }
 
-    static func finish(_ request: Request, typed: Int, missing: Int, error: String? = nil) {
+    static func finish(_ request: Request, typed: Int, missing: Int, lateP50: Double = 0, lateP99: Double = 0,
+                       error: String? = nil) {
         guard let url = doneURL(runID: request.runID) else { return }
-        var result: [String: Any] = ["run_id": request.runID, "typed": typed, "missing_keys": missing]
+        var result: [String: Any] = ["run_id": request.runID, "typed": typed, "missing_keys": missing,
+                                     "late_p50_ms": (lateP50 * 10).rounded() / 10, "late_p99_ms": (lateP99 * 10).rounded() / 10]
         if let error { result["error"] = error }
         if let data = try? JSONSerialization.data(withJSONObject: result, options: [.sortedKeys]) {
             try? data.write(to: url, options: .atomic)
@@ -52,6 +54,9 @@ enum KeyTimingReplay {
 private final class ReplayCounts {
     var typed = 0
     var missing = 0
+    /// How late each key fired against its schedule, ms.
+    var late: [Double] = []
+    var index = 0
 }
 
 extension KeyboardView {
@@ -71,43 +76,66 @@ extension KeyboardView {
         }
     }
 
-    private enum ReplayStep { case key(String), space }
+    private enum ReplayStep: Sendable { case key(String), space }
 
     private func replay(_ request: KeyTimingReplay.Request) {
         // Every key at its own time from the start, as a steady typist would:
         // a busy main thread delays the next key as it would a touch.
-        var steps: [(at: TimeInterval, step: ReplayStep)] = []
+        var plan: [(at: TimeInterval, step: ReplayStep)] = []
         var at: TimeInterval = 0
         let cadence = Double(request.cadenceMs) / 1000
         for sentence in request.sentences {
             for character in sentence {
-                steps.append((at, .key(String(character))))
+                plan.append((at, .key(String(character))))
                 at += cadence
             }
             at += Double(request.pauseMs) / 1000
-            steps.append((at, .space))
+            plan.append((at, .space))
             at += 0.6
         }
-        let start = DispatchTime.now()
+        // One strict timer, set for the next key each time: timers set far
+        // ahead get coalesced and fire keys in bursts.
+        let steps = plan
+        let start = DispatchTime.now().uptimeNanoseconds
         let counts = ReplayCounts()
-        for (index, entry) in steps.enumerated() {
-            DispatchQueue.main.asyncAfter(deadline: start + entry.at) { [weak self] in
-                guard let self, self.window != nil else { return }
+        let timer = DispatchSource.makeTimerSource(flags: .strict, queue: .main)
+        @Sendable func schedule(_ index: Int) {
+            timer.schedule(deadline: DispatchTime(uptimeNanoseconds: start + UInt64(steps[index].at * 1e9)),
+                           leeway: .nanoseconds(0))
+        }
+        timer.setEventHandler { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.window != nil else { timer.cancel(); return }
+                let index = counts.index
+                let entry = steps[index]
+                let lateMs = (Double(DispatchTime.now().uptimeNanoseconds - start) / 1e9 - entry.at) * 1000
+                counts.late.append(lateMs)
                 switch entry.step {
                 case .key(let value):
                     let identifier = request.layout == "nineKey" ? "vime.nineKey.\(value)" : "vime.key.\(value)"
                     if let key = self.replayKey(identifier) { key.action?(); counts.typed += 1 } else { counts.missing += 1 }
                 case .space:
-                    if let key = self.replayKey("vime.key.space") { key.action?(); counts.typed += 1 } else { counts.missing += 1 }
+                    // Clears the sentence instead of committing it: a commit
+                    // teaches Rime and the personal ranking the corpus, so
+                    // later runs would differ from earlier ones.
+                    self.session.invalidateLearningFeedback()
+                    self.session.reset(preservingContext: false)
+                    self.apply([.insert("")])
+                    counts.typed += 1
                 }
-                if index == steps.count - 1 {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                        KeyTimingRecorder.shared.endReplay()
-                        KeyTimingReplay.finish(request, typed: counts.typed, missing: counts.missing)
-                    }
+                counts.index += 1
+                if counts.index < steps.count { schedule(counts.index); return }
+                timer.cancel()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                    KeyTimingRecorder.shared.endReplay()
+                    let late = counts.late.sorted()
+                    KeyTimingReplay.finish(request, typed: counts.typed, missing: counts.missing,
+                                           lateP50: late[late.count / 2], lateP99: late[Int(Double(late.count - 1) * 0.99)])
                 }
             }
         }
+        schedule(0)
+        timer.resume()
     }
 
     private func replayKey(_ identifier: String) -> KeyboardKey? {
