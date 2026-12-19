@@ -111,6 +111,7 @@ final class KeyTimingRecorder {
         let now = ProcessInfo.processInfo.systemUptime
         // A key's spans start at most a touch before its input.
         let taken = spans.take(from: lastKeyAt > 0 ? min(lastKeyAt, typedAt - 0.25) : typedAt - 0.25, to: now)
+        let previousKeyAt = lastKeyAt
         // Earlier keys that never became current: one line each, with why.
         let superseded: [KeyboardPerformance.Stage: String] = [.chineseSupersededAwaitingRime: "awaitingRime",
             .chineseSupersededAwaitingModel: "awaitingModel", .chineseSupersededOther: "other"]
@@ -181,6 +182,27 @@ final class KeyTimingRecorder {
                     fields[key] = ms(span.end - span.start)
                 }
             }
+        }
+        // Chinese: what the previous key's sentence generation came to before this key.
+        if previousKeyAt > 0 {
+            let between = taken.filter { $0.end > previousKeyAt && $0.end <= typedAt }
+            fields["prev_generation_runs"] = between.filter { $0.stage == .chineseModelGeneration }.count
+            fields["prev_generation"] = between.contains { $0.stage == .chineseGenerationLeads } ? "leads"
+                : between.contains { $0.stage == .chineseGenerationShown } ? "shown" : "none"
+        }
+        // Chinese: what shared the model window with this key's scoring.
+        if let ranking = last(.chineseRankingWait) {
+            if let wait = taken.first(where: { $0.stage == .chineseScoringQueueWait && $0.start >= ranking.start - 0.001 }) {
+                fields["scoring_queue_ms"] = ms(wait.end - wait.start)
+            }
+            func during(_ stage: KeyboardPerformance.Stage) -> Double {
+                ms(taken.filter { $0.stage == stage }.reduce(0) {
+                    $0 + max(0, min($1.end, ranking.end) - max($1.start, ranking.start))
+                })
+            }
+            fields["model_generation_ms"] = during(.chineseModelGeneration)
+            fields["model_correction_ms"] = during(.chineseModelCorrection)
+            fields["rime_lookup_parallel_ms"] = during(.rimeLookupStep)
         }
         // Japanese: the converter and its queues.
         if let compute = last(.candidateCompute) { fields["convert_ms"] = ms(compute.end - compute.start) }

@@ -38,7 +38,8 @@ SOURCE = "Library/Caches/KeyTiming"
 DEFAULT_DIR = Path(tempfile.gettempdir()) / "vime-key-timing"
 DEFAULT_DEVICE = os.environ.get("VIME_DEVICE", "00008140-0005158A2082201C")
 SEGMENTS = ["touch_to_input_ms", "input_to_marked_ms", "rime_ms", "rime_queue_ms", "queue_lookup_ms", "queue_schema_switch_ms",
-            "queue_continuation_ms", "rime_run_ms", "rime_hop_ms", "rime_main_ms", "round_preparation_ms", "model_wait_ms", "convert_ms",
+            "queue_continuation_ms", "rime_run_ms", "rime_hop_ms", "rime_main_ms", "round_preparation_ms", "model_wait_ms", "scoring_queue_ms",
+            "model_generation_ms", "model_correction_ms", "rime_lookup_parallel_ms", "convert_ms",
             "model_score_ms", "publish_ms", "interactive_ms", "frame_ms", "on_screen_ms"]
 # Parts that add up to interactive_ms for a Chinese key, for the slow-key breakdown.
 # ui_update_ms runs inside publish_ms, so it is not a separate part.
