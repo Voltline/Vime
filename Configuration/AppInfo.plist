@@ -85,5 +85,9 @@
 			</dict>
 		</dict>
 	</array>
+	<key>VimeBuildCommit</key>
+	<string>$(VIME_BUILD_COMMIT)</string>
+	<key>VimeEngineRevision</key>
+	<string>$(VIME_ENGINE_REVISION)</string>
 </dict>
 </plist>
