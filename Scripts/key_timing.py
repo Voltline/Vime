@@ -245,6 +245,13 @@ def main():
         used = sum(1 for row in group if row.get("model_used"))
         print(f"{run}: model stepped in on {used} of {letters} letter keys ({used / letters:.0%}); "
               f"{len(group)} reached the screen, {letters - len(group)} were superseded or skipped")
+    for run in sorted({row["run_id"] for row in rows if "run_id" in row}):
+        group = [row for row in rows if row.get("run_id") == run and not row.get("model_used")]
+        reasons = {}
+        for row in group:
+            reasons[row.get("model_skip", "waited, not used")] = reasons.get(row.get("model_skip", "waited, not used"), 0) + 1
+        print(f"{run}: keys without the model by reason: " + ", ".join(
+            f"{reason} {count}" for reason, count in sorted(reasons.items(), key=lambda item: -item[1])))
     print()
     for name in sorted({label(row) for row in rows}):
         group = [row for row in rows if label(row) == name]

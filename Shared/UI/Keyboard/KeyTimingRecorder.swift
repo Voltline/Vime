@@ -190,6 +190,16 @@ final class KeyTimingRecorder {
             fields["prev_generation"] = between.contains { $0.stage == .chineseGenerationLeads } ? "leads"
                 : between.contains { $0.stage == .chineseGenerationShown } ? "shown" : "none"
         }
+        // Chinese: why the list showed without the model, if it did.
+        let skips: [KeyboardPerformance.Stage: String] = [
+            .chineseModelSkipSameList: "sameList", .chineseModelSkipRadical: "radical",
+            .chineseModelSkipCaret: "caret", .chineseModelSkipCold: "cold",
+            .chineseModelSkipNoSentence: "noSentence", .chineseModelSkipFirstUserPhrase: "firstUserPhrase",
+            .chineseModelSkipFirstPartial: "firstPartial", .chineseModelSkipFirstOther: "firstOther",
+            .chineseModelSkipFewCandidates: "fewCandidates", .chineseModelSkipMixedOnly: "mixedOnly"]
+        if let skip = taken.last(where: { skips[$0.stage] != nil && $0.start >= typedAt - 0.001 }) {
+            fields["model_skip"] = skips[skip.stage]
+        }
         // Chinese: what shared the model window with this key's scoring.
         if let ranking = last(.chineseRankingWait) {
             if let wait = taken.first(where: { $0.stage == .chineseScoringQueueWait && $0.start >= ranking.start - 0.001 }) {
