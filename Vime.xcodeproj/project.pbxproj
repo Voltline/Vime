@@ -82,6 +82,7 @@
 				Resources/DictionarySource.json,
 				Resources/EnglishGlideLexicon.txt,
 				Resources/JapaneseLexicon.tsv,
+				Resources/JapaneseMisreadings.tsv,
 				Resources/KatakanaEnglish.tsv,
 				Resources/KoreanLexicon.bin,
 				Resources/PinyinKanjiLookup.bin,
@@ -837,7 +838,7 @@
 			repositoryURL = "https://github.com/Voltline/Vime-Engine.git";
 			requirement = {
 				kind = revision;
-				revision = 9e5f7b0dc0c5cb9d488e865d8166b6ecbcbb3d23;
+				revision = 4480d1c107a61fc6298ecd8478990c8959fc3ad1;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
