@@ -2369,31 +2369,31 @@
         }
       }
     },
-    "中日混输的日语词语与读音" : {
+    "中日混输的日语词语与读音；日语误读纠正" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Japanese words and readings for typing kanji by pinyin"
+            "value" : "Japanese words and readings for typing kanji by pinyin; Japanese misreading corrections"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ピンイン入力で探す日本語の語とその読み"
+            "value" : "ピンイン入力で探す日本語の語とその読み、日本語の誤読訂正"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "병음으로 입력하는 일본어 단어와 읽기"
+            "value" : "병음으로 입력하는 일본어 단어와 읽기, 일본어 오독 교정"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中日混輸的日語詞語與讀音"
+            "value" : "中日混輸的日語詞語與讀音；日語誤讀糾正"
           }
         }
       }
@@ -3272,31 +3272,31 @@
         }
       }
     },
-    "保留汉字词语的读音与成本，去除人名与词语片段，按拼音和罗马字索引" : {
+    "保留汉字词语的读音与成本，去除人名与词语片段，按拼音和罗马字索引；误读表去除人名等专有名词" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kanji words keep their readings and costs; personal names and fragments are removed; indexed by pinyin and romaji"
+            "value" : "Kanji words keep their readings and costs; personal names and fragments are removed; indexed by pinyin and romaji; the misreading table leaves out personal and other proper names"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "漢字語の読みとコストを残し、人名と語の断片を除いて、ピンインとローマ字で索引化"
+            "value" : "漢字語の読みとコストを残し、人名と語の断片を除いて、ピンインとローマ字で索引化。誤読表は人名などの固有名詞を除外"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "한자 단어의 읽기와 비용을 남기고 인명과 단어 조각을 제외하여 병음과 로마자로 색인화"
+            "value" : "한자 단어의 읽기와 비용을 남기고 인명과 단어 조각을 제외하여 병음과 로마자로 색인화. 오독 표는 인명 등 고유명사를 제외"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "保留漢字詞語的讀音與成本，去除人名與詞語片段，按拼音和羅馬字索引"
+            "value" : "保留漢字詞語的讀音與成本，去除人名與詞語片段，按拼音和羅馬字索引；誤讀表去除人名等專有名詞"
           }
         }
       }
@@ -4673,6 +4673,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "引擎版本"
+          }
+        }
+      }
+    },
+    "正确读音 %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correct reading %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正しい読み %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "바른 읽기 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正確讀音 %@"
           }
         }
       }

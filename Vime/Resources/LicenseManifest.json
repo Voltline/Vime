@@ -434,13 +434,13 @@
   {
     "id": "mozc",
     "name": "Mozc 词典",
-    "use": "中日混输的日语词语与读音",
+    "use": "中日混输的日语词语与读音；日语误读纠正",
     "category": "语言与表情数据",
     "license": "BSD-3-Clause / IPAdic",
     "copyright": "Google Inc.；Nara Institute of Science and Technology；ICOT",
     "source": "https://github.com/google/mozc",
     "revision": "c7538e6f8ee56ff94789494106ad5d6d658cd4f6",
-    "modified": "保留汉字词语的读音与成本，去除人名与词语片段，按拼音和罗马字索引",
+    "modified": "保留汉字词语的读音与成本，去除人名与词语片段，按拼音和罗马字索引；误读表去除人名等专有名词",
     "noticeFile": "mozc"
   },
   {
