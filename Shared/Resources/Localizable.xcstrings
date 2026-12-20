@@ -3781,6 +3781,34 @@
         }
       }
     },
+    "包含学习记录" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Include Learning"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "学習記録を含める"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "학습 기록 포함"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "包含學習記錄"
+          }
+        }
+      }
+    },
     "包括 %lld 条固定的条目。" : {
       "localizations" : {
         "en" : {
@@ -4117,30 +4145,30 @@
         }
       }
     },
-    "备份包含键盘设置、日语和中文用户词典，不含学习记录、皮肤、字体和剪贴板。恢复时覆盖备份里有的设置，词典与现有词条合并；下次打开键盘时生效。" : {
+    "备份包含键盘设置、日语和中文用户词典，以及中文、日语和韩语的学习记录（可关闭），不含皮肤、字体和剪贴板。恢复时覆盖备份里有的设置，词典和学习记录与现有内容合并；下次打开键盘时生效。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A backup holds the keyboard settings and the Japanese and Chinese user dictionaries, not learning records, skins, fonts or the clipboard. Restoring replaces the settings it holds and merges the dictionaries with your entries; changes take effect the next time the keyboard opens."
+            "value" : "A backup holds the keyboard settings, the Japanese and Chinese user dictionaries and, unless switched off, what Chinese, Japanese and Korean input learned; not skins, fonts or the clipboard. Restoring replaces the settings it holds and merges the dictionaries and learning with what is already there; changes take effect the next time the keyboard opens."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "バックアップにはキーボードの設定と日本語・中国語のユーザ辞書が含まれます。学習記録、スキン、フォント、クリップボードは含まれません。復元するとバックアップにある設定で上書きし、辞書は既存の単語と統合します。次にキーボードを開いたときに反映されます。"
+            "value" : "バックアップにはキーボードの設定、日本語・中国語のユーザ辞書、中国語・日本語・韓国語の学習記録（オフにできます）が含まれます。スキン、フォント、クリップボードは含まれません。復元するとバックアップにある設定で上書きし、辞書と学習記録は既存の内容と統合します。次にキーボードを開いたときに反映されます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "백업에는 키보드 설정과 일본어·중국어 사용자 사전이 포함되며, 학습 기록, 스킨, 글꼴, 클립보드는 포함되지 않습니다. 복원하면 백업에 있는 설정을 덮어쓰고 사전은 기존 항목과 합칩니다. 다음에 키보드를 열 때 적용됩니다."
+            "value" : "백업에는 키보드 설정, 일본어·중국어 사용자 사전, 중국어·일본어·한국어 학습 기록(끌 수 있음)이 포함되며, 스킨, 글꼴, 클립보드는 포함되지 않습니다. 복원하면 백업에 있는 설정을 덮어쓰고 사전과 학습 기록은 기존 내용과 합칩니다. 다음에 키보드를 열 때 적용됩니다."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "備份包含鍵盤設定、日語和中文使用者辭典，不含學習記錄、外觀、字體和剪貼板。復原時覆寫備份中有的設定，辭典與現有詞條合併；下次開啟鍵盤時生效。"
+            "value" : "備份包含鍵盤設定、日語和中文使用者辭典，以及中文、日語和韓語的學習記錄（可關閉），不含外觀、字體和剪貼板。復原時覆寫備份中有的設定，辭典和學習記錄與現有內容合併；下次開啟鍵盤時生效。"
           }
         }
       }
@@ -4309,6 +4337,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "字母 %@：最多 4 個字元。"
+          }
+        }
+      }
+    },
+    "学习记录新增 %lld 条。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added %lld learning records."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "学習記録を %lld 件追加しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "학습 기록 %lld개를 추가했습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "學習記錄新增 %lld 筆。"
           }
         }
       }
