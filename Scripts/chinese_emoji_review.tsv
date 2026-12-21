@@ -1611,7 +1611,7 @@ up按钮	🆙	3	cldr
 兴奋	🤸	2	cldr
 兴奋	🤸‍♂️	2	cldr
 兴建	🏗️	3	cldr
-兵	♟️	2	cldr
+兵	♟️	1	cldr
 兵卒	♟️	3	cldr
 其实	☝️	1	cldr
 养猪	🐖	2	llm
@@ -1707,10 +1707,11 @@ up按钮	🆙	3	cldr
 冬季	🪾	1	cldr
 冬至	🥟	2	llm
 冰	❄️	2	cldr
-冰	🍧	1	cldr
+冰	🍧	2	cldr
 冰	🍨	1	cldr
-冰	🐧	2	llm
+冰	🐧	0	llm
 冰	🐻‍❄️	1	llm
+冰	🧊	3	manual
 冰上溜石	🥌	3	cldr
 冰上运动	⛸️	3	llm
 冰冷	🧊	3	cldr
