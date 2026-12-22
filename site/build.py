@@ -9,6 +9,7 @@ Scripts/release_version.py and the Android repository's releases. Only versions,
 """
 
 import argparse
+import hashlib
 import html
 import importlib.util
 import json
@@ -408,6 +409,11 @@ class Site:
     def url(self, path=""):
         return self.base + path
 
+    def asset(self, name):
+        """A static file's address with its content's hash, so a page never runs with a cached older file."""
+        digest = hashlib.sha256((SITE / "static" / name).read_bytes()).hexdigest()[:10]
+        return f"{self.url(name)}?v={digest}"
+
     def write(self, path, text):
         target = self.out / path / "index.html" if not path.endswith(".html") else self.out / path
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -460,8 +466,8 @@ class Site:
 {alternates}
 <link rel="icon" href="{self.url('logo.svg')}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{self.url('apple-touch-icon.png')}">
-<link rel="stylesheet" href="{self.url('style.css')}">
-<script src="{self.url('site.js')}" defer></script>
+<link rel="stylesheet" href="{self.asset('style.css')}">
+<script src="{self.asset('site.js')}" defer></script>
 </head>
 <body class="page-{key}">
 <header class="site-header">
@@ -1077,9 +1083,9 @@ class Site:
 {alternates}
 <link rel="icon" href="{self.url('logo.svg')}" type="image/svg+xml">
 <link rel="apple-touch-icon" href="{self.url('apple-touch-icon.png')}">
-<link rel="stylesheet" href="{self.url('style.css')}">
+<link rel="stylesheet" href="{self.asset('style.css')}">
 {redirect}
-<script src="{self.url('site.js')}" defer></script>
+<script src="{self.asset('site.js')}" defer></script>
 </head>
 <body class="chooser">
 <main>
