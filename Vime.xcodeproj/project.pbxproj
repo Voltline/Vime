@@ -389,7 +389,7 @@
 			shellPath = /bin/sh;
 			shellScript = (
 				"if [ \"$CONFIGURATION\" = Release ]; then",
-				"    /usr/bin/python3 \"$SRCROOT/Scripts/validate_model_resources.py\" --resources \"$SRCROOT/Shared/Resources\"",
+				"    /usr/bin/python3 \"$SRCROOT/Scripts/validate_model_resources.py\" --resources \"$SRCROOT/Shared/Resources\" || exit 1",
 				"fi",
 				"# Eval builds (Scripts/eval.sh) add VIME_EVAL; an archive must never carry it.",
 				"case \" $SWIFT_ACTIVE_COMPILATION_CONDITIONS $OTHER_SWIFT_FLAGS \" in",
@@ -411,7 +411,7 @@
 			shellPath = /bin/sh;
 			shellScript = (
 				"if [ \"$CONFIGURATION\" = Release ]; then",
-				"    /usr/bin/python3 \"$SRCROOT/Scripts/validate_model_resources.py\" --resources \"$SRCROOT/Shared/Resources\"",
+				"    /usr/bin/python3 \"$SRCROOT/Scripts/validate_model_resources.py\" --resources \"$SRCROOT/Shared/Resources\" || exit 1",
 				"fi",
 				"# Eval builds (Scripts/eval.sh) add VIME_EVAL; an archive must never carry it.",
 				"case \" $SWIFT_ACTIVE_COMPILATION_CONDITIONS $OTHER_SWIFT_FLAGS \" in",
