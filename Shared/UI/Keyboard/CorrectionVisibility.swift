@@ -1,4 +1,4 @@
-@_spi(M8Survey) import VimeCore
+@_spi(Personalization) import VimeCore
 import UIKit
 
 /// Credit a skip only for a stable, fully visible correction in the same input field.
@@ -35,7 +35,7 @@ import UIKit
     }
 
     private func active(_ session: ChineseInputSession) -> Bool {
-        return session.observesTrialCorrections
+        return session.watchesCorrections
     }
 
     func schedule(_ view: KeyboardView) {
@@ -58,8 +58,7 @@ import UIKit
             do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
             guard self.current == token, self.active(session), self.allowedField?() == doc,
                   view.candidateScroll.contentOffset == origin, self.visibleIndices(view) == initial,
-                  case .list(_, let items) = session.shadowMenu(for: token) else { return }
-            guard let slot = M8MenuBreakdown(items, visible: initial).slot, initial.contains(slot) else { return }
+                  let slot = session.skippableCorrection(for: token), initial.contains(slot) else { return }
             self.field = doc
             self.visible = initial
             self.offset = origin
@@ -71,10 +70,9 @@ import UIKit
         guard let field, allowedField?() == field,
               view.displayedCandidates.first?.selectionToken == current,
               let session = view.session as? ChineseInputSession, active(session),
-              session.shadowMenu(for: token) != nil,
               let i = view.displayedCandidates.firstIndex(where: { $0.selectionToken == token }),
               offset == view.candidateScroll.contentOffset, visible.contains(i),
               visibleIndices(view) == visible else { return }
-        session.trialTap(token, visible: visible)
+        session.willChoose(token, visible: visible)
     }
 }

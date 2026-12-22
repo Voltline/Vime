@@ -167,7 +167,7 @@ class KeyboardViewController: UIInputViewController {
             default: return id
             }
         }
-        keyboard.configureTrial(keyboard.session)
+        keyboard.configurePersonalization(keyboard.session)
         if Self.compensatesHostPadding {
             let own = Bundle.main.bundleIdentifier ?? ""
             let snapshot = keyboardPreferencesSnapshot()

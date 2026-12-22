@@ -1,7 +1,7 @@
-# Semantic nomination table (M8 trial)
+# Semantic nomination table
 
 `Shared/Resources/VimeSemanticZh.bin` holds one 64-dimensional direction per
-word for the M8 trial "按兴趣推荐简拼词" (off by default). The
+word for the option "按兴趣推荐简拼词" (off by default). The
 engine reads it mapped (`ChineseSemanticTable`); nothing runs per word while
 typing.
 

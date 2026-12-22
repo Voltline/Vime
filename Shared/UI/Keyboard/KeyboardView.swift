@@ -1,4 +1,4 @@
-@_spi(M8Survey) import VimeCore
+@_spi(Personalization) import VimeCore
 import UIKit
 
 final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate {
@@ -59,27 +59,34 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         }
     }
     var canUndoLineDeletion = false { didSet { if oldValue != canUndoLineDeletion { refresh() } } }
-    func configureTrial(_ target: any KeyboardInputSession) {
+    private var adoptedTrial = false
+
+    /// The keyboard alone sets `allowedField`, so a preview in the app learns nothing.
+    func configurePersonalization(_ target: any KeyboardInputSession) {
         guard let input = target as? ChineseInputSession, correctionVisibility.allowedField != nil,
               let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: KeyboardPreferences.appGroup)
         else { return }
         let store = preferences.store
-        // The larger collocation memory is standard now, so its switch is gone.
-        // Keyboards that had it on keep using the memory it filled.
-        input.configureTrial(cache: store.bool(forKey: "m8.active.cache"),
-            spelling: store.bool(forKey: "m8.active.spelling"),
-            corrections: store.bool(forKey: "m8.active.corrections"),
-            semantic: store.bool(forKey: "m8.active.semantic"),
+        let directory = group.appendingPathComponent(PersonalizationMetrics.folder, isDirectory: true)
+        preferences.migratePersonalization()
+        if !adoptedTrial {
+            adoptedTrial = true
+            ChinesePersonalRankingCache.shared.adoptTrial(in: directory, resetID: preferences.snapshot.learningResetID)
+        }
+        input.configurePersonalization(spelling: preferences.personalizesSpelling,
+            corrections: preferences.personalizesCorrections, semantic: preferences.personalizesSemantic,
             resetID: preferences.snapshot.learningResetID,
             semanticClearID: store.string(forKey: ChineseInputSession.semanticClearKey), defaults: store,
-            directory: group.appendingPathComponent("M8Trial-v1", isDirectory: true),
-            field: { [weak self] in self?.correctionVisibility.allowedField?() })
+            directory: directory, field: { [weak self] in self?.correctionVisibility.allowedField?() })
     }
 
     func reloadPreferences() {
-        configureTrial(session)
+        configurePersonalization(session)
         let next = preferences.snapshot
         let previous = appliedPreferences
+        if previous == nil || next.learningResetID != previous?.learningResetID {
+            ChinesePersonalRankingCache.shared.applyResetIfNeeded(resetID: next.learningResetID)
+        }
         guard next != previous else { return }
         appliedPreferences = next
         keyLayout = next.keyLayout
@@ -120,7 +127,6 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         session.setSpecialConversionFormats(date: next.chineseDateFormat, time: next.chineseTimeFormat)
         applyNeuralRetry()
         if next.learningResetID != previous?.learningResetID {
-            ChinesePersonalRankingCache.shared.applyResetIfNeeded(resetID: next.learningResetID)
             KoreanPersonalLearningStore.shared.applyResetIfNeeded(resetID: next.learningResetID)
             session.reset()
             session.prepareForInput()
@@ -285,7 +291,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
 
     /// Connects a session to this view and applies the current preferences.
     private func bind(_ session: any KeyboardInputSession) {
-        configureTrial(session)
+        configurePersonalization(session)
         session.setCandidatePresentationPreparation { KeyboardCandidateTextMetrics.prepare($0, first: $1) }
         session.updateIntelligence(ranking: preferences.candidateRanking, suggestionsEnabled: preferences.phraseSuggestions)
         session.setUndoesCommitOnBackspace(preferences.undoConversionOnBackspace)
