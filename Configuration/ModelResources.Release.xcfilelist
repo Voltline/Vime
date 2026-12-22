@@ -19,3 +19,4 @@ $(SRCROOT)/Shared/Resources/TinyJapaneseV6KVBatchV4FP32KVINT8.mlmodelc/metadata.
 $(SRCROOT)/Shared/Resources/TinyJapaneseV6KVBatchV4FP32KVINT8.mlmodelc/model.mil
 $(SRCROOT)/Shared/Resources/TinyJapaneseV6KVBatchV4FP32KVINT8.mlmodelc/weights
 $(SRCROOT)/Shared/Resources/TinyJapaneseV6KVBatchV4FP32KVINT8.mlmodelc/weights/weight.bin
+$(SRCROOT)/Shared/Resources/VimeSemanticZh.bin
