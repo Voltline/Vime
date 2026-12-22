@@ -159,15 +159,6 @@ h3 { font-size: 1.08rem; margin: 0 0 0.5rem; }
 .steps li { padding-left: 4px; }
 .more { font-weight: 600; }
 
-/* Screenshots */
-.phone {
-  padding: 9px;
-  border-radius: 46px;
-  background: #101318;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08) inset, 0 30px 60px rgba(30, 60, 120, 0.18), 0 6px 16px rgba(21, 24, 29, 0.12);
-}
-.phone img { display: block; width: 100%; height: auto; border-radius: 37px; }
-
 /* Home page: a scroll story. Without script, on narrow screens or with
    reduced motion every scene is a plain section; site.js adds .story-on to
    <html> to pin the scenes and drive them with --p, each scene's scroll
@@ -189,7 +180,8 @@ h3 { font-size: 1.08rem; margin: 0 0 0.5rem; }
 .story-on .scene { position: relative; }
 .story-on .stick { position: sticky; top: 0; height: 100vh; height: 100dvh; padding: var(--head, 60px) 32px 0; overflow: hidden; }
 
-/* Hero: the logo draws itself, then the phone rises over it. */
+/* Hero: the logo draws itself, then the page scrolls the phone over it.
+   Apple's device pictures are used as supplied: no shadow, scaling or motion. */
 .scene-hero {
   background:
     radial-gradient(50% 45% at 50% 30%, rgba(36, 116, 245, 0.13), transparent 70%),
@@ -204,26 +196,18 @@ h3 { font-size: 1.08rem; margin: 0 0 0.5rem; }
 .scene-hero h1 { font-size: clamp(3.5rem, 9vw, 5.5rem); line-height: 1; letter-spacing: -0.04em; margin: 22px 0 0; }
 .scene-hero .tagline { font-size: clamp(1.2rem, 2.4vw, 1.75rem); color: var(--muted); margin: 16px 0 28px; }
 .scene-hero .buttons { justify-content: center; }
-.hero-phone { width: min(280px, 64vw); margin-top: 48px; }
+.hero-phone { width: min(300px, 76vw); margin: 0 auto; padding-bottom: 80px; }
+.hero-phone img, .phones img { display: block; width: 100%; height: auto; }
 
-.story-on .scene-hero { height: 200vh; }
+.story-on .scene-hero { --rest: min(220px, 26vh); }
 .story-on .scene-hero .stick { justify-content: flex-start; padding-top: calc(var(--head, 60px) + max(36px, 8vh)); }
 .story-on .hero-mark { transform: translateY(calc(var(--p, 0) * -90px)) scale(calc(1 - var(--p, 0) * 0.55)); }
 .story-on .scene-hero :is(.hero-mark, h1, .tagline, .buttons) { opacity: calc(1 - var(--p, 0) * 1.6); }
 .story-on .scene-hero h1 { font-size: calc(min(88px, 22vw) - var(--p, 0) * 30px); }
-.story-on .hero-phone {
-  --rest: min(220px, 26vh);
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  width: min(300px, 76vw);
-  margin: 0;
-  transform-origin: 50% 0;
-  transform: translate(-50%, calc(-1 * (var(--rest) + var(--p, 0) * (100vh - var(--head, 60px) - 50px - var(--rest))))) scale(calc(0.86 + var(--p, 0) * 0.14));
-}
+.story-on .hero-phone { position: relative; margin-top: calc(-1 * var(--rest)); }
 .story-on .page-home .brand span { opacity: var(--brand, 1); }
 
-/* Languages: the list on the left, the keyboard on the right. */
+/* Languages: the list on the left, the phone on the right. */
 .scene-langs { background: #000; color: #f5f5f7; }
 .scene-langs .stick { flex-direction: row; gap: clamp(40px, 8vw, 96px); text-align: left; }
 .langs-text { flex: 0 1 520px; }
@@ -238,34 +222,15 @@ h3 { font-size: 1.08rem; margin: 0 0 0.5rem; }
 .story-on [data-active="0"] li:nth-child(1) p, .story-on [data-active="1"] li:nth-child(2) p,
 .story-on [data-active="2"] li:nth-child(3) p, .story-on [data-active="3"] li:nth-child(4) p { max-height: 6em; }
 
-.mock {
-  flex: 0 0 auto;
-  width: 300px;
-  height: 620px;
-  border-radius: 52px;
-  border: 10px solid #3a3a3c;
-  background: #1c1c1e;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  box-shadow: 0 40px 80px rgba(0, 0, 0, 0.5);
-}
-.kb { display: none; }
-[data-active="0"] .kb[data-index="0"], [data-active="1"] .kb[data-index="1"],
-[data-active="2"] .kb[data-index="2"], [data-active="3"] .kb[data-index="3"] { display: block; animation: fade 0.35s ease both; }
+/* The four pictures share one device, so only its screen seems to change: the
+   next one fades in on top and the last one goes once it is covered. */
+.phones { flex: 0 0 auto; width: 300px; display: grid; }
+.phones img { grid-area: 1 / 1; opacity: 0; transition: opacity 0s 0.3s; }
+[data-active="0"] .phones img:nth-child(1), [data-active="1"] .phones img:nth-child(2),
+[data-active="2"] .phones img:nth-child(3), [data-active="3"] .phones img:nth-child(4) { opacity: 1; z-index: 1; transition: opacity 0.3s; }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
-.kb-text { padding: 18px 16px 10px; font-size: 20px; }
-.kb-text i, .typed i { display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -0.12em; background: #2997ff; animation: blink 1s steps(1) infinite; }
+.typed i { display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -0.12em; background: #2997ff; animation: blink 1s steps(1) infinite; }
 @keyframes blink { 50% { opacity: 0; } }
-.kb-cands { display: flex; gap: 10px; padding: 8px 16px; background: #2c2c2e; font-size: 16px; white-space: nowrap; overflow: hidden; }
-.kb-cands span { padding: 3px 8px; border-radius: 7px; }
-.kb-cands span:first-child { background: rgba(41, 151, 255, 0.3); }
-.kb-keys { padding: 10px 8px 22px; background: #2c2c2e; display: grid; gap: 8px; }
-.kb-row { display: flex; gap: 5px; }
-.kb-row span { flex: 1; height: 40px; border-radius: 7px; background: #4a4a4d; display: flex; align-items: center; justify-content: center; font-size: 16px; }
-.kb-row .fn { flex: 0 0 52px; background: #3a3a3c; font-size: 13px; }
-.kb-row .space { color: #2997ff; font-size: 14px; font-weight: 600; }
 .story-on .scene-langs { height: 400vh; }
 
 /* Typing: the keys scrub with the scroll, then the sentence settles. */
@@ -360,7 +325,7 @@ h3 { font-size: 1.08rem; margin: 0 0 0.5rem; }
   .story-on .scene-zero { background: #000; color: #f5f5f7; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero-mark .logo, .vstroke, .vbar, .kb, .kb-text i, .typed i { animation: none; }
+  .hero-mark .logo, .vstroke, .vbar, .typed i { animation: none; }
 }
 
 /* Pages */
@@ -736,8 +701,16 @@ tr:last-child td { border-bottom: 0; }
   .story-on [data-active="0"] li:nth-child(1), .story-on [data-active="1"] li:nth-child(2),
   .story-on [data-active="2"] li:nth-child(3), .story-on [data-active="3"] li:nth-child(4) { display: block; animation: fade 0.35s ease both; }
   .story-on .langs p { min-height: 3.4em; }
-  .story-on .mock { transform: scale(0.72); margin: -87px -42px; }
+  .story-on .phones { width: min(216px, 60vw, 26vh + 40px); min-width: 200px; }
   .story-on .scene-skins h2 { font-size: 2.2rem; }
+}
+
+/* Short phones: room for the whole device under the language. */
+@media (max-width: 820px) and (max-height: 700px) {
+  .story-on .scene-langs .stick { gap: 8px; }
+  .story-on .scene-langs .kicker { display: none; }
+  .story-on .langs h3 { font-size: 1.5rem; }
+  .story-on .langs p { font-size: 0.9rem; margin-top: 2px; min-height: 0; }
 }
 
 @media (max-width: 600px) {
@@ -751,8 +724,6 @@ tr:last-child td { border-bottom: 0; }
   .language { order: 2; margin-left: auto; }
   .language summary span { display: none; }
   .site-nav { order: 3; flex-basis: 100%; margin: 6px 0 8px -12px; overflow-x: auto; scrollbar-width: none; }
-  .phone { padding: 7px; border-radius: 38px; }
-  .phone img { border-radius: 31px; }
   .card { padding: 20px; border-radius: 18px; }
   .page { padding-top: 28px; }
   .page > h1 { font-size: 1.8rem; }
@@ -760,5 +731,8 @@ tr:last-child td { border-bottom: 0; }
   .button { flex: 1 1 100%; justify-content: center; }
   .skin { width: 260px; height: 180px; padding: 18px; }
   .skin-keys i { height: 20px; }
-  .mock { transform: scale(0.85); margin: -46px 0; }
+  .phones { width: 255px; }
+  /* The buttons stack here, so the phone comes after them, not over them. */
+  .story-on .scene-hero .stick { position: relative; height: auto; padding-top: 56px; padding-bottom: 48px; overflow: visible; }
+  .story-on .hero-phone { margin-top: 0; }
 }

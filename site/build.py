@@ -311,27 +311,19 @@ def android_privacy_policies(titles):
     return policies
 
 
-# Home page screenshots, captured from the app on an iPhone simulator and
-# scaled to SHOT_SIZE. A shot of the app's own screens has one file per
-# language, <name>.<language>.jpg; a keyboard shot is one <name>.jpg for all.
-
-SHOTS = SITE / "static" / "shots"
-SHOT_SIZE = (600, 1304)
+# Home page screenshots, captured from the app on an iPhone simulator and set
+# in Apple's own iPhone bezel, scaled to SHOT_SIZE. Apple asks for the device as
+# supplied: no shadow, tilt, crop or motion of its own. The bezel file itself
+# must not be redistributed, so only the finished pictures are kept here.
+# hero.<language>.webp is the page's language; type.<language>.webp shows each
+# of STORY_LANGUAGES, in the order of story.langs.
+SHOT_SIZE = (675, 1380)
+STORY_LANGUAGES = ["ja", "zh", "ko", "en"]
 
 # The logo, drawn inline so the home page can animate its stroke.
 LOGO_TILE = ("M64.2 0c12.5 0 18.8 0 23.6 2.4a22.4 22.4 0 0 1 9.8 9.8c2.4 4.8 2.4 11 2.4 23.6v28.4c0 12.5 0 18.8-2.4"
              " 23.6a22.4 22.4 0 0 1-9.8 9.8c-4.8 2.4-11 2.4-23.6 2.4H35.8c-12.5 0-18.8 0-23.6-2.4a22.4 22.4 0 0 1-9.8"
              "-9.8C0 83 0 76.7 0 64.2V35.8c0-12.5 0-18.8 2.4-23.6a22.4 22.4 0 0 1 9.8-9.8C17 0 23.3 0 35.8 0Z")
-
-# What the phone in the language section shows for each language, in the
-# order of story.langs: text being typed, candidates and the key rows.
-QWERTY = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
-LANGUAGE_DEMOS = [
-    ("きょうはいいてんき", ["今日はいい天気", "今日は良い天気"], ["あかさ", "たなは", "まやら", "゛わ、"], "空白"),
-    ("jintian tianqi", ["今天天气", "今天", "金田"], QWERTY, "中文"),
-    ("한국ㅇ", ["한국어", "한국인", "한국"], ["ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔ", "ㅁㄴㅇㄹㅎㅗㅓㅏㅣ", "ㅋㅌㅊㅍㅠㅜㅡ"], "한국어"),
-    ("hello", ["hello", "help", "hell"], QWERTY, "English"),
-]
 
 # Built-in skins as KeyboardTheme draws them: board, keys, accent, text.
 SKINS = [
@@ -495,6 +487,7 @@ class Site:
 <a href="https://github.com/{REPOSITORY}" rel="noopener">GitHub</a>
 </nav>
 <p>© Voltline · {html.escape(footer['license'])} {html.escape(footer['notrack'])}</p>
+<p>{html.escape(footer['apple'])}</p>
 </div>
 </footer>
 </body>
@@ -532,18 +525,9 @@ class Site:
         buttons = f'<div class="buttons">{"".join(buttons)}</div>'
         platforms = self.platforms(code)
 
-        def keyboard(typed, candidates, rows, space):
-            keys = "".join('<div class="kb-row">' + "".join(f"<span>{esc(key)}</span>" for key in row) + "</div>"
-                           for row in rows)
-            return (f'<div class="kb-text">{esc(typed)}<i></i></div>'
-                    f'<div class="kb-cands">{"".join(f"<span>{esc(c)}</span>" for c in candidates)}</div>'
-                    f'<div class="kb-keys">{keys}<div class="kb-row"><span class="fn">123</span>'
-                    f'<span class="space">{esc(space)}</span></div></div>')
-
         languages = "".join(
             f'<li><h3>{esc(item["name"])}</h3><p>{esc(item["text"])}</p></li>' for item in story["langs"])
-        boards = "".join(f'<div class="kb" data-index="{index}">{keyboard(*demo)}</div>'
-                         for index, demo in enumerate(LANGUAGE_DEMOS))
+        phones = "".join(self.shot(f"type.{name}") for name in STORY_LANGUAGES)
         demo = story["demo"]
         script = json.dumps({key: demo[key] for key in ("keys", "steps", "final")}, ensure_ascii=False)
         mark = (f'<span class="mark" title="{esc(demo["mark"])}">{self.logo(24, demo["mark"])}</span>'
@@ -564,8 +548,8 @@ class Site:
 <h1>Vime</h1>
 <p class="tagline">{esc(story['tagline'])}</p>
 {buttons}
-<div class="hero-phone">{self.shot("hero", code, eager=True)}</div>
 </div>
+<div class="hero-phone">{self.shot(f"hero.{LANGUAGES[code][0]}", eager=True)}</div>
 </section>
 <section class="scene scene-langs" data-scene="langs" data-active="0">
 <div class="stick">
@@ -573,7 +557,7 @@ class Site:
 <p class="kicker">{esc(story['langs_kicker'])}</p>
 <ol class="langs">{languages}</ol>
 </div>
-<div class="mock" aria-hidden="true">{boards}</div>
+<div class="phones" aria-hidden="true">{phones}</div>
 </div>
 </section>
 <section class="scene scene-type" data-scene="type">
@@ -636,13 +620,11 @@ class Site:
 <div class="platform"><h3>{esc(story['android_title'])}</h3><p>{esc(story['android_text'])}{version}</p><div class="buttons">{''.join(android)}</div></div>
 </div>"""
 
-    def shot(self, name, code, eager=False):
-        """A screenshot in a phone frame; the text beside it says what it shows."""
-        localized = f"{name}.{LANGUAGES[code][0]}.jpg"
-        file = localized if (SHOTS / localized).exists() else f"{name}.jpg"
+    def shot(self, name, eager=False):
+        """A screenshot in an iPhone; the text beside it says what it shows."""
         loading = "" if eager else ' loading="lazy"'
-        return (f'<div class="phone"><img src="{self.url("shots/" + file)}" alt="" width="{SHOT_SIZE[0]}"'
-                f' height="{SHOT_SIZE[1]}"{loading} decoding="async"></div>')
+        return (f'<img src="{self.url(f"shots/{name}.webp")}" alt="" width="{SHOT_SIZE[0]}"'
+                f' height="{SHOT_SIZE[1]}"{loading} decoding="async">')
 
     def chips(self, code):
         """A short version summary under the hero buttons, linking to the status section."""
@@ -785,12 +767,15 @@ class Site:
         latest = (f'<p class="muted">{"<br>".join(versions)}</p>' if versions
                   else f'<p class="muted">{esc(text["none"])}</p>')
 
+        # Only while there is nothing but betas.
+        badge = f' <span class="badge">{esc(text["badge"])}</span>' if "beta" in android and "stable" not in android else ""
+
         def items(key, tag="ul"):
             return f'<{tag}>' + "".join(f"<li>{inline(item)}</li>" for item in text[key]) + f'</{tag}>'
 
         main = f"""
 <div class="wrap page android">
-<h1>{esc(text['title'])} <span class="badge">{esc(text['badge'])}</span></h1>
+<h1>{esc(text['title'])}{badge}</h1>
 <p class="lead">{esc(text['lead'])}</p>
 <div class="buttons">{''.join(buttons)}</div>
 {latest}
