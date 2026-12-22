@@ -785,12 +785,15 @@ class Site:
         latest = (f'<p class="muted">{"<br>".join(versions)}</p>' if versions
                   else f'<p class="muted">{esc(text["none"])}</p>')
 
+        # Only while there is nothing but betas.
+        badge = f' <span class="badge">{esc(text["badge"])}</span>' if "beta" in android and "stable" not in android else ""
+
         def items(key, tag="ul"):
             return f'<{tag}>' + "".join(f"<li>{inline(item)}</li>" for item in text[key]) + f'</{tag}>'
 
         main = f"""
 <div class="wrap page android">
-<h1>{esc(text['title'])} <span class="badge">{esc(text['badge'])}</span></h1>
+<h1>{esc(text['title'])}{badge}</h1>
 <p class="lead">{esc(text['lead'])}</p>
 <div class="buttons">{''.join(buttons)}</div>
 {latest}

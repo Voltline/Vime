@@ -144,13 +144,13 @@
     "title": "Vime for Android",
     "badge": "Beta",
     "description": "Vime for Android shares the offline input engine of the iOS app and has nearly all of its features.",
-    "lead": "The same input engine as the iOS app, for Japanese, Chinese, Korean and English: conversion, correction, learning and suggestions all happen on the device. It has nearly all of the iOS app's features and is in beta.",
+    "lead": "The same input engine as the iOS app, for Japanese, Chinese, Korean and English: conversion, correction, learning and suggestions all happen on the device. It has nearly all of the iOS app's features.",
     "download": "Download the APK",
     "releases": "All versions",
     "source": "View source",
     "latest": "Latest version",
     "prerelease": "Latest beta",
-    "none": "No APK has been published yet. Once the first beta is out, you can download it here.",
+    "none": "The latest version could not be loaded. Get the APK from All versions.",
     "ready_title": "Features",
     "ready": [
       "**Japanese**: a romaji keyboard or kana flick input, with segment conversion, live conversion and the English source of katakana loanwords.",
@@ -371,7 +371,7 @@
     "report_source": "LaTeX source",
     "report_meta": "PDF · 9 pages · 2026-12-22",
     "status_title": "Where it's used",
-    "status": "The models shipped with Vime iOS 1.6. The engine began inside the iOS app and became its own repository after 1.6. The Android beta already uses it; the iOS app will switch in a later version.",
+    "status": "The models shipped with Vime iOS 1.6. The engine began inside the iOS app and became its own repository after 1.6. The Android app already uses it; the iOS app will switch in a later version.",
     "thanks_title": "Built on",
     "can": [
       {
