@@ -14,10 +14,11 @@ fingerprint does not match the bundled files. The trial then nominates nothing
 and every list stays as Rime and the model ordered it.
 
 ```bash
-ENGINE=~/Documents/Sources/Vime-Engine-ios PYTHON=/path/to/python-with-numpy bash Scripts/Semantic/build.sh
+ENGINE=Packages/VimeEngine PYTHON=/path/to/python-with-numpy bash Scripts/Semantic/build.sh
 ```
 
 `ENGINE` must be the pinned revision, built with `swift build --build-tests`.
+`Scripts/prepare_engine.sh` puts that revision at `Packages/VimeEngine`.
 On an M-series Mac the run takes under a minute.
 
 ## Steps

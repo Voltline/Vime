@@ -63,12 +63,12 @@
 # It carries VIME_DEVICE_BUILD like install_device.sh builds, so the keyboard
 # looks the same; reinstall with install_device.sh to get the app back.
 #
-# --mac runs headless on this Mac, no phone: the engine checkout at
-# VIME_ENGINE_DIR (default ../Vime-Engine-ios) builds its tests with VIME_EVAL
-# into .build/eval, and VIME_EVAL_MAC_SHARDS (default 4) test processes run the
-# same eval entry the phone runs, on the app's Shared/Resources. It runs the
-# engine as checked out there, so a branch can be measured before the app pins
-# it; it warns when that is not the pinned commit. Use it for what the engine
+# --mac runs headless on this Mac, no phone: the pinned engine, which
+# prepare_engine.sh fetches when it is missing, builds its tests with VIME_EVAL
+# into its .build/eval, and VIME_EVAL_MAC_SHARDS (default 4) test processes run the
+# same eval entry the phone runs, on the app's Shared/Resources. Set
+# VIME_ENGINE_DIR to an engine checkout to measure a branch before the app pins
+# it; the script warns when that is not the pinned commit. Use it for what the engine
 # outputs (rankings, corrections, accuracy); timing questions stay on phones.
 #
 # Only results from phones count for timing. --sim runs on one leased simulator to check
@@ -254,7 +254,12 @@ per=$(( (total + ${#devices[@]} - 1) / ${#devices[@]} ))
 echo "eval $preset -> $run: $total cases x $variant_count variant(s) on ${#devices[@]} device(s), about $(python3 Scripts/eval_report.py estimate $(( total * variant_count )) "${#devices[@]}") min plus build" >&2
 
 if [ "$mac" = 1 ]; then
-    engine=$(cd "${VIME_ENGINE_DIR:-../Vime-Engine-ios}" && pwd)
+    if [ -n "${VIME_ENGINE_DIR:-}" ]; then
+        engine=$(cd "$VIME_ENGINE_DIR" && pwd -P)
+    else
+        Scripts/prepare_engine.sh >&2
+        engine=$(cd Packages/VimeEngine && pwd -P)
+    fi
     pinned=$(python3 Scripts/engine_pin.py | awk '{print $2}')
     head=$(git -C "$engine" rev-parse HEAD)
     [ "$head" = "$pinned" ] || echo "note: the engine at $engine is $(git -C "$engine" log --oneline -1 HEAD), not the pinned ${pinned:0:7}" >&2

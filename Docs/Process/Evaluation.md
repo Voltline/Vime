@@ -49,7 +49,7 @@
 
 ## Mac 无头测评（`--mac`）
 
-引擎输出类的问题（排序、纠错、准确率）先在 Mac 上跑，不占手机：`eval.sh PRESET LABEL --mac`。它在 `VIME_ENGINE_DIR`（默认 `../Vime-Engine-ios`）里带 `VIME_EVAL` 编译引擎测试，放在 `.build/eval`，再起 `VIME_EVAL_MAC_SHARDS` 个（默认 4 个）测试进程，跑和手机上同一个测评入口，资源用应用的 `Shared/Resources`。跑的是那个目录里当前签出的引擎，所以引擎分支不用先改 pin 就能测；和 pin 不一致或有未提交改动时会提示。
+引擎输出类的问题（排序、纠错、准确率）先在 Mac 上跑，不占手机：`eval.sh PRESET LABEL --mac`。它默认用 `prepare_engine.sh` 取得固定版本的引擎，带 `VIME_EVAL` 编译引擎测试，放在引擎目录的 `.build/eval`，再起 `VIME_EVAL_MAC_SHARDS` 个（默认 4 个）测试进程，跑和手机上同一个测评入口，资源用应用的 `Shared/Resources`。要在改 pin 之前测引擎分支，用 `VIME_ENGINE_DIR` 指定那份引擎源码；和 pin 不一致或有未提交改动时会提示。
 
 - 速度：holdout 820 题 8 个进程约 3 分钟。
 - 和真机对照（2026-12-19，holdout 前 200 题，阈值 0.1）：首选 199/200 一致，误纠率相同。
