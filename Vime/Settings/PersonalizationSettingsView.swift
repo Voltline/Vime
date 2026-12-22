@@ -1,4 +1,4 @@
-@_spi(M8Survey) import VimeCore
+@_spi(Personalization) import VimeCore
 import SwiftUI
 
 /// Optional learning for Chinese input, one level below 转换与联想.
@@ -46,7 +46,7 @@ struct PersonalizationSettingsView: View {
 /// Running totals of what the options above did. Numbers only, no text.
 struct PersonalizationStatsView: View {
     @Environment(\.scenePhase) private var phase
-    @State private var stats: M8TrialMetrics?
+    @State private var stats: PersonalizationMetrics?
 
     var body: some View {
         List {
@@ -59,7 +59,7 @@ struct PersonalizationStatsView: View {
         .refreshable { refresh() }
     }
 
-    @ViewBuilder private func sections(_ s: M8TrialMetrics) -> some View {
+    @ViewBuilder private func sections(_ s: PersonalizationMetrics) -> some View {
         Section {
             LabeledContent("累计保留的输入") {
                 Text(s[.kept].formatted()).font(.title2.bold()).monospacedDigit()
@@ -123,6 +123,6 @@ struct PersonalizationStatsView: View {
 
     private func refresh() {
         let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: KeyboardPreferences.appGroup)
-        stats = group.flatMap { try? M8TrialMetrics.read(directory: $0.appendingPathComponent("M8Trial-v1")) }
+        stats = group.flatMap { try? PersonalizationMetrics.read(directory: $0.appendingPathComponent(PersonalizationMetrics.folder)) }
     }
 }

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Rebuilds Shared/Resources/VimeSemanticZh.bin, the M8 semantic nomination
+# Rebuilds Shared/Resources/VimeSemanticZh.bin, the semantic nomination
 # table, whenever the Chinese model or tokenizer changes (the engine refuses
 # a table built for other model files). See README.md.
 # Usage: ENGINE=/path/to/Vime-Engine [PYTHON=python-with-numpy] bash Scripts/Semantic/build.sh

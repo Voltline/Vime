@@ -117,10 +117,10 @@ final class ChineseCandidateCharacterTests: XCTestCase {
     }
 }
 
-@_spi(M8Survey) @testable import VimeCore
+@_spi(Personalization) @testable import VimeCore
 
 extension ChineseCandidateCharacterTests {
-    func testActiveTrialSettingsAndRollback() throws {
+    func testPersonalizationSettingsAndRollback() throws {
         let store = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
         let prefs = KeyboardPreferences(defaults: store)
         let input = try session()
@@ -128,16 +128,16 @@ extension ChineseCandidateCharacterTests {
                                     session: input, preferences: prefs)
         keyboard.correctionVisibility.allowedField = { "session" }
         keyboard.reloadPreferences()
-        XCTAssertFalse(input.observesTrialCorrections)
-        store.set(true, forKey: "m8.active.corrections")
+        XCTAssertFalse(input.watchesCorrections)
+        store.set(true, forKey: KeyboardPreferences.personalizationCorrectionsKey)
         keyboard.reloadPreferences()
-        XCTAssertTrue(input.observesTrialCorrections)
-        store.set(false, forKey: "m8.active.corrections")
+        XCTAssertTrue(input.watchesCorrections)
+        store.set(false, forKey: KeyboardPreferences.personalizationCorrectionsKey)
         keyboard.reloadPreferences()
-        XCTAssertFalse(input.observesTrialCorrections)
+        XCTAssertFalse(input.watchesCorrections)
     }
 
-    func testSemanticTrialSwitchAndClearKeepOtherLearning() throws {
+    func testInterestSwitchAndClearKeepOtherLearning() throws {
         let store = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
         let prefs = KeyboardPreferences(defaults: store)
         let input = try session()
@@ -145,10 +145,10 @@ extension ChineseCandidateCharacterTests {
                                     session: input, preferences: prefs)
         keyboard.correctionVisibility.allowedField = { "session" }
         keyboard.reloadPreferences()
-        XCTAssertFalse(input.observesTrialSemantic.on)
-        store.set(true, forKey: "m8.active.semantic")
+        XCTAssertFalse(input.semanticOption.on)
+        store.set(true, forKey: KeyboardPreferences.personalizationSemanticKey)
         keyboard.reloadPreferences()
-        XCTAssertTrue(input.observesTrialSemantic.on)
+        XCTAssertTrue(input.semanticOption.on)
         // The clear button removes the profile alone and reaches a running keyboard.
         store.set(Data([1]), forKey: "m8.semantic.profile.v1")
         store.set(Data([2]), forKey: "m8.active.forms.v1")
@@ -156,10 +156,10 @@ extension ChineseCandidateCharacterTests {
         XCTAssertNil(store.data(forKey: "m8.semantic.profile.v1"))
         XCTAssertEqual(store.data(forKey: "m8.active.forms.v1"), Data([2]))
         keyboard.reloadPreferences()
-        XCTAssertNotNil(input.observesTrialSemantic.clearID)
-        XCTAssertEqual(input.observesTrialSemantic.clearID, store.string(forKey: ChineseInputSession.semanticClearKey))
-        store.set(false, forKey: "m8.active.semantic")
+        XCTAssertNotNil(input.semanticOption.clearID)
+        XCTAssertEqual(input.semanticOption.clearID, store.string(forKey: ChineseInputSession.semanticClearKey))
+        store.set(false, forKey: KeyboardPreferences.personalizationSemanticKey)
         keyboard.reloadPreferences()
-        XCTAssertFalse(input.observesTrialSemantic.on)
+        XCTAssertFalse(input.semanticOption.on)
     }
 }
