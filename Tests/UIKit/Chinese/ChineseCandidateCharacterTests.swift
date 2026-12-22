@@ -116,3 +116,50 @@ final class ChineseCandidateCharacterTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(characters[0].frame.width, 30)
     }
 }
+
+@_spi(M8Survey) @testable import VimeCore
+
+extension ChineseCandidateCharacterTests {
+    func testActiveTrialSettingsAndRollback() throws {
+        let store = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+        let prefs = KeyboardPreferences(defaults: store)
+        let input = try session()
+        let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 390, height: 260),
+                                    session: input, preferences: prefs)
+        keyboard.correctionVisibility.allowedField = { "session" }
+        keyboard.reloadPreferences()
+        XCTAssertFalse(input.observesTrialCorrections)
+        store.set(true, forKey: "m8.active.corrections")
+        keyboard.reloadPreferences()
+        XCTAssertTrue(input.observesTrialCorrections)
+        store.set(false, forKey: "m8.active.corrections")
+        keyboard.reloadPreferences()
+        XCTAssertFalse(input.observesTrialCorrections)
+    }
+
+    func testSemanticTrialSwitchAndClearKeepOtherLearning() throws {
+        let store = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+        let prefs = KeyboardPreferences(defaults: store)
+        let input = try session()
+        let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 390, height: 260),
+                                    session: input, preferences: prefs)
+        keyboard.correctionVisibility.allowedField = { "session" }
+        keyboard.reloadPreferences()
+        XCTAssertFalse(input.observesTrialSemantic.on)
+        store.set(true, forKey: "m8.active.semantic")
+        keyboard.reloadPreferences()
+        XCTAssertTrue(input.observesTrialSemantic.on)
+        // The clear button removes the profile alone and reaches a running keyboard.
+        store.set(Data([1]), forKey: "m8.semantic.profile.v1")
+        store.set(Data([2]), forKey: "m8.active.forms.v1")
+        ChineseInputSession.clearSemanticProfile(in: store)
+        XCTAssertNil(store.data(forKey: "m8.semantic.profile.v1"))
+        XCTAssertEqual(store.data(forKey: "m8.active.forms.v1"), Data([2]))
+        keyboard.reloadPreferences()
+        XCTAssertNotNil(input.observesTrialSemantic.clearID)
+        XCTAssertEqual(input.observesTrialSemantic.clearID, store.string(forKey: ChineseInputSession.semanticClearKey))
+        store.set(false, forKey: "m8.active.semantic")
+        keyboard.reloadPreferences()
+        XCTAssertFalse(input.observesTrialSemantic.on)
+    }
+}
