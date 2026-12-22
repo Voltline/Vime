@@ -64,6 +64,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
               let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: KeyboardPreferences.appGroup)
         else { return }
         let store = preferences.store
+        // The larger collocation memory is standard now, so its switch is gone.
+        // Keyboards that had it on keep using the memory it filled.
         input.configureTrial(cache: store.bool(forKey: "m8.active.cache"),
             spelling: store.bool(forKey: "m8.active.spelling"),
             corrections: store.bool(forKey: "m8.active.corrections"),
