@@ -7,7 +7,7 @@
     "beam": 16,
     "topk": 10,
     "finish": "keys consumed exactly, then + log P(EOS=3)",
-    "token_limit": "prompt + output < 128"
+    "token_limit": 128
   },
   "rescoring": {
     "lambda": 1.6
