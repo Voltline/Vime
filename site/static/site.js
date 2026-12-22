@@ -181,9 +181,12 @@ document.addEventListener("keydown", function (event) {
   function apply() {
     width = window.innerWidth;
     height = window.innerHeight;
+    var end = track.getBoundingClientRect().bottom;
     page.classList.remove("pinned");
     var header = document.querySelector(".site-header");
     page.classList.toggle("pinned", !calm.matches && (header ? header.offsetHeight : 0) + stage.offsetHeight + 12 <= height);
+    // Pinning changes the track's length: a reader already past it stays put.
+    if (end < 0) window.scrollBy({ top: track.getBoundingClientRect().bottom - end, behavior: "instant" });
     if (step < 0) draw(0, 0);
     sync();
   }
@@ -210,6 +213,10 @@ document.addEventListener("keydown", function (event) {
   window.addEventListener("scroll", schedule, { passive: true });
   window.addEventListener("resize", resized);
   if (calm.addEventListener) calm.addEventListener("change", apply); else calm.addListener(apply);
+  // Measured too early, the stage can look too tall to pin: measure again
+  // once styles and fonts are in.
+  if (document.readyState !== "complete") window.addEventListener("load", apply);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(apply);
   apply();
 
   var links = Array.prototype.slice.call(page.querySelectorAll(".iso a"));
