@@ -181,30 +181,248 @@
   },
   "engine": {
     "title": "Vime Engine",
-    "description": "Vime Engine is the open-source input engine shared by Vime on iOS and Android. Conversion, ranking, correction and learning all run on the device.",
-    "lead": "The input engine behind Vime, shared by the iOS and Android apps. Conversion, ranking, correction and learning all happen on your device.",
-    "source": "View source",
+    "description": "Vime Engine is Vime's open-source multilingual input engine: on-device language models, fully offline, for Chinese, Japanese, Korean and English. Architecture, models, measurements and technical report.",
+    "lead": "The open-source input engine behind Vime. It pairs proven dictionary engines with a small language model on your phone, and converts, ranks, corrects and learns entirely offline.",
+    "report": "Technical report (PDF)",
+    "source": "Source code",
     "docs": "Integration guide",
+    "keywords": [
+      "Fully offline",
+      "On-device language models",
+      "Chinese · Japanese · Korean · English",
+      "Swift and C interfaces",
+      "Open source, GPL"
+    ],
+    "stats": [
+      "parameters in each of the Chinese and Japanese models",
+      "size of each model (INT8)",
+      "longest the first candidates wait for the model",
+      "networking code in the engine"
+    ],
+    "stat_values": [
+      "20.04 M",
+      "23.3 MB",
+      "60 ms",
+      "None"
+    ],
+    "jump": [
+      "How it works",
+      "Architecture",
+      "Models",
+      "Measurements",
+      "Research",
+      "Integrate",
+      "Report"
+    ],
+    "jump_label": "On this page",
     "flow_title": "What happens when you press a key",
     "flow": [
-      {
-        "title": "Find the key",
-        "text": "Where your finger landed, and how you usually tap, tell it which key you meant."
-      },
-      {
-        "title": "Look it up",
-        "text": "Dictionaries list the words and sentences those keys could spell."
-      },
-      {
-        "title": "Read the context",
-        "text": "An on-device language model reads the text before the cursor and moves better matches up."
-      },
-      {
-        "title": "Follow your habits",
-        "text": "Words you often pick move forward; words you delete move back."
-      }
+      [
+        "Find the key",
+        "Where your finger landed, and how you usually tap, tell it which key you meant."
+      ],
+      [
+        "Look it up",
+        "Dictionaries list the words and sentences those keys could spell."
+      ],
+      [
+        "Read the context",
+        "An on-device language model reads the text before the cursor and moves better matches up."
+      ],
+      [
+        "Follow your habits",
+        "Words you often pick move forward; words you delete move back."
+      ]
     ],
-    "can_title": "What it does",
+    "can_title": "What you'll notice",
+    "details": "Technical details",
+    "arch_title": "Architecture",
+    "arch_text": "The host draws the keyboard and owns the text field; the engine does the rest. Each language uses the converter that suits it, then joins the same ranking, learning and session protocol.",
+    "arch": [
+      [
+        "Host",
+        "iOS keyboard extension · Android input method"
+      ],
+      [
+        "Session interface",
+        "Swift KeyboardInputSession · C ABI · JNI"
+      ],
+      [
+        "Input session",
+        "Key handling · preedit · partial conversion · correction"
+      ],
+      [
+        "Converters",
+        "Rime + OpenCC · azooKey · Hangul composer · English word list"
+      ],
+      [
+        "Ranking",
+        "Dictionary place + VimeML score + personal habits"
+      ],
+      [
+        "Candidate snapshot",
+        "Versions, tokens and ordered commits"
+      ]
+    ],
+    "consistency_title": "The list may change; your tap won't miss",
+    "consistency": [
+      [
+        "Selection tokens",
+        "Every candidate carries its session, list version and position. A tap on an outdated button can't pick a different word."
+      ],
+      [
+        "Host epochs",
+        "After you move to another text field, late text is never written into the new one."
+      ],
+      [
+        "Cancellation",
+        "A new key cancels older work. If the model misses its deadline, the dictionary's order shows first."
+      ]
+    ],
+    "lang_head": [
+      "Language",
+      "Input methods",
+      "Conversion",
+      "On-device model"
+    ],
+    "langs": [
+      [
+        "Chinese",
+        "Pinyin, double pinyin, nine-key, Zhuyin, Cangjie, Quick, Wubi, Jyutping",
+        "Rime lookup and sentences, OpenCC script conversion",
+        "Reranking, sentence generation, correction scoring, prediction"
+      ],
+      [
+        "Japanese",
+        "Romaji, kana flick",
+        "azooKey kana-to-kanji",
+        "Reranking, sentence generation, prediction"
+      ],
+      [
+        "Korean",
+        "Dubeolsik, Cheonjiin",
+        "Hangul composer and lexicon",
+        "Not used"
+      ],
+      [
+        "English",
+        "Direct, glide",
+        "Word-list completion",
+        "Not used"
+      ]
+    ],
+    "model_title": "On-device models",
+    "model_text": "Chinese and Japanese each use one [VimeML](https://github.com/Voltline/VimeML) model. It scores the dictionary's candidates and can also write whole sentences straight from the reading. Each step allows only text that matches the keys, so the result always corresponds to what you typed. Weights, tokenizers and evaluations are public on Hugging Face.",
+    "model_rows": [
+      "Parameters",
+      "Architecture",
+      "Vocabulary and window",
+      "Weights",
+      "Compute on iOS",
+      "Generation",
+      "Context"
+    ],
+    "model_values": [
+      "",
+      "9-layer transformer decoder, 6 heads, width 384",
+      "12,288 tokens / 128 tokens",
+      "INT8, 23.3 MB",
+      "Core ML, CPU only, with a KV cache",
+      "Beam width 16, constrained by reading",
+      "Up to 64 characters before the cursor"
+    ],
+    "model_cols": [
+      "Chinese v2",
+      "Japanese v6"
+    ],
+    "result_title": "Measurements",
+    "quality_title": "Model quality",
+    "quality_note": "Accuracy of the first candidate. The Japanese baseline is azooKey's own order, and another spelling of the same word counts as right. In Chinese the model writes the whole sentence from the keys alone and must match exactly. The two standards differ, so the languages can't be compared.",
+    "quality_head": [
+      "Test",
+      "Inputs",
+      "Baseline",
+      "20M model"
+    ],
+    "quality_rows": [
+      "Japanese · written and dialogue",
+      "Japanese · colloquial",
+      "Chinese · full pinyin",
+      "Chinese · pinyin mixed with initials",
+      "Chinese · initials only"
+    ],
+    "latency_title": "Latency",
+    "latency_head": [
+      "Step",
+      "iPhone 13 Pro",
+      "iPhone 16 Pro Max"
+    ],
+    "latency_rows": [
+      "Chinese first rerank, P50",
+      "Chinese sentence generation, P50",
+      "Japanese rerank of 20, P95",
+      "Pinyin, 60 keys, key to candidates, P95",
+      "Nine-key, 11 keys, key to candidates, P95",
+      "Romaji, 19 keys, key to candidates, P95"
+    ],
+    "latency_note": "The first three rows are model steps, measured in the client when the models were released. The last three are full sessions of the shared engine, without keyboard drawing. The builds differ, so don't subtract one from the other. We have no figures from Android phones.",
+    "research_title": "Research",
+    "badge": "In development",
+    "research_text": "These improvements are on the engine's development branch and not in a release yet. The results come from replays on a Mac and synthetic data, not from people typing.",
+    "research": [
+      [
+        "Initials protection",
+        "When you type only initials, fewer correct keys are changed to a neighbor.",
+        "Wrong changes per 1,000 keys: 29.5 → 7.9",
+        "288 synthetic users"
+      ],
+      [
+        "Short initials",
+        "The model compares more candidates and brings the wanted word forward.",
+        "In the top five: 36 → 47",
+        "of 96 items"
+      ],
+      [
+        "Two-level memory",
+        "One-off word pairs no longer push out the ones you use often.",
+        "Pairs that earn a bonus: 57.8% → 95.9%",
+        "180 simulated days"
+      ],
+      [
+        "Yielding to context",
+        "A learned word gives up first place when the text clearly points to another.",
+        "Kept when wanted: 99%",
+        "2,209 natural contexts, similar policy"
+      ]
+    ],
+    "research_more": "Formulas, confidence intervals, costs and the ideas that failed are in the technical report.",
+    "dev_title": "Integrate",
+    "dev": "Use it as a Swift package or through the C interface, on iOS 18, macOS 15 and Android. The host supplies the Chinese dictionaries and the models; see the [integration guide](https://github.com/Voltline/Vime-Engine/blob/dev/Docs/Integration.md) (in Chinese).",
+    "dev_links": [
+      [
+        "Input flow and modules",
+        "Architecture.md"
+      ],
+      [
+        "C session interface",
+        "SessionABI.md"
+      ],
+      [
+        "Studies and methods",
+        "Research/README.md"
+      ]
+    ],
+    "report_title": "Technical report",
+    "report_text": "The full account: system, models, algorithms and formulas of six improvements to Chinese input, evaluation methods, rejected ideas and limitations. Typeset in LaTeX, with the source available.",
+    "report_langs": [
+      "English",
+      "简体中文"
+    ],
+    "report_source": "LaTeX source",
+    "report_meta": "PDF · 9 pages · 2026-12-22",
+    "status_title": "Where it's used",
+    "status": "The models shipped with Vime iOS 1.6. The engine began inside the iOS app and became its own repository after 1.6. The Android beta already uses it; the iOS app will switch in a later version.",
+    "thanks_title": "Built on",
     "can": [
       {
         "title": "Chinese from initials alone",
@@ -223,9 +441,6 @@
         "text": "Learning stays on the device. View it, delete it, export it or start over."
       }
     ],
-    "dev_title": "For developers",
-    "dev": "Written in Swift, with a Swift package and a C interface, and released under [GPL-3.0-or-later](https://github.com/Voltline/Vime-Engine/blob/main/LICENSE). Test methods and performance studies are public in the [repository](https://github.com/Voltline/Vime-Engine/blob/dev/Docs/README.md) (in Chinese).",
-    "thanks_title": "Built on",
     "thanks": "[Rime](https://github.com/rime/librime) and [OpenCC](https://github.com/BYVoid/OpenCC) for Chinese, [azooKey](https://github.com/azooKey/AzooKeyKanaKanjiConverter) for Japanese, and [SentencePiece](https://github.com/google/sentencepiece) for tokenization."
   },
   "privacy": {

@@ -1,0 +1,182 @@
+\documentclass[11pt,a4paper]{article}
+\newcommand{\zhen}[2]{#2}
+\input{common}
+\usepackage{xeCJK}
+\setCJKmainfont{FandolSong-Regular.otf}[BoldFont=FandolSong-Bold.otf]
+\titleformat{\section}{\Large\bfseries\raggedright}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries\raggedright}{\thesubsection}{0.8em}{}
+\hypersetup{pdftitle={Vime Engine Technical Report: A fully offline multilingual input engine},pdfauthor={Voltline}}
+\title{\bfseries Vime Engine Technical Report\\[4pt]\Large\mdseries A fully offline multilingual input engine}
+\author{Voltline\\[2pt]\small\url{https://github.com/Voltline/Vime-Engine}}
+\date{22 December 2026}
+\begin{document}
+\maketitle\thispagestyle{fancy}
+\begin{abstract}\noindent
+Vime Engine is the shared engine of the Vime keyboard. It supports Chinese, Japanese, Korean and English, and converts, ranks, corrects and learns on the device. Established open-source converters propose the candidates, and an on-device language model of about 20 million parameters ranks them by the preceding text. The model cannot rewrite results freely: dictionary order, deadlines and the user's own habits all constrain it.
+This report describes the system, the measured quality and latency of its two models, and six improvements to Chinese input. In synthetic touch replay, wrong changes to a neighbouring key fall from 29.48 to 7.92 per 1,000 keys when typing initials, with no net change for full pinyin. On 96 short-initials items, the target reaches the top five in 47 instead of 36.
+None of the six improvements has shipped in a release yet. Their long-term behaviour has been checked only on synthetic data, and their combined effect has not been measured. We also list the ideas that did not work.
+\end{abstract}
+\setcounter{tocdepth}{1}
+\tableofcontents
+\bigskip
+
+\section{Introduction}
+A phone keyboard has a few tens of milliseconds to answer an underspecified question. Touches are imprecise, pinyin is full of homophones, and initials give only the first consonant of each syllable. A cloud model offers more computation, but it means sending out what the user is typing. Vime stays fully offline, so the engine has to make good use of little memory and little time.
+
+Three principles guide the design.
+\begin{enumerate}
+\item \textbf{The dictionary sets the range; the model sets the order.} Candidates come from the converter first. The model mainly compares them and may not replace the user's input at will.
+\item \textbf{Fewer wrong changes come before more right ones.} A wrong automatic change disturbs the user more than a missed chance to help. When the evidence is weak, the original result stays.
+\item \textbf{A stale result is worse than none.} If the model does not answer in time, the dictionary's order is shown.
+\end{enumerate}
+
+\paragraph{Release status.} This report describes commit \cs{\commit} on the engine's \cs{dev} branch. The two models in \S\ref{sec:models} shipped with Vime iOS 1.6. The engine was split from the iOS client into its own repository after that release. The Android beta uses it, and so does the iOS development version, but no App Store release does yet. The six improvements in \S\ref{sec:methods} are in no release as of this date, and the initials veto also needs a call from the client to take effect.
+
+\section{System}
+\FigPipeline
+\subsection{The path of a key press}
+Figure~\ref{fig:pipeline} shows the main path in Chinese. The engine decides which key a touch meant, and Rime looks up words and builds sentences. The model scores the eligible candidates, and the scores are combined with priors and personal memory into an order. After the list is published, sentence generation and correction checks continue in the background.
+
+The model works to a deadline. The first list waits at most 60~ms for it, then shows Rime's order. A late score is used only while the current input is still valid; a new key cancels the old request.
+
+\subsection{Languages and converters}
+\TabLanguages
+All languages share the session protocol, candidate snapshots and learning controls, while each uses the converter that suits it (Table~\ref{tab:languages}). Korean and English load no language model, and the Chinese and Japanese models are never held in memory together.
+
+\subsection{Session consistency}
+Asynchronous candidates raise a problem: the list may have changed by the time the user taps. The engine separates three kinds of staleness.
+\begin{itemize}
+\item A \textbf{selection token} records the session, list generation, position and kind. The interface hands the token back and the engine finds the original candidate, so a tap cannot pick a different word that has moved into the same place.
+\item The \textbf{host epoch} marks the text field in which an operation began. After a change of field, late text is not written into the new one.
+\item A \textbf{computation version} limits stale queries to replaceable display state. Text already committed is still delivered in order.
+\end{itemize}
+Swift clients use \cs{KeyboardInputSession}. C and C++ clients use a \repo{Docs/SessionABI.md}{session interface} that works by send, read and acknowledge. Android calls the same engine through JNI and runs converted INT8 models in the engine's own C++ runtime.
+
+\section{On-device language models}\label{sec:models}
+\TabModel
+\TabQuality
+\subsection{Architecture and tasks}
+Chinese and Japanese each have a decoder-only transformer (Table~\ref{tab:model}). One model does two jobs: scoring given candidates, and generating whole sentences from their reading. The prompt holds up to 64 characters before the cursor, the reading and an output marker. Generation uses beam search of width 16, and each step allows only tokens whose reading matches the next keys or kana. Generated text therefore always corresponds to what was typed.
+
+The same model then scores generated text as a plain language model. For a candidate \(y\), context \(x\) and reading \(r\), the released evaluation ranks by
+\begin{equation}
+S(y)=\log P(y,\mathrm{EOS}\mid x,r)+1.6\,\log P(y\mid x).
+\end{equation}
+
+\subsection{Training}
+Both models are pretrained as general language models, then learn to write text from its reading, are distilled from a 200M model with the same vocabulary, and finally train on colloquial text. The Chinese model has one more stage, which teaches it to reuse names and terms that have just appeared in the context. Data sources, weights and conversion code are in \href{https://github.com/Voltline/VimeML}{VimeML}. Each stage was chosen on development sets and checked once on a test split under a plan written beforehand.
+
+\subsection{Quality and latency}
+\TabLatency
+Table~\ref{tab:quality} gives the results. Chinese and Japanese use different matching rules and cannot be compared with each other. Japanese readings come from dictionaries and automatic checks; Chinese readings are kept only when three automatic tools agree. Neither was reviewed item by item by people. Input made only of initials remains the hardest: the first candidate is right for about 29\% of 564 inputs.
+
+Table~\ref{tab:latency} lists latency. The median first rerank in Chinese takes a few milliseconds; the rest of the wait comes from lookup, scheduling and repeated scoring of long input. Sentence generation is slower, so it runs after the first list.
+
+\section{Six improvements to Chinese input}\label{sec:methods}
+\subsection{Basic ranking}
+Let candidate \(i\) have dictionary place \(p_i\) (0 for the first), model score \(s_i\), collocation bonus \(b_i\) and festival bonus \(t_i\). Ordinary words are ordered by
+\begin{equation}
+V_i=s_i+b_i+t_i-c\,p_i.
+\end{equation}
+By default \(c=1.0\): for each place down, the model must give 1.0 more log probability to bring a word up. Completions, partial conversions and excluded words do not take part and keep their places.
+
+\subsection{Initials veto}\label{sec:veto}
+\FigVeto
+The keyboard changes a touch near a key's edge to the neighbour when the letter cannot continue a pinyin syllable. This works for full pinyin, but initials never form syllables. A user who types \cs{xh} for 学会 and touches the upper edge of h may get \cs{xu}.
+
+We add only a veto. When the old rule proposes changing \(t\) to its neighbour \(n\), we ask whether the user really meant \(t\). Given the typed letters \(s\), we consider five ways of typing: full pinyin, mixed, initials, English and other, with priors \(w_k\) of 0.70, 0.12, 0.12, 0.03 and 0.03:
+\begin{equation}
+P(c\mid s)\propto\sum_{k} w_k\,P_k(s)\,P_k(c\mid s).
+\end{equation}
+The first three share one syllable model and differ in the chance that a syllable is typed by its initial alone: 0.01, 0.5 and 0.98. Dynamic programming sums \(P_k(s)\) over all segmentations. The offset \((x,y)\) of touch \(q\) from a key body, in key widths and heights, is scored by a Gaussian:
+\begin{equation}
+f(q,k)=-\tfrac12\left(\frac{x^2}{0.044}+\frac{y^2}{0.032}\right).
+\end{equation}
+The original key is kept if and only if
+\begin{equation}
+\log\frac{P(n\mid s)}{P(t\mid s)}+f(q,n)-f(q,t)<-3,
+\end{equation}
+that is, when it is at least about 20 times as likely as the neighbour. The veto never changes a key itself, so the worst outcome is one missed correction. It stores no typing history.
+
+\TabVeto
+In synthetic replay, wrong changes to initials fall by about three quarters, with no net change for full pinyin (Figure~\ref{fig:veto}, Table~\ref{tab:veto}). No touch at a key's centre was changed wrongly. The touches are generated by a program, so these are not error rates of real people.
+
+\subsection{Ranking short initials}\label{sec:short}
+\TabShort
+Two to four initials can stand for many words, and the wanted one often sits below eighth place, where the model never sees it. For such input we raise the number of words reranked from 8 to 16 and halve the cost per place to 0.5. The total cost from first to last goes from 7.0 to 7.5, so trust in the dictionary's order is hardly relaxed.
+
+Table~\ref{tab:short} shows that both parameters have to change together. Eleven more items reach the top five and none is lost; resampling by word gives a difference of 11.46 points with a 95\% interval of [4.17, 19.79]. Mixed and full pinyin gain and lose nothing in the top one or top five. On the same inputs, the P95 of the first list rises by about 2 to 8~ms across several Mac replays. In 36 items the target is not in the top twenty, which ranking cannot fix.
+
+\subsection{Learned words that yield to context}\label{sec:yield}
+A word the user has chosen before stays first. After learning 建议 (suggestion), a user who wants 简易 (simple) needs an extra tap however clear the context is. Let \(l\) be the learned word and \(r\) the rival the model likes best, and compare their gap with and without context:
+\begin{equation}
+\Delta=\bigl[s(r\mid x)-s(l\mid x)\bigr]-\bigl[s(r\mid\varnothing)-s(l\mid\varnothing)\bigr].
+\end{equation}
+The learned word yields when \(\Delta>2\). Subtracting the gap without context separates ``the context supports the rival'' from ``the rival is simply more common''. The latter should not override a habit.
+
+On 2,209 natural contexts from a public corpus, a conservative policy with the same threshold keeps the learned word in 99.1\% to 99.7\% of the cases where it is wanted, and yields correctly in 52.4\% to 65.7\% of the others. The studied policy also checks recent similar contexts; the version in the engine is simpler and does not, so these figures are indicative only. None of the five policies studied met the bar set in advance, a 95\% lower bound no worse than \(-5\) points in every scenario. Naming an album or a file in new wording is where a wrong yield is most likely.
+
+\subsection{Two-level collocation memory}\label{sec:memory}
+\FigMemory
+The collocation memory records which word was chosen after which context. With evidence \(e\), decaying with a half-life of 30 days, and total evidence \(T\) for that context, the bonus is
+\begin{equation}
+b=\min\left(1.9,\;1.45\,\ln(1+e)\,\frac{T}{T+1}\right),
+\end{equation}
+and it applies only after two choices. The store used to hold 1,024 entries and was cut to 896 when full. Once old entries filled it, new pairs had only 128 free places in which to wait for a second appearance. With 129 new pairs rotating daily, none had been learned by day 15.
+
+A first appearance now goes only into a table of 12-byte first-hit records. The second moves the pair into the main table of 2,048 entries and restores the evidence of the first, so one-off pairs no longer crowd the main table (Figure~\ref{fig:memory}). In ranking replays with the real converter and model, when preferences change, enlarging the table alone lowers top-1 hits from 1,367 to 1,338, while adding first-hit records raises them to 1,383 (three random seeds over the same 1,200 inputs, 3,600 replays).
+
+\subsection{Festival words}\label{sec:festival}
+Shortly before New Year's Eve, typing \cs{chuxi} after 盼着 (looking forward to) used to give 出席 (attend) before 除夕 (New Year's Eve). We give a bonus to a few festival words already in the dictionary, under strict conditions: the date is between 15 days before and 3 days after the festival; the word is not already first; the context improves its gap by more than 0.25; and the bonus exceeds neither 1.0 nor the word's own place cost. The date table is built in and covers 2020 to 2040.
+
+With nine festival contexts, the first candidate is right in nine instead of eight, and all nine homophone counterexamples hold. The sample is very small and shows only that the rule is connected correctly. When a first candidate owes its place to this bonus, choosing it is not written to the collocation memory, so that a seasonal preference does not become a habit.
+
+\subsection{A stable candidate strip}
+Sentences and corrections that arrive after the list is shown can still change it, and users tap the wrong word. This work no longer waits for a pause and starts earlier; once a list has been visible for 100~ms, it accepts no more changes.
+
+There is a cost. In a comparison on an iPhone 13 Pro, freezing lowered the top-1 hits for initials from 16 to 13 of 80 (\(p=0.38\)); full pinyin did not change. These items are not public, so the result is indicative only. The more basic remedy is a model that gives more consistent results as the input grows.
+
+\section{Evaluation}
+Different kinds of evidence answer different questions, and we keep them apart:
+\begin{description}[leftmargin=8.5em,style=sameline]
+\item[On device] Latency, and changes in hits under real deadlines.
+\item[Engine replay] Keys replayed on a Mac through the real converter, model and session code, to compare ranking. Not phone latency.
+\item[Synthetic aging] Long simulated use with drift and changing habits, to check stability and capacity. Not a benefit measured on people.
+\item[Targeted cases] Checks that a rule is wired correctly. Not an estimate of everyday benefit.
+\end{description}
+The two versions receive the same keys, context, resources and initial learning state. Results are paired by item, and wins and losses are reported as well as the net. Intervals resample whole users, words or readings. Where a criterion could be written down beforehand, parameters and pass conditions were frozen before the run.
+
+Two lessons are worth recording. First, \textbf{counting only the last key understates cost}, because no user tells the engine which key is the last. Second, \textbf{a large denominator hides risk}: if items outside the festival window are counted, harm inside it disappears from view.
+
+\section{Ideas we did not adopt}
+\TabFailed
+The ideas in Table~\ref{tab:failed} had good reasons behind them but did not pass validation. They share a pattern: computing more or showing more does not by itself give a better first candidate. Confidence helps to diagnose problems but is not yet good enough to decide when to skip the model.
+
+\section{Privacy and resources}
+\TabStorage
+The engine contains no networking code. Where learning is not allowed, such as in password fields, no learning data is written. Table~\ref{tab:storage} lists what the methods here store. In the collocation memory the context is a hash, but \textbf{the chosen word is plain text}, and a hash is not encryption. Users can clear these records in the client.
+
+The six improvements do not make the model larger. On a Mac, with converter and model running together, the two-level memory raises the median process peak by 0.31~MiB. Memory and energy use inside a phone's keyboard extension have not been measured.
+
+\section{Limitations}
+\begin{itemize}
+\item We have no long-term data from real users. The aging replays rest on our assumptions about drift and habits.
+\item The six improvements were validated separately, not together. The veto lets more initials reach ranking, short-initials ranking adds scoring work, and lists freeze after 100~ms, so the three affect each other.
+\item The latency of the extra scoring has not been measured on slower phones, and we have no latency data from Android phones.
+\item The test items are mostly short everyday phrases and do not represent specialist writing. Nine-key, double pinyin and Zhuyin gain little from this round.
+\item The thresholds depend on the current model. A new model needs the yielding threshold and festival scores calibrated again.
+\end{itemize}
+
+\section{Reproduction and references}
+The code is released under GPL-3.0-or-later with an additional permission for app store distribution. The engine figures come from the following material at commit \cs{\commit}. Most of it is written in Chinese.
+\begin{itemize}
+\item \repo{Docs/Research/Methods.md}{Methods and review}; \repo{Docs/Research/Studies/M4Device.md}{device latency}
+\item \repo{Docs/Research/M9Integration.md}{Initials veto, short initials and festival words}; \repo{Docs/Research/M9Followup.md}{parameter comparison and rejected ideas}
+\item \repo{Docs/Research/Studies/LearnedWordContext.md}{Learned words in different contexts}
+\item \repo{Docs/M8/Aging.md}{Aging replay of the two-level memory}; \repo{Docs/M8/CacheRanking.md}{its effect on ranking and memory use}
+\item \repo{Tools/VimeBench/README.md}{Replay tools}
+\end{itemize}
+Full test plans, weights and licences of the models are at \href{https://huggingface.co/Voltline/vimeml-zh-v2}{vimeml-zh-v2} and \href{https://huggingface.co/Voltline/vimeml-ja-v6}{vimeml-ja-v6}. The items used for the candidate-strip comparison are not public, so that result cannot be recomputed externally.
+
+\paragraph{Acknowledgements.} Chinese conversion builds on \href{https://github.com/rime/librime}{librime} and \href{https://github.com/BYVoid/OpenCC}{OpenCC}, Japanese conversion on \href{https://github.com/azooKey/AzooKeyKanaKanjiConverter}{azooKey}, and tokenization on \href{https://github.com/google/sentencepiece}{SentencePiece}. The syllable frequencies of the initials veto and some natural contexts come from the Chinese sentences of \href{https://tatoeba.org}{Tatoeba} (CC BY 2.0 FR).
+\end{document}

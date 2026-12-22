@@ -342,6 +342,30 @@ SKINS = [
 ]
 
 
+# Figures on the engine page, from the VimeML model cards and the engine's
+# Docs/Research/Studies/M4Device.md. Labels are in site/content.
+# Inputs, baseline and model accuracy in percent.
+ENGINE_QUALITY = [(600, 74.83, 88.00), (600, 72.50, 89.50), (564, None, 86.7), (2244, None, 52.6), (564, None, 28.9)]
+# iPhone 13 Pro and iPhone 16 Pro Max.
+ENGINE_LATENCY = [("4.1 ms", "2.7 ms"), ("91 ms", "57 ms"), ("35.9 ms", "21.7 ms"),
+                  ("—", "34.1 ms"), ("—", "26.7 ms"), ("—", "55.7 ms")]
+ENGINE_SAMPLE = """import VimeCore
+
+guard let session = ChineseInputSession.bundled() else { return }
+
+func apply(_ edits: [KeyboardEdit]) {
+    host.apply(edits, preedit: session.markedText)
+    if !edits.isEmpty { session.didApplyEdits(edits) }
+}
+
+session.onCandidatesChange = { showStrip(session.stripPresentations) }
+apply(session.type("nihao"))
+
+// When the user taps a candidate:
+if let token = tapped.selectionToken { apply(session.chooseCandidate(token)) }
+"""
+
+
 # Rendering.
 
 class Site:
@@ -759,36 +783,122 @@ class Site:
         self.write(f"{code}/android/", self.page(code, "android", f"{text['title']} · Vime", text["description"], main))
 
     def engine(self, code):
+        """The engine page: a plain overview first, then the figures and
+        interfaces. The numbers below are the same in every language and
+        match site/report."""
         text = self.content[code]["engine"]
         esc = html.escape
         github = f"https://github.com/{ENGINE_REPOSITORY}"
+        docs = f"{github}/blob/dev/Docs"
 
-        def cards(key):
-            return "".join(f"<li><h3>{esc(item['title'])}</h3><p>{esc(item['text'])}</p></li>" for item in text[key])
+        def cards(items):
+            return "".join(f"<li><h3>{esc(title)}</h3><p>{esc(body)}</p></li>" for title, body in items)
 
+        def table(head, rows):
+            cells = "".join(f'<th scope="col">{esc(cell)}</th>' for cell in head)
+            body = "".join("<tr>" + "".join(
+                f'<th scope="row">{esc(cell)}</th>' if index == 0 else f"<td>{esc(cell)}</td>"
+                for index, cell in enumerate(row)) + "</tr>" for row in rows)
+            return (f'<div class="table" tabindex="0" role="region" aria-label="{esc(head[0])}"><table><thead><tr>{cells}</tr></thead>'
+                    f"<tbody>{body}</tbody></table></div>")
+
+        reports = {"zh-Hans": self.url("report/vime-engine-zh-Hans.pdf"), "en": self.url("report/vime-engine-en.pdf")}
+        order = ["zh-Hans", "en"] if LANGUAGES[code][0].startswith("zh") else ["en", "zh-Hans"]
+        keywords = "".join(f"<li>{esc(word)}</li>" for word in text["keywords"])
+        stats = "".join(f"<li><b>{esc(value)}</b><span>{esc(label)}</span></li>"
+                        for value, label in zip(text["stat_values"], text["stats"]))
+        jump = "".join(f'<a href="#{anchor}">{esc(label)}</a>' for anchor, label in zip(
+            ("how", "architecture", "models", "results", "research", "integrate", "report"), text["jump"]))
+        layers = "".join(f"<li><b>{esc(name)}</b><span>{esc(parts)}</span></li>" for name, parts in text["arch"])
+        model_rows = [[text["model_rows"][0], "20,036,736", "20,036,736"]]
+        model = table(["", *text["model_cols"]], model_rows).replace(
+            "</tbody>", "".join(f'<tr><th scope="row">{esc(name)}</th><td colspan="2">{esc(value)}</td></tr>'
+                                for name, value in list(zip(text["model_rows"], text["model_values"]))[1:]) + "</tbody>")
+        quality = ""
+        for name, (inputs, before, after) in zip(text["quality_rows"], ENGINE_QUALITY):
+            bar = "".join(f'<span class="accuracy{kind}" style="--v:{value}"><i></i>{value:.1f}%</span>'
+                          for kind, value in ((" base", before), ("", after)) if value is not None)
+            quality += f'<tr><th scope="row">{esc(name)}</th><td>{inputs:,}</td><td>{bar}</td></tr>'
+        quality_head = text["quality_head"]
+        quality = (f'<div class="table" tabindex="0" role="region" aria-label="{esc(text["quality_title"])}"><table class="quality"><thead><tr>'
+                   f'<th scope="col">{esc(quality_head[0])}</th><th scope="col">{esc(quality_head[1])}</th><th scope="col">'
+                   f'<span class="legend base">{esc(quality_head[2])}</span> <span class="legend">{esc(quality_head[3])}</span></th></tr></thead>'
+                   f"<tbody>{quality}</tbody></table></div>")
+        latency = table(text["latency_head"], [[name, *values] for name, values in zip(text["latency_rows"], ENGINE_LATENCY)])
+        research = "".join(f'<li><h4>{esc(title)}</h4><p>{esc(body)}</p><p class="figure"><b>{esc(result)}</b>'
+                           f"<span>{esc(basis)}</span></p></li>" for title, body, result, basis in text["research"])
+        links = "".join(f'<li><a href="{docs}/{path}" rel="noopener">{esc(label)}</a></li>' for label, path in text["dev_links"])
+        downloads = "".join(f'<a class="button{" primary" if index == 0 else ""}" href="{reports[lang]}" hreflang="{lang}">{esc(label)}</a>'
+                            for index, (lang, label) in enumerate(zip(order, text["report_langs"])))
         main = f"""
 <div class="wrap page engine">
 <h1>{esc(text['title'])}</h1>
 <p class="lead">{esc(text['lead'])}</p>
+<ul class="keywords">{keywords}</ul>
 <div class="buttons">
-<a class="button primary" href="{github}" rel="noopener">{esc(text['source'])}</a>
-<a class="button" href="{github}/blob/dev/Docs/Integration.md" rel="noopener">{esc(text['docs'])}</a>
+<a class="button primary" href="{reports[order[0]]}">{esc(text['report'])}</a>
+<a class="button" href="{github}" rel="noopener">{esc(text['source'])}</a>
+<a class="button" href="{docs}/Integration.md" rel="noopener">{esc(text['docs'])}</a>
 </div>
-<section class="section">
+<ul class="stats">{stats}</ul>
+<nav class="jump" aria-label="{esc(text['jump_label'])}">{jump}</nav>
+<section class="section" id="how">
 <h2>{esc(text['flow_title'])}</h2>
-<ol class="flow">{cards('flow')}</ol>
+<ol class="flow">{cards(text['flow'])}</ol>
 </section>
 <section class="section">
 <h2>{esc(text['can_title'])}</h2>
-<ul class="facts">{cards('can')}</ul>
+<ul class="facts">{cards([(item['title'], item['text']) for item in text['can']])}</ul>
 </section>
-<section class="section">
+<p class="divider"><span>{esc(text['details'])}</span></p>
+<section class="section" id="architecture">
+<h2>{esc(text['arch_title'])}</h2>
+<p class="intro">{esc(text['arch_text'])}</p>
+<ol class="layers">{layers}</ol>
+{table(text['lang_head'], text['langs'])}
+<h3>{esc(text['consistency_title'])}</h3>
+<ul class="facts three">{cards(text['consistency'])}</ul>
+</section>
+<section class="section" id="models">
+<h2>{esc(text['model_title'])}</h2>
+<p class="intro">{inline(text['model_text'])}</p>
+{model}
+<p class="links"><a href="https://huggingface.co/Voltline/vimeml-zh-v2" rel="noopener">vimeml-zh-v2</a><a href="https://huggingface.co/Voltline/vimeml-ja-v6" rel="noopener">vimeml-ja-v6</a></p>
+</section>
+<section class="section" id="results">
+<h2>{esc(text['result_title'])}</h2>
+<h3>{esc(text['quality_title'])}</h3>
+{quality}
+<p class="muted small">{esc(text['quality_note'])}</p>
+<h3>{esc(text['latency_title'])}</h3>
+{latency}
+<p class="muted small">{esc(text['latency_note'])}</p>
+</section>
+<section class="section" id="research">
+<h2>{esc(text['research_title'])} <span class="badge">{esc(text['badge'])}</span></h2>
+<p class="intro">{esc(text['research_text'])}</p>
+<ul class="facts research">{research}</ul>
+<p>{esc(text['research_more'])}</p>
+</section>
+<section class="section" id="integrate">
 <h2>{esc(text['dev_title'])}</h2>
-<div class="card"><p>{inline(text['dev'])}</p></div>
+<p class="intro">{inline(text['dev'])}</p>
+<pre class="code" tabindex="0" lang="en"><code>{esc(ENGINE_SAMPLE)}</code></pre>
+<ul class="links">{links}</ul>
+</section>
+<section class="section" id="report">
+<div class="card paper">
+<h2>{esc(text['report_title'])}</h2>
+<p>{esc(text['report_text'])}</p>
+<div class="buttons">{downloads}<a class="button" href="https://github.com/{REPOSITORY}/tree/dev/site/report" rel="noopener">{esc(text['report_source'])}</a></div>
+<p class="muted small">{esc(text['report_meta'])}</p>
+</div>
 </section>
 <section class="section">
+<h2>{esc(text['status_title'])}</h2>
+<p class="intro">{esc(text['status'])}</p>
 <h2>{esc(text['thanks_title'])}</h2>
-<p>{inline(text['thanks'])}</p>
+<p class="intro">{inline(text['thanks'])}</p>
 </section>
 </div>
 """

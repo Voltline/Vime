@@ -1,0 +1,180 @@
+\documentclass[11pt,a4paper,fontset=fandol]{ctexart}
+\newcommand{\zhen}[2]{#1}
+\input{common}
+\ctexset{section={format=\Large\bfseries\raggedright},subsection={format=\large\bfseries\raggedright},contentsname=目录}
+\hypersetup{pdftitle={Vime Engine 技术报告：完全离线的多语言输入引擎},pdfauthor={Voltline}}
+\title{\bfseries Vime Engine 技术报告\\[4pt]\Large\mdseries 完全离线的多语言输入引擎}
+\author{Voltline\\[2pt]\small\url{https://github.com/Voltline/Vime-Engine}}
+\date{2026 年 12 月 22 日}
+\linespread{1.22}\selectfont
+\begin{document}
+\maketitle\thispagestyle{fancy}
+\begin{abstract}\noindent
+Vime Engine 是 Vime 输入法的共用引擎，支持中文、日语、韩语和英文，转换、排序、纠错和学习都在设备上完成。它用成熟的开源转换器给出候选，再由约 2,000 万参数的端侧语言模型结合前文排序。模型不能凭空改写结果，排序受词典顺序、时限和用户习惯共同约束。
+本文说明系统结构、两个模型的实测质量与时延，以及六项中文改进的原理。合成触点回放中，简拼每千键误改邻键由 29.48 次降到 7.92 次，全拼净值不变；96 题短简拼的前五命中由 36 题升到 47 题。
+这六项改进都还没有随正式版发布，长期效果只在合成数据上验证过，叠加后的整体效果也没有测量。没有奏效的方向一并列出。
+\end{abstract}
+\setcounter{tocdepth}{1}
+\tableofcontents
+\bigskip
+
+\section{引言}
+手机输入法要在几十毫秒内回答一个信息不足的问题：触点有偏差，拼音有同音词，简拼只给出声母。云端模型可以提供更多算力，但意味着把正在输入的内容发出去。Vime 选择完全离线，因此引擎要在有限的内存和时间里，把每一点信息用好。
+
+我们遵循三条原则。
+\begin{enumerate}
+\item \textbf{词典给范围，模型排先后。}候选首先来自转换器。模型主要用来比较它们，不能随意替换用户的输入。
+\item \textbf{少改错优先于多改对。}一次错误的自动修改，比一次没有帮上忙更打扰人。证据不足时保留原结果。
+\item \textbf{过时的结果宁可不要。}模型没有按时返回，就先显示词典的顺序。
+\end{enumerate}
+
+\paragraph{发布状态。}本文描述引擎仓库 \cs{dev} 分支的提交 \cs{\commit}。\S\ref{sec:models} 的两个模型已随 Vime iOS 1.6 发布。引擎在 iOS 1.6 之后从客户端拆分为独立仓库，Android 测试版已经使用，iOS 开发版也已接入，尚未随 App Store 版本发布。\S\ref{sec:methods} 的六项改进截至本文日期未包含在任何正式版中；其中简拼误纠保护还需要客户端调用才会生效。
+
+\section{系统}
+\FigPipeline
+\subsection{一次按键的路径}
+图~\ref{fig:pipeline} 给出中文的主要路径。引擎先判断触点对应的键，再由 Rime 查词和组句。模型对符合条件的候选评分，合并先验和个人记忆后得到顺序。候选发布后，后台还会生成整句和检查纠错。
+
+模型与界面之间有明确的时限。首批候选最多等模型 60~ms，超时先显示 Rime 的顺序。迟到的评分只在当前输入仍然有效时使用；新按键会取消旧请求。
+
+\subsection{语言与转换器}
+\TabLanguages
+各语言共用一套会话协议、候选快照和学习控制，转换器则各用所长（表~\ref{tab:languages}）。韩语和英文不加载语言模型。中文模型和日语模型也不会同时驻留。
+
+\subsection{会话一致性}
+异步候选带来一个问题：用户点下去时，列表可能已经换了。引擎用三种标识区分不同的过期情况。
+\begin{itemize}
+\item \textbf{选择令牌}记录会话、列表代次、位置和类别。界面交回令牌，引擎据此找到原来的候选。即使新列表同一位置换了词，也不会选错。
+\item \textbf{宿主代次}标记发起操作时的输入框。切换输入框后，迟到的文字不会写进新的输入框。
+\item \textbf{计算版本}让过期的查询只影响可替换的显示，已经确定的上屏仍按顺序执行。
+\end{itemize}
+Swift 客户端通过 \cs{KeyboardInputSession} 接入，C 与 C++ 客户端使用按“发送、读取、确认”工作的 \repo{Docs/SessionABI.md}{会话接口}。Android 通过 JNI 调用同一引擎，用自带的 C++ 运行时执行转换后的 INT8 模型。
+
+\section{端侧语言模型}\label{sec:models}
+\TabModel
+\TabQuality
+\subsection{结构与任务}
+中文和日语各有一个仅含解码器的 Transformer（表~\ref{tab:model}）。同一个模型承担两类任务：给已有候选评分，以及从读音直接生成整句。提示由光标前最多 64 个字、读音和输出标记组成。生成时使用宽度为 16 的束搜索，每一步只允许与接下来的按键或假名读音相符的词元，因此生成的文字一定能对应用户的输入。
+
+生成结果再由模型以普通语言模型方式评分。设 \(y\) 为候选、\(x\) 为前文、\(r\) 为读音，模型发布评测使用的排序分为
+\begin{equation}
+S(y)=\log P(y,\mathrm{EOS}\mid x,r)+1.6\,\log P(y\mid x).
+\end{equation}
+
+\subsection{训练}
+两个模型都先做通用语言预训练，再学习从读音写出文字，随后用同词表的 200M 模型蒸馏，最后加入口语语料训练。中文模型另有一步，学习复用前文中刚出现过的人名和专名。数据来源、权重与转换脚本见 \href{https://github.com/Voltline/VimeML}{VimeML}。每一步在开发集上选定，再按事先写好的方案打开一次测试集。
+
+\subsection{质量与时延}
+\TabLatency
+表~\ref{tab:quality} 是两个模型在公开测试方案下的结果，中文和日语的匹配标准不同，不能横向比较。日语的读音由词典和自动检查得到，中文拼音由三个自动工具一致才保留，都没有逐条人工校对。纯简拼仍是最难的输入：564 条中首选正确的约占 29\%。
+
+表~\ref{tab:latency} 列出时延。中文首批重排的中位数只有几毫秒，其余等待来自查词、调度和长输入的多次评分。整句生成较慢，所以在首批候选之后进行。
+
+\section{中文输入的六项改进}\label{sec:methods}
+\subsection{排序的基础形式}
+设候选 \(i\) 在词典中的位次为 \(p_i\)（首位为 0），模型分为 \(s_i\)，个人搭配加分为 \(b_i\)，节日加分为 \(t_i\)。普通词按
+\begin{equation}
+V_i=s_i+b_i+t_i-c\,p_i
+\end{equation}
+排序。\(c\) 默认为 1.0，表示每往后一位，模型要多给 1.0 的对数概率才能把词提上来。补全、部分转换和被排除的词不参与，位置不变。
+
+\subsection{简拼误纠保护}\label{sec:veto}
+\FigVeto
+键盘会把“接不成拼音”的边缘触点改成邻键。这对全拼有效，但简拼的声母本来就接不成拼音。想打 \cs{xh}（学会），点在 h 键上缘，可能变成 \cs{xu}。
+
+我们只加一道否决。原规则提出把 \(t\) 改成邻键 \(n\) 时，再判断用户是否真想按 \(t\)。设已输入 \(s\)，考虑全拼、混拼、简拼、英文和其他五种打法，先验 \(w_k\) 为 0.70、0.12、0.12、0.03、0.03：
+\begin{equation}
+P(c\mid s)\propto\sum_{k} w_k\,P_k(s)\,P_k(c\mid s).
+\end{equation}
+前三种打法共用一个音节模型，区别是一个音节只打声母的概率，分别为 0.01、0.5、0.98。\(P_k(s)\) 用动态规划累加所有切分方式。触点 \(q\) 相对键体的偏离 \((x,y)\) 以键宽、键高为单位，按高斯计分：
+\begin{equation}
+f(q,k)=-\tfrac12\left(\frac{x^2}{0.044}+\frac{y^2}{0.032}\right).
+\end{equation}
+当且仅当
+\begin{equation}
+\log\frac{P(n\mid s)}{P(t\mid s)}+f(q,n)-f(q,t)<-3
+\end{equation}
+时保留原键，也就是原键的可能性约为邻键的 20 倍以上。这一步从不主动改键，所以最坏情况是少纠正一次。它不保存输入历史。
+
+\TabVeto
+合成回放中，简拼误改减少约四分之三，全拼的净值不变（图~\ref{fig:veto}、表~\ref{tab:veto}）。键心触点没有一次被改坏。落点由程序生成，这些数字不能当作真人错误率。
+
+\subsection{短简拼排序}\label{sec:short}
+\TabShort
+两到四个声母可以对应很多词，用户要的词常排在第八位以后，模型看不到。对这类输入，我们把参与重排的词从 8 个增加到 16 个，同时把每位代价从 1.0 降到 0.5。首末位的代价总差由 7.0 变为 7.5，几乎没有放松对词典顺序的信任。
+
+表~\ref{tab:short} 显示两个参数必须一起改。前五多对 11 题，没有丢失；按词重采样，差值为 11.46 个百分点，95\% 区间为 [4.17, 19.79]。混拼和全拼的首选、前五都没有得失。同一批输入上，首批候选的 P95 在几次 Mac 回放中增加约 2\,--\,8~ms。仍有 36 题的目标不在前二十，排序无法解决。
+
+\subsection{学过的词按语境让位}\label{sec:yield}
+用户选过的词会固定在首位。学过“建议”后再想打“简易”，前文再清楚也要多点一次。设学过的词为 \(l\)，模型最看好的对手为 \(r\)，比较有无前文时的分差：
+\begin{equation}
+\Delta=\bigl[s(r\mid x)-s(l\mid x)\bigr]-\bigl[s(r\mid\varnothing)-s(l\mid\varnothing)\bigr].
+\end{equation}
+\(\Delta>2\) 时让位。减去空前文的分差，是为了区分“前文支持对手”与“对手本来就常见”；后者不应推翻用户的习惯。
+
+在 2,209 个公开语料的自然语境上，同门槛的保守策略在该保留时保住 99.1\%\,--\,99.7\%，该让位时让对 52.4\%\,--\,65.7\%。研究版还会检查近期相似前文，接入引擎的版本更简单，没有这项检查，因此这些数字只作参考。需要说明的是，研究中的五种策略都没有通过事先设定的标准（各场景 95\% 区间下界不低于 \(-5\) 个百分点）。换一种说法给相册、文件起名，是最容易误让位的情况。
+
+\subsection{两级搭配记忆}\label{sec:memory}
+\FigMemory
+搭配记忆记住“什么前文后选了什么词”。设 \(e\) 为按 30 天半衰期衰减的证据，\(T\) 为该前文下的证据总量，加分为
+\begin{equation}
+b=\min\left(1.9,\;1.45\,\ln(1+e)\,\frac{T}{T+1}\right),
+\end{equation}
+至少选过两次才生效。原来最多保存 1,024 条，写满后裁到 896 条。旧记忆占满时，新搭配只有 128 个空位等待第二次出现；每天轮换 129 条新搭配，到第 15 天一条也没有学会。
+
+现在第一次出现只写入每条 12 字节的首次记录表，第二次出现才进入 2,048 条的主表，并补回第一次的证据。一次性的搭配不再挤占主表（图~\ref{fig:memory}）。真实转换器和模型的排序回放中，偏好改变的条件下，只扩容会让首选命中由 1,367 降到 1,338，加上首次记录表则升到 1,383（三个随机种子重复同一批 1,200 条输入，共 3,600 次回放）。
+
+\subsection{节日词排序}\label{sec:festival}
+临近除夕，“盼着”后面打 \cs{chuxi}，原来的首选是“出席”。我们对词典中已有的少量节日词加分，条件从严：日期在节前 15 天至节后 3 天；该词不在首位；前文带来的分差超过 0.25；加分不超过 1.0，也不超过该词的位次代价。日期表内置，覆盖 2020\,--\,2040 年。
+
+9 组节日前文的首选由 8 组正确变为 9 组，9 组同音词反例全部保持。样本很小，只能说明接线和边界正确。靠节日加分得到的首选被选中时，不写入搭配记忆，避免把一时的偏好学成习惯。
+
+\subsection{候选栏稳定}
+候选显示后，迟到的整句和纠错仍可能改动列表，用户会点错词。我们让这些工作不再等待停顿，提早开始；列表显示满 100~ms 后，不再接受改动。
+
+这项改进有代价。iPhone 13 Pro 对照中，冻结使简拼首选由 80 题中 16 题变为 13 题（\(p=0.38\)），全拼不变。这批题目没有公开，结果只作参考。更根本的解决办法，是让模型对逐步增加的输入给出更一致的结果。
+
+\section{评测方法}
+不同证据能回答的问题不同，本文分开使用：
+\begin{description}[leftmargin=5.5em,style=sameline]
+\item[真机] 时延，以及真实时限下的命中变化。
+\item[引擎回放] 在 Mac 上用真实转换器、模型和会话代码重放按键，比较排序。不代表手机时延。
+\item[合成老化] 模拟用户长期使用、漂移和换习惯，检查稳定性和容量。不代表真人收益。
+\item[定向样例] 检查规则是否接对，不用于估计日常收益。
+\end{description}
+两版使用相同的按键、前文、资源和初始学习库，按题配对，报告得失两侧而不只报净值。区间按用户、词或读音整组重采样。能预先写明标准的实验，在运行前冻结参数和通过条件。
+
+两个教训值得单独记录。第一，\textbf{只统计最后一键会低估开销}，因为用户不会提前告诉引擎哪一键是最后一键。第二，\textbf{分母会稀释风险}：把节日窗口外的样本算进去，窗口内的误伤就会看不见。
+
+\section{没有采用的方向}
+\TabFailed
+表~\ref{tab:failed} 的方向都有合理的出发点，但没有通过验证。它们有一个共同点：多算一些或多展示一些，并不会自动变成更好的首选；置信度适合用来诊断问题，还不足以决定何时跳过模型。
+
+\section{隐私与资源}
+\TabStorage
+引擎不包含联网代码。密码框等不允许学习的场合不写入学习数据。表~\ref{tab:storage} 列出本文方法保存的内容。搭配记忆中的前文是哈希，\textbf{选中的词是明文}；哈希也不等于加密。用户可以在客户端清空这些记录。
+
+六项改进不增加模型体积。Mac 上，转换器和模型一起运行时，两级记忆使进程峰值的中位数增加 0.31~MiB。手机键盘扩展中的内存和耗电没有测量。
+
+\section{局限}
+\begin{itemize}
+\item 没有真实用户的长期数据。老化回放依赖我们对漂移和习惯的假设。
+\item 六项改进分别验证，叠加后的整体效果没有测量。误纠保护让更多简拼进入排序，短简拼又增加评分量，而候选 100~ms 后就会冻结，三者会相互影响。
+\item 新增评分在较慢手机上的时延没有测量。Android 真机的时延也没有数据。
+\item 样例以日常短句为主，不代表专业领域。九宫格、双拼和注音基本没有从本轮改进中受益。
+\item 门槛与当前模型有关。更换模型后，让位门槛和节日词分数都要重新标定。
+\end{itemize}
+
+\section{复现与引用}
+代码以 GPL-3.0-or-later 发布，附应用商店分发的额外许可。本文引擎部分的数字来自提交 \cs{\commit} 中的下列材料：
+\begin{itemize}
+\item \repo{Docs/Research/Methods.md}{实验方法与复核}；\repo{Docs/Research/Studies/M4Device.md}{真机时延}
+\item \repo{Docs/Research/M9Integration.md}{简拼误纠保护、短简拼与节日词的接入复核}；\repo{Docs/Research/M9Followup.md}{参数对照与未采用的方向}
+\item \repo{Docs/Research/Studies/LearnedWordContext.md}{学过的词在不同语境下的让位}
+\item \repo{Docs/M8/Aging.md}{两级搭配记忆的老化回放}；\repo{Docs/M8/CacheRanking.md}{对排序和内存的影响}
+\item \repo{Tools/VimeBench/README.md}{回放工具}
+\end{itemize}
+模型的完整测试方案、权重和许可见 \href{https://huggingface.co/Voltline/vimeml-zh-v2}{vimeml-zh-v2} 与 \href{https://huggingface.co/Voltline/vimeml-ja-v6}{vimeml-ja-v6}。候选栏稳定的对照题目未公开，无法由外部复算。
+
+\paragraph{致谢。}中文转换基于 \href{https://github.com/rime/librime}{librime} 与 \href{https://github.com/BYVoid/OpenCC}{OpenCC}，日语转换基于 \href{https://github.com/azooKey/AzooKeyKanaKanjiConverter}{azooKey}，分词使用 \href{https://github.com/google/sentencepiece}{SentencePiece}。误纠保护的音节频率与部分自然语境来自 \href{https://tatoeba.org}{Tatoeba} 的中文句子（CC BY 2.0 FR）。
+\end{document}
