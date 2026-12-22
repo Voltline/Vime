@@ -182,7 +182,7 @@
   "engine": {
     "title": "Vime Engine",
     "description": "Vime Engine is Vime's open-source multilingual input engine: on-device language models, fully offline, for Chinese, Japanese, Korean and English. Architecture, models, measurements and technical report.",
-    "lead": "The open-source input engine behind Vime. It pairs proven dictionary engines with a small language model on your phone, and converts, ranks, corrects and learns entirely offline.",
+    "lead": "An open-source, offline input engine for Chinese, Japanese, Korean and English. A dictionary and a small language model work together on your phone, with no network connection.",
     "report": "Technical report (PDF)",
     "source": "Source code",
     "docs": "Integration guide",
@@ -215,55 +215,10 @@
       "Report"
     ],
     "jump_label": "On this page",
-    "flow_title": "What happens when you press a key",
-    "flow": [
-      [
-        "Find the key",
-        "Where your finger landed, and how you usually tap, tell it which key you meant."
-      ],
-      [
-        "Look it up",
-        "Dictionaries list the words and sentences those keys could spell."
-      ],
-      [
-        "Read the context",
-        "An on-device language model reads the text before the cursor and moves better matches up."
-      ],
-      [
-        "Follow your habits",
-        "Words you often pick move forward; words you delete move back."
-      ]
-    ],
+    "flow_title": "Follow one word from key to candidate",
     "can_title": "What you'll notice",
-    "details": "Technical details",
-    "arch_title": "Architecture",
-    "arch_text": "The host draws the keyboard and owns the text field; the engine does the rest. Each language uses the converter that suits it, then joins the same ranking, learning and session protocol.",
-    "arch": [
-      [
-        "Host",
-        "iOS keyboard extension · Android input method"
-      ],
-      [
-        "Session interface",
-        "Swift KeyboardInputSession · C ABI · JNI"
-      ],
-      [
-        "Input session",
-        "Key handling · preedit · partial conversion · correction"
-      ],
-      [
-        "Converters",
-        "Rime + OpenCC · azooKey · Hangul composer · English word list"
-      ],
-      [
-        "Ranking",
-        "Dictionary place + VimeML score + personal habits"
-      ],
-      [
-        "Candidate snapshot",
-        "Versions, tokens and ordered commits"
-      ]
-    ],
+    "arch_title": "The engine, taken apart",
+    "arch_text": "The host draws the keyboard and owns the text field. The engine does everything else. Pick a layer to see what it does.",
     "consistency_title": "The list may change; your tap won't miss",
     "consistency": [
       [
@@ -331,12 +286,7 @@
       "Beam width 16, constrained by reading",
       "Up to 64 characters before the cursor"
     ],
-    "model_cols": [
-      "Chinese v2",
-      "Japanese v6"
-    ],
     "result_title": "Measurements",
-    "quality_title": "Model quality",
     "quality_note": "Accuracy of the first candidate. The Japanese baseline is azooKey's own order, and another spelling of the same word counts as right. In Chinese the model writes the whole sentence from the keys alone and must match exactly. The two standards differ, so the languages can't be compared.",
     "quality_head": [
       "Test",
@@ -426,22 +376,201 @@
     "can": [
       {
         "title": "Chinese from initials alone",
-        "text": "Type just the first letters: the model builds whole sentences and weighs them against the dictionary."
+        "text": "Type just the first letters: the model builds whole sentences and weighs them against the dictionary.",
+        "sample": [
+          "jttqhh",
+          "今天天气很好"
+        ],
+        "lang": "zh-Hans"
       },
       {
         "title": "Typos still make sense",
-        "text": "Missing, extra, neighboring or swapped keys bring up corrected candidates."
+        "text": "Missing, extra, neighboring or swapped keys bring up corrected candidates.",
+        "sample": [
+          "nihoa",
+          "你好"
+        ],
+        "lang": "zh-Hans"
       },
       {
         "title": "Four languages, each its own way",
-        "text": "Chinese, Japanese, Korean and English each convert in the way that suits them, without switching keyboards."
+        "text": "Chinese, Japanese, Korean and English each convert in the way that suits them, without switching keyboards.",
+        "sample": [
+          "中",
+          "あ",
+          "한",
+          "A"
+        ]
       },
       {
         "title": "What it learns is yours",
-        "text": "Learning stays on the device. View it, delete it, export it or start over."
+        "text": "Learning stays on the device. View it, delete it, export it or start over.",
+        "sample": [
+          "View",
+          "Delete",
+          "Export",
+          "Reset"
+        ]
       }
     ],
-    "thanks": "[Rime](https://github.com/rime/librime) and [OpenCC](https://github.com/BYVoid/OpenCC) for Chinese, [azooKey](https://github.com/azooKey/AzooKeyKanaKanjiConverter) for Japanese, and [SentencePiece](https://github.com/google/sentencepiece) for tokenization."
+    "thanks": "[Rime](https://github.com/rime/librime) and [OpenCC](https://github.com/BYVoid/OpenCC) for Chinese, [azooKey](https://github.com/azooKey/AzooKeyKanaKanjiConverter) for Japanese, and [SentencePiece](https://github.com/google/sentencepiece) for tokenization.",
+    "figure_names": [
+      "Figure",
+      "Table"
+    ],
+    "story": {
+      "demo": "kouen",
+      "blank": "(no text before it)",
+      "swap": "Change the text before the word",
+      "picked": "picked last time",
+      "note": "Real engine order; bar lengths are illustrative",
+      "clock": "Steps",
+      "gloss": {
+        "公園": "park",
+        "公演": "performance",
+        "講演": "lecture",
+        "大学で教授の": "“At the university, the professor’s …”",
+        "劇団の": "“The theater company’s …”"
+      },
+      "steps": [
+        {
+          "tab": "Key",
+          "title": "Which key did you mean?",
+          "text": "Your finger lands between o and p. No Japanese syllable starts with “kp”, so it must be o. The engine also learns which way you tend to miss.",
+          "tech": "Gaussian touch model. Each key stores only an offset, a variance and a count"
+        },
+        {
+          "tab": "Dictionary",
+          "title": "The dictionary lists the options",
+          "text": "In Japanese, kouen can be a park, a performance or a lecture. The dictionary alone puts them in the same order whatever you wrote before.",
+          "tech": "azooKey for Japanese, Rime + OpenCC for Chinese, a Hangul composer, an English word list"
+        },
+        {
+          "tab": "Model",
+          "title": "The model reads what came before",
+          "text": "Same keys, different sentence, different first choice. Tap the two sentences to switch between them.",
+          "tech": "20.04 M parameters, 23.3 MB of INT8 weights. Waits 60 ms at most; reranking 20 Japanese candidates takes 21.7 ms at P95 (iPhone 16 Pro Max)"
+        },
+        {
+          "tab": "Habits",
+          "title": "Your choices count",
+          "text": "With nothing written before it, “park” normally comes first. Pick “lecture” once, and next time it leads.",
+          "tech": "What it learns stays on this device. You can view it, delete it or start over"
+        }
+      ]
+    },
+    "arch_caption": "The five layers. Keys travel down; candidates come back up.",
+    "layers": [
+      {
+        "name": "Keyboard",
+        "text": "The host draws the keyboard and manages the text field. The engine never draws, so iOS and Android can share the same code.",
+        "rows": [
+          [
+            "iOS",
+            "Keyboard extension"
+          ],
+          [
+            "Android",
+            "Input method service"
+          ],
+          [
+            "Requires",
+            "iOS 18, macOS 15 or Android"
+          ]
+        ]
+      },
+      {
+        "name": "Session",
+        "text": "A session covers one input from first key to final text. It interprets keys, keeps the uncommitted text and hands out versioned candidates.",
+        "rows": [
+          [
+            "Interfaces",
+            "Swift KeyboardInputSession, C ABI, JNI"
+          ],
+          [
+            "Handles",
+            "Keys, preedit, partial conversion, correction"
+          ],
+          [
+            "Returns",
+            "Candidate snapshot, tokens, ordered commits"
+          ]
+        ]
+      },
+      {
+        "name": "Converters",
+        "text": "Each language converts in the way that suits it, then joins the same ranking.",
+        "rows": [
+          [
+            "Chinese",
+            "Rime + OpenCC"
+          ],
+          [
+            "Japanese",
+            "azooKey"
+          ],
+          [
+            "Korean",
+            "Hangul composer and lexicon"
+          ],
+          [
+            "English",
+            "Word list"
+          ]
+        ]
+      },
+      {
+        "name": "Model",
+        "text": "Chinese and Japanese each have a small language model. It scores candidates against the text before them and can write whole sentences. If it runs late, the dictionary’s order shows first.",
+        "rows": [
+          [
+            "Parameters",
+            "20,036,736"
+          ],
+          [
+            "Weights",
+            "INT8, 23.3 MB"
+          ],
+          [
+            "Longest wait",
+            "60 ms"
+          ]
+        ]
+      },
+      {
+        "name": "Habits",
+        "text": "Dictionary place, model score and your own habits decide the final order. Words you often pick move forward; words you delete move back.",
+        "rows": [
+          [
+            "Ranks by",
+            "Dictionary place + model score + habits"
+          ],
+          [
+            "Stored",
+            "On this device only"
+          ],
+          [
+            "Networking code",
+            "None"
+          ]
+        ]
+      }
+    ],
+    "model_caption": "VimeML Chinese v2 and Japanese v6, which share one specification",
+    "model_note": "The Chinese and Japanese models are never in memory at the same time.",
+    "quality_caption": "Accuracy of the first candidate (%). Each row gives its number of inputs; tests without a baseline show the model alone.",
+    "lang_title": "Four languages",
+    "lang_caption": "Input methods and conversion by language",
+    "lang_note": "Korean and English load no language model. All four share the session protocol, candidate snapshots and learning controls.",
+    "token_parts": [
+      "Session",
+      "List version",
+      "Position",
+      "Kind"
+    ],
+    "token_caption": "The four parts of a selection token (example values)",
+    "consistency_note": "The interface hands the token back unchanged and never needs to know how candidates are ranked. The C interface works in three steps: send, read, acknowledge.",
+    "license": "The code is released under GPL-3.0-or-later, with an [additional permission](https://github.com/Voltline/Vime-Engine/blob/dev/LICENSE-EXCEPTION) for app stores."
   },
   "privacy": {
     "title": "Privacy Policy",

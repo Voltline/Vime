@@ -10,4 +10,6 @@ mkdir -p ../static/report
 for language in zh-Hans en; do
   latexmk -xelatex -interaction=nonstopmode -halt-on-error -outdir="$work" "$language.tex"
   cp "$work/$language.pdf" "../static/report/vime-engine-$language.pdf"
+  # The first page, shown beside the download on the engine page (sips is part of macOS).
+  sips -s format jpeg -s formatOptions 70 -Z 900 "$work/$language.pdf" --out "../static/report/cover-$language.jpg" > /dev/null
 done
