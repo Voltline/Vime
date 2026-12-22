@@ -36,6 +36,8 @@ final class ChinesePredictionBlocklistTests: XCTestCase {
     }
 
     private func corrections(for typed: String, in session: ChineseInputSession) -> [String] {
+        // Observe the filter even when Debug lookup exceeds the tap window.
+        session.stabilityWindowOverride = .infinity
         _ = session.type(typed)
         let found = { session.candidatePresentations.filter { $0.source == .typoCorrection }.map(\.text) }
         settle(session, until: { !found().isEmpty }, within: 3)

@@ -234,6 +234,14 @@ final class ChineseInputSessionTests: XCTestCase {
         surface.onGestureChange?(nil)
     }
 
+    /// These assertions check correction content independently of Debug simulator
+    /// latency. ChineseLearningExclusionTests separately covers the tap deadline.
+    private func correctionSession() throws -> ChineseInputSession {
+        let session = try session()
+        session.stabilityWindowOverride = .infinity
+        return session
+    }
+
     /// Lets a correction lookup answer; the corrections shown.
     private func corrections(_ session: ChineseInputSession, within seconds: TimeInterval = 5) -> [CandidatePresentation] {
         let deadline = Date().addingTimeInterval(seconds)
@@ -243,7 +251,7 @@ final class ChineseInputSessionTests: XCTestCase {
     }
 
     func testCorrectedPinyinShowsOnlyWhenTurnedOn() throws {
-        let session = try session()
+        let session = try correctionSession()
         for enabled in [false, true] {
             session.setCorrectionSpellingHints(enabled)
             _ = session.type("shenem")
@@ -312,7 +320,7 @@ final class ChineseInputSessionTests: XCTestCase {
     }
 
     func testTyposAcrossSyllablesOfferTheMeantPhrase() throws {
-        let session = try session()
+        let session = try correctionSession()
         // Across syllables, and in two-letter syllables Rime's speller leaves
         // alone, even where the typo still reads as syllables (mao ai).
         for (typed, meant) in [("shenem", "什么"), ("keiy", "可以"), ("gongzo", "工作"), ("maoai", "貌似"), ("wixiang", "我想")] {
@@ -405,7 +413,7 @@ final class ChineseInputSessionTests: XCTestCase {
     /// the readings keeping a word, and the corrections of a typo.
     func testAChosenStartLeavesOnlyTheRest() throws {
         for model in [false, true] {
-            let session = try session()
+            let session = try correctionSession()
             if model { try useModel() } else { session.setChineseLanguageModel(false) }
             for (typed, start, rest, meant) in [("woxianzaiyongvimedazi", "我现在", "用vime打字", "我现在用vime打字"),
                                                 ("woxianzaishenem", "我现在", "什么", "我现在什么")] {

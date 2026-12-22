@@ -158,6 +158,16 @@ class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        keyboard.correctionVisibility.allowedField = { [weak self] in
+            guard let self, let proxy = self.attachedProxy, self.hasFullAccess,
+                  proxy.isSecureTextEntry != true, proxy.selectedText?.isEmpty != false,
+                  proxy.keyboardType == .default, let id = self.stableDocumentIdentifier(proxy) else { return nil }
+            switch proxy.textContentType {
+            case .password, .newPassword, .oneTimeCode, .creditCardNumber, .username: return nil
+            default: return id
+            }
+        }
+        keyboard.configureTrial(keyboard.session)
         if Self.compensatesHostPadding {
             let own = Bundle.main.bundleIdentifier ?? ""
             let snapshot = keyboardPreferencesSnapshot()
@@ -298,6 +308,7 @@ class KeyboardViewController: UIInputViewController {
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
+        keyboard.correctionVisibility.cancel()
         hostAttached = false
         keyboard.releaseInactiveResources()
         Self.closeSharedFiles()

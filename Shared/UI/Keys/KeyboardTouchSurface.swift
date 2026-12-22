@@ -100,6 +100,9 @@ final class KeyboardTouchSurface: UIView {
     /// How plausible each letter is after the input so far plus the letters
     /// of keys still held down (passed in press order); nil: no correction.
     var letterPrior: ((String) -> KeyHitCorrection.Prior?)?
+    /// Asked once `letterPrior` has moved a tap, with the keys as it saw them
+    /// and the same letters held down: true types the touched key after all.
+    var keepsTouched: ((_ touched: KeyHitCorrection.Key, _ neighbour: KeyHitCorrection.Key, _ point: CGPoint, _ held: String) -> Bool)?
     /// Per-key calibrated anisotropic 2D Gaussian model; nil keeps exact geometric centers.
     var letterModel: ((Character) -> KeyHitCalibration.EffectiveModel)?
     /// Reported when a non-cancelled, non-alternate letter tap completes.
@@ -272,16 +275,16 @@ final class KeyboardTouchSurface: UIView {
         let neighbours = regions.filter {
             $0.key !== key && $0.key.correctionLetter != nil && $0.key.isEnabled && !$0.key.isHidden
         }
-        let choice = KeyHitCorrection.replacement(
-            at: point,
-            touched: .init(letter: letter, body: adjustedBody(letter, body)),
-            neighbours: neighbours.map { .init(letter: $0.key.correctionLetter!, body: adjustedBody($0.key.correctionLetter!, $0.body)) },
-            interKeyInterval: interKeyInterval
-        ) {
-            let held = self.presses.values.sorted { $0.sequence < $1.sequence }.compactMap(\.key.correctionLetter)
-            return letterPrior(String(held))
+        let touched = KeyHitCorrection.Key(letter: letter, body: adjustedBody(letter, body))
+        let nearby = neighbours.map { KeyHitCorrection.Key(letter: $0.key.correctionLetter!, body: adjustedBody($0.key.correctionLetter!, $0.body)) }
+        var held = ""
+        let choice = KeyHitCorrection.replacement(at: point, touched: touched, neighbours: nearby, interKeyInterval: interKeyInterval) {
+            held = String(self.presses.values.sorted { $0.sequence < $1.sequence }.compactMap(\.key.correctionLetter))
+            return letterPrior(held)
         }
-        return neighbours.first { $0.key.correctionLetter == choice }?.key ?? key
+        guard let index = nearby.firstIndex(where: { $0.letter == choice }) else { return key }
+        if keepsTouched?(touched, nearby[index], point, held) == true { return key }
+        return neighbours[index].key
     }
 
     func movePress(id: AnyHashable, to point: CGPoint) {

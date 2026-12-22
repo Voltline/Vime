@@ -88,6 +88,7 @@ extension KeyboardView {
 
     @objc func selectCandidate(_ sender: UIButton) {
         guard let token = (sender as? KeyboardCandidateButton)?.takeSelectionToken() else { return }
+        correctionVisibility.tapped(token, in: self)
         playFeedback()
         if panel == .candidates {
             // A pick that leaves input open lists the rest from its top, not

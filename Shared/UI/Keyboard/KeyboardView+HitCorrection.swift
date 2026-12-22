@@ -28,7 +28,7 @@ extension KeyboardView {
     /// 双拼, 粤拼 and shape codes type other letter sequences, which the
     /// pinyin prior would call slips and move to a neighbouring key.
     func chinesePrior(after raw: String) -> KeyHitCorrection.Prior? {
-        guard preferences.chineseLayout == .fullPinyin, !cangjieActive, shuangpinActive == nil else { return nil }
+        guard typesFullPinyin else { return nil }
         guard let pinyin = KeyHitCorrection.pinyinPrior(after: raw) else { return nil }
         guard raw.allSatisfy({ $0.isASCII && $0.isLetter }) else { return pinyin }
         return { [weak self] letter in
@@ -36,6 +36,23 @@ extension KeyboardView {
             guard value < KeyHitCorrection.implausible, let self else { return value }
             return self.beginsEnglishWord(raw + String(letter)) ? 1 : value
         }
+    }
+
+    private var typesFullPinyin: Bool {
+        preferences.chineseLayout == .fullPinyin && !cangjieActive && shuangpinActive == nil
+    }
+
+    /// Fixed weights: it learns nothing from what is typed.
+    private static let pinyinIntent = PinyinTypingIntent()
+
+    /// Whether a tap the pinyin prior has moved to `neighbour` was meant for
+    /// the touched key: initials (xh for 学会) never continue full pinyin, so
+    /// the prior alone reads them as slips. The input is the one the prior
+    /// just read, in the same call. A Chinese delete or commit reaches it a
+    /// moment later, and then both judge the same earlier letters.
+    func keepsPinyinKey(_ touched: KeyHitCorrection.Key, over neighbour: KeyHitCorrection.Key, at point: CGPoint, held: String) -> Bool {
+        guard session.inputTraits.language == .chinese, typesFullPinyin else { return false }
+        return Self.pinyinIntent.keeps(touched, over: neighbour, at: point, after: session.raw + held) { self.beginsEnglishWord($0) }
     }
 
     /// Letters that keep the word a prefix of some English word. Only when the
