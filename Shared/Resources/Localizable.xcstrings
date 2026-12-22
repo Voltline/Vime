@@ -2086,6 +2086,34 @@
         }
       }
     },
+    "与不使用搭配记忆时的顺序相比，只计算这一轮排序。一次输入可能记住多个搭配。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compared with the order without remembered pairs, for this round of ranking only. One entry can add several pairs."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "組み合わせの記憶を使わない場合の順序と比べた、この並べ替えだけの値です。1 回の入力で複数の組み合わせを記憶することがあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "조합 기억을 쓰지 않은 순서와 비교하며, 이번 정렬만 계산합니다. 한 번의 입력으로 여러 조합을 기억할 수 있습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與不使用搭配記憶時的順序相比，只計算這一輪排序。一次輸入可能記住多個搭配。"
+          }
+        }
+      }
+    },
     "两份都会保留。" : {
       "localizations" : {
         "en" : {
@@ -2138,6 +2166,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "個人記憶"
+          }
+        }
+      }
+    },
+    "个性化" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personalization"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パーソナライズ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개인화"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "個人化"
+          }
+        }
+      }
+    },
+    "个性化统计" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personalization Statistics"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "パーソナライズの統計"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개인화 통계"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "個人化統計"
           }
         }
       }
@@ -2452,6 +2536,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中英混輸的英文詞表"
+          }
+        }
+      }
+    },
+    "主动跳过纠错" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corrections skipped"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修正候補を選ばなかった回数"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "교정을 건너뜀"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主動略過糾錯"
           }
         }
       }
@@ -2790,6 +2902,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "僅加入"
+          }
+        }
+      }
+    },
+    "仍选中后移的纠错" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Still chose the moved correction"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下げた修正候補を選択"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "뒤로 옮긴 교정을 선택"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仍選中後移的糾錯"
           }
         }
       }
@@ -4225,6 +4365,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "外來語英文"
+          }
+        }
+      }
+    },
+    "多次跳过同类纠错后，把它从第二位移到第三位" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After you skip a kind of correction several times, moves it from second to third place"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じ種類の修正を何度か選ばないと、2 番目から 3 番目に下げます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "같은 종류의 교정을 여러 번 건너뛰면 두 번째에서 세 번째로 옮깁니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多次略過同類糾錯後，將它從第二位移到第三位"
           }
         }
       }
@@ -5713,6 +5881,34 @@
         }
       }
     },
+    "把可能感兴趣的词放到第五位，前四位不变，需要开启智能排序" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For abbreviated pinyin, puts a word you may like in fifth place and leaves the first four alone. Requires Smart Ranking"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "省略ピンインの入力時、興味に合いそうな単語を 5 番目に表示します。上位 4 件は変わりません。スマート並べ替えが必要です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "줄인 병음을 입력할 때 관심 있을 만한 단어를 다섯 번째에 표시합니다. 앞의 네 개는 바뀌지 않습니다. 스마트 순위를 켜야 합니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將可能感興趣的詞放到第五位，前四位不變，需要開啟智慧排序"
+          }
+        }
+      }
+    },
     "把设置和用户词典导出成一个文件，换机后恢复" : {
       "localizations" : {
         "en" : {
@@ -5821,6 +6017,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按住選擇膚色"
+          }
+        }
+      }
+    },
+    "按你的拼写习惯多找一些候选，需要开启智能排序" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Looks for more candidates that fit how you spell. Requires Smart Ranking"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入力のくせに合わせて候補を多めに探します。スマート並べ替えが必要です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "입력 습관에 맞춰 후보를 더 찾습니다. 스마트 순위를 켜야 합니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依你的拼寫習慣多找一些候選字詞，需要開啟智慧排序"
+          }
+        }
+      }
+    },
+    "按兴趣推荐简拼词" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggest Words by Interest"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "興味に合う単語を提案"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "관심사에 맞는 단어 추천"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依興趣推薦簡拼詞"
           }
         }
       }
@@ -6045,6 +6297,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚無釘選的項目"
+          }
+        }
+      }
+    },
+    "暂无记录。打开个性化选项并重新打开键盘，输入一段文字后切走键盘，再回到这里下拉刷新。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing recorded yet. Turn on an option, reopen the keyboard, type some text, switch away from the keyboard, then come back and pull down to refresh."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ記録がありません。オプションをオンにしてキーボードを開き直し、文字を入力してから別のキーボードに切り替え、ここに戻って下に引いて更新してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 기록이 없습니다. 옵션을 켜고 키보드를 다시 연 다음 글을 입력하고 다른 키보드로 전환하세요. 그런 다음 여기로 돌아와 아래로 당겨 새로 고치세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無記錄。打開個人化選項並重新打開鍵盤，輸入一段文字後切換到其他鍵盤，再回到這裡下拉重新整理。"
           }
         }
       }
@@ -6549,6 +6829,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "符號鍵「%@」"
+          }
+        }
+      }
+    },
+    "符合条件的简拼" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eligible initials"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "対象になった頭文字入力"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "조건에 맞는 첫 글자 입력"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "符合條件的簡拼"
           }
         }
       }
@@ -7113,6 +7421,118 @@
         }
       }
     },
+    "选中的词提前" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chosen word moved up"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選んだ語が前に移動"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 단어가 앞으로 이동"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選中的詞提前"
+          }
+        }
+      }
+    },
+    "选中的词新进入列表" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chosen word newly listed"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選んだ語が新たに候補入り"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 단어가 새로 목록에 추가"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選中的詞新進入列表"
+          }
+        }
+      }
+    },
+    "选中的词靠后" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chosen word moved down"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選んだ語が後ろに移動"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 단어가 뒤로 이동"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選中的詞往後"
+          }
+        }
+      }
+    },
+    "选中额外候选" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extra candidates chosen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加候補を選択"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추가 후보를 선택"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選中額外候選字詞"
+          }
+        }
+      }
+    },
     "逗号键（上滑句号）" : {
       "localizations" : {
         "en" : {
@@ -7477,6 +7897,34 @@
         }
       }
     },
+    "全部关闭" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn All Off"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてオフにする"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모두 끄기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部關閉"
+          }
+        }
+      }
+    },
     "全部词语" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7670,6 +8118,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "關閉表情搜尋"
+          }
+        }
+      }
+    },
+    "其中主动点选" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chosen by tapping"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "うちタップで選択"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "그중 탭하여 선택"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其中主動點選"
           }
         }
       }
@@ -8208,6 +8684,34 @@
         }
       }
     },
+    "分享统计数字" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share Statistics"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "統計を共有"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "통계 공유"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分享統計數字"
+          }
+        }
+      }
+    },
     "原来的版本会被覆盖。" : {
       "localizations" : {
         "en" : {
@@ -8288,6 +8792,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "只影響貼了圖片的按鍵。語言切換鍵貼圖後仍會顯示地球標記。"
+          }
+        }
+      }
+    },
+    "只清除兴趣推荐累计的方向，词库、搭配和其他学习记录不受影响。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This clears only what interest-based suggestions have gathered. Dictionaries, word pairs and other learning stay."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "興味に合わせた提案のために蓄積した傾向だけを消去します。辞書、語の組み合わせ、そのほかの学習記録には影響しません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "관심사 추천을 위해 쌓인 경향만 지웁니다. 사전, 단어 조합 및 다른 학습 기록에는 영향이 없습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只清除興趣推薦累計的方向，詞庫、搭配和其他學習記錄不受影響。"
+          }
+        }
+      }
+    },
+    "只统计打开的选项，且只在允许学习的输入框中计数。统计只有累计数字，不含按键、候选或前文。关闭选项后数字仍会保留。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Counts only the options you turn on, in text fields where learning is allowed. Statistics are totals only, with no keys, candidates or text. They stay after you turn options off."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オンにしたオプションについて、学習が許可された入力欄でだけ数えます。統計は合計の数字だけで、キー、候補、前の文は含みません。オプションをオフにしても残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켠 옵션만, 학습이 허용된 입력란에서만 셉니다. 통계는 누적 숫자뿐이며 키, 후보, 앞 문장은 포함하지 않습니다. 옵션을 꺼도 숫자는 유지됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只統計開啟的選項，且只在允許學習的輸入框中計數。統計只有累計數字，不含按鍵、候選字詞或前文。關閉選項後數字仍會保留。"
           }
         }
       }
@@ -8736,6 +9296,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "決定候選怎麼排、讀音怎麼變成文字，以及打完一個詞後建議什麼。學習資料只儲存在本機。"
+          }
+        }
+      }
+    },
+    "减少纠错干扰" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fewer Distracting Corrections"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不要な修正候補を控えめに"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "불필요한 교정 줄이기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "減少糾錯干擾"
           }
         }
       }
@@ -10451,6 +11039,90 @@
         }
       }
     },
+    "清除" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "消去"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지우기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除"
+          }
+        }
+      }
+    },
+    "清除兴趣方向" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Interests"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "興味の傾向を消去"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "관심사 지우기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除興趣方向"
+          }
+        }
+      }
+    },
+    "清除兴趣方向？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear interests?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "興味の傾向を消去しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "관심사를 지울까요?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除興趣方向？"
+          }
+        }
+      }
+    },
     "点按声音方案或振动风格可试听、试振，振动强度对每种风格都有效\n靠近关闭、中、强时松手会吸附，档位之间可连续调节\n声音与振动需要允许完全访问\n静音时不播放按键声，振动效果以实际设备为准" : {
       "localizations" : {
         "en" : {
@@ -10867,6 +11539,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每字兩鍵，聲母一鍵、韻母一鍵"
+          }
+        }
+      }
+    },
+    "每次完整输入且没有立即删除，记一次。最后一次可能要等切换输入框或关闭键盘后才计入。下拉刷新。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each complete entry you don't delete right away counts once. The latest may be added only after you change text fields or close the keyboard. Pull down to refresh."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最後まで入力し、すぐに削除しなかったものを 1 回と数えます。最後の 1 回は、入力欄を切り替えるかキーボードを閉じたあとに加わることがあります。下に引くと更新します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끝까지 입력하고 바로 삭제하지 않으면 한 번으로 셉니다. 마지막 입력은 입력란을 바꾸거나 키보드를 닫은 뒤에 반영될 수 있습니다. 아래로 당겨 새로 고치세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次完整輸入且沒有立即刪除，記一次。最後一次可能要等切換輸入框或關閉鍵盤後才計入。下拉重新整理。"
+          }
+        }
+      }
+    },
+    "每次按键分别计数。计入 8 个词后开始推荐。只保存兴趣方向，不保存词语。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each key press counts separately. Suggestions begin after 8 words. Vime saves only the overall direction of your interests, not the words."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キーを押すたびに数えます。8 語を加えると提案を始めます。保存するのは興味の傾向だけで、単語は保存しません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키를 누를 때마다 따로 셉니다. 8개 단어가 반영되면 추천을 시작합니다. 관심사의 경향만 저장하고 단어는 저장하지 않습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次按鍵分別計數。計入 8 個詞後開始推薦。只儲存興趣方向，不儲存詞語。"
           }
         }
       }
@@ -12670,6 +13398,118 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "學習與隱私"
+          }
+        }
+      }
+    },
+    "学习全拼" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full pinyin learned"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全拼の学習"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전체 병음 학습"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "學習全拼"
+          }
+        }
+      }
+    },
+    "学习混拼" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mixed spellings learned"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "混在入力の学習"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "혼합 병음 학습"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "學習混拼"
+          }
+        }
+      }
+    },
+    "学习简拼" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Initials learned"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "頭文字入力の学習"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "첫 글자 병음 학습"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "學習簡拼"
+          }
+        }
+      }
+    },
+    "学习简拼与混拼" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learn Abbreviated Pinyin"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "省略ピンインを学習"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "줄인 병음 학습"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "學習簡拼與混拼"
           }
         }
       }
@@ -16705,6 +17545,34 @@
         }
       }
     },
+    "显示在第五位" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shown in fifth place"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 番目に表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다섯 번째에 표시"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示在第五位"
+          }
+        }
+      }
+    },
     "打开后，数字页输入的数字可以转成一二三、百二十三或壱百弐拾参" : {
       "localizations" : {
         "en" : {
@@ -16897,6 +17765,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暫時無法讀取學到的詞，請稍後再試。"
+          }
+        }
+      }
+    },
+    "暂时无法读取统计，请解锁后下拉重试。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Statistics aren't available right now. Unlock the device, then pull down to try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "統計を読み込めません。ロックを解除し、下に引いてもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지금은 통계를 읽을 수 없습니다. 기기 잠금을 해제한 다음 아래로 당겨 다시 시도하세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暫時無法讀取統計，請解鎖後下拉重試。"
           }
         }
       }
@@ -17461,6 +18357,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "格式轉換"
+          }
+        }
+      }
+    },
+    "模型参与排序" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ranked by the model"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モデルによる並べ替え"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모델이 순위를 정한 횟수"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模型參與排序"
           }
         }
       }
@@ -20293,6 +21217,34 @@
         }
       }
     },
+    "累计保留的输入" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entries kept"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確定して残した入力"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "유지한 입력"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "累計保留的輸入"
+          }
+        }
+      }
+    },
     "纠错候选：%@，建议读音：%@，原读音：%@" : {
       "localizations" : {
         "en" : {
@@ -20321,6 +21273,34 @@
         }
       }
     },
+    "纠错排在第二位" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correction in second place"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修正候補が 2 番目"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "교정이 두 번째에 있음"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "糾錯排在第二位"
+          }
+        }
+      }
+    },
     "纠错时显示正确拼音" : {
       "localizations" : {
         "en" : {
@@ -20345,6 +21325,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "糾錯時顯示正確拼音"
+          }
+        }
+      }
+    },
+    "纠错移到第三位" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correction moved to third"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修正候補を 3 番目に移動"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "교정을 세 번째로 옮김"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "糾錯移到第三位"
           }
         }
       }
@@ -21562,6 +22570,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重點摘要"
+          }
+        }
+      }
+    },
+    "计入兴趣的词" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Words counted"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "傾向に加えた単語"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "관심사에 반영한 단어"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "計入興趣的詞"
+          }
+        }
+      }
+    },
+    "记住更多常用搭配" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keeps more of the pairs you often use"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "よく使う組み合わせをより多く覚えます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "자주 쓰는 조합을 더 많이 기억합니다"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記住更多常用搭配"
+          }
+        }
+      }
+    },
+    "记住的搭配" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pairs remembered"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記憶した組み合わせ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기억한 조합"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記住的搭配"
           }
         }
       }
@@ -23418,6 +24510,90 @@
         }
       }
     },
+    "选中前移的原拼候选" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chose the candidate as typed"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "繰り上がった入力どおりの候補を選択"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앞으로 온 원래 입력 후보를 선택"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選中前移的原拼候選字詞"
+          }
+        }
+      }
+    },
+    "选中后立即删除" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted right after choosing"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択後すぐに削除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택 후 바로 삭제"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選中後立即刪除"
+          }
+        }
+      }
+    },
+    "选中推荐词" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggestions chosen"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提案を選択"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추천 단어를 선택"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選中推薦詞"
+          }
+        }
+      }
+    },
     "逐字母图片" : {
       "localizations" : {
         "en" : {
@@ -23470,6 +24646,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "一般"
+          }
+        }
+      }
+    },
+    "通过模型复核" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passed the model's check"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モデルの確認を通過"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모델 확인을 통과"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通過模型複核"
           }
         }
       }
@@ -24543,6 +25747,34 @@
         }
       }
     },
+    "顺序有变化" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Order changed"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "順序が変化"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "순서가 바뀜"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "順序有變化"
+          }
+        }
+      }
+    },
     "预览停留时间" : {
       "localizations" : {
         "en" : {
@@ -24623,6 +25855,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顏文字"
+          }
+        }
+      }
+    },
+    "额外候选可能排在后面，需要滚动才能看到。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extra candidates may be further back; scroll to see them."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加候補は後ろのほうに表示され、スクロールが必要なことがあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추가 후보는 뒤쪽에 있어 스크롤해야 보일 수 있습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "額外候選字詞可能排在後面，需要捲動才能看到。"
           }
         }
       }
@@ -24876,6 +26136,118 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開啟鍵盤時使用的語言；在鍵盤上，向上滑動語言鍵即可在已啟用的語言之間切換"
+          }
+        }
+      }
+    },
+    "扩大查找" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wider searches"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検索範囲の拡大"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "검색 범위 확대"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "擴大查找"
+          }
+        }
+      }
+    },
+    "扩展搭配记忆" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remember More Word Pairs"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語の組み合わせをより多く記憶"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더 많은 단어 조합 기억"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "擴充搭配記憶"
+          }
+        }
+      }
+    },
+    "找到推荐词" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggestions found"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提案が見つかった回数"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추천 단어를 찾음"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找到推薦詞"
+          }
+        }
+      }
+    },
+    "找到额外候选" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extra candidates found"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加候補が見つかった回数"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추가 후보를 찾음"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找到額外候選字詞"
           }
         }
       }
@@ -25300,6 +26672,62 @@
         }
       }
     },
+    "搭配、拼写和兴趣" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Word pairs, spelling, interests"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "組み合わせ、くせ、興味"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "조합, 습관, 관심사"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搭配、拼寫和興趣"
+          }
+        }
+      }
+    },
+    "搭配影响评分" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scores changed by pairs"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "組み合わせがスコアに影響"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "조합이 점수에 영향"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搭配影響評分"
+          }
+        }
+      }
+    },
     "将清空本机保存的所有韩语常用词和下一词联想记录，此操作无法撤销。" : {
       "localizations" : {
         "en" : {
@@ -25380,6 +26808,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "首字母大寫"
+          }
+        }
+      }
+    },
+    "首选有变化" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First candidate changed"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先頭の候補が変化"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "첫 번째 후보가 바뀜"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "首選有變化"
           }
         }
       }
@@ -25968,6 +27424,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "需要允許鍵盤完整取用"
+          }
+        }
+      }
+    },
+    "需要允许键盘完全访问。更改在重新打开键盘后生效，关闭后仍保留已有的学习记录。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requires Allow Full Access. Changes apply after you reopen the keyboard. Turning options off keeps what Vime has learned."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キーボードのフルアクセスが必要です。変更はキーボードを開き直すと反映されます。オフにしても学習記録は残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키보드에 전체 접근을 허용해야 합니다. 변경 사항은 키보드를 다시 열면 적용됩니다. 옵션을 꺼도 기존 학습 기록은 유지됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要允許鍵盤完整取用。變更會在重新打開鍵盤後生效，關閉後仍保留已有的學習記錄。"
           }
         }
       }
@@ -27950,6 +29434,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "右移"
+          }
+        }
+      }
+    },
+    "同类纠错要在同一次使用中多次跳过才会后移。这里是历次使用的累计次数。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A kind of correction moves back only after you skip it several times in one session. These totals cover all sessions."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じ種類の修正は、1 回の使用中に何度か選ばなかったときだけ後ろに下がります。ここに示すのは、これまでの合計です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "같은 종류의 교정은 한 번 사용하는 동안 여러 번 건너뛰어야 뒤로 이동합니다. 여기에는 전체 누적 횟수가 표시됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同類糾錯要在同一次使用中多次略過才會後移。這裡是歷次使用的累計次數。"
           }
         }
       }

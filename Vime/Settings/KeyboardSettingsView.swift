@@ -1,4 +1,4 @@
-@_spi(M8Survey) import VimeCore
+import VimeCore
 import SwiftUI
 
 /// Settings home: the keyboard's reported status, then destinations as tiles.
@@ -473,7 +473,6 @@ struct KeyboardInputSettingsView: View {
     @AppStorage("m8.active.spelling", store: KeyboardPreferences().store) private var trialSpelling = false
     @AppStorage("m8.active.corrections", store: KeyboardPreferences().store) private var trialCorrections = false
     @AppStorage("m8.active.semantic", store: KeyboardPreferences().store) private var trialSemantic = false
-    @State private var confirmsSemanticClear = false
     @AppStorage private var chineseDateFormat: String
     @AppStorage private var chineseTimeFormat: String
     @AppStorage private var chineseLayout: String
@@ -581,51 +580,6 @@ struct KeyboardInputSettingsView: View {
                     || chineseLayout == ChineseKeyboardLayout.quick.rawValue
                     || chineseLayout == ChineseKeyboardLayout.wubi.rawValue
                     || chineseLayout == ChineseKeyboardLayout.jyutping.rawValue
-                if !isShapeLayout {
-                    Section {
-                        Toggle(isOn: $trialCache) {
-                            Text(verbatim: "扩展搭配记忆")
-                            Text(verbatim: "使用独立的搭配记录。关闭后恢复原缓存。")
-                        }
-                        Toggle(isOn: $trialSpelling) {
-                            Text(verbatim: "学习简拼与混拼")
-                            Text(verbatim: "常用的拼写方式可获得更多备选，需要开启智能排序。")
-                        }
-                        Toggle(isOn: $trialCorrections) {
-                            Text(verbatim: "减少后排纠错干扰")
-                            Text(verbatim: "反复跳过纠错时，可将第二位纠错移到第三位。保留首选。")
-                        }
-                        Toggle(isOn: $trialSemantic) {
-                            Text(verbatim: "按兴趣推荐简拼词")
-                            Text(verbatim: "从选过的词归纳兴趣方向，简拼时可把后排相关词换到第五位。前四位不变，需要开启智能排序。")
-                        }
-                        Button(role: .destructive) { confirmsSemanticClear = true } label: {
-                            Text(verbatim: "清除兴趣方向")
-                        }
-                        .confirmationDialog(Text(verbatim: "清除兴趣方向？"), isPresented: $confirmsSemanticClear,
-                                            titleVisibility: .visible) {
-                            Button(role: .destructive) {
-                                ChineseInputSession.clearSemanticProfile(in: KeyboardPreferences().store)
-                            } label: { Text(verbatim: "清除") }
-                        } message: {
-                            Text(verbatim: "只清除兴趣推荐的累计方向，词库、搭配和其他学习记录不受影响。")
-                        }
-                        NavigationLink {
-                            M8ActiveStatsView()
-                        } label: {
-                            Label { Text(verbatim: "个性化统计") } icon: { Image(systemName: "chart.bar.xaxis") }
-                        }
-                        .accessibilityIdentifier("vime.settings.activeStatistics")
-                        Button(role: .destructive) {
-                            trialCache = false
-                            trialSpelling = false
-                            trialCorrections = false
-                            trialSemantic = false
-                        } label: { Text(verbatim: "关闭全部实验") }
-                        .disabled(!trialCache && !trialSpelling && !trialCorrections && !trialSemantic)
-                    } header: { Text(verbatim: "个性化试用") }
-                      footer: { Text(verbatim: "仅在允许完全访问的中文键盘中使用。重新打开键盘生效，关闭实验保留学习记录。") }
-                }
                 Section {
                     if !isShapeLayout {
                         Toggle(isOn: Binding(get: { chineseModel }, set: { value in
@@ -635,6 +589,14 @@ struct KeyboardInputSettingsView: View {
                             .accessibilityIdentifier("vime.settings.chineseLanguageModel")
                     }
                     if !isShapeLayout {
+                        NavigationLink {
+                            PersonalizationSettingsView(cache: $trialCache, spelling: $trialSpelling,
+                                                        corrections: $trialCorrections, semantic: $trialSemantic)
+                        } label: {
+                            LabeledContent {
+                                Text(trialCount == 0 ? String(localized: "关闭") : String(localized: "\(trialCount) 项"))
+                            } label: { Text("个性化"); Text("搭配、拼写和兴趣") }
+                        }.accessibilityIdentifier("vime.settings.personalization")
                         NavigationLink {
                             FuzzyPinyinSettingsView(retroflex: $fuzzyRetroflex, nasal: $fuzzyNasal, initials: $fuzzyInitials)
                         } label: {
@@ -691,6 +653,7 @@ struct KeyboardInputSettingsView: View {
         .navigationTitle("转换与联想").navigationBarTitleDisplayMode(.inline)
     }
 
+    private var trialCount: Int { [trialCache, trialSpelling, trialCorrections, trialSemantic].filter { $0 }.count }
     private var fuzzyCount: Int { [fuzzyRetroflex, fuzzyNasal, fuzzyInitials].filter { $0 }.count }
 }
 
@@ -1056,95 +1019,5 @@ struct KeyboardDataPrivacyView: View {
         } message: {
             Text("下次打开键盘时清空词语偏好和转换学习，此操作无法撤销。用户词典、剪贴板历史和皮肤不会删除。")
         }
-    }
-}
-
-private struct M8ActiveStatsView: View {
-    @Environment(\.scenePhase) private var phase
-    @State private var stats: M8TrialMetrics?
-
-    var body: some View {
-        List {
-            if let s = stats {
-                Section {
-                    LabeledContent {
-                        Text(s[.kept].formatted()).font(.title2.bold()).monospacedDigit()
-                    } label: { Text(verbatim: "累计保留上屏") }
-                    row("其中主动点选", s[.taps])
-                } footer: {
-                    Text(verbatim: s[.kept] == 0
-                        ? "暂无记录。打开试用开关后重新打开键盘，正常输入并切走键盘，再下拉刷新。需允许完全访问。"
-                        : "每次完整上屏且未立即删除记一次。切换输入框或关闭键盘时，最后一次可能尚未计入。下拉刷新。")
-                }
-                Section {
-                    row("转入主表的搭配条目", s[.promotedEntries])
-                    row("模型参与排序", s[.cacheScored])
-                    row("搭配缓存影响评分", s[.cacheHit], of: s[.cacheScored])
-                    row("排序变化", s[.changed], of: s[.cacheHit])
-                    row("首位变化", s[.leadChanged])
-                    row("选中词提前", s[.movedUp])
-                    row("其中主动点选", s[.tappedUp])
-                    row("选中词靠后", s[.movedDown])
-                    row("选中词新进入列表", s[.newlyRanked])
-                } header: { Text(verbatim: "扩展搭配记忆") }
-                  footer: { Text(verbatim: "用相同的 Rime 候选和模型分数，比较去掉缓存加减分后的顺序。仅比较这一轮排序，不包含后续插入的其他候选。一次上屏可产生多个搭配条目。") }
-                Section {
-                    row("学习全拼", s[.full])
-                    row("学习简拼", s[.abbreviated])
-                    row("学习混拼", s[.mixed])
-                    row("扩大搜索", s[.expanded])
-                    row("额外候选进入列表", s[.extraOffered], of: s[.expanded])
-                    row("选中额外候选", s[.extraChosen], of: s[.extraOffered])
-                } header: { Text(verbatim: "学习简拼与混拼") }
-                  footer: { Text(verbatim: "扩大搜索需要开启智能排序。额外候选进入列表时，可能还没有滚动到屏幕内。") }
-                Section {
-                    row("纠错原排第二", s[.correctionSecond])
-                    row("记入偏好的主动跳过", s[.confirmedSkip])
-                    row("纠错退到第三", s[.deferred], of: s[.correctionSecond])
-                    row("改选前移的原拼候选", s[.choseLiteral])
-                    row("仍选后移的纠错", s[.choseDeferred])
-                } header: { Text(verbatim: "减少后排纠错干扰") }
-                  footer: { Text(verbatim: "同类纠错需要在当前会话中多次被明确跳过才会后移。这里显示跨会话累计次数，首选不受此规则影响。") }
-                Section {
-                    row("计入兴趣方向的词", s[.semanticLearned])
-                    row("满足条件的简拼", s[.semanticTriggered])
-                    row("找到推荐词", s[.semanticNominated], of: s[.semanticTriggered])
-                    row("通过模型复核", s[.semanticPassed], of: s[.semanticNominated])
-                    row("显示在第五位", s[.semanticShown], of: s[.semanticPassed])
-                    row("选中推荐词", s[.semanticChosen], of: s[.semanticShown])
-                    row("选中后立即删除", s[.semanticUndone], of: s[.semanticChosen])
-                } header: { Text(verbatim: "按兴趣推荐简拼词") }
-                  footer: { Text(verbatim: "每次按键分别计数。累计满 8 个词后开始推荐；只记录方向，不保存词语本身。") }
-                if let data = try? JSONEncoder().encode(s) {
-                    Section {
-                        ShareLink(item: String(decoding: data, as: UTF8.self)) {
-                            Label { Text(verbatim: "分享汇总数字") } icon: { Image(systemName: "square.and.arrow.up") }
-                        }
-                    } footer: { Text(verbatim: "仅统计开启试用且允许学习的输入。统计文件只保存累计数字，不包含按键、候选内容或前文。关闭开关保留已有计数。") }
-                }
-            } else {
-                Text(verbatim: "暂时无法读取统计，请解锁后下拉重试。")
-            }
-        }
-        .navigationTitle(Text(verbatim: "个性化统计"))
-        .navigationBarTitleDisplayMode(.inline)
-        .onAppear { refresh() }
-        .onChange(of: phase) { _, phase in if phase == .active { refresh() } }
-        .refreshable { refresh() }
-    }
-
-    private func row(_ title: String, _ value: Int, of total: Int? = nil) -> some View {
-        LabeledContent {
-            if let total, total > 0 {
-                Text(verbatim: "\(value.formatted()) / \(total.formatted())").monospacedDigit()
-            } else {
-                Text(value.formatted()).monospacedDigit()
-            }
-        } label: { Text(verbatim: title) }
-    }
-
-    private func refresh() {
-        let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: KeyboardPreferences.appGroup)
-        stats = group.flatMap { try? M8TrialMetrics.read(directory: $0.appendingPathComponent("M8Trial-v1")) }
     }
 }
