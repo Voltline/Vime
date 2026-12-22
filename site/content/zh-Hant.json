@@ -639,6 +639,7 @@
     "android_beta": "測試版"
   },
   "footer": {
+    "apple": "Apple、Apple 標誌、iPhone 和 iPad 是 Apple Inc. 在美國及其他國家和地區註冊的商標。App Store 是 Apple Inc. 的服務標章。",
     "license": "以 GPL-3.0-or-later 授權發布。",
     "notrack": "本網站不使用 Cookie、統計或追蹤。"
   },

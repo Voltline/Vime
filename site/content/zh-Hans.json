@@ -639,6 +639,7 @@
     "android_beta": "测试版"
   },
   "footer": {
+    "apple": "Apple、Apple 标志、iPhone 和 iPad 是 Apple Inc. 在美国及其他国家和地区注册的商标。App Store 是 Apple Inc. 的服务标记。",
     "license": "以 GPL-3.0-or-later 许可发布。",
     "notrack": "本网站不使用 Cookie、统计或跟踪。"
   },

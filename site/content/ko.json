@@ -647,6 +647,7 @@
     "android_beta": "베타"
   },
   "footer": {
+    "apple": "Apple, Apple 로고, iPhone 및 iPad는 미국과 그 밖의 나라 및 지역에서 등록된 Apple Inc.의 상표입니다. App Store는 Apple Inc.의 서비스 표시입니다.",
     "license": "GPL-3.0-or-later로 공개되어 있습니다.",
     "notrack": "이 사이트는 쿠키, 분석, 추적을 사용하지 않습니다."
   },
