@@ -6,7 +6,8 @@
     "changelog": "업데이트 내역",
     "language": "언어",
     "source": "소스 코드",
-    "android": "Android"
+    "android": "Android",
+    "engine": "엔진"
   },
   "home": {
     "title": "Vime: 오프라인 다국어 키보드",
@@ -187,6 +188,55 @@
     "engine": "iOS 키보드의 입력 엔진(정렬, 교정, 학습, 추천)을 Android 네이티브 라이브러리로 빌드했고, 기기 내 언어 모델도 그대로 돌아가서 후보가 iOS 버전과 거의 같아요. 키보드는 네트워크에 연결하지 않고, 앱은 업데이트를 확인하고 내려받을 때만 GitHub에 연결하며 요청에는 Vime 버전만 담기고 입력 내용은 보내지 않아요.",
     "download_beta": "베타 APK 다운로드",
     "privacy_title": "Vime for Android 개인정보 처리방침"
+  },
+  "engine": {
+    "title": "Vime Engine",
+    "description": "Vime Engine은 iOS와 Android의 Vime이 함께 쓰는 오픈 소스 입력 엔진이에요. 변환, 정렬, 교정, 학습이 모두 기기 안에서 이루어져요.",
+    "lead": "Vime을 움직이는 입력 엔진이에요. iOS와 Android가 같은 엔진을 쓰고, 변환과 정렬, 교정과 학습이 모두 기기 안에서 이루어져요.",
+    "source": "소스 코드 보기",
+    "docs": "연동 가이드",
+    "flow_title": "키를 누르면 일어나는 일",
+    "flow": [
+      {
+        "title": "어떤 키인지 알아내기",
+        "text": "손가락이 닿은 위치와 평소 입력 습관을 보고 누르려던 키를 판단해요."
+      },
+      {
+        "title": "사전 찾기",
+        "text": "입력한 키에 맞는 단어와 문장을 찾아요."
+      },
+      {
+        "title": "앞 문장 읽기",
+        "text": "기기 안의 언어 모델이 앞에 쓴 글을 보고 더 어울리는 후보를 앞으로 보내요."
+      },
+      {
+        "title": "습관 따라가기",
+        "text": "자주 고르는 단어는 앞으로, 지운 단어는 뒤로 가요."
+      }
+    ],
+    "can_title": "할 수 있는 일",
+    "can": [
+      {
+        "title": "중국어는 첫 글자만으로도",
+        "text": "성모만 입력해도 모델이 문장 전체를 만들고 사전 결과와 비교해 후보를 보여 줘요."
+      },
+      {
+        "title": "오타도 알아들어요",
+        "text": "빠진 키, 더 누른 키, 옆 키, 순서가 바뀐 키를 찾아 고친 후보를 보여 줘요."
+      },
+      {
+        "title": "네 가지 언어, 저마다의 방식",
+        "text": "한국어, 중국어, 일본어, 영어를 각자 알맞은 방식으로 변환해요. 언어를 바꿔도 키보드는 그대로예요."
+      },
+      {
+        "title": "배운 내용은 내 마음대로",
+        "text": "학습 기록은 기기에만 저장돼요. 언제든 보고, 지우고, 내보내고, 초기화할 수 있어요."
+      }
+    ],
+    "dev_title": "개발자라면",
+    "dev": "Swift로 만들었고 Swift 패키지와 C 인터페이스를 제공해요. [GPL-3.0-or-later](https://github.com/Voltline/Vime-Engine/blob/main/LICENSE) 라이선스로 배포하며, 테스트 방법과 성능 연구도 [저장소](https://github.com/Voltline/Vime-Engine/blob/dev/Docs/README.md)에 공개해 두었어요(중국어).",
+    "thanks_title": "함께하는 프로젝트",
+    "thanks": "중국어 변환에는 [Rime](https://github.com/rime/librime)과 [OpenCC](https://github.com/BYVoid/OpenCC), 일본어 변환에는 [azooKey](https://github.com/azooKey/AzooKeyKanaKanjiConverter), 토큰 분할에는 [SentencePiece](https://github.com/google/sentencepiece)를 사용해요."
   },
   "privacy": {
     "title": "개인정보 처리방침",

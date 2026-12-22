@@ -6,7 +6,8 @@
     "changelog": "更新日志",
     "language": "语言",
     "source": "源代码",
-    "android": "Android"
+    "android": "Android",
+    "engine": "引擎"
   },
   "home": {
     "title": "Vime：离线多语言输入法",
@@ -186,6 +187,55 @@
     "engine": "iOS 键盘的输入引擎（排序、纠错、学习和联想）编译成安卓上的原生库，端侧语言模型也在本机运行，候选结果与 iOS 版基本一致。键盘从不联网；App 只在检查和下载更新时连接 GitHub，请求里只带 Vime 版本号，不含输入内容。",
     "download_beta": "下载测试版 APK",
     "privacy_title": "Vime for Android 隐私政策"
+  },
+  "engine": {
+    "title": "Vime Engine",
+    "description": "Vime Engine 是 Vime 在 iOS 和 Android 上共用的开源输入引擎，转换、排序、纠错和学习都在设备上完成。",
+    "lead": "Vime 背后的输入引擎，iOS 和 Android 共用一套。转换、排序、纠错和学习都在你的设备上完成。",
+    "source": "查看源代码",
+    "docs": "接入指南",
+    "flow_title": "按下一个键之后",
+    "flow": [
+      {
+        "title": "判断按键",
+        "text": "结合落点和你平时的点按习惯，确定你想按哪个键。"
+      },
+      {
+        "title": "查词组句",
+        "text": "词典给出这串按键可能对应的词和句子。"
+      },
+      {
+        "title": "读前文",
+        "text": "设备上的语言模型结合前面的文字，把更合适的排到前面。"
+      },
+      {
+        "title": "顺着习惯",
+        "text": "你常选的词会更靠前，删掉的词会往后排。"
+      }
+    ],
+    "can_title": "它能做什么",
+    "can": [
+      {
+        "title": "只打声母也行",
+        "text": "简拼输入时，模型会把整句补全，再和词典的结果一起比较。"
+      },
+      {
+        "title": "打错了也能懂",
+        "text": "漏键、多键、相邻键和前后颠倒，会给出改正后的候选。"
+      },
+      {
+        "title": "四种语言各用所长",
+        "text": "中文、日语、韩语和英文各用合适的转换方式，切换语言不用换键盘。"
+      },
+      {
+        "title": "学到的归你管",
+        "text": "学习记录只存在本机，可以查看、删除、导出或清空。"
+      }
+    ],
+    "dev_title": "给开发者",
+    "dev": "引擎用 Swift 编写，提供 Swift 包和 C 接口，以 [GPL-3.0-or-later](https://github.com/Voltline/Vime-Engine/blob/main/LICENSE) 许可发布。测试方法和性能研究也公开在[仓库](https://github.com/Voltline/Vime-Engine/blob/dev/Docs/README.md)里。",
+    "thanks_title": "站在这些项目之上",
+    "thanks": "中文转换使用 [Rime](https://github.com/rime/librime) 和 [OpenCC](https://github.com/BYVoid/OpenCC)，日语转换使用 [azooKey](https://github.com/azooKey/AzooKeyKanaKanjiConverter)，分词使用 [SentencePiece](https://github.com/google/sentencepiece)。"
   },
   "privacy": {
     "title": "隐私政策",

@@ -6,7 +6,8 @@
     "changelog": "Changelog",
     "language": "Language",
     "source": "Source",
-    "android": "Android"
+    "android": "Android",
+    "engine": "Engine"
   },
   "home": {
     "title": "Vime: an offline multilingual keyboard",
@@ -177,6 +178,55 @@
     "engine": "The iOS keyboard's input engine (ranking, correction, learning and suggestions) is compiled into a native Android library, and the on-device language models run there too, so candidates closely match the iOS app. The keyboard never goes online; the app connects to GitHub only to check for and download updates, and the request carries only the Vime version, never anything you type.",
     "download_beta": "Download the beta APK",
     "privacy_title": "Vime for Android Privacy Policy"
+  },
+  "engine": {
+    "title": "Vime Engine",
+    "description": "Vime Engine is the open-source input engine shared by Vime on iOS and Android. Conversion, ranking, correction and learning all run on the device.",
+    "lead": "The input engine behind Vime, shared by the iOS and Android apps. Conversion, ranking, correction and learning all happen on your device.",
+    "source": "View source",
+    "docs": "Integration guide",
+    "flow_title": "What happens when you press a key",
+    "flow": [
+      {
+        "title": "Find the key",
+        "text": "Where your finger landed, and how you usually tap, tell it which key you meant."
+      },
+      {
+        "title": "Look it up",
+        "text": "Dictionaries list the words and sentences those keys could spell."
+      },
+      {
+        "title": "Read the context",
+        "text": "An on-device language model reads the text before the cursor and moves better matches up."
+      },
+      {
+        "title": "Follow your habits",
+        "text": "Words you often pick move forward; words you delete move back."
+      }
+    ],
+    "can_title": "What it does",
+    "can": [
+      {
+        "title": "Chinese from initials alone",
+        "text": "Type just the first letters: the model builds whole sentences and weighs them against the dictionary."
+      },
+      {
+        "title": "Typos still make sense",
+        "text": "Missing, extra, neighboring or swapped keys bring up corrected candidates."
+      },
+      {
+        "title": "Four languages, each its own way",
+        "text": "Chinese, Japanese, Korean and English each convert in the way that suits them, without switching keyboards."
+      },
+      {
+        "title": "What it learns is yours",
+        "text": "Learning stays on the device. View it, delete it, export it or start over."
+      }
+    ],
+    "dev_title": "For developers",
+    "dev": "Written in Swift, with a Swift package and a C interface, and released under [GPL-3.0-or-later](https://github.com/Voltline/Vime-Engine/blob/main/LICENSE). Test methods and performance studies are public in the [repository](https://github.com/Voltline/Vime-Engine/blob/dev/Docs/README.md) (in Chinese).",
+    "thanks_title": "Built on",
+    "thanks": "[Rime](https://github.com/rime/librime) and [OpenCC](https://github.com/BYVoid/OpenCC) for Chinese, [azooKey](https://github.com/azooKey/AzooKeyKanaKanjiConverter) for Japanese, and [SentencePiece](https://github.com/google/sentencepiece) for tokenization."
   },
   "privacy": {
     "title": "Privacy Policy",

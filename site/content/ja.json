@@ -6,7 +6,8 @@
     "changelog": "更新履歴",
     "language": "言語",
     "source": "ソースコード",
-    "android": "Android"
+    "android": "Android",
+    "engine": "エンジン"
   },
   "home": {
     "title": "Vime：オフラインの多言語キーボード",
@@ -177,6 +178,55 @@
     "engine": "iOS キーボードの入力エンジン（並べ替え・修正・学習・予測）を Android のネイティブライブラリとしてビルドし、端末内の言語モデルも同じように動かしているので、候補は iOS 版とほぼ一致します。キーボードは通信せず、アプリが GitHub に接続するのはアップデートの確認とダウンロードのときだけです。リクエストに含まれるのは Vime のバージョンだけで、入力内容は送信しません。",
     "download_beta": "ベータ版の APK をダウンロード",
     "privacy_title": "Vime for Android プライバシーポリシー"
+  },
+  "engine": {
+    "title": "Vime Engine",
+    "description": "Vime Engine は、iOS 版と Android 版の Vime が共通で使うオープンソースの入力エンジンです。変換・並べ替え・修正・学習をすべて端末内で行います。",
+    "lead": "Vime を支える入力エンジン。iOS 版と Android 版で同じものを使っています。変換も並べ替えも、修正も学習も、すべて端末の中で完結します。",
+    "source": "ソースコードを見る",
+    "docs": "組み込みガイド",
+    "flow_title": "キーを押してから候補が出るまで",
+    "flow": [
+      {
+        "title": "どのキーかを見分ける",
+        "text": "触れた位置とふだんの打ち方のくせから、押したかったキーを判断します。"
+      },
+      {
+        "title": "辞書を引く",
+        "text": "打ったキーに当てはまる単語や文を探します。"
+      },
+      {
+        "title": "前の文を読む",
+        "text": "端末内の言語モデルが前の文脈を見て、合いそうな候補を前に出します。"
+      },
+      {
+        "title": "使い方になじむ",
+        "text": "よく選ぶ言葉は前に、消した言葉は後ろに回ります。"
+      }
+    ],
+    "can_title": "できること",
+    "can": [
+      {
+        "title": "中国語は頭文字だけでも",
+        "text": "声母だけを打っても、モデルが文全体を組み立て、辞書の結果と比べて候補を出します。"
+      },
+      {
+        "title": "打ち間違いに強い",
+        "text": "キーの抜けや余分、隣のキー、順番の入れ替わりを見つけ、直した候補を示します。"
+      },
+      {
+        "title": "4 つの言語、それぞれの得意技",
+        "text": "日本語・中国語・韓国語・英語を、それぞれに合った方式で変換。言語を切り替えてもキーボードはそのままです。"
+      },
+      {
+        "title": "学習はいつでも見直せる",
+        "text": "学習した内容は端末内だけに保存。確認、削除、書き出し、リセットができます。"
+      }
+    ],
+    "dev_title": "開発者の方へ",
+    "dev": "Swift で書かれ、Swift パッケージと C インターフェースを用意しています。ライセンスは [GPL-3.0-or-later](https://github.com/Voltline/Vime-Engine/blob/main/LICENSE) です。テスト方法と性能の調査も[リポジトリ](https://github.com/Voltline/Vime-Engine/blob/dev/Docs/README.md)で公開しています（中国語）。",
+    "thanks_title": "支えているプロジェクト",
+    "thanks": "日本語の変換には [azooKey](https://github.com/azooKey/AzooKeyKanaKanjiConverter)、中国語の変換には [Rime](https://github.com/rime/librime) と [OpenCC](https://github.com/BYVoid/OpenCC)、トークン分割には [SentencePiece](https://github.com/google/sentencepiece) を使っています。"
   },
   "privacy": {
     "title": "プライバシーポリシー",

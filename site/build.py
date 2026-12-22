@@ -29,6 +29,7 @@ ROOT = SITE.parent
 REPOSITORY = "Voltline/Vime"
 # The Android client, built from the same engine in its own repository.
 ANDROID_REPOSITORY = "Voltline/Vime-Android"
+ENGINE_REPOSITORY = "Voltline/Vime-Engine"
 # The public TestFlight beta anyone can join.
 TESTFLIGHT_URL = "https://testflight.apple.com/join/uqGa97xg"
 BUNDLE_ID = "com.Voltline.Vime"
@@ -43,7 +44,7 @@ LANGUAGES = {
 }
 # The App Store storefront each language links to.
 STOREFRONTS = {"zh-hans": "cn", "zh-hant": "tw", "ja": "jp", "en": "us", "ko": "kr"}
-PAGES = {"home": "", "android": "android/", "privacy": "privacy/", "changelog": "changelog/",
+PAGES = {"home": "", "android": "android/", "engine": "engine/", "privacy": "privacy/", "changelog": "changelog/",
          "android_privacy": "android/privacy/"}
 # The Android policy is its app's own: the JSON its released build shows.
 ANDROID_POLICY = "https://raw.githubusercontent.com/{repository}/main/app/src/main/assets/privacy/PrivacyPolicy{suffix}.json"
@@ -382,7 +383,7 @@ class Site:
         page_current, language_current = ' aria-current="page"', ' aria-current="true"'
         nav = "".join(
             f'<a href="{self.url(f"{code}/{PAGES[item]}")}"{page_current if key in (item, f"{item}_privacy") else ""}>'
-            f'{html.escape(text["nav"][item])}</a>' for item in ("android", "privacy", "changelog"))
+            f'{html.escape(text["nav"][item])}</a>' for item in ("android", "engine", "privacy", "changelog"))
         languages = "".join(
             f'<li><a href="{self.url(f"{other}/{path}")}" hreflang="{LANGUAGES[other][0]}" lang="{LANGUAGES[other][0]}"'
             f' data-lang="{other}"{language_current if other == code else ""}>'
@@ -430,6 +431,7 @@ class Site:
 <nav aria-label="Footer">
 <a href="{self.url(f'{code}/')}">{html.escape(text['nav']['home'])}</a>
 <a href="{self.url(f'{code}/android/')}">{html.escape(text['nav']['android'])}</a>
+<a href="{self.url(f'{code}/engine/')}">{html.escape(text['nav']['engine'])}</a>
 <a href="{self.url(f'{code}/privacy/')}">{html.escape(text['nav']['privacy'])}</a>
 <a href="{self.url(f'{code}/changelog/')}">{html.escape(text['nav']['changelog'])}</a>
 <a href="https://github.com/{REPOSITORY}" rel="noopener">GitHub</a>
@@ -756,6 +758,42 @@ class Site:
 """
         self.write(f"{code}/android/", self.page(code, "android", f"{text['title']} · Vime", text["description"], main))
 
+    def engine(self, code):
+        text = self.content[code]["engine"]
+        esc = html.escape
+        github = f"https://github.com/{ENGINE_REPOSITORY}"
+
+        def cards(key):
+            return "".join(f"<li><h3>{esc(item['title'])}</h3><p>{esc(item['text'])}</p></li>" for item in text[key])
+
+        main = f"""
+<div class="wrap page engine">
+<h1>{esc(text['title'])}</h1>
+<p class="lead">{esc(text['lead'])}</p>
+<div class="buttons">
+<a class="button primary" href="{github}" rel="noopener">{esc(text['source'])}</a>
+<a class="button" href="{github}/blob/dev/Docs/Integration.md" rel="noopener">{esc(text['docs'])}</a>
+</div>
+<section class="section">
+<h2>{esc(text['flow_title'])}</h2>
+<ol class="flow">{cards('flow')}</ol>
+</section>
+<section class="section">
+<h2>{esc(text['can_title'])}</h2>
+<ul class="facts">{cards('can')}</ul>
+</section>
+<section class="section">
+<h2>{esc(text['dev_title'])}</h2>
+<div class="card"><p>{inline(text['dev'])}</p></div>
+</section>
+<section class="section">
+<h2>{esc(text['thanks_title'])}</h2>
+<p>{inline(text['thanks'])}</p>
+</section>
+</div>
+"""
+        self.write(f"{code}/engine/", self.page(code, "engine", f"{text['title']} · Vime", text["description"], main))
+
     def privacy(self, code, android=False):
         source = (self.data["android_privacy"] if android else self.data["privacy"])[code]
         body = markdown(source)
@@ -845,6 +883,7 @@ class Site:
         for code in LANGUAGES:
             self.home(code)
             self.android(code)
+            self.engine(code)
             self.privacy(code)
             if self.data["android_privacy"]:
                 self.privacy(code, android=True)

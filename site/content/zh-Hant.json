@@ -6,7 +6,8 @@
     "changelog": "更新紀錄",
     "language": "語言",
     "source": "原始碼",
-    "android": "Android"
+    "android": "Android",
+    "engine": "引擎"
   },
   "home": {
     "title": "Vime：離線多語言輸入法",
@@ -186,6 +187,55 @@
     "engine": "iOS 鍵盤的輸入引擎（排序、校正、學習和預測）編譯成 Android 上的原生程式庫，裝置端語言模型也在本機執行，候選結果與 iOS 版大致相同。鍵盤從不連網；App 只在檢查和下載更新時連線至 GitHub，請求裡只帶 Vime 版本號，不含輸入內容。",
     "download_beta": "下載測試版 APK",
     "privacy_title": "Vime for Android 隱私權政策"
+  },
+  "engine": {
+    "title": "Vime Engine",
+    "description": "Vime Engine 是 Vime 在 iOS 和 Android 上共用的開源輸入引擎，轉換、排序、校正和學習都在裝置上完成。",
+    "lead": "Vime 背後的輸入引擎，iOS 和 Android 共用一套。轉換、排序、校正和學習都在你的裝置上完成。",
+    "source": "查看原始碼",
+    "docs": "整合指南",
+    "flow_title": "按下一個鍵之後",
+    "flow": [
+      {
+        "title": "判斷按鍵",
+        "text": "依照落點和你平常的點按習慣，判斷你想按哪個鍵。"
+      },
+      {
+        "title": "查詞組句",
+        "text": "辭典列出這串按鍵可能對應的詞和句子。"
+      },
+      {
+        "title": "讀前文",
+        "text": "裝置上的語言模型參考前面的文字，把更合適的排到前面。"
+      },
+      {
+        "title": "跟著習慣",
+        "text": "你常選的詞會往前排，刪掉的詞會往後排。"
+      }
+    ],
+    "can_title": "它能做什麼",
+    "can": [
+      {
+        "title": "只打聲母也行",
+        "text": "簡拼輸入時，模型會補出整句，再和辭典的結果一起比較。"
+      },
+      {
+        "title": "打錯了也看得懂",
+        "text": "漏鍵、多鍵、按到隔壁鍵或前後顛倒，都會列出校正後的候選字。"
+      },
+      {
+        "title": "四種語言各有專長",
+        "text": "中文、日文、韓文和英文各用適合的轉換方式，切換語言不必換鍵盤。"
+      },
+      {
+        "title": "學到的由你決定",
+        "text": "學習記錄只存在本機，可以查看、刪除、匯出或清空。"
+      }
+    ],
+    "dev_title": "給開發者",
+    "dev": "引擎以 Swift 撰寫，提供 Swift 套件和 C 介面，以 [GPL-3.0-or-later](https://github.com/Voltline/Vime-Engine/blob/main/LICENSE) 授權釋出。測試方法和效能研究也公開在[儲存庫](https://github.com/Voltline/Vime-Engine/blob/dev/Docs/README.md)裡。",
+    "thanks_title": "站在這些專案之上",
+    "thanks": "中文轉換使用 [Rime](https://github.com/rime/librime) 和 [OpenCC](https://github.com/BYVoid/OpenCC)，日文轉換使用 [azooKey](https://github.com/azooKey/AzooKeyKanaKanjiConverter)，斷詞使用 [SentencePiece](https://github.com/google/sentencepiece)。"
   },
   "privacy": {
     "title": "隱私權政策",
