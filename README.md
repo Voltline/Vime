@@ -119,7 +119,7 @@ App 界面支持简体中文、繁體中文、日本語、English 和 한국어�
 
 ## 开发
 
-Xcode 通过 SwiftPM 自动获取固定版本的 [Vime-Engine](https://github.com/Voltline/Vime-Engine)。仅在重建词典等资源时运行 `Scripts/prepare_engine.sh` 准备相邻源码。
+Xcode 通过 SwiftPM 自动获取固定版本的 [Vime-Engine](https://github.com/Voltline/Vime-Engine)。仅在重建词典等资源时运行 `Scripts/prepare_engine.sh` 获取引擎源码。
 
 ```bash
 python3 Scripts/validate_model_resources.py
