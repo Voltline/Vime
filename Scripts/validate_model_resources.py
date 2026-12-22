@@ -64,6 +64,24 @@ def validate_zh_v2(resources):
     return "vimeml-zh-v2-20m kvbatch-v4-fp32kv"
 
 
+def fnv1a(data):
+    value = 0xCBF29CE484222325
+    for byte in data:
+        value = ((value ^ byte) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+    return value.to_bytes(8, "little")
+
+
+def validate_semantic_table(resources):
+    """The word direction table must be built from the bundled Chinese model:
+    the engine silently ignores one that is not."""
+    with (resources / "VimeSemanticZh.bin").open("rb") as source:
+        header = source.read(64)
+    expected = b"".join(fnv1a((resources / name).read_bytes()) for name in (
+        "VimeLMManifestZhV2KVBatchV4-fp32kv.json", "VimeChineseTokenizerV1.model"))
+    if header[:4] != b"VSEM" or header[16:32] != expected:
+        raise ValueError("VimeSemanticZh.bin was built for another Chinese model; run Scripts/Semantic/build.sh")
+
+
 def validate_compiled(model, expected, label):
     actual = {p.relative_to(model).as_posix() for p in model.rglob("*") if p.is_file()}
     if not expected or actual != set(expected):
@@ -91,6 +109,7 @@ def main():
         if retired_ja:
             raise ValueError(f"retired Japanese model files are still bundled: {', '.join(retired_ja)}")
         chinese = validate_zh_v2(args.resources)
+        validate_semantic_table(args.resources)
     except (OSError, ValueError, KeyError) as error:
         print(f"error: Vime model preflight failed: {error}.", file=sys.stderr)
         return 1
