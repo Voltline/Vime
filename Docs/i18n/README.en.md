@@ -20,55 +20,49 @@ The companion app handles setup, typing practice, appearance and settings. The k
 
 ### Input
 
-- **Two Japanese layouts**: full romaji QWERTY, or a 12-key kana pad. On the pad, tap for the あ-column kana and flick left, up, right or down for the others; tapping the same key repeatedly cycles through its kana (toggle input). The pad has `↶` (step back), `゛゜小` (voiced / semi-voiced / small) and `→` (end the toggle) keys, plus a two-row 確定 key that is easy to hit.
-- **Instant kana draft**: kana appear as you type, and unfinished consonants stay as romaji. Conversion and predictions update in the background without blocking input.
-- **Direct English input** with a one-tap Japanese/English switch and word completion in the candidate bar; turn on glide typing to type a word by sliding across its letters. Auto-capitalization and the double-space period can be turned on in Settings. The number page can be a 3×3 pad or a full row layout.
-- **Korean input**: 2-Set or Cheonjiin ten-key, with word and particle completions, next-word suggestions, jamo-level typo correction, and on-device learning, switching alongside Japanese, Chinese and English in one keyboard.
-- **Native iPad layouts**: full-size layouts close to the system keyboard, with a number row on the 13-inch iPad.
+- **Japanese**: full romaji QWERTY or a 12-key kana pad, where you can flick for each kana or tap the same key to cycle through them. Kana appear as you type, and conversion runs in the background without blocking input.
+- **English**: a one-tap switch from Japanese, with word completion in the candidate bar. Turn on glide typing to type a word by sliding across its letters.
+- **Korean**: 2-Set or Cheonjiin, with word and particle completions, typo correction, next-word suggestions and on-device learning.
+- **iPad**: full-size layouts close to the system keyboard, with a number row on the 13-inch iPad.
 
 ### Conversion and candidates
 
-- **Whole-sentence and segmented conversion**: expand the candidates and use `−` / `+` to resize the first segment. After you confirm it, the rest keeps converting, and only confirmed text is written to the document.
-- **Live Conversion (ライブ変換)** (off by default): the converted text shows as you type, without pressing Space; Space moves to the next candidate (次候補), and Return waits for the result before committing. Turn it on in Settings or in the keyboard's quick settings.
-- **Smart ranking**: azooKey generates the candidates, and a local language model (INT8, CPU only) rescores them using the preceding text. Plain dictionary ranking is also available.
-- **Next-word suggestions**: after you commit text, the idle candidate bar shows likely next words; tap one to keep going.
-- **Correction candidates**: neighboring-key slips, similar sounds and a limited set of misreadings appear as candidates and are only applied when you pick them.
-- **Pinyin Lookup in Japanese**: in Japanese mode, kanji words can also be found by their Mandarin reading, e.g. `jiancha` → 検察, and pinyin and romaji can be mixed; the kana reading is shown above the candidate. Words whose Japanese meaning differs from Chinese (such as 手紙) are marked with their Japanese meaning, followed by the Japanese word for the Chinese meaning. This can be turned off in Settings.
+- **Smart ranking**: on-device language models reorder Japanese and Chinese candidates using the preceding text. It can be turned off.
+- **Whole-sentence and segmented conversion**: expand the candidates to resize the first segment, then confirm one segment at a time.
+- **Live Conversion (ライブ変換)** (off by default): the converted text shows as you type, without pressing Space. Turn it on in Settings or in the keyboard's quick settings.
+- **Correction candidates**: neighboring-key slips and similar sounds appear as candidates and are only applied when you pick them.
+- **Next-word suggestions**: after you commit text, the candidate bar shows likely next words; tap one to keep going.
+- **Katakana and English**: turn a katakana loanword into the original English word, or the other way around.
+- **Pinyin Lookup in Japanese**: when you don't know a word's Japanese reading, find it by its Mandarin one, e.g. `jiancha` → 検察. Candidates show the kana reading and point out words that mean something different in Chinese.
 
 ### Chinese input
 
-- **Pinyin input**: full pinyin, Shuangpin (Xiaohe, Ziranma, Microsoft, Sogou, Intelligent ABC, Pinyin Jiajia) or 9-key, with whole-sentence input, initials-only abbreviations and completion of unfinished syllables.
-- **Wubi**: Wubi 86, in Simplified characters by default; type z and then pinyin to look up a character you can't break down, with its Wubi code beside the candidate.
-- **Zhuyin, Cangjie and Quick**: Zhuyin on the Dachen layout, Cangjie 5, and Quick (the first and last Cangjie codes), in Traditional characters by default.
-- **Cantonese Jyutping**: type Hong Kong Traditional Cantonese on the full keyboard, with or without tones.
-- **Reconversion**: select up to 30 Chinese characters to pick different characters, or restore the original in one tap.
-- **Chinese smart ordering**: an on-device Chinese model (INT8, CPU only) reranks candidates by context, picks the most natural of the sentences Rime offers and swaps awkward words in long ones. It can be turned off in Settings.
-- **Pinyin typo correction**: neighbouring-key slips, swapped letters, and a missing or extra letter still find the word; typos across syllables and in a whole sentence get corrected candidates after a short pause.
+- **Pinyin**: full pinyin, Shuangpin (Xiaohe, Ziranma, Microsoft, Sogou, Intelligent ABC, Pinyin Jiajia) or 9-key, with whole-sentence input and initials-only abbreviations. English words can be typed right in the same input.
+- **Wubi**: Wubi 86; type z and then pinyin to look up a character you can't break down.
+- **Zhuyin, Cangjie and Quick**: Zhuyin on the standard Taiwan layout and Cangjie 5, in Traditional characters by default.
+- **Cantonese Jyutping**: type Hong Kong Traditional Cantonese, with or without tones.
+- **Pinyin typo correction**: neighboring-key slips, swapped letters, and a missing or extra letter still find the word, and typos within a sentence get corrected candidates too.
 - **Fuzzy pinyin**: z/zh, c/ch, s/sh, front and back nasals, and n/l, f/h, r/l can each be turned on.
-- **Mixed Chinese and English**: type English words in the same input; a word starting with a capital (Vime, GPT) stays as typed in the sentence.
-- **Simplified or Traditional**: tap the 简 / 繁 button on the toolbar to switch, converted with OpenCC. Pinyin and Wubi share one choice and Zhuyin, Cangjie and Quick another; the latter three start in Traditional.
-- **On-device learning**: words you choose rank higher. If you delete a word with Backspace right after committing it, that learning is undone too. Learned words can be reviewed and deleted one by one, imported or exported as Rime text, or cleared at once.
-- The lexicon is generated from several open-source word lists and frequency data, plus newer brands, internet terms and game names; sources are listed in the third-party notices.
+- **Simplified or Traditional**: tap the 简 / 繁 button on the toolbar to switch.
+- **Reconversion**: select up to 30 Chinese characters to pick different characters, or restore the original in one tap.
+- **On-device learning**: words you choose rank higher, and a word you delete right after committing it is not remembered. Learned words can be reviewed, deleted, imported and exported.
 
 ### Productivity
 
-- **User dictionaries and phrase shortcuts**: one for Japanese and one for Chinese, up to 1,024 entries each. The Japanese dictionary imports from Google Japanese Input, Microsoft IME, ATOK and macOS and exports as JSON or Google Japanese Input text; the Chinese one imports and exports JSON or text and also imports .scel cell dictionaries. Your iOS text replacements work too.
+- **User dictionaries**: one for Japanese and one for Chinese, with import from Google Japanese Input, Microsoft IME, ATOK, macOS and .scel cell dictionaries. Your iOS text replacements work too.
 - **Clipboard suggestions** (off by default): newly copied text appears in the candidate bar, and the last 24 hours of history stay on the device only.
+- **Text editing panel**: move the cursor with arrow keys, by word or to either end of the line, and paste.
 - **Calculator on the number page**: typing `1+1` offers `2` and `1+1=2`.
-- **Symbol panel**: categorized symbols, emoji and kaomoji. In portrait, ABC, the panel switch, search and delete sit in a bottom bar, symbols come in pages, and the first page holds the common symbols of the input language. The symbol column on the number page is customizable.
+- **Symbol panel**: categorized symbols, emoji and kaomoji. The symbol column on the number page is customizable.
 
 ### Personalization
 
-- Built-in themes plus custom skins with your own background, key images and colors, saved as `.vimeskin` files and shared straight from the app, with a preview before import.
-- **Fonts**: choose iOS fonts or your own imported fonts, separately for keys and the candidate bar.
-- Drag to resize the keyboard; key sounds in the system click or five other tones, six haptic styles with continuously adjustable strength; key previews can stay up for 0–500 ms.
-- **Accessibility**: VoiceOver (kana flicks and swipe-up symbols are available as custom actions), the largest accessibility text sizes, Bold Text and Increase Contrast.
+- **Custom keyboards**: arrange the keys yourself on iPhone, add language switching, and export the layout to share it.
+- **Appearance**: built-in themes, plus skins with your own background, key images and colors that you can share. Fonts can be changed separately for keys and the candidate bar.
+- **Feel**: drag to resize the keyboard, choose from several key sounds, and adjust the style and strength of haptics.
+- **Accessibility**: VoiceOver, the largest accessibility text sizes, Bold Text and Increase Contrast.
 
-### Companion app
-
-- **Three-step setup**: add the keyboard, allow full access and switch to Vime; once done, the app opens the typing practice.
-- **Typing practice**: Japanese, Chinese or Korean sample sentences to match the input language; correct characters turn blue as you go.
-- The interface is available in Simplified Chinese, Traditional Chinese, Japanese, English and Korean.
+The app is available in Simplified Chinese, Traditional Chinese, Japanese, English and Korean. It walks you through turning on the keyboard the first time you open it, and includes typing practice.
 
 ## Installation
 
