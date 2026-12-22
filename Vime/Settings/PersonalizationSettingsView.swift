@@ -3,7 +3,6 @@ import SwiftUI
 
 /// Optional learning for Chinese input, one level below 转换与联想.
 struct PersonalizationSettingsView: View {
-    @Binding var cache: Bool
     @Binding var spelling: Bool
     @Binding var corrections: Bool
     @Binding var semantic: Bool
@@ -12,8 +11,6 @@ struct PersonalizationSettingsView: View {
     var body: some View {
         Form {
             Section {
-                Toggle(isOn: $cache) { Text("扩展搭配记忆"); Text("记住更多常用搭配") }
-                    .accessibilityIdentifier("vime.settings.personalization.cache")
                 Toggle(isOn: $spelling) { Text("学习简拼与混拼"); Text("按你的拼写习惯多找一些候选，需要开启智能排序") }
                     .accessibilityIdentifier("vime.settings.personalization.spelling")
                 Toggle(isOn: $corrections) { Text("减少纠错干扰"); Text("多次跳过同类纠错后，把它从第二位移到第三位") }
@@ -21,12 +18,11 @@ struct PersonalizationSettingsView: View {
                 Toggle(isOn: $semantic) { Text("按兴趣推荐简拼词"); Text("把可能感兴趣的词放到第五位，前四位不变，需要开启智能排序") }
                     .accessibilityIdentifier("vime.settings.personalization.semantic")
                 Button("全部关闭") {
-                    cache = false
                     spelling = false
                     corrections = false
                     semantic = false
                 }
-                .disabled(!cache && !spelling && !corrections && !semantic)
+                .disabled(!spelling && !corrections && !semantic)
                 .accessibilityIdentifier("vime.settings.personalization.allOff")
             } footer: {
                 Text("需要允许键盘完全访问。更改在重新打开键盘后生效，关闭后仍保留已有的学习记录。")
@@ -75,19 +71,6 @@ struct PersonalizationStatsView: View {
             } else {
                 Text("每次完整输入且没有立即删除，记一次。最后一次可能要等切换输入框或关闭键盘后才计入。下拉刷新。")
             }
-        }
-        Section {
-            row("记住的搭配", s[.promotedEntries])
-            row("模型参与排序", s[.cacheScored])
-            row("搭配影响评分", s[.cacheHit], of: s[.cacheScored])
-            row("顺序有变化", s[.changed], of: s[.cacheHit])
-            row("首选有变化", s[.leadChanged])
-            row("选中的词提前", s[.movedUp])
-            row("其中主动点选", s[.tappedUp])
-            row("选中的词靠后", s[.movedDown])
-            row("选中的词新进入列表", s[.newlyRanked])
-        } header: { Text("扩展搭配记忆") } footer: {
-            Text("与不使用搭配记忆时的顺序相比，只计算这一轮排序。一次输入可能记住多个搭配。")
         }
         Section {
             row("学习全拼", s[.full])

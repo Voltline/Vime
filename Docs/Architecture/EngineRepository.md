@@ -39,7 +39,7 @@ azooKey 固定在 `d59a28e4`。本轮沿用两个宿主原有的 SwiftPM 解析�
 
 ## M2 本地验收（2026-12-16）
 
-iOS 使用 `d9e740fd`，Android 使用 `d6b8604`，两个客户端将引擎锁定在 `c641d45`。两端转换会话继续使用 Rime 和 azooKey。测试输入、预算与分层说明见[引擎验收记录](../../Packages/VimeEngine/Docs/SharedEngine.md)。
+iOS 使用 `d9e740fd`，Android 使用 `d6b8604`，两个客户端将引擎锁定在 `c641d45`。两端转换会话继续使用 Rime 和 azooKey。测试输入、预算与分层说明见[引擎验收记录](https://github.com/Voltline/Vime-Engine/blob/f130a4f/Docs/SharedEngine.md)。
 
 - 定向测试 67 项通过。随后用 simlease 分配的模拟器执行 `Scripts/test.sh --full`，首轮 1,187 项通过、60 项跳过、7 项失败。全量期间还执行了其他构建。
 - 下表逐项核对 XCTest 标识，两个版本复测的是同一批 7 项。拆分版用另一份构建目录运行 `Scripts/test.sh --failed`。没有改动排名、纠错条件、候选时限或测试门槛。复测通过不能说明全量运行时的异常退出已消失。

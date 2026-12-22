@@ -469,7 +469,6 @@ struct KeyboardInputSettingsView: View {
     @AppStorage private var japanesePunctuation: JapanesePunctuationStyle
     @AppStorage private var correctionSpellingHints: Bool
     @AppStorage private var radicalLookup: Bool
-    @AppStorage("m8.active.cache", store: KeyboardPreferences().store) private var trialCache = false
     @AppStorage("m8.active.spelling", store: KeyboardPreferences().store) private var trialSpelling = false
     @AppStorage("m8.active.corrections", store: KeyboardPreferences().store) private var trialCorrections = false
     @AppStorage("m8.active.semantic", store: KeyboardPreferences().store) private var trialSemantic = false
@@ -590,12 +589,12 @@ struct KeyboardInputSettingsView: View {
                     }
                     if !isShapeLayout {
                         NavigationLink {
-                            PersonalizationSettingsView(cache: $trialCache, spelling: $trialSpelling,
+                            PersonalizationSettingsView(spelling: $trialSpelling,
                                                         corrections: $trialCorrections, semantic: $trialSemantic)
                         } label: {
                             LabeledContent {
                                 Text(trialCount == 0 ? String(localized: "关闭") : String(localized: "\(trialCount) 项"))
-                            } label: { Text("个性化"); Text("搭配、拼写和兴趣") }
+                            } label: { Text("个性化"); Text("拼写、纠错和兴趣") }
                         }.accessibilityIdentifier("vime.settings.personalization")
                         NavigationLink {
                             FuzzyPinyinSettingsView(retroflex: $fuzzyRetroflex, nasal: $fuzzyNasal, initials: $fuzzyInitials)
@@ -653,7 +652,7 @@ struct KeyboardInputSettingsView: View {
         .navigationTitle("转换与联想").navigationBarTitleDisplayMode(.inline)
     }
 
-    private var trialCount: Int { [trialCache, trialSpelling, trialCorrections, trialSemantic].filter { $0 }.count }
+    private var trialCount: Int { [trialSpelling, trialCorrections, trialSemantic].filter { $0 }.count }
     private var fuzzyCount: Int { [fuzzyRetroflex, fuzzyNasal, fuzzyInitials].filter { $0 }.count }
 }
 

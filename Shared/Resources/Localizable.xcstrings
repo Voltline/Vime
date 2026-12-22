@@ -2086,34 +2086,6 @@
         }
       }
     },
-    "与不使用搭配记忆时的顺序相比，只计算这一轮排序。一次输入可能记住多个搭配。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compared with the order without remembered pairs, for this round of ranking only. One entry can add several pairs."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "組み合わせの記憶を使わない場合の順序と比べた、この並べ替えだけの値です。1 回の入力で複数の組み合わせを記憶することがあります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "조합 기억을 쓰지 않은 순서와 비교하며, 이번 정렬만 계산합니다. 한 번의 입력으로 여러 조합을 기억할 수 있습니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "與不使用搭配記憶時的順序相比，只計算這一輪排序。一次輸入可能記住多個搭配。"
-          }
-        }
-      }
-    },
     "两份都会保留。" : {
       "localizations" : {
         "en" : {
@@ -7417,90 +7389,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選取的文字太長，無法轉換"
-          }
-        }
-      }
-    },
-    "选中的词提前" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chosen word moved up"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選んだ語が前に移動"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "선택한 단어가 앞으로 이동"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選中的詞提前"
-          }
-        }
-      }
-    },
-    "选中的词新进入列表" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chosen word newly listed"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選んだ語が新たに候補入り"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "선택한 단어가 새로 목록에 추가"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選中的詞新進入列表"
-          }
-        }
-      }
-    },
-    "选中的词靠后" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chosen word moved down"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選んだ語が後ろに移動"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "선택한 단어가 뒤로 이동"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選中的詞往後"
           }
         }
       }
@@ -18361,34 +18249,6 @@
         }
       }
     },
-    "模型参与排序" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ranked by the model"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "モデルによる並べ替え"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "모델이 순위를 정한 횟수"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "模型參與排序"
-          }
-        }
-      }
-    },
     "模拟发送并保留键盘" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -22602,62 +22462,6 @@
         }
       }
     },
-    "记住更多常用搭配" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keeps more of the pairs you often use"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "よく使う組み合わせをより多く覚えます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "자주 쓰는 조합을 더 많이 기억합니다"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "記住更多常用搭配"
-          }
-        }
-      }
-    },
-    "记住的搭配" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pairs remembered"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "記憶した組み合わせ"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "기억한 조합"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "記住的搭配"
-          }
-        }
-      }
-    },
     "许可" : {
       "localizations" : {
         "en" : {
@@ -25747,34 +25551,6 @@
         }
       }
     },
-    "顺序有变化" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Order changed"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "順序が変化"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "순서가 바뀜"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "順序有變化"
-          }
-        }
-      }
-    },
     "预览停留时间" : {
       "localizations" : {
         "en" : {
@@ -26164,34 +25940,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "擴大查找"
-          }
-        }
-      }
-    },
-    "扩展搭配记忆" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remember More Word Pairs"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "語の組み合わせをより多く記憶"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "더 많은 단어 조합 기억"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "擴充搭配記憶"
           }
         }
       }
@@ -26672,58 +26420,30 @@
         }
       }
     },
-    "搭配、拼写和兴趣" : {
+    "拼写、纠错和兴趣" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Word pairs, spelling, interests"
+            "value" : "Spelling, corrections and interests"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "組み合わせ、くせ、興味"
+            "value" : "入力方法、修正、興味"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "조합, 습관, 관심사"
+            "value" : "입력 습관, 교정, 관심사"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搭配、拼寫和興趣"
-          }
-        }
-      }
-    },
-    "搭配影响评分" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scores changed by pairs"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "組み合わせがスコアに影響"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "조합이 점수에 영향"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "搭配影響評分"
+            "value" : "拼寫、糾錯和興趣"
           }
         }
       }
@@ -26808,34 +26528,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "首字母大寫"
-          }
-        }
-      }
-    },
-    "首选有变化" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "First candidate changed"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先頭の候補が変化"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "첫 번째 후보가 바뀜"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "首選有變化"
           }
         }
       }
