@@ -357,7 +357,7 @@
     ],
     "research_more": "수식, 신뢰 구간, 대가, 실패한 시도는 기술 보고서에 담았어요.",
     "dev_title": "연동",
-    "dev": "Swift 패키지나 C 인터페이스로 쓸 수 있고 iOS 18, macOS 15, Android를 지원해요. 중국어 사전과 모델은 호스트가 따로 준비해야 해요. [연동 가이드](https://github.com/Voltline/Vime-Engine/blob/dev/Docs/Integration.md)(중국어)를 참고하세요.",
+    "dev": "Swift 패키지나 C 인터페이스로 쓸 수 있고 iOS 18, macOS 15, Android를 지원해요. 중국어 사전과 모델은 호스트가 따로 준비해야 해요. [연동 가이드](https://github.com/Voltline/Vime-Engine/blob/dev/Docs/en/Integration.md)(영어)를 참고하세요.",
     "dev_links": [
       [
         "입력 흐름과 모듈",

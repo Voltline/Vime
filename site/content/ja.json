@@ -347,7 +347,7 @@
     ],
     "research_more": "数式、信頼区間、代償、うまくいかなかった試みは技術レポートにまとめています。",
     "dev_title": "組み込み",
-    "dev": "Swift パッケージまたは C インターフェースから利用でき、iOS 18、macOS 15、Android に対応します。中国語の辞書とモデルはホスト側で用意します。詳しくは[組み込みガイド](https://github.com/Voltline/Vime-Engine/blob/dev/Docs/Integration.md)（中国語）をご覧ください。",
+    "dev": "Swift パッケージまたは C インターフェースから利用でき、iOS 18、macOS 15、Android に対応します。中国語の辞書とモデルはホスト側で用意します。詳しくは[組み込みガイド](https://github.com/Voltline/Vime-Engine/blob/dev/Docs/en/Integration.md)（英語）をご覧ください。",
     "dev_links": [
       [
         "入力の流れとモジュール",

@@ -863,7 +863,7 @@ class Site:
         story = text["story"]
         esc = html.escape
         github = f"https://github.com/{ENGINE_REPOSITORY}"
-        docs = f"{github}/blob/dev/Docs"
+        docs = f"{github}/blob/dev/Docs" + ("" if LANGUAGES[code][0].startswith("zh") else "/en")
         figure, table_name = text["figure_names"]
 
         def caption(name, number, title):

@@ -347,7 +347,7 @@
     ],
     "research_more": "Formulas, confidence intervals, costs and the ideas that failed are in the technical report.",
     "dev_title": "Integrate",
-    "dev": "Use it as a Swift package or through the C interface, on iOS 18, macOS 15 and Android. The host supplies the Chinese dictionaries and the models; see the [integration guide](https://github.com/Voltline/Vime-Engine/blob/dev/Docs/Integration.md) (in Chinese).",
+    "dev": "Use it as a Swift package or through the C interface, on iOS 18, macOS 15 and Android. The host supplies the Chinese dictionaries and the models; see the [integration guide](https://github.com/Voltline/Vime-Engine/blob/dev/Docs/en/Integration.md).",
     "dev_links": [
       [
         "Input flow and modules",
