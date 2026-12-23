@@ -109,8 +109,8 @@ def end_keyboard_process(device):
             devicectl("process", "terminate", "--device", device, "--pid", str(process["processIdentifier"]))
 
 
-def replay(device, layouts, cadences, cold, pause_ms=400):
-    sentences = corpus()
+def replay(device, layouts, cadences, cold, pause_ms=400, corpus_path=CORPUS, context=None):
+    sentences = corpus(corpus_path)
     japanese = corpus(JAPANESE_CORPUS)
     stamp = time.strftime("%m%d%H%M")
     run_ids = []
@@ -123,6 +123,8 @@ def replay(device, layouts, cadences, cold, pause_ms=400):
             run_id = f"{stamp}-{layout}-{cadence}" + ("-cold" if cold else "")
             request = {"run_id": run_id, "layout": layout, "cadence_ms": cadence, "pause_ms": pause_ms,
                        "sentences": typed}
+            if context:
+                request["context"] = context
             with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
                 json.dump(request, handle)
             result = devicectl("copy", "to", "--device", device, "--domain-type", "appGroupDataContainer",
@@ -225,11 +227,14 @@ def main():
     parser.add_argument("--layouts", default="fullPinyin,nineKey")
     parser.add_argument("--cadences", default="120,60", help="ms between keys, one run each")
     parser.add_argument("--cold", action="store_true", help="end the keyboard process before each run")
+    parser.add_argument("--corpus", type=Path, default=CORPUS, help="Chinese text and its keys, tab separated")
+    parser.add_argument("--context", help="text already in the field, for keys typed after some")
     parser.add_argument("--run", help="report only runs whose id starts with this")
     args = parser.parse_args()
     runs = None
     if args.replay:
-        runs = replay(args.device, args.layouts.split(","), [int(c) for c in args.cadences.split(",")], args.cold)
+        runs = replay(args.device, args.layouts.split(","), [int(c) for c in args.cadences.split(",")], args.cold,
+                      corpus_path=args.corpus, context=args.context)
         args.pull = True
     if args.clear:
         clear(args.device)
@@ -254,7 +259,7 @@ def main():
     print(f"{len(rows)} keys from {args.dir}")
     def label(row):
         return row.get("layout", "?") + (f" · {row['cadence_ms']} ms" if "cadence_ms" in row else " · by hand")
-    letters = sum(len(s) for s in corpus())
+    letters = sum(len(s) for s in corpus(args.corpus))
     for run in sorted({row["run_id"] for row in rows if "run_id" in row}):
         group = [row for row in rows if row.get("run_id") == run]
         used = sum(1 for row in group if row.get("model_used"))
