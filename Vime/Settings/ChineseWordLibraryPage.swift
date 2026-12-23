@@ -29,8 +29,7 @@ struct ChineseWordLibraryPage: View {
 
     private var resetPending: Bool { Self.resetPending }
     private static var resetPending: Bool {
-        let requests = KeyboardPreferences().learningResetRequests
-        return requests.chinese.isPending || requests.isPending
+        ChineseLearnedWords.shared().isResetPending(KeyboardPreferences().learningResetRequests)
     }
 
     var body: some View {
