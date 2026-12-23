@@ -2,7 +2,7 @@ import UIKit
 import VimeCore
 
 /// Per-key, end-to-end timing in the real keyboard, for dev builds installed
-/// by Scripts/install_device.sh. Off until turned on in About. Each key that
+/// by Scripts/install_device.sh. On only while a replay runs. Each key that
 /// ends with candidates on screen becomes one JSON line: how long each stage
 /// took, the layout, counts and how warm the process was. Never what is
 /// typed. Scripts/key_timing.py pulls and summarises the lines.
@@ -13,7 +13,7 @@ import VimeCore
 @MainActor
 final class KeyTimingRecorder {
     static let shared = KeyTimingRecorder()
-    /// App Group defaults key the About page toggles.
+    /// App Group defaults key `KeyTimingReplayHost` sets for a replay.
     nonisolated static let enabledKey = "vime.diagnostics.keyTiming"
     nonisolated static let directoryName = "KeyTiming"
 
@@ -65,7 +65,7 @@ final class KeyTimingRecorder {
     private var lastFlushAt: TimeInterval = 0
     private let started = Date()
 
-    /// Called as the keyboard appears: follows the About toggle.
+    /// Called as the keyboard appears: follows the replay's setting.
     func beginShowing() {
         let wanted = Self.available && (KeyboardPreferences.sharedStore()?.bool(forKey: Self.enabledKey) ?? false)
         if wanted != isRecording {

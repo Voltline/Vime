@@ -21,8 +21,7 @@ enum KeyTimingReplayHost {
         if let url = restoreURL, !FileManager.default.fileExists(atPath: url.path) {
             let saved: [String: Any] = ["layout": preferences.chineseLayout.rawValue,
                                         "language": preferences.inputLanguage.rawValue,
-                                        "kana": preferences.kanaLayout,
-                                        "timing": store?.bool(forKey: KeyTimingRecorder.enabledKey) ?? false]
+                                        "kana": preferences.kanaLayout]
             try? JSONSerialization.data(withJSONObject: saved).write(to: url, options: .atomic)
         }
         if request.layout == KeyTimingReplay.romaji {
@@ -49,8 +48,14 @@ enum KeyTimingReplayHost {
             preferences.inputLanguage = language
         }
         if let kana = saved["kana"] as? Bool { preferences.kanaLayout = kana }
-        KeyboardPreferences.sharedStore()?.set(saved["timing"] as? Bool ?? false, forKey: KeyTimingRecorder.enabledKey)
+        turnTimingOff()
         try? FileManager.default.removeItem(at: url)
+    }
+
+    /// Timing runs only during a replay: an ordinary launch turns off what an
+    /// interrupted run, or the switch About once had, left on.
+    static func turnTimingOff() {
+        KeyboardPreferences.sharedStore()?.removeObject(forKey: KeyTimingRecorder.enabledKey)
     }
 }
 

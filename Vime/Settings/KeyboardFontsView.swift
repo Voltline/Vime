@@ -1,7 +1,7 @@
 import CoreText
 import SwiftUI
 
-/// The 定制 card's entry to imported fonts, styled like the height row.
+/// Row on the 更多自定义选项 page leading to the fonts.
 struct KeyboardFontRow: View {
     @State private var summary = ""
     var body: some View {
@@ -34,8 +34,7 @@ struct KeyboardFontRow: View {
 /// Import, preview, choose and delete fonts for key labels and candidates.
 struct KeyboardFontsView: View {
     @State private var entries: [KeyboardCustomFontEntry] = []
-    @State private var keyFont = ""
-    @State private var candidateFont = ""
+    @State private var font = ""
     @State private var importing = false
     @State private var importingFont = false
     @State private var error: String?
@@ -53,9 +52,8 @@ struct KeyboardFontsView: View {
                               detail: "选用 iOS 自带的字体，或导入 TTF、OTF、TTC 字体，用在按键文字和候选栏上。字体里没有的字会用系统字体显示。")
             }
             Section {
-                rolePicker("按键文字", selection: $keyFont, role: .keys, id: "vime.fonts.keys")
-                rolePicker("候选栏", selection: $candidateFont, role: .candidates, id: "vime.fonts.candidates")
-            } header: { Text("使用位置") } footer: {
+                fontPicker
+            } footer: {
                 Text("键盘需要“允许完全访问”才能使用这里选的字体，否则使用系统字体。所选字体优先于皮肤自带的字体样式，分享皮肤时不会附带字体。")
             }
             // Import and the user's own fonts sit above the long system list,
@@ -146,18 +144,19 @@ struct KeyboardFontsView: View {
         }
     }
 
-    private func rolePicker(_ title: LocalizedStringResource, selection: Binding<String>, role: KeyboardFontRole, id: String) -> some View {
-        Picker(selection: Binding(get: { selection.wrappedValue }, set: { value in
-            selection.wrappedValue = value
-            library.select(value.isEmpty ? nil : value, for: role)
+    /// One font for the key labels and the candidate bar.
+    private var fontPicker: some View {
+        Picker(selection: Binding(get: { font }, set: { value in
+            font = value
+            for role in KeyboardFontRole.allCases { library.select(value.isEmpty ? nil : value, for: role) }
         })) {
             Text("标准").tag("")
             Section("系统字体") { ForEach(systemFonts) { Text(verbatim: $0.title).tag($0.id) } }
             if !entries.isEmpty {
                 Section("已导入") { ForEach(entries) { Text(verbatim: $0.displayName).tag($0.id) } }
             }
-        } label: { Text(title) }
-        .accessibilityIdentifier(id)
+        } label: { Text("字体") }
+        .accessibilityIdentifier("vime.fonts.selection")
     }
 
     private func reload() {
@@ -166,8 +165,8 @@ struct KeyboardFontsView: View {
         func current(_ role: KeyboardFontRole) -> String {
             library.selection(for: role).flatMap { KeyboardSystemFont.option($0)?.id ?? library.entry($0)?.id } ?? ""
         }
-        keyFont = current(.keys)
-        candidateFont = current(.candidates)
+        // Earlier versions chose the two apart; either choice shows here, so 标准 clears both.
+        font = KeyboardFontRole.allCases.map(current).first { !$0.isEmpty } ?? ""
         // Previews read each file's first face without registering it.
         for entry in entries where previews[entry.id] == nil {
             guard let url = library.fileURL(entry),

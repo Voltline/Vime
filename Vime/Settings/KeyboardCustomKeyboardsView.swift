@@ -25,7 +25,7 @@ struct KeyboardCustomKeyboardShareItem: Transferable {
     }
 }
 
-/// Row on the 定制 page leading to the custom keyboards.
+/// Row on the 更多自定义选项 page leading to the custom keyboards.
 struct KeyboardCustomKeyboardsRow: View {
     @State private var count = 0
     var body: some View {

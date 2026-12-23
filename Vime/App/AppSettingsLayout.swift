@@ -221,7 +221,8 @@ extension View {
 }
 
 /// The top of a settings page: its icon, name and what the page is for,
-/// so the rows below need only short subtitles.
+/// so the rows below need only short subtitles. The pages one level under
+/// 设置 have one, with their tile's icon and color.
 struct AppPageHeader: View {
     let icon: AppIconChip.Icon
     let tint: Color

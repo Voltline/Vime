@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Pull and summarise per-key timing from the keyboard on a phone.
 
-Dev builds (Scripts/install_device.sh) record one JSON line per key once
-About > Diagnostics > Key Timing is on (KeyTimingRecorder.swift). Lines hold
+Dev builds (Scripts/install_device.sh) record one JSON line per key during a
+replay (KeyTimingRecorder.swift). Lines hold
 durations, counts and the layout only, never typed text.
 
   Scripts/key_timing.py --pull [--device UDID]   copy the lines off the phone, then report
@@ -15,7 +15,7 @@ Replay needs the phone unlocked with Vime as its current keyboard. The app
 opens a host field (--key-timing-replay), the keyboard types
 Scripts/key_timing_corpus.tsv (romaji: Scripts/key_timing_corpus_ja.tsv) by
 running its own keys at each cadence, and the
-app restores the layout and timing settings afterwards. --cold ends the
+app restores the layout and turns timing off afterwards. --cold ends the
 keyboard's process before each run, so its first keys start cold.
 
 Each key runs from its input reaching the session (typedAt) to its candidates

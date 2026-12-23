@@ -19,7 +19,7 @@ struct VimeApp: App {
 #endif
         VimeExtensionAudit.configureFromLaunchArguments()
 #if VIME_DEVICE_BUILD
-        if KeyTimingReplayHost.isRequested { KeyTimingReplayHost.prepare() }
+        if KeyTimingReplayHost.isRequested { KeyTimingReplayHost.prepare() } else { KeyTimingReplayHost.turnTimingOff() }
 #endif
         KeyboardPreferences().migratePersonalization()
         Task { await StorefrontRecorder.record() }
