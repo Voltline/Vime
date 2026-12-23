@@ -1,3 +1,4 @@
+import VimeCore
 import SwiftUI
 
 /// What the app can observe of the setup. iOS lists added keyboards in the

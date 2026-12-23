@@ -1,4 +1,5 @@
 import XCTest
+@testable import VimeCore
 
 /// The excluded-terms list in Chinese input, with placeholder terms: what it
 /// matches gets no suggestions or corrections and is not learned.
@@ -39,11 +40,25 @@ final class ChineseLearningExclusionTests: XCTestCase {
     }
 
     private func corrections(for typed: String, in session: ChineseInputSession) -> [String] {
+        // This tests filtering, independent of the 100 ms tap stability window.
+        session.stabilityWindowOverride = .infinity
         _ = session.type(typed)
         let found = { session.candidatePresentations.filter { $0.source == .typoCorrection }.map(\.text) }
         settle(session, until: { !found().isEmpty }, within: 3)
         defer { session.reset() }
         return found()
+    }
+
+    func testFrozenStripRejectsLateWordCorrection() throws {
+        let session = try session(excluding: ["貌似"], active: false)
+        XCTAssertEqual(ChineseInputSession.stableAfter, 0.1)
+        session.stabilityWindowOverride = 0
+        session.setChineseLanguageModel(false)
+        _ = session.type("maoai")
+        defer { session.reset() }
+        settle(session, until: { session.lateUpdates["word"] != nil }, within: 3)
+        XCTAssertNotNil(session.lateUpdates["word"])
+        XCTAssertFalse(session.candidatePresentations.contains { $0.source == .typoCorrection })
     }
 
     func testSuggestionsLeaveOutWhatTheListMatches() throws {

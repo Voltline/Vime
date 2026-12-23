@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 import os
 
@@ -157,6 +158,16 @@ class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        keyboard.correctionVisibility.allowedField = { [weak self] in
+            guard let self, let proxy = self.attachedProxy, self.hasFullAccess,
+                  proxy.isSecureTextEntry != true, proxy.selectedText?.isEmpty != false,
+                  proxy.keyboardType == .default, let id = self.stableDocumentIdentifier(proxy) else { return nil }
+            switch proxy.textContentType {
+            case .password, .newPassword, .oneTimeCode, .creditCardNumber, .username: return nil
+            default: return id
+            }
+        }
+        keyboard.configurePersonalization(keyboard.session)
         if Self.compensatesHostPadding {
             let own = Bundle.main.bundleIdentifier ?? ""
             let snapshot = keyboardPreferencesSnapshot()
@@ -177,6 +188,7 @@ class KeyboardViewController: UIInputViewController {
             }
         }
         hostAttached = true
+        KeyTimingRecorder.shared.beginShowing()
         // Before the clear below, which is the first command of this showing.
         RimeEngine.reopenUserDictionaries()
         keyboard.reloadPreferences()
@@ -215,6 +227,7 @@ class KeyboardViewController: UIInputViewController {
     }
 
     override func viewDidAppear(_ animated: Bool) {
+        keyboard.startKeyTimingReplayIfRequested()
         super.viewDidAppear(animated)
         clearOrphanedMarkIfNeeded()
         if orphanedMark.isArmed {
@@ -265,6 +278,7 @@ class KeyboardViewController: UIInputViewController {
             KeyboardHostPadding.SessionTracker.shared.endShowing(
                 pid: ProcessInfo.processInfo.processIdentifier, currentAndNext: list, own: own)
         }
+        KeyTimingRecorder.shared.endShowing()
         keyboard.stopInteractions()
         clipboardVisible = false
         keyboard.setClipboardActive(false)
@@ -294,6 +308,7 @@ class KeyboardViewController: UIInputViewController {
 
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
+        keyboard.correctionVisibility.cancel()
         hostAttached = false
         keyboard.releaseInactiveResources()
         Self.closeSharedFiles()

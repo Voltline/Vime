@@ -1,6 +1,8 @@
+@_spi(Personalization) import VimeCore
 import UIKit
 
 final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate {
+    let correctionVisibility = CorrectionVisibility()
     var hasFullAccess = true {
         didSet {
             if oldValue != hasFullAccess { updateClipboardMonitoring() }
@@ -57,9 +59,34 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         }
     }
     var canUndoLineDeletion = false { didSet { if oldValue != canUndoLineDeletion { refresh() } } }
+    private var adoptedTrial = false
+
+    /// The keyboard alone sets `allowedField`, so a preview in the app learns nothing.
+    func configurePersonalization(_ target: any KeyboardInputSession) {
+        guard let input = target as? ChineseInputSession, correctionVisibility.allowedField != nil,
+              let group = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: KeyboardPreferences.appGroup)
+        else { return }
+        let store = preferences.store
+        let directory = group.appendingPathComponent(PersonalizationMetrics.folder, isDirectory: true)
+        preferences.migratePersonalization()
+        if !adoptedTrial {
+            adoptedTrial = true
+            ChinesePersonalRankingCache.shared.adoptTrial(in: directory, resetID: preferences.snapshot.learningResetID)
+        }
+        input.configurePersonalization(spelling: preferences.personalizesSpelling,
+            corrections: preferences.personalizesCorrections, semantic: preferences.personalizesSemantic,
+            resetID: preferences.snapshot.learningResetID,
+            semanticClearID: store.string(forKey: ChineseInputSession.semanticClearKey), defaults: store,
+            directory: directory, field: { [weak self] in self?.correctionVisibility.allowedField?() })
+    }
+
     func reloadPreferences() {
+        configurePersonalization(session)
         let next = preferences.snapshot
         let previous = appliedPreferences
+        if previous == nil || next.learningResetID != previous?.learningResetID {
+            ChinesePersonalRankingCache.shared.applyResetIfNeeded(resetID: next.learningResetID)
+        }
         guard next != previous else { return }
         appliedPreferences = next
         keyLayout = next.keyLayout
@@ -100,7 +127,6 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         session.setSpecialConversionFormats(date: next.chineseDateFormat, time: next.chineseTimeFormat)
         applyNeuralRetry()
         if next.learningResetID != previous?.learningResetID {
-            ChinesePersonalRankingCache.shared.applyResetIfNeeded(resetID: next.learningResetID)
             KoreanPersonalLearningStore.shared.applyResetIfNeeded(resetID: next.learningResetID)
             session.reset()
             session.prepareForInput()
@@ -265,6 +291,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
 
     /// Connects a session to this view and applies the current preferences.
     private func bind(_ session: any KeyboardInputSession) {
+        configurePersonalization(session)
         session.setCandidatePresentationPreparation { KeyboardCandidateTextMetrics.prepare($0, first: $1) }
         session.updateIntelligence(ranking: preferences.candidateRanking, suggestionsEnabled: preferences.phraseSuggestions)
         session.setUndoesCommitOnBackspace(preferences.undoConversionOnBackspace)
@@ -932,6 +959,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             self.bringSubviewToFront(self.gestureHint)
         }
         keysContainer.letterPrior = { [weak self] held in self?.hitCorrectionPrior(held: held) }
+        keysContainer.keepsTouched = { [weak self] in self?.keepsPinyinKey($0, over: $1, at: $2, held: $3) ?? false }
         keysContainer.letterModel = { [weak self] letter in
             self?.hitCalibrationModel(for: letter)
                 ?? .init(dx: 0, dy: 0, varX: KeyHitCalibration.defaultVarX, varY: KeyHitCalibration.defaultVarY, weight: 0, count: 0)
@@ -1225,6 +1253,11 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             if window != nil, panel == .keyboard || panel == .candidates,
                session.candidatesAreCurrent, stripButtons.first?.selectionToken == timing.token {
                 KeyboardPerformance.record(.inputToCandidateInteractive, since: timing.startedAt)
+                KeyTimingRecorder.shared.candidatesInteractive(typedAt: timing.startedAt, keyboard: self)
+            } else {
+                KeyTimingRecorder.shared.skipped(typedAt: timing.startedAt, reason: window == nil ? "window"
+                    : !(panel == .keyboard || panel == .candidates) ? "panel"
+                    : !session.candidatesAreCurrent ? "notCurrent" : "token")
             }
         }
     }

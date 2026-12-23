@@ -1,0 +1,185 @@
+% Shared by zh-Hans.tex and en.tex: layout, figures and tables, so that
+% both languages show the same numbers. \zhen{Chinese}{English} picks one.
+\usepackage[a4paper,top=26mm,bottom=26mm,left=25mm,right=25mm]{geometry}
+\usepackage{amsmath}
+\usepackage{unicode-math}
+\setmainfont{STIXTwoText}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-SemiBold,ItalicFont=*-Italic,BoldItalicFont=*-SemiBoldItalic]
+\setmathfont{STIXTwoMath-Regular.otf}
+\setmonofont{lmmonolt10-regular.otf}[Scale=0.92]
+\usepackage{booktabs,array,tabularx,caption,enumitem,xcolor,titlesec,fancyhdr}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\definecolor{vime}{HTML}{1C63D9}
+\definecolor{soft}{HTML}{EAF1FE}
+\definecolor{ink}{HTML}{3A4250}
+\definecolor{pale}{HTML}{A9B4C4}
+\usepackage[hidelinks,colorlinks=true,linkcolor=vime,urlcolor=vime]{hyperref}
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+\setlist{itemsep=2pt,topsep=4pt,parsep=0pt}
+\renewcommand{\arraystretch}{1.18}
+\setlength{\emergencystretch}{3em}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{ink}\zhen{Vime Engine 技术报告}{Vime Engine Technical Report}}
+\fancyhead[R]{\small\color{ink}2026-12-22}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\newcommand{\commit}{3366128}
+\newcommand{\repo}[2]{\href{https://github.com/Voltline/Vime-Engine/blob/33661289950f6ab69f16c0c498f18dec904a251a/#1}{#2}}
+\newcommand{\cs}[1]{\texttt{#1}}
+\newcommand{\up}{\,\ensuremath{\to}\,}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\newcommand{\FigPipeline}{%
+\begin{figure}[t]\centering
+\begin{tikzpicture}[font=\small,>={Stealth[length=2mm]},node distance=5mm,
+  box/.style={draw=vime!70,fill=soft,rounded corners=2pt,align=center,minimum height=11mm,text width=32mm,inner sep=3pt},
+  side/.style={draw=pale,fill=white,rounded corners=2pt,align=center,minimum height=9mm,text width=32mm,inner sep=3pt,font=\footnotesize}]
+\node[box](touch){\zhen{触点判键}{Touch to key}\\[-1pt]{\footnotesize\zhen{键体、个人偏移}{key bodies, own offsets}}};
+\node[box,right=7mm of touch](look){\zhen{查词与组句}{Lookup and conversion}\\[-1pt]{\footnotesize Rime / azooKey}};
+\node[box,right=7mm of look](rank){\zhen{结合前文重排}{Rerank with context}\\[-1pt]{\footnotesize VimeML, 20M}};
+\node[box,right=7mm of rank](show){\zhen{发布候选}{Publish candidates}\\[-1pt]{\footnotesize\zhen{最多等模型 60 ms}{waits \(\le\)\,60 ms for model}}};
+\node[side,below=8mm of touch](veto){\zhen{简拼误纠保护}{Initials veto}\ \S\ref{sec:veto}};
+\node[side,below=8mm of look](pause){\zhen{整句生成与纠错}{Generation, correction}};
+\node[side,below=8mm of rank](prior){\zhen{简拼、搭配、节日、让位}{Initials, collocations, festivals, yielding}\ \S\ref{sec:short}--\ref{sec:festival}};
+\node[side,below=8mm of show](learn){\zhen{选词后在本机学习}{Learn locally from choices}};
+\draw[->,vime](touch)--(look);\draw[->,vime](look)--(rank);\draw[->,vime](rank)--(show);
+\draw[->,ink](veto)--(touch);\draw[->,ink](look)--(pause);\draw[->,ink](pause)--(prior.west);\draw[->,ink](prior)--(rank);\draw[->,ink](show)--(learn);\draw[->,ink](learn)--(prior);
+\end{tikzpicture}
+\caption{\zhen{中文按键到候选的主要路径。上排是每次按键都走的路径，下排是修正、个性化和后台工作。日语走同一结构，由 azooKey 转换。}{From a key press to candidates in Chinese. The top row runs on every key; the bottom row holds corrections, personalisation and background work. Japanese has the same structure, with azooKey as the converter.}}
+\label{fig:pipeline}
+\end{figure}}
+
+\newcommand{\TabLanguages}{%
+\begin{table}[t]\centering\small
+\begin{tabularx}{\linewidth}{@{}l Y Y Y@{}}\toprule
+\zhen{语言}{Language}&\zhen{输入方式}{Input methods}&\zhen{转换}{Conversion}&\zhen{端侧模型的作用}{Role of the model}\\\midrule
+\zhen{中文}{Chinese}&\zhen{全拼、双拼、九宫格、注音、仓颉、速成、五笔、粤拼}{Pinyin, double pinyin, nine-key, Zhuyin, Cangjie, Quick, Wubi, Jyutping}&\zhen{Rime 查词组句，OpenCC 简繁转换}{Rime lookup and sentences; OpenCC for script conversion}&\zhen{重排、整句生成、纠错评分、联想}{Reranking, sentence generation, correction scoring, prediction}\\
+\zhen{日语}{Japanese}&\zhen{罗马字、假名九宫格}{Romaji, kana flick}&\zhen{azooKey 假名汉字转换}{azooKey kana-to-kanji}&\zhen{重排、整句生成、联想}{Reranking, sentence generation, prediction}\\
+\zhen{韩语}{Korean}&\zhen{两套式、天地人}{Dubeolsik, Cheonjiin}&\zhen{组字器与词库}{Hangul composer and lexicon}&\zhen{不使用}{None}\\
+\zhen{英文}{English}&\zhen{直输、滑行}{Direct, glide}&\zhen{词表补全}{Word-list completion}&\zhen{不使用}{None}\\\bottomrule
+\end{tabularx}
+\caption{\zhen{各语言的输入方式与转换来源。}{Input methods and conversion back ends by language.}}\label{tab:languages}
+\end{table}}
+
+\newcommand{\TabModel}{%
+\begin{table}[t]\centering\small
+\begin{tabular}{@{}lrr@{}}\toprule
+&\cs{vimeml-zh-v2-20m}&\cs{vimeml-ja-v6-20m}\\\midrule
+\zhen{参数量}{Parameters}&20,036,736&20,036,736\\
+\zhen{结构}{Architecture}&\multicolumn{2}{c}{\zhen{9 层，6 头，宽 384，SwiGLU 960，RMSNorm}{9 layers, 6 heads, width 384, SwiGLU 960, RMSNorm}}\\
+\zhen{词表}{Vocabulary}&12,288&12,288\\
+\zhen{窗口}{Window}&128 tokens&128 tokens\\
+\zhen{权重}{Weights}&INT8, 23.3 MB&INT8, 23.3 MB\\
+\zhen{计算}{Compute}&\multicolumn{2}{c}{\zhen{iOS：Core ML，CPU，FP32；KV 缓存 FP32}{iOS: Core ML on CPU, FP32, FP32 KV cache}}\\\bottomrule
+\end{tabular}
+\caption{\zhen{两个端侧模型。23.3 MB 是合并后的 Core ML 包（23,271,109 字节）。}{The two on-device models. 23.3 MB is the merged Core ML package (23,271,109 bytes).}}\label{tab:model}
+\end{table}}
+
+\newcommand{\TabQuality}{%
+\begin{table}[t]\centering\small
+\begin{tabular}{@{}llrrr@{}}\toprule
+\zhen{模型}{Model}&\zhen{测试集}{Test set}&\zhen{输入数}{Inputs}&\zhen{对照}{Baseline}&\zhen{20M 模型}{20M model}\\\midrule
+\zhen{日语 v6}{Japanese v6}&\cs{ime-kana-ja-v1}&600&74.83\%&\textbf{88.00\%}\\
+&\cs{ime-kana-ja-colloq-v1}&600&72.50\%&\textbf{89.50\%}\\\midrule
+\zhen{中文 v2}{Chinese v2}&\cs{ime-pinyin-zh-v1-r2}&3,372&54.0\%&54.4\%\\
+&\quad\zhen{全拼}{full pinyin}&564&85.5\%&86.7\%\\
+&\quad\zhen{混拼}{mixed}&2,244&52.5\%&52.6\%\\
+&\quad\zhen{全部简拼}{all initials}&564&28.7\%&28.9\%\\
+&\zhen{前文出现过的新词}{new word seen in context}&934&24.7\%&\textbf{31.2\%}\\\bottomrule
+\end{tabular}
+\caption{\zhen{首选正确率。日语对照为 azooKey 原顺序，采用宽松匹配（同一词的不同写法算对），20M 列是合并 azooKey 与生成候选后的结果。中文对照为上一版 20M 模型，采用精确匹配，由模型直接从按键生成整句；前四行差异不显著（总体 \(p=0.50\)），新词一行 \(p=5\times10^{-5}\)。}{Top-1 accuracy. The Japanese baseline is azooKey's own order, with lenient matching (another spelling of the same word counts); the 20M column merges azooKey's candidates with generated ones. The Chinese baseline is the previous 20M release, with exact matching, generating the sentence directly from the keys. The first four Chinese rows show no significant change (overall \(p=0.50\)); the new-word row has \(p=5\times10^{-5}\).}}\label{tab:quality}
+\end{table}}
+
+\newcommand{\TabLatency}{%
+\begin{table}[t]\centering\small
+\begin{tabular}{@{}lrr@{}}\toprule
+\zhen{模型步骤}{Model step}&iPhone 13 Pro&iPhone 16 Pro Max\\\midrule
+\zhen{中文首批候选重排，P50}{Chinese first-list rerank, P50}&4.1 ms&2.7 ms\\
+\zhen{中文一次性整句生成，P50}{Chinese one-shot sentence, P50}&91 ms&57 ms\\
+\zhen{日语 20 候选重排，P50 / P95}{Japanese rerank of 20, P50 / P95}&24.8 / 35.9 ms&14.7 / 21.7 ms\\\midrule
+\zhen{从按键到首批候选可点，P95}{Key press to tappable list, P95}&&\zhen{输入 / 退格}{typing / deleting}\\\midrule
+\zhen{全拼 60 键}{Full pinyin, 60 keys}&--&34.12 / 12.26 ms\\
+\zhen{九宫格 11 键}{Nine-key, 11 keys}&--&26.72 / 19.35 ms\\
+\zhen{罗马字 19 键}{Romaji, 19 keys}&--&55.68 / 55.94 ms\\\bottomrule
+\end{tabular}
+\caption{\zhen{时延。上半部分来自模型发布时的客户端实测，下半部分来自共用引擎的真机会话回放（开启模型，两轮 P95 的中位数）。两部分的构建不同，不能相减。下半部分不含键盘绘制；少于 20 键的轨迹，P95 即该轮最大值。}{Latency. The upper part was measured in the client when the models were released; the lower part replays sessions of the shared engine on the device (model on, median of the P95 of two rounds). The builds differ, so the parts must not be subtracted. The lower part excludes drawing; for traces under 20 keys the P95 is the round's maximum.}}\label{tab:latency}
+\end{table}}
+
+\newcommand{\FigVeto}{%
+\begin{figure}[t]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.86\linewidth,height=56mm,ybar=5pt,bar width=20pt,ymin=0,ymax=35,axis lines*=left,ymajorgrids,grid style={pale!40},
+ ylabel={\small\zhen{每千键改坏}{wrong changes per 1,000 keys}},symbolic x coords={a,b,c},xtick=data,enlarge x limits=0.28,
+ xticklabels={\zhen{简拼}{Initials},\zhen{混拼}{Mixed},\zhen{全拼}{Full pinyin}},
+ nodes near coords,every node near coord/.append style={font=\footnotesize,text=ink},legend style={draw=none,font=\small,at={(0.98,0.98)},anchor=north east},legend cell align=left]
+\addplot[fill=pale,draw=none] coordinates {(a,29.48)(b,10.20)(c,3.66)};
+\addplot[fill=vime,draw=none] coordinates {(a,7.92)(b,5.35)(c,3.52)};
+\legend{\zhen{原规则}{Before},\zhen{加入否决}{With the veto}}
+\end{axis}
+\end{tikzpicture}
+\caption{\zhen{误改邻键的频率。288 个合成用户，1,744,432 次触点。}{How often a correct key is changed to its neighbour. 288 synthetic users, 1,744,432 touches.}}\label{fig:veto}
+\end{figure}}
+
+\newcommand{\TabVeto}{%
+\begin{table}[t]\centering\small
+\begin{tabular}{@{}lrrr@{}}\toprule
+\zhen{每千键}{Per 1,000 keys}&\zhen{改对}{Right changes}&\zhen{改坏}{Wrong changes}&\zhen{净变化 [95\% 区间]}{Net change [95\% interval]}\\\midrule
+\zhen{全部}{All}&33.35\up 33.73&10.27\up 4.85&+5.79 [5.56, 6.03]\\
+\zhen{简拼}{Initials}&24.17\up 26.51&29.48\up 7.92&+23.90 [23.01, 24.83]\\
+\zhen{混拼}{Mixed}&35.22\up 35.06&10.20\up 5.35&+4.68 [4.31, 5.09]\\
+\zhen{全拼}{Full pinyin}&36.37\up 36.24&3.66\up 3.52&0.00 [\(-\)0.06, 0.06]\\\bottomrule
+\end{tabular}
+\caption{\zhen{简拼误纠保护的合成回放。288 人中 3 人净值下降，最差为每千键 \(-0.49\)。}{The initials veto in synthetic replay. The net value falls for 3 of 288 users, at worst by 0.49 per 1,000 keys.}}\label{tab:veto}
+\end{table}}
+
+\newcommand{\TabShort}{%
+\begin{table}[t]\centering\small
+\begin{tabular}{@{}rrrr@{}}\toprule
+\zhen{可重排的词}{Words reranked}&\zhen{每位代价}{Cost per place}&\zhen{首选命中}{Top 1}&\zhen{前五命中}{Top 5}\\\midrule
+8&1.0&27 / 96&36 / 96\\ 8&0.5&30 / 96&37 / 96\\ 16&1.0&27 / 96&37 / 96\\ \textbf{16}&\textbf{0.5}&\textbf{31 / 96}&\textbf{47 / 96}\\\bottomrule
+\end{tabular}
+\caption{\zhen{短简拼的两个参数要一起改才有效（48 个词，各两种前文）。第一行是原设置。}{Both parameters have to change together for short initials (48 words, two contexts each). The first row is the previous setting.}}\label{tab:short}
+\end{table}}
+
+\newcommand{\FigMemory}{%
+\begin{figure}[t]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.86\linewidth,height=58mm,ybar=4pt,bar width=24pt,ymin=0,ymax=118,axis lines*=left,ymajorgrids,grid style={pale!40},
+ ylabel={\small\zhen{能得到加分（\%）}{receives a bonus (\%)}},symbolic x coords={a,b},xtick=data,enlarge x limits=0.5,
+ xticklabels={\zhen{10\% 为一次性搭配}{10\% one-off pairs},\zhen{65\% 为一次性搭配}{65\% one-off pairs}},
+ nodes near coords,every node near coord/.append style={font=\footnotesize,text=ink},legend style={draw=none,font=\small,at={(0.5,-0.2)},anchor=north},legend columns=3]
+\addplot[fill=pale!70,draw=none] coordinates {(a,57.82)(b,49.31)};
+\addplot[fill=vime!45,draw=none] coordinates {(a,86.93)(b,62.68)};
+\addplot[fill=vime,draw=none] coordinates {(a,95.86)(b,98.32)};
+\legend{\zhen{1,024 条}{1,024 entries}\ \ ,\zhen{2,048 条}{2,048 entries}\ \ ,\zhen{2,048 条与首次记录}{2,048 with first-hit records}}
+\end{axis}
+\end{tikzpicture}
+\caption{\zhen{重复搭配再次出现时能得到加分的比例。模拟 180 天、每组 45,000 次写入，有效查询分别为 31,438 和 9,940 次。这不是候选命中率。}{Share of repeated pairs that receive a bonus when they come back. 180 simulated days, 45,000 writes per run, 31,438 and 9,940 valid queries. This is not candidate accuracy.}}\label{fig:memory}
+\end{figure}}
+
+\newcommand{\TabFailed}{%
+\begin{table}[t]\centering\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth} Y >{\raggedright\arraybackslash}p{0.21\linewidth}@{}}\toprule
+\zhen{方向}{Idea}&\zhen{观察}{What we saw}&\zhen{决定}{Decision}\\\midrule
+\zhen{给更多生成的整句评分}{Score more generated sentences}&\zhen{40 个新混拼目标，前三命中 20 / 20 / 20，没有变化}{40 unseen mixed inputs: top 3 stays at 20 / 20 / 20}&\zhen{停止}{Stopped}\\
+\zhen{低置信时才生成整句}{Generate only when unsure}&\zhen{生成 token 少 80\%，但另一组 1,740 条的净增由 56 降到 32，九宫格由 11 降到 0}{80\% fewer generated tokens, but on another 1,740 inputs the net gain fell from 56 to 32, and from 11 to 0 on nine-key}&\zhen{不设置信度门槛}{No confidence gate}\\
+\zhen{低置信时多展示候选}{Show more when unsure}&\zhen{894 次简拼输入，结束时提示 753 次，其中只有 81 次目标在第二至第五位}{894 initials inputs: 753 ended with a hint, and only 81 of those had the target in places 2--5}&\zhen{不采用}{Rejected}\\
+\zhen{带上前一句}{Include the previous sentence}&\zhen{前句决定词义时首选多 14.5\,--\,28.0 个百分点；前后意思相反时，开发集少 9.7 个百分点}{+14.5 to +28.0 points in top 1 when the previous sentence decides the meaning; \(-9.7\) points on the development set when the two disagree}&\zhen{不默认启用}{Not on by default}\\
+\zhen{更小批次淘汰旧记忆}{Evict memory in smaller batches}&\zhen{每天重载并写入 240 条新搭配时只学会 208 条，写入 P99 达 4.94 ms}{With a daily reload and 240 new pairs, only 208 were learned; write P99 reached 4.94 ms}&\zhen{改用首次记录表}{Use first-hit records instead}\\
+\zhen{触点偏移突变时重建统计}{Rebuild touch statistics on a shift}&\zhen{12,800 键中修对 4 键、改坏 2 键}{4 keys fixed and 2 broken in 12,800}&\zhen{保留现有校准}{Keep the calibration}\\\bottomrule
+\end{tabularx}
+\caption{\zhen{没有采用的方向。}{Ideas we did not adopt.}}\label{tab:failed}
+\end{table}}
+
+\newcommand{\TabStorage}{%
+\begin{table}[t]\centering\small
+\begin{tabularx}{\linewidth}{@{}l Y l@{}}\toprule
+\zhen{数据}{Data}&\zhen{内容}{Contents}&\zhen{上限}{Limit}\\\midrule
+\zhen{搭配记忆}{Collocation memory}&\zhen{前文的哈希、选中的词、次数和时间}{Hash of the context, the chosen word, counts and times}&\zhen{2,048 条，文件 512 KB}{2,048 entries, 512 KB file}\\
+\zhen{首次记录}{First-hit records}&\zhen{指纹和分钟级时间}{Fingerprint and time in minutes}&\zhen{16,384 条，192 KB}{16,384 entries, 192 KB}\\
+\zhen{触点统计}{Touch statistics}&\zhen{每个键的平均偏移、方差和次数}{Mean offset, variance and count per key}&\zhen{每键五个数}{Five numbers per key}\\
+\zhen{误纠保护、节日词}{Veto, festival words}&\zhen{不保存任何内容}{Nothing}&--\\\bottomrule
+\end{tabularx}
+\caption{\zhen{本文方法在设备上保存的数据。}{What the methods in this report store on the device.}}\label{tab:storage}
+\end{table}}

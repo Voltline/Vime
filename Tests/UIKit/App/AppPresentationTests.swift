@@ -29,9 +29,9 @@ final class AppPresentationTests: XCTestCase {
             window.isHidden = true
         }
     }
-    static let reportedStatus = Vime.KeyboardExtensionStatus(lastSeen: Date(), fullAccess: true,
+    static let reportedStatus = VimeCore.KeyboardExtensionStatus(lastSeen: Date(), fullAccess: true,
         modelVersion: "4.2-epoch20-step1081942-int8-b32-v1")
-    static func settingsSummary(status: Vime.KeyboardExtensionStatus?, added: Bool = false) -> Vime.KeyboardSettingsSummary {
+    static func settingsSummary(status: VimeCore.KeyboardExtensionStatus?, added: Bool = false) -> Vime.KeyboardSettingsSummary {
         Vime.KeyboardSettingsSummary(status: status, ranking: .languageModel, suggestions: true, hapticIntensity: 0.6,
             nineKeyNumbers: true, autoPairBrackets: true, symbolCount: 12, clipboard: false, appVersion: "1.0", added: added)
     }
@@ -40,15 +40,15 @@ final class AppPresentationTests: XCTestCase {
         let suite = "vime.tests.status." + UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        XCTAssertFalse(Vime.KeyboardExtensionStatus.isExtensionProcess, "The test host is the app")
-        Vime.KeyboardExtensionStatus.update(defaults: defaults) { $0.fullAccess = true }
-        XCTAssertNil(Vime.KeyboardExtensionStatus.load(from: defaults), "The app must never report keyboard activity")
+        XCTAssertFalse(VimeCore.KeyboardExtensionStatus.isExtensionProcess, "The test host is the app")
+        VimeCore.KeyboardExtensionStatus.update(defaults: defaults) { $0.fullAccess = true }
+        XCTAssertNil(VimeCore.KeyboardExtensionStatus.load(from: defaults), "The app must never report keyboard activity")
         let seen = Date(timeIntervalSince1970: 1_800_000_000)
-        Vime.KeyboardExtensionStatus.update(defaults: defaults, requireExtension: false) {
+        VimeCore.KeyboardExtensionStatus.update(defaults: defaults, requireExtension: false) {
             $0.lastSeen = seen; $0.fullAccess = true; $0.modelVersion = "4.2-epoch20-step1081942-int8-b32-v1"
         }
-        Vime.KeyboardExtensionStatus.update(defaults: defaults, requireExtension: false) { $0.modelPaused = true }
-        let status = try XCTUnwrap(Vime.KeyboardExtensionStatus.load(from: defaults))
+        VimeCore.KeyboardExtensionStatus.update(defaults: defaults, requireExtension: false) { $0.modelPaused = true }
+        let status = try XCTUnwrap(VimeCore.KeyboardExtensionStatus.load(from: defaults))
         XCTAssertEqual(status.lastSeen, seen)
         XCTAssertTrue(status.fullAccess)
         XCTAssertTrue(status.modelPaused, "Later reports keep earlier fields")
@@ -133,35 +133,35 @@ final class AppPresentationTests: XCTestCase {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
-        let memory = Vime.CandidatePreferenceMemory(directory: directory)
+        let memory = VimeCore.CandidatePreferenceMemory(directory: directory)
         let now = Date()
         memory.record(reading: "ハシ", surface: "橋", scope: "conversion", now: now)
         memory.record(reading: "ハシ", surface: "橋", context: "川を", scope: "conversion", now: now)
         memory.record(reading: "ハシ", surface: "箸", scope: "conversion", now: now)
         memory.record(reading: "ハシ", surface: "端", context: "", scope: "choice", now: now)
         memory.flush()
-        XCTAssertEqual(Vime.CandidatePreferenceMemory(directory: directory).learnedConversionCount, 2)
+        XCTAssertEqual(VimeCore.CandidatePreferenceMemory(directory: directory).learnedConversionCount, 2)
     }
 
     func testLearnedConversionsListOnceEachAndForgetRemovesEveryScope() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
-        let memory = Vime.CandidatePreferenceMemory(directory: directory)
+        let memory = VimeCore.CandidatePreferenceMemory(directory: directory)
         let now = Date()
         for _ in 0..<3 { memory.record(reading: "ハシ", surface: "橋", scope: "conversion", now: now) }
         memory.record(reading: "ハシ", surface: "橋", context: "川を", scope: "conversion", now: now)
         memory.record(reading: "ハシ", surface: "箸", scope: "conversion", now: now)
         memory.record(reading: "ハシ", surface: "箸", context: "", scope: "wordChoice", now: now)
         memory.flush()
-        let listed = Vime.CandidatePreferenceMemory(directory: directory).learnedConversions
+        let listed = VimeCore.CandidatePreferenceMemory(directory: directory).learnedConversions
         XCTAssertEqual(listed.map(\.surface), ["橋", "箸"])
         // Every record also counts toward the context-free entry, so 4 is the total;
         // adding the context entry on top would double count it as 5.
         XCTAssertEqual(listed.map(\.count), [4, 1], "Contexts of one word are not added up")
         // The app forgets through its own instance; the shared file changes at once.
-        Vime.CandidatePreferenceMemory(directory: directory).forget([("ハシ", "箸")])
-        let reloaded = Vime.CandidatePreferenceMemory(directory: directory)
+        VimeCore.CandidatePreferenceMemory(directory: directory).forget([("ハシ", "箸")])
+        let reloaded = VimeCore.CandidatePreferenceMemory(directory: directory)
         XCTAssertEqual(reloaded.learnedConversions.map(\.surface), ["橋"])
         let data = try Data(contentsOf: directory.appendingPathComponent("VimeSelectionFrequency.json"))
         XCTAssertFalse(String(decoding: data, as: UTF8.self).contains("箸"))
@@ -169,13 +169,23 @@ final class AppPresentationTests: XCTestCase {
 
     func testJapaneseForgetQueueKeepsWordsQueuedMeanwhile() throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "AppPresentationTests-\(UUID().uuidString)"))
-        let requests = Vime.KeyboardLearningResetRequests(defaults: defaults)
+        let requests = VimeCore.KeyboardLearningResetRequests(defaults: defaults)
         requests.queueJapaneseForgets([("ハシ", "橋"), ("ハシ", "橋")])
         let applied = requests.japaneseForgets
         XCTAssertEqual(applied, [["ハシ", "橋"]])
         requests.queueJapaneseForgets([("ネコ", "猫")])
         requests.removeJapaneseForgets(applied)
         XCTAssertEqual(requests.japaneseForgets, [["ネコ", "猫"]])
+    }
+
+    func testOnlyKeyboardExtensionEmbedsLargeEngineResources() {
+        let resources = Bundle.keyboardResources
+        XCTAssertEqual(resources.bundleURL.lastPathComponent, "VimeKeyboard.appex")
+        for (name, ext) in [(AzooKeyResources.bundleName, "bundle"), ("RimeData", "bundle"),
+                            ("KoreanLexicon", "bin"), ("EnglishGlideLexicon", "txt")] {
+            XCTAssertNotNil(resources.url(forResource: name, withExtension: ext), name)
+            XCTAssertNil(Bundle.main.url(forResource: name, withExtension: ext), name)
+        }
     }
 
     func testEveryLanguageBundleResolvesAppAndKeyboardStrings() throws {
@@ -221,11 +231,11 @@ final class AppPresentationTests: XCTestCase {
 
     func testNumberSymbolLinkRoutesDirectlyToAppEditorAndRejectsOtherURLs() throws {
         let router = Vime.AppRouter()
-        router.openURL(Vime.KeyboardNumberSymbols.settingsURL)
+        router.openURL(VimeCore.KeyboardNumberSymbols.settingsURL)
         XCTAssertEqual(router.tab, .settings)
         XCTAssertEqual(router.settingsPath, [.numberSymbols])
         router.tab = .customize
-        router.openURL(Vime.KeyboardAppLinks.settings)
+        router.openURL(VimeCore.KeyboardAppLinks.settings)
         XCTAssertEqual(router.tab, .settings)
         XCTAssertTrue(router.settingsPath.isEmpty)
         router.openURL(try XCTUnwrap(URL(string: "vime://settings/unknown")))
@@ -405,7 +415,7 @@ final class AppPresentationTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         let store = Vime.KeyboardSkinStore(directory: directory.appendingPathComponent("skins"))
         let router = Vime.AppRouter(store: store)
-        let preferences = Vime.KeyboardPreferences(), previous = preferences.snapshot
+        let preferences = VimeCore.KeyboardPreferences(), previous = preferences.snapshot
         let bad = directory.appendingPathComponent("bad.vimeskin"), good = directory.appendingPathComponent("good.vimeskin")
         try Data("invalid skin".utf8).write(to: bad)
         var document = Vime.KeyboardSkinDocument(); document.name = "排队导入"
@@ -509,6 +519,11 @@ final class AppPresentationTests: XCTestCase {
                              ("定制-大字", AnyView(Vime.KeyboardSkinsView().environmentObject(Vime.AppRouter()).environment(\.dynamicTypeSize, .accessibility1))),
                              ("定制-深色", AnyView(Vime.KeyboardSkinsView().environmentObject(Vime.AppRouter()).environment(\.colorScheme, .dark))),
                              ("转换与联想", AnyView(Vime.KeyboardInputSettingsView())),
+                             ("个性化", AnyView(Vime.PersonalizationSettingsView(spelling: .constant(false),
+                                 corrections: .constant(true), semantic: .constant(false)))),
+                             ("个性化-大字", AnyView(Vime.PersonalizationSettingsView(spelling: .constant(false),
+                                 corrections: .constant(false), semantic: .constant(false)).environment(\.dynamicTypeSize, .accessibility1))),
+                             ("个性化统计", AnyView(Vime.PersonalizationStatsView())),
                              ("学习与隐私", AnyView(Vime.KeyboardDataPrivacyView())),
                              ("学习与隐私-大字", AnyView(Vime.KeyboardDataPrivacyView().environment(\.dynamicTypeSize, .accessibility1))),
                              ("剪贴板设置", AnyView(Vime.KeyboardClipboardSettingsView())),

@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 /// Scroll view for candidate strips and grids that always cancels button tracking
@@ -87,6 +88,7 @@ extension KeyboardView {
 
     @objc func selectCandidate(_ sender: UIButton) {
         guard let token = (sender as? KeyboardCandidateButton)?.takeSelectionToken() else { return }
+        correctionVisibility.tapped(token, in: self)
         playFeedback()
         if panel == .candidates {
             // A pick that leaves input open lists the rest from its top, not
@@ -94,7 +96,7 @@ extension KeyboardView {
             panelLimit = 40
             panelScroll.setContentOffset(.zero, animated: false)
         }
-        apply(session.chooseCandidate(token))
+        apply(session.perform(.choose(token)))
     }
 
     /// Whether a long press has something to offer: forgetting what was
@@ -274,7 +276,7 @@ extension KeyboardView {
         playFeedback()
         panelLimit = 40
         panelScroll.setContentOffset(.zero, animated: false)
-        apply(session.chooseLeadingSyllable(syllable))
+        apply(session.perform(.syllable(syllable)))
     }
 
     func quickCandidateItems() -> [KeyboardQuickCandidate] {

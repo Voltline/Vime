@@ -1,7 +1,7 @@
 Mozc dictionary (BSD-3-Clause; NAIST IPAdic and ICOT terms)
 Source: https://github.com/google/mozc/tree/c7538e6f8ee56ff94789494106ad5d6d658cd4f6/src/data/dictionary_oss
 Revision: c7538e6f8ee56ff94789494106ad5d6d658cd4f6
-Vime modifications: PinyinKanjiLookup.bin keeps kanji words with their readings and costs, without personal names and fragments, indexed by Mandarin and romaji spellings; see PinyinKanjiLookupSource.json and Scripts/build_pinyin_kanji_lookup.py.
+Vime modifications: PinyinKanjiLookup.bin keeps kanji words with their readings and costs, without personal names and fragments, indexed by Mandarin and romaji spellings; see PinyinKanjiLookupSource.json and Scripts/build_pinyin_kanji_lookup.py. JapaneseMisreadings.tsv keeps the general entries of reading_correction.tsv, without personal, company and other proper names; see Scripts/build_japanese_misreadings.py.
 
 Copyright 2010-2018, Google Inc.
 All rights reserved.

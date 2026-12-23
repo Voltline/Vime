@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 // Publishes session and panel state to the toolbar, strip, panels and keys.
@@ -121,7 +122,10 @@ extension KeyboardView {
         // The user's toolbar buttons show only while the toolbar is idle;
         // dismiss leaves then too when the user took it out of the list.
         let items = toolbarItems
-        let idle = !state.strip && panel == .keyboard && page == .letters && !emojiSearchActive
+        // Right after a commit the strip stays empty until suggestions come,
+        // so they never replace a button under the finger.
+        let awaitsSuggestions = (session as? ChineseInputSession)?.awaitsSuggestions == true
+        let idle = !state.strip && panel == .keyboard && page == .letters && !emojiSearchActive && !awaitsSuggestions
         modeButton.isHidden = state.hidesMode || !items.contains(.script)
         for item in [KeyboardToolbarItem.edit, .clipboard, .emoji] {
             toolbarButton(for: item)?.isHidden = !idle || !items.contains(item)
@@ -198,6 +202,7 @@ extension KeyboardView {
         // The retained list may belong to the previous input revision. Keep
         // its appearance, but never let a stale tap discard the newer letters.
         stripButtons.forEach { $0.isUserInteractionEnabled = session.candidatesAreCurrent && $0.selectionToken != nil }
+        correctionVisibility.schedule(self)
     }
 
     func refreshPanels(composing: Bool) {

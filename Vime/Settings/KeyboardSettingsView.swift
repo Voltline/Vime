@@ -1,3 +1,4 @@
+import VimeCore
 import SwiftUI
 
 /// Settings home: the keyboard's reported status, then destinations as tiles.
@@ -468,6 +469,9 @@ struct KeyboardInputSettingsView: View {
     @AppStorage private var japanesePunctuation: JapanesePunctuationStyle
     @AppStorage private var correctionSpellingHints: Bool
     @AppStorage private var radicalLookup: Bool
+    @AppStorage(KeyboardPreferences.personalizationSpellingKey, store: KeyboardPreferences().store) private var personalizesSpelling = false
+    @AppStorage(KeyboardPreferences.personalizationCorrectionsKey, store: KeyboardPreferences().store) private var personalizesCorrections = false
+    @AppStorage(KeyboardPreferences.personalizationSemanticKey, store: KeyboardPreferences().store) private var personalizesSemantic = false
     @AppStorage private var chineseDateFormat: String
     @AppStorage private var chineseTimeFormat: String
     @AppStorage private var chineseLayout: String
@@ -585,6 +589,14 @@ struct KeyboardInputSettingsView: View {
                     }
                     if !isShapeLayout {
                         NavigationLink {
+                            PersonalizationSettingsView(spelling: $personalizesSpelling,
+                                                        corrections: $personalizesCorrections, semantic: $personalizesSemantic)
+                        } label: {
+                            LabeledContent {
+                                Text(personalizationCount == 0 ? String(localized: "关闭") : String(localized: "\(personalizationCount) 项"))
+                            } label: { Text("个性化"); Text("拼写、纠错和兴趣") }
+                        }.accessibilityIdentifier("vime.settings.personalization")
+                        NavigationLink {
                             FuzzyPinyinSettingsView(retroflex: $fuzzyRetroflex, nasal: $fuzzyNasal, initials: $fuzzyInitials)
                         } label: {
                             LabeledContent {
@@ -640,6 +652,7 @@ struct KeyboardInputSettingsView: View {
         .navigationTitle("转换与联想").navigationBarTitleDisplayMode(.inline)
     }
 
+    private var personalizationCount: Int { [personalizesSpelling, personalizesCorrections, personalizesSemantic].filter { $0 }.count }
     private var fuzzyCount: Int { [fuzzyRetroflex, fuzzyNasal, fuzzyInitials].filter { $0 }.count }
 }
 

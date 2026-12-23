@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 /// Keycap presentation for Cangjie (倉頡), Quick (速成) and 五笔 letter keys:

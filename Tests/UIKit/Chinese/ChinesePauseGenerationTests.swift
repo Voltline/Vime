@@ -22,6 +22,7 @@ final class ChinesePauseGenerationTests: XCTestCase {
         // Avoid Debug Simulator model latency flaking against real-time windows.
         session.rankingWindow = 5.0
         session.generationWindow = TimeInterval.infinity
+        session.stabilityWindowOverride = .infinity
         return session
     }
 

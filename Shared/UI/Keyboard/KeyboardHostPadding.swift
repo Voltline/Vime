@@ -1,3 +1,4 @@
+import VimeCore
 import CoreGraphics
 import Foundation
 import Darwin
@@ -34,7 +35,17 @@ enum KeyboardHostPadding {
     static let firstAffected = (major: 27, minor: 0)
     static let lastAffected = (major: 27, minor: 3)
 
+    /// Off since 12-19: across hosts the inference gave back padding the host
+    /// no longer had about as often as it caught padding that was there, so the
+    /// keyboard went both shorter and taller. A steady gap reads better than
+    /// one that changes. The rules stay below in case a direct signal appears.
+    static let isEnabled = false
+
     static func compensates(on version: OperatingSystemVersion) -> Bool {
+        isEnabled && affects(version)
+    }
+
+    static func affects(_ version: OperatingSystemVersion) -> Bool {
         let release = (version.majorVersion, version.minorVersion)
         return release >= firstAffected && release <= lastAffected
     }

@@ -1,0 +1,28 @@
+# Neutral, self-written sentences for Scripts/key_timing.py replay: text, then
+# its full pinyin as typed (no separators). Nine-key runs map the letters to
+# digits. Keep a mix of short words, phrases and long sentences; change it only
+# with a note, since reports compare runs on the same corpus.
+你好	nihao
+谢谢	xiexie
+时间	shijian
+电脑	diannao
+明天见	mingtianjian
+没问题	meiwenti
+今天天气很好	jintiantianqihenhao
+我们下午开会	womenxiawukaihui
+这本书很有意思	zhebenshuhenyouyisi
+请把文件发给我	qingbawenjianfageiwo
+周末一起去公园散步吧	zhoumoyiqiqugongyuansanbuba
+晚饭想吃面条还是米饭	wanfanxiangchimiantiaohaishimifan
+地铁站离这里不远	ditiezhanlizhelibuyuan
+我已经把报告写完了	woyijingbabaogaoxiewanle
+明天早上八点出发	mingtianzaoshangbadianchufa
+这个问题我们下次再讨论	zhegewentiwomenxiacizaitaolun
+图书馆周一到周五开放	tushuguanzhouyidaozhouwukaifang
+下雨了记得带伞	xiayulejidedaisan
+请问附近有没有超市	qingwenfujinyoumeiyouchaoshi
+这家咖啡店的环境很安静	zhejiakafeidiandehuanjinghenanjing
+我们需要重新安排一下时间表	womenxuyaochongxinanpaiyixiashijianbiao
+他每天早上都会去跑步	tameitianzaoshangdouhuiqupaobu
+如果有任何问题请随时联系我	ruguoyourenhewentiqingsuishilianxiwo
+这次旅行让我学到了很多东西	zhecilvxingrangwoxuedaolehenduodongxi

@@ -3,9 +3,17 @@ import XCTest
 /// Exercises the installed SwiftUI App, not the HTML design prototype.
 @MainActor
 final class AppNavigationTests: XCTestCase {
+    private func launchMainInterface() -> XCUIApplication {
+        // Navigation starts after setup, including on a freshly leased simulator.
+        let app = XCUIApplication()
+        app.launchArguments += ["-vime.onboarding.completed", "YES"]
+        app.launch()
+        return app
+    }
+
     func testFeedbackSliderRightwardDragsDoNotNavigateBack() throws {
         continueAfterFailure = false
-        let app = XCUIApplication(); app.launch()
+        let app = launchMainInterface()
         app.tabBars.buttons["设置"].tap()
         app.openSettingsTile("vime.settings.feedback")
         let page = app.navigationBars["手感与布局"]
@@ -34,7 +42,7 @@ final class AppNavigationTests: XCTestCase {
     }
 
     func testNumberSymbolAdditionPersistsAndCanBeDeletedInApp() throws {
-        let app = XCUIApplication(); app.launch()
+        let app = launchMainInterface()
         func openSymbols() {
             app.tabBars.buttons["设置"].tap()
             app.openSettingsTile("vime.settings.symbols")
@@ -68,7 +76,7 @@ final class AppNavigationTests: XCTestCase {
         XCTAssertFalse(item.exists)
     }
     func testTabsFeedbackPrivacyAndOfflineLicenseNavigation() throws {
-        let app = XCUIApplication(); app.launch()
+        let app = launchMainInterface()
         defer {
             let attachment = XCTAttachment(screenshot: app.screenshot())
             attachment.name = "App navigation result"; attachment.lifetime = .keepAlways; add(attachment)
@@ -136,7 +144,7 @@ final class AppNavigationTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["vime.license.notice"].label.contains("MIT License"))
     }
     func testSkinSelectionUpdatesPreviewAndSurvivesReturningToTab() throws {
-        let app = XCUIApplication(); app.launch()
+        let app = launchMainInterface()
         app.tabBars.buttons["定制"].tap()
         let ocean = app.buttons["vime.skin.builtin.ocean"]
         ocean.tap()

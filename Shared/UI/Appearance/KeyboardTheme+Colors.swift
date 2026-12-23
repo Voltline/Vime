@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 extension KeyboardTheme {

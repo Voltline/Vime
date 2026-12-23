@@ -23,24 +23,26 @@
 
 | 模块 | 测试目录 | 对应代码 | 耗时 |
 | --- | --- | --- | --- |
-| `zh` | `Chinese` | `Shared/Chinese`、Rime 词库与 schema | 约 3 分钟（含慢测试约 12 分钟） |
-| `ja` | `Input`、`Candidates` | `Shared/Input`、`Shared/Candidates` | 约 4 分钟 |
-| `ko` | `Korean` | `Shared/Korean` | 约 1.5 分钟 |
-| `keyboard` | `UI` | `Shared/UI`、`Shared/Host`、`Shared/Preferences`、`Keyboard/` | 约 3.5 分钟（含慢测试约 5 分钟） |
+| `zh` | `Chinese` | `Packages/VimeEngine/Sources/VimeCore/Chinese`、Rime 词库与 schema | 约 3 分钟（含慢测试约 12 分钟） |
+| `ja` | `Input`、`Candidates` | `Packages/VimeEngine/Sources/VimeCore/Input`、`Packages/VimeEngine/Sources/VimeCore/Candidates` | 约 4 分钟 |
+| `ko` | `Korean` | `Packages/VimeEngine/Sources/VimeCore/Korean` | 约 1.5 分钟 |
+| `keyboard` | `UI` | `Shared/UI`、`Packages/VimeEngine/Sources/VimeCore/Host`、`Packages/VimeEngine/Sources/VimeCore/Preferences`、`Keyboard/` | 约 3.5 分钟（含慢测试约 5 分钟） |
 | `app` | `App`（不含 `TipJarTests`） | `Vime/` | 约 1.5 分钟 |
-| `models` | `Models` | `Shared/Models` | 约 2 分钟（含慢测试约 4 分钟） |
-| `diagnostics` | `Diagnostics` | `Shared/Diagnostics` | 约 2 分钟 |
+| `models` | `Models` | `Packages/VimeEngine/Sources/VimeCore/Models` | 约 2 分钟（含慢测试约 4 分钟） |
+| `diagnostics` | `Diagnostics` | `Packages/VimeEngine/Sources/VimeCore/Diagnostics` | 约 2 分钟 |
 | `regression` | `Regression` | 跨模块的回归用例 | 约 1.5 分钟 |
 
 耗时含增量编译和启动模拟器，约 1.5 分钟。数据来自 2026-12-04 在本机 slim 模拟器上的一次完整运行：1028 个用例，测试本身耗时 1254 秒，没跑 `TipJarTests`。其余级别的耗时由这次运行的单个用例耗时相加得出，不含慢测试时减去慢测试的部分。换机器或测试增减后，以 `test.sh` 打印的估计为准；每次运行结束时脚本都会更新单个用例的耗时。
+
+共享包的独立测试在 `Packages/VimeEngine` 下运行 `swift test`。宿主的剪贴板、皮肤、字体、导航和触摸诊断仍在 `Shared`。安卓专用适配请在安卓工程中交叉编译并运行设备测试。
 
 ## 相关测试怎么选
 
 `test.sh` 收集相对 `origin/dev` 的全部改动：已提交的、未提交的和未跟踪的文件。`VIME_TEST_BASE` 可以换比较基准。选测规则见 [test_select.py](../../Scripts/test_select.py)：
 
 1. 改了 `Tests/UIKit/` 下的测试文件：跑文件里的测试类。改了 `Support/` 下的公共代码时，只给出提示，建议跑 `--all`。
-2. 改了 `Shared/`、`Keyboard/`、`Vime/` 下的 Swift 文件：找出代码里提到这个文件名（即类型名）的测试类。例如改了 `ChineseInputSession.swift`，就跑所有提到 `ChineseInputSession` 的测试。
-3. 没有测试提到它：跑这个目录对应的整个模块，例如 `Shared/Chinese` 对应 `zh`，`Vime/` 对应 `app`。Rime 词库和 schema 归入 `zh`。
+2. 改了 `Packages/VimeEngine/Sources/VimeCore/`、`Shared/`、`Keyboard/`、`Vime/` 下的 Swift 文件：找出代码里提到这个文件名（即类型名）的测试类。例如改了 `ChineseInputSession.swift`，就跑所有提到 `ChineseInputSession` 的测试。
+3. 没有测试提到它：跑这个目录对应的整个模块，例如 `Packages/VimeEngine/Sources/VimeCore/Chinese` 对应 `zh`，`Vime/` 对应 `app`。Rime 词库和 schema 归入 `zh`。
 4. 文档、网站、工作流、`Scripts/`、本地化目录、扩展 UI 测试：不跑单元测试。扩展 UI 测试用 `--extension` 单独跑，需要在模拟器的系统设置里启用键盘。
 
 打印时会列出走了第 3 步的文件，方便判断是否需要补跑。相关选测是为了快：它找不到通过协议、通知或资源间接依赖的测试。改动牵涉面广时，用 `--module` 或 `--all`。

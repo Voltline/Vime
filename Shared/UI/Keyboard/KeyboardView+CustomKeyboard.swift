@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 /// A place in the language rotation: one of the built-in languages or one
@@ -128,7 +129,7 @@ extension KeyboardView {
         }
         if engine != .direct, text.allSatisfy({ Self.engineComposes($0, engine: engine) }) {
             var edits: [KeyboardEdit] = []
-            for character in text { edits += session.type(String(character)) }
+            for character in text { edits += session.perform(.type(String(character))) }
             apply(edits)
         } else {
             insertSymbol(text)

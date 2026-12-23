@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 /// The visual selection follows the text width, independently of the button's

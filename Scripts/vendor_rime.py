@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Copy librime and its dependencies into Dependencies/VimeRime.
+"""Copy librime and its dependencies into Packages/VimeEngine/Dependencies/VimeRime.
 
     Scripts/vendor_rime.py <librime checkout> <boost source root>
 
@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PACKAGE = ROOT / "Dependencies/VimeRime"
+PACKAGE = ROOT / "Packages/VimeEngine/Dependencies/VimeRime"
 TARGET = PACKAGE / "Sources/CRime"
 VENDOR = TARGET / "vendor"
 LICENSES = PACKAGE / "Licenses"
@@ -293,7 +293,8 @@ def main():
              and "windows" not in r.name)
     (VENDOR / "leveldb/port/port_config.h").write_text(
         "#ifndef STORAGE_LEVELDB_PORT_PORT_CONFIG_H_\n#define STORAGE_LEVELDB_PORT_PORT_CONFIG_H_\n"
-        "#define HAVE_FDATASYNC 0\n#define HAVE_FULLFSYNC 1\n#define HAVE_O_CLOEXEC 1\n"
+        "#if defined(__APPLE__)\n#define HAVE_FDATASYNC 0\n#define HAVE_FULLFSYNC 1\n"
+        "#else\n#define HAVE_FDATASYNC 1\n#define HAVE_FULLFSYNC 0\n#endif\n#define HAVE_O_CLOEXEC 1\n"
         "#define HAVE_CRC32C 0\n#define HAVE_SNAPPY 0\n#define HAVE_ZSTD 0\n#endif\n")
     shutil.copy2(lv / "LICENSE", LICENSES / "leveldb.txt")
 
@@ -314,7 +315,8 @@ def main():
     shutil.copy2(oc / "LICENSE", LICENSES / "opencc.txt")
 
     # Boost headers that librime reaches, from clang's dependency output.
-    headers = set()
+    # Apple targets do not reach the Android platform header.
+    headers = {Path("boost/config/platform/linux.hpp")}
     sdk = subprocess.run(["xcrun", "--sdk", "iphonesimulator", "--show-sdk-path"],
                          capture_output=True, text=True, check=True).stdout.strip()
     sources = sorted((VENDOR / "librime/src").rglob("*.cc"))

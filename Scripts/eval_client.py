@@ -227,6 +227,12 @@ def save_knobs(args, defaults=None, knobs=None):
 def launch(shard, server, token, args):
     env = {"VIMEEVAL_SERVER": server, "VIMEEVAL_SHARD": str(shard.index), "VIMEEVAL_TOKEN": token}
     log = open(os.path.join(args.run, f"log_{shard.start}.txt"), "w")
+    if args.mac:
+        # Headless on this Mac: the engine's test bundle, one process per shard.
+        child = dict(os.environ, VIME_RESOURCES=args.resources, **env)
+        command = ["xcrun", "xctest", "-XCTest", "VimeCoreTests.HeadlessEvalTests/testShard", args.mac]
+        shard.process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env=child)
+        return
     if args.sim:
         child = dict(os.environ, **{f"SIMCTL_CHILD_{k}": v for k, v in env.items()})
         command = ["xcrun", "simctl", "launch", "--terminate-running-process", shard.device, BUNDLE]
@@ -287,6 +293,8 @@ def main():
     parser.add_argument("--window", type=float, default=0.3)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--sim", action="store_true")
+    parser.add_argument("--mac", default="", help="the engine test bundle (VimeCoreTests.xctest), built with VIME_EVAL")
+    parser.add_argument("--resources", default="", help="--mac: the app's resource folder")
     parser.add_argument("--host", default=os.environ.get("VIME_EVAL_HOST", ""))
     parser.add_argument("--port", type=int, default=int(os.environ.get("VIME_EVAL_PORT", "8765")))
     parser.add_argument("--every", type=float, default=30)
@@ -305,8 +313,9 @@ def main():
     shards = [Shard(i, device, cases[i * args.per:(i + 1) * args.per], i * args.per, args)
               for i, device in enumerate(args.devices) if i * args.per < args.total]
     token = secrets.token_hex(16)
-    host = args.host or ("127.0.0.1" if args.sim else wifi_address())
-    server = http.server.ThreadingHTTPServer(("127.0.0.1" if args.sim else "0.0.0.0", args.port),
+    local = args.sim or bool(args.mac)
+    host = args.host or ("127.0.0.1" if local else wifi_address())
+    server = http.server.ThreadingHTTPServer(("127.0.0.1" if local else "0.0.0.0", args.port),
                                              handler(shards, token, args))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     address = f"http://{host}:{args.port}"
@@ -322,6 +331,12 @@ def main():
         now = time.time()
         for s in shards:
             if s.finished or s.error:
+                continue
+            process = getattr(s, "process", None)
+            if process is not None and process.poll() is not None and not s.finished:
+                time.sleep(1)  # the finish event may still be in flight
+                if not s.finished:
+                    s.error = f"the test process exited ({process.returncode}); see log_{s.start}.txt"
                 continue
             if not s.asked and now - started > args.first_contact:
                 s.error = (f"never asked for its job in {int(args.first_contact)} s: is the device on this Mac's "

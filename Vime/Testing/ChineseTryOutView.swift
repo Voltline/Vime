@@ -1,3 +1,4 @@
+import VimeCore
 #if DEBUG || VIME_EXTENSION_AUDIT
 import SwiftUI
 

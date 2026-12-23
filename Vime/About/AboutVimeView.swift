@@ -1,36 +1,82 @@
+import VimeCore
 import SwiftUI
 
 struct AboutVimeView: View {
     private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0" }
     var body: some View {
         AppSettingsPage {
-            HStack(spacing: 16) {
-                AboutLogo()
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("Vime \(version)").font(.headline)
-                    Text("多语言输入法").font(.subheadline).foregroundStyle(.secondary)
-                }
-            }
-            AppSettingsActionGroup {
+            AppHeaderCard(title: "Vime \(version)", subtitle: "多语言输入法") { AboutLogo() }
+            AppCardSection("项目") {
                 Link(destination: URL(string: "https://github.com/Voltline/Vime")!) {
                     AppSettingsActionRow(title: "开源项目", subtitle: "在 GitHub 查看源码和反馈问题", symbol: "chevron.left.forwardslash.chevron.right", accessory: "arrow.up.right")
                 }
-                Divider().padding(.leading, 52)
+                AppCardDivider(inset: 52)
+                NavigationLink { VimeEngineView() } label: {
+                    AppSettingsActionRow(title: "Vime Engine", subtitle: "输入引擎与许可", symbol: "gearshape.2")
+                }.accessibilityIdentifier("vime.about.engine")
+            }
+            AppCardSection("隐私与许可") {
                 NavigationLink { PrivacyPolicyView() } label: {
                     AppSettingsActionRow(title: "隐私政策", subtitle: "了解本地数据与系统权限", symbol: "lock.shield")
                 }
-                Divider().padding(.leading, 52)
+                AppCardDivider(inset: 52)
                 NavigationLink { LicenseListView() } label: {
                     AppSettingsActionRow(title: "开源组件与许可", subtitle: "查看组件来源及完整许可", symbol: "doc.text")
                 }.accessibilityIdentifier("vime.about.licenses")
             }
-            AppInformationSection("本地模型") {
-                Text("Vime 日语模型 V\(JapaneseLanguageModelV6.configuredVersion.displayVersion)")
-                Text("Vime 中文模型 V\(ChineseLanguageModel.configuredVersion.displayVersion)")
-                Text("用于候选排序和下一词联想，在设备上运行。")
+            AppCardSection("本地模型", footer: "用于候选排序和下一词联想，在设备上运行。") {
+                AppCardRow("Vime 中文模型") { Text(verbatim: "V\(ChineseLanguageModel.configuredVersion.displayVersion)") }
+                AppCardDivider()
+                AppCardRow("Vime 日文模型") { Text(verbatim: "V\(JapaneseLanguageModelV6.configuredVersion.displayVersion)") }
+            }
+            if AppBuildInfo.channel != .appStore {
+                AppCardSection("构建") {
+                    switch AppBuildInfo.channel {
+                    case .testFlight:
+                        AppCardRow("频道") { ChannelTag(name: "TestFlight", tint: .blue) }
+                        AppCardDivider()
+                        AppCardRow("构建号") { Text(verbatim: AppBuildInfo.build).monospacedDigit() }
+                    case .development, .appStore:
+                        AppCardRow("频道") { ChannelTag(name: "dev", tint: .orange) }
+                        if let commit = AppBuildInfo.commit {
+                            AppCardDivider()
+                            AppCardRow("提交") { Text(verbatim: commit).monospaced() }
+                        }
+                        if let engine = AppBuildInfo.engineRevision {
+                            AppCardDivider()
+                            AppCardRow("引擎") { Text(verbatim: engine).monospaced() }
+                        }
+                    }
+                }
+            }
+            if AppBuildInfo.channel == .development && KeyTimingRecorder.available {
+                KeyTimingSection()
             }
         }
         .navigationTitle("关于 Vime").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Dev builds only: turns on per-key timing in the keyboard (`KeyTimingRecorder`).
+private struct KeyTimingSection: View {
+    @AppStorage(KeyTimingRecorder.enabledKey, store: KeyboardPreferences().store) private var enabled = false
+    var body: some View {
+        AppCardSection("诊断", footer: "记录每次按键到候选显示的各段耗时，不记录输入内容。下次打开键盘时生效。") {
+            Toggle("按键计时", isOn: $enabled)
+                .padding(.horizontal, 16).padding(.vertical, 10)
+                .accessibilityIdentifier("vime.about.keyTiming")
+        }
+    }
+}
+
+/// The build's channel as a small tinted label.
+private struct ChannelTag: View {
+    let name: String
+    let tint: Color
+    var body: some View {
+        Text(verbatim: name).font(.footnote.weight(.medium)).foregroundStyle(tint)
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .background(tint.opacity(0.14), in: Capsule())
     }
 }
 

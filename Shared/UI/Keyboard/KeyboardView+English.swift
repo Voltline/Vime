@@ -1,3 +1,4 @@
+import VimeCore
 import UIKit
 
 extension KeyboardView {
@@ -14,7 +15,7 @@ extension KeyboardView {
            let word = context.dropLast().last(where: { !"\"')]}”’»".contains($0) }), word.isLetter || word.isNumber,
            context.dropLast().last.map({ !$0.isWhitespace }) == true {
             lastSpaceTap = 0
-            apply(session.backspace() + session.insertLiteral(". "))
+            apply(session.perform(.backspace) + session.perform(.literal(". ")))
             return
         }
         let fix = pendingContractionFix()

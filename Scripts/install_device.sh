@@ -68,6 +68,8 @@ xcodebuild build -project Vime.xcodeproj -scheme Vime -configuration Release \
     -destination generic/platform=iOS -derivedDataPath "$derived" \
     -allowProvisioningUpdates -quiet \
     VIME_SWIFT_COMPILATION_MODE=$mode \
+    "VIME_BUILD_COMMIT=$(git rev-parse --short HEAD)$(git diff --quiet HEAD || echo +)" \
+    "VIME_ENGINE_REVISION=$(cat Packages/VimeEngine.revision)" \
     'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) VIME_DEVICE_BUILD' \
     COMPILATION_CACHE_ENABLE_CACHING=YES CLANG_ENABLE_COMPILE_CACHE=YES SWIFT_ENABLE_COMPILE_CACHE=YES \
     "COMPILATION_CACHE_CAS_PATH=$HOME/Library/Developer/Xcode/DerivedData/CompilationCache.noindex" \

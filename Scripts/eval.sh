@@ -4,7 +4,7 @@
 #   Scripts/eval.sh PRESET LABEL [--base LABEL] [--tuning K=V,...]
 #                   [--variants NAME=K=V,...;NAME=... | --variants-file FILE]
 #                   [--record top=N,generated=N,pool=BOOL] [--limit N] [--resume]
-#                   [--no-build] [--sim] [--yes]
+#                   [--no-build] [--sim | --mac] [--yes]
 #   Scripts/eval.sh --list                 presets, case counts and estimated time
 #
 # Presets (cases, phones, generation window):
@@ -63,7 +63,15 @@
 # It carries VIME_DEVICE_BUILD like install_device.sh builds, so the keyboard
 # looks the same; reinstall with install_device.sh to get the app back.
 #
-# Only results from phones count. --sim runs on one leased simulator to check
+# --mac runs headless on this Mac, no phone: the pinned engine, which
+# prepare_engine.sh fetches when it is missing, builds its tests with VIME_EVAL
+# into its .build/eval, and VIME_EVAL_MAC_SHARDS (default 4) test processes run the
+# same eval entry the phone runs, on the app's Shared/Resources. Set
+# VIME_ENGINE_DIR to an engine checkout to measure a branch before the app pins
+# it; the script warns when that is not the pinned commit. Use it for what the engine
+# outputs (rankings, corrections, accuracy); timing questions stay on phones.
+#
+# Only results from phones count for timing. --sim runs on one leased simulator to check
 # that the pipeline works; its numbers are not comparable (generation there
 # takes about 330 ms at p50, longer than the 300 ms window).
 #
@@ -113,7 +121,7 @@ preset_info "$preset" > /dev/null || { echo "Unknown preset $preset; see eval.sh
 # The run folder is deleted and rebuilt: a label must name one folder inside
 # $runs, never ".." or a path (the corpus sits right above the runs).
 [[ $label =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { echo "Label must be letters, digits, . _ - (got: $label)" >&2; exit 2; }
-base=""; tuning=""; variants=""; variants_file=""; record=""; limit=""; build=1; sim=0; yes=0; resume=0
+base=""; tuning=""; variants=""; variants_file=""; record=""; limit=""; build=1; sim=0; mac=0; yes=0; resume=0
 while [ $# -gt 0 ]; do
     case $1 in
         --base) base=$2; shift 2 ;;
@@ -125,11 +133,13 @@ while [ $# -gt 0 ]; do
         --limit) limit=$2; shift 2 ;;
         --no-build) build=0; shift ;;
         --sim) sim=1; shift ;;
+        --mac) mac=1; shift ;;
         --yes) yes=1; shift ;;
         *) echo "Unknown option $1" >&2; exit 2 ;;
     esac
 done
 window=0.3
+[ "$sim" = 0 ] || [ "$mac" = 0 ] || { echo "Pass --sim or --mac, not both" >&2; exit 2; }
 n_specs=$(( (${#tuning} > 0) + (${#variants} > 0) + (${#variants_file} > 0) ))
 [ "$n_specs" -le 1 ] || { echo "Pass one of --tuning, --variants and --variants-file" >&2; exit 2; }
 [ -z "$tuning" ] || variants="default=$tuning"
@@ -194,7 +204,10 @@ cleanup() {
 }
 trap cleanup EXIT
 purpose="eval $preset $label"
-if [ "$sim" = 1 ]; then
+if [ "$mac" = 1 ]; then
+    devices=()
+    for (( i = 1; i <= ${VIME_EVAL_MAC_SHARDS:-4}; i++ )); do devices+=("mac$i"); done
+elif [ "$sim" = 1 ]; then
     echo "SIMULATOR RUN: checks the pipeline only. Do not quote these numbers." >&2
     derived=$dd/Vime-eval-sim
     lease_status=0
@@ -240,6 +253,27 @@ fi
 per=$(( (total + ${#devices[@]} - 1) / ${#devices[@]} ))
 echo "eval $preset -> $run: $total cases x $variant_count variant(s) on ${#devices[@]} device(s), about $(python3 Scripts/eval_report.py estimate $(( total * variant_count )) "${#devices[@]}") min plus build" >&2
 
+if [ "$mac" = 1 ]; then
+    if [ -n "${VIME_ENGINE_DIR:-}" ]; then
+        engine=$(cd "$VIME_ENGINE_DIR" && pwd -P)
+    else
+        Scripts/prepare_engine.sh >&2
+        engine=$(cd Packages/VimeEngine && pwd -P)
+    fi
+    pinned=$(python3 Scripts/engine_pin.py | awk '{print $2}')
+    head=$(git -C "$engine" rev-parse HEAD)
+    [ "$head" = "$pinned" ] || echo "note: the engine at $engine is $(git -C "$engine" log --oneline -1 HEAD), not the pinned ${pinned:0:7}" >&2
+    [ -z "$(git -C "$engine" status --porcelain --untracked-files=no)" ] || echo "note: the engine at $engine has uncommitted changes" >&2
+    if [ "$build" = 1 ]; then
+        echo "building the engine tests (release + VIME_EVAL) in $engine/.build/eval ..." >&2
+        (cd "$engine" && swift build --build-tests -c release -Xswiftc -DVIME_EVAL -Xswiftc -enable-testing \
+            --build-path .build/eval) > "$run/build.log" 2>&1 \
+            || { grep -E "error:" "$run/build.log" | head -20 >&2; echo "Build failed; see $run/build.log" >&2; exit 1; }
+    fi
+    xctest=$engine/.build/eval/release/VimeCoreTests.xctest
+    [ -d "$xctest" ] || { echo "No engine tests at $xctest; run without --no-build" >&2; exit 2; }
+    printf '%s\n' "$head" > "$run/engine.txt"
+else
 if [ "$sim" = 1 ]; then
     xcrun simctl bootstatus "${devices[0]}" -b > /dev/null
     destination="platform=iOS Simulator,id=${devices[0]}"; products=Release-iphonesimulator
@@ -272,12 +306,14 @@ for device in "${devices[@]}"; do
             || { echo "Install failed on $device; see $run/install.log" >&2; exit 1; }
     fi
 done
+fi
 
 started=$(date +%s)
 status=0
 flags=()
 [ "$resume" = 0 ] || flags+=(--resume)
 [ "$sim" = 0 ] || flags+=(--sim)
+[ "$mac" = 0 ] || flags+=(--mac "$xctest" --resources "$PWD/Shared/Resources")
 python3 Scripts/eval_client.py "$run" "${devices[@]}" --per "$per" --total "$total" \
     --variants "$variants" ${variants_file:+--variants-file "$variants_file"} --record "$record" \
     --window "$window" ${flags[@]+"${flags[@]}"} || status=1

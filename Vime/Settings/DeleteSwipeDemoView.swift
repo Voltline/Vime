@@ -1,3 +1,4 @@
+import VimeCore
 import SwiftUI
 
 /// Looping demo of the delete key's two swipes, under the setting that

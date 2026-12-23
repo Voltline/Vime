@@ -156,6 +156,10 @@ final class ChineseEmojiTests: XCTestCase {
         XCTAssertEqual(ChineseEmoji.pinyin.emoji(for: "zhongguo").first, "🇨🇳")
         // 烟 is rarely the lead for yan, but its pinyin still finds 🚬.
         XCTAssertTrue(ChineseEmoji.pinyin.emoji(for: "xiangyan").contains("🚬"))
+        // 冰 means ice: 🧊 leads for it and for bing, ahead of 🐧 and 兵's ♟️.
+        XCTAssertEqual(ChineseEmoji.simplified.emoji(for: "冰").first, "🧊")
+        XCTAssertEqual(ChineseEmoji.pinyin.emoji(for: "bing").first, "🧊")
+        XCTAssertFalse(ChineseEmoji.pinyin.emoji(for: "bing").contains("🐧"))
     }
 
     func testEmojiGoFourthAndOn() {
