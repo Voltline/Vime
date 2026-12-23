@@ -19,9 +19,11 @@ enum KeyTimingReplay {
         /// Wait after a sentence's last key before space commits it.
         let pauseMs: Int
         let sentences: [String]
+        /// Text already in the host field, for keys typed after some.
+        var context: String?
 
         enum CodingKeys: String, CodingKey {
-            case runID = "run_id", layout, cadenceMs = "cadence_ms", pauseMs = "pause_ms", sentences
+            case runID = "run_id", layout, cadenceMs = "cadence_ms", pauseMs = "pause_ms", sentences, context
         }
     }
 
