@@ -32,8 +32,8 @@ struct KeyboardSettingsView: View {
                                  icon: .symbol("globe"), tint: .cyan, id: "vime.settings.inputMethods") { KeyboardInputMethodsView() }
                     SettingsTile(title: "转换与联想", detail: summary.suggestions ? String(localized: "下一词联想 开") : String(localized: "下一词联想 关"),
                                  icon: .glyph(summary.inputGlyph), tint: .blue, id: "vime.settings.input") { KeyboardInputSettingsView() }
-                    SettingsTile(title: "用户词典", detail: String(localized: "姓名、词语与短语"),
-                                 icon: .symbol("character.book.closed"), tint: .orange, id: "vime.settings.dictionary") { KeyboardUserDictionaryView() }
+                    SettingsTile(title: "词库", detail: String(localized: "添加、导入和学到的词"),
+                                 icon: .symbol("character.book.closed"), tint: .orange, id: "vime.settings.dictionary") { KeyboardWordLibraryView() }
                     SettingsTile(title: "手感与布局", detail: summary.feelDetail,
                                  icon: .symbol("keyboard"), tint: .teal, id: "vime.settings.feedback") { KeyboardFeedbackSettingsView() }
                     SettingsTile(title: "符号与括号", detail: summary.symbolDetail,
@@ -149,20 +149,27 @@ struct KeyboardSettingsSummary: Equatable {
 
 /// File-backed counts, read off the main thread. nil: not available here.
 nonisolated struct KeyboardSettingsCounts: Equatable, Sendable {
+    /// Words the user added, and imported ones not chosen yet.
     var dictionary: Int?
     var learned: Int?
 
     static func load() async -> Self {
         await Task.detached(priority: .userInitiated) {
-            let dictionary = (try? JapaneseUserDictionaryStore().entries().count)
+            let added = (try? JapaneseUserDictionaryStore().entries().count)
                 .map { $0 + ((try? ChineseUserDictionaryStore().entries().count) ?? 0) }
             // Every language's learned words, the same sources as the per-language pages.
             let japanese = CandidatePreferenceMemory.sharedDirectory.map {
                 CandidatePreferenceMemory(directory: $0).learnedConversionCount
             }
-            let chinese = try? ChineseLearnedWords.shared().words().count
+            // Rime keeps learned and imported words together; an imported one
+            // that was never chosen counts with the added words.
+            let requests = KeyboardPreferences().learningResetRequests
+            let words = try? ChineseLearnedWords.shared().words(resetPending: requests.isPending || requests.chinese.isPending)
+            let chinese = words.map { $0.count { $0.wasLearned } }
+            let imported = words.map { $0.count { !$0.wasLearned } }
             let korean = KoreanPersonalLearningStore.shared.allWords().count
             let learned = japanese == nil && chinese == nil ? nil : (japanese ?? 0) + (chinese ?? 0) + korean
+            let dictionary = added == nil && imported == nil ? nil : (added ?? 0) + (imported ?? 0)
             return Self(dictionary: dictionary, learned: learned)
         }.value
     }
@@ -185,8 +192,8 @@ private struct KeyboardStatusCard: View {
                 header(symbol: nil, title: "键盘运行正常", detail: String(localized: "完全访问已开启 · \(Self.lastSeen(status.lastSeen))"))
                 let stats = Group {
                     stat("智能排序", summary.rankingValue, id: "vime.settings.status.ranking") { KeyboardInputSettingsView() }
-                    stat("已学习", counts.learned.map { String(localized: "\($0) 个") } ?? "—", id: "vime.settings.status.learned") { KeyboardDataPrivacyView() }
-                    stat("用户词典", counts.dictionary.map { String(localized: "\($0) 条") } ?? "—", id: "vime.settings.status.dictionary") { KeyboardUserDictionaryView() }
+                    stat("已学习", counts.learned.map { String(localized: "\($0) 个") } ?? "—", id: "vime.settings.status.learned") { KeyboardWordLibraryView(showing: .learned) }
+                    stat("添加与导入", counts.dictionary.map { String(localized: "\($0) 条") } ?? "—", id: "vime.settings.status.dictionary") { KeyboardWordLibraryView(showing: .added) }
                 }
                 if typeSize.isAccessibilitySize { VStack(spacing: 8) { stats } }
                 else { HStack(alignment: .top, spacing: 8) { stats } }
@@ -264,6 +271,7 @@ private struct KeyboardStatusCard: View {
         NavigationLink(destination: destination) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.caption).foregroundStyle(.white.opacity(0.85))
+                    .lineLimit(1).minimumScaleFactor(0.75)
                 Text(value).font(.subheadline.weight(.semibold)).vimeHeroNumber().foregroundStyle(.white)
                     .lineLimit(1).minimumScaleFactor(0.8)
                     .contentTransition(.numericText())
@@ -704,6 +712,10 @@ struct KeyboardFeedbackSettingsView: View {
     var body: some View {
         Form {
             Section {
+                AppPageHeader(icon: .symbol("keyboard"), tint: .teal, title: "手感与布局",
+                              detail: "调整按键的声音、振动和键盘布局。声音和振动需要允许完全访问。")
+            }
+            Section {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("按键声音")
                     // nil turns the sound off; the scheme is kept for the quick switches.
@@ -739,7 +751,7 @@ struct KeyboardFeedbackSettingsView: View {
                 .padding(.vertical, 4)
                 .disabled(intensity == 0) }
             } header: { Text("按键反馈") } footer: {
-                Text("点按声音方案或振动风格可试听、试振，振动强度对每种风格都有效\n靠近关闭、中、强时松手会吸附，档位之间可连续调节\n声音与振动需要允许完全访问\n静音时不播放按键声，振动效果以实际设备为准")
+                Text("点按可试听、试振；静音时不播放按键声")
             }
             Section {
                 Button { router.present(.height) } label: {
@@ -882,30 +894,22 @@ struct KeyboardDataPrivacyView: View {
         _resetCompleted = AppStorage(wrappedValue: "", "vime.learningReset.completed", store: store)
     }
     private var learningResetMessage: String {
-        if resetRequest.isEmpty { return String(localized: "清空后将重新学习输入习惯。用户词典、剪贴板历史和皮肤会保留。") }
+        if resetRequest.isEmpty { return String(localized: "清空后将重新学习输入习惯，导入的词也会清空。你添加的词、剪贴板历史和皮肤会保留。") }
         if resetRequest != resetCompleted { return String(localized: "清空请求已保存，下次打开键盘时执行；完成前可再次打开键盘重试。") }
-        return String(localized: "上次清空已完成。键盘会重新学习输入习惯；用户词典、剪贴板历史和皮肤保留。")
+        return String(localized: "上次清空已完成。键盘会重新学习输入习惯；你添加的词、剪贴板历史和皮肤保留。")
     }
     var body: some View {
         AppSettingsPage {
-            HStack(alignment: .top, spacing: 14) {
-                Image(systemName: "lock.shield")
-                    .font(.title2).foregroundStyle(.tint).appListIcon(width: 28)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("输入数据留在本机").font(.headline)
-                    Text("转换、纠错、排序和联想在设备上完成，不上传输入或剪贴板内容。")
-                        .font(.subheadline).foregroundStyle(.secondary).lineSpacing(4)
-                }
+            AppSettingsActionGroup {
+                AppPageHeader(icon: .symbol("lock.shield"), tint: .blue, title: "学习与隐私",
+                              detail: "转换、纠错、排序和联想在设备上完成，不上传输入或剪贴板内容。")
+                    .padding(.horizontal, 16).padding(.vertical, 10)
             }
 
             VStack(alignment: .leading, spacing: 10) {
                 Text("学习记录").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                     .accessibilityAddTraits(.isHeader)
                 AppSettingsActionGroup {
-                    NavigationLink { KeyboardLearnedWordsView() } label: {
-                        AppSettingsActionRow(title: "学到的词", subtitle: "按语言查看、删除、导出或清空", symbol: "brain")
-                    }.accessibilityIdentifier("vime.privacy.learnedWords")
-                    Divider().padding(.leading, 52)
                     Button { confirmLearningReset = true } label: {
                         AppSettingsActionRow(title: "清空全部学习记录", subtitle: "重置所有语言的词语偏好与转换学习", symbol: "arrow.counterclockwise")
                     }.accessibilityIdentifier("vime.privacy.resetLearning")
@@ -922,12 +926,8 @@ struct KeyboardDataPrivacyView: View {
                         AppSettingsActionRow(title: "剪贴板自动读取", subtitle: "管理一天历史、读取开关与系统授权", symbol: "doc.on.clipboard")
                     }.accessibilityIdentifier("vime.privacy.clipboard")
                     Divider().padding(.leading, 52)
-                    NavigationLink { KeyboardUserDictionaryView() } label: {
-                        AppSettingsActionRow(title: "用户词典", subtitle: "编辑、删除或导出已添加的词条", symbol: "character.book.closed")
-                    }.accessibilityIdentifier("vime.privacy.dictionary")
-                    Divider().padding(.leading, 52)
                     NavigationLink { KeyboardSettingsBackupView() } label: {
-                        AppSettingsActionRow(title: "设置备份", subtitle: "把设置和用户词典导出成一个文件，换机后恢复", symbol: "externaldrive")
+                        AppSettingsActionRow(title: "设置备份", subtitle: "把设置和词库导出成一个文件，换机后恢复", symbol: "externaldrive")
                     }.accessibilityIdentifier("vime.privacy.backup")
                     Divider().padding(.leading, 52)
                     NavigationLink { PrivacyPolicyView() } label: {
@@ -942,13 +942,13 @@ struct KeyboardDataPrivacyView: View {
                         Text("确认的词语、读音和使用情况用于本地学习，帮助调整候选。关闭智能排序或下一词联想会保留已有学习数据。")
                     }
                     AppInformationSection("存储与备份") {
-                        Text("App 与键盘在本机共享设置、皮肤、字体、用户词典和学习文件。系统备份可能包含这些数据，恢复备份时也可能恢复。剪贴板历史仅保留最近 24 小时，并排除在备份之外。")
+                        Text("App 与键盘在本机共享设置、皮肤、字体、词库和学习文件。系统备份可能包含这些数据，恢复备份时也可能恢复。剪贴板历史仅保留最近 24 小时，并排除在备份之外。")
                     }
                     AppInformationSection("管理与删除") {
-                        Text("自定义皮肤可在“定制”页编辑、导出和删除，自定义字体也可在那里删除。学习记录可单独清空；删除词典条目不会同时删除已有学习记录。")
+                        Text("自定义皮肤可在“定制”页编辑、导出和删除，自定义字体也可在那里删除。每种语言的词可在“设置 › 词库”中分别清空；删除你添加的词不会同时删除已有学习记录。")
                     }
                     AppInformationSection("系统短语与通讯录") {
-                        Text("读取系统文本替换和通讯录姓名，只在本机使用；可在“设置 › 用户词典”中关闭“使用 iOS 文本替换”。")
+                        Text("读取系统文本替换和通讯录姓名，只在本机使用；可在“设置 › 词库”中关闭“使用 iOS 文本替换”。")
                     }
                 }.padding(.top, 16)
             }
@@ -961,7 +961,7 @@ struct KeyboardDataPrivacyView: View {
             }
             Button("取消", role: .cancel) {}
         } message: {
-            Text("下次打开键盘时清空词语偏好和转换学习，导入的细胞词库和 Rime 词典也会一起清空，此操作无法撤销。用户词典、剪贴板历史和皮肤不会删除。")
+            Text("下次打开键盘时清空所有语言学到的词和转换学习，导入的词也会一起清空，此操作无法撤销。你添加的词、剪贴板历史和皮肤不会删除。")
         }
     }
 }

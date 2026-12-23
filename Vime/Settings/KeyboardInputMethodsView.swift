@@ -98,6 +98,10 @@ struct KeyboardInputMethodsView: View {
     var body: some View {
         Form {
             Section {
+                AppPageHeader(icon: .symbol("globe"), tint: .cyan, title: "输入法",
+                              detail: "选择要用的语言，以及每种语言的键盘。下次打开键盘时生效。")
+            }
+            Section {
                 ForEach(languages) { language in
                     Button { toggle(language) } label: {
                         row(glyph: language.glyph, title: Text(language.title), detail: language.layouts, selected: isOn(language))
@@ -109,13 +113,13 @@ struct KeyboardInputMethodsView: View {
             } header: {
                 Text("语言")
             } footer: {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("至少保留一种语言；切换后，下次打开键盘时生效")
-                    if enabledCount == 3 {
-                        Text("在键盘上，向上斜滑语言键切换语言；下次打开键盘时沿用上次的语言")
-                    } else if enabledCount == 2 {
-                        Text("在键盘上，向上滑动语言键切换语言；下次打开键盘时沿用上次的语言")
-                    }
+                if enabledCount == 3 {
+                    Text("在键盘上，向上斜滑语言键切换语言；下次打开键盘时沿用上次的语言")
+                } else if enabledCount == 2 {
+                    Text("在键盘上，向上滑动语言键切换语言；下次打开键盘时沿用上次的语言")
+                } else {
+                    // Says why the only language on cannot be turned off.
+                    Text("至少保留一种语言")
                 }
             }
             if japaneseOn {

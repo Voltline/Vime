@@ -49,23 +49,8 @@ struct AboutVimeView: View {
                     }
                 }
             }
-            if AppBuildInfo.channel == .development && KeyTimingRecorder.available {
-                KeyTimingSection()
-            }
         }
         .navigationTitle("关于 Vime").navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-/// Dev builds only: turns on per-key timing in the keyboard (`KeyTimingRecorder`).
-private struct KeyTimingSection: View {
-    @AppStorage(KeyTimingRecorder.enabledKey, store: KeyboardPreferences().store) private var enabled = false
-    var body: some View {
-        AppCardSection("诊断", footer: "记录每次按键到候选显示的各段耗时，不记录输入内容。下次打开键盘时生效。") {
-            Toggle("按键计时", isOn: $enabled)
-                .padding(.horizontal, 16).padding(.vertical, 10)
-                .accessibilityIdentifier("vime.about.keyTiming")
-        }
     }
 }
 

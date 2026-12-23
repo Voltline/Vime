@@ -27,7 +27,7 @@ struct KeyboardSettingsBackupView: View {
                 Button("从备份恢复", systemImage: "square.and.arrow.down") { importing = true }
                     .accessibilityIdentifier("vime.backup.import")
             } footer: {
-                Text("备份包含键盘设置、日语和中文用户词典，以及中文、日语和韩语的学习记录（可关闭），不含皮肤、字体和剪贴板。恢复时覆盖备份里有的设置，词典和学习记录与现有内容合并；下次打开键盘时生效。")
+                Text("备份包含键盘设置、日语和中文里你添加的词，以及中文、日语和韩语的学习记录和导入的词（可关闭），不含皮肤、字体和剪贴板。恢复时覆盖备份里有的设置，词库和学习记录与现有内容合并；下次打开键盘时生效。")
             }
             if let message {
                 Section { Text(message).accessibilityIdentifier("vime.backup.message") }

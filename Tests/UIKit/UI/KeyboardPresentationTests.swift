@@ -367,6 +367,7 @@ final class KeyboardPresentationTests: XCTestCase {
         let surface = try XCTUnwrap(descendants(keyboard).compactMap { $0 as? KeyboardTouchSurface }.first)
         let q = try XCTUnwrap(surface.regions.first { $0.key.accessibilityIdentifier == "vime.key.q" })
         q.key.showsPreview = true
+        q.key.previewHold = 0 // Released, it goes at once; the hold has its own test.
         let p = CGPoint(x: q.body.midX, y: q.body.midY)
         surface.beginPress(id: 1, at: p)
         // Reproduce a candidate publication and keyboard relayout while held.

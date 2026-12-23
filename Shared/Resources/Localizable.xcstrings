@@ -116,6 +116,34 @@
         }
       }
     },
+    "App 与键盘在本机共享设置、皮肤、字体、词库和学习文件。系统备份可能包含这些数据，恢复备份时也可能恢复。剪贴板历史仅保留最近 24 小时，并排除在备份之外。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The app and keyboard share settings, skins, fonts, your dictionary and learning files on this device. System backups may include this data and restore it. Clipboard history keeps only the last 24 hours and is excluded from backups."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App とキーボードは、設定・スキン・フォント・辞書・学習ファイルを端末内で共有します。これらはシステムのバックアップに含まれ、復元時に戻る場合があります。クリップボード履歴は直近 24 時間分のみ保持し、バックアップから除外されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱과 키보드는 이 기기에서 설정, 스킨, 글꼴, 사전 및 학습 파일을 공유합니다. 시스템 백업에 이 데이터가 포함되어 복원될 수 있습니다. 클립보드 기록은 최근 24시간 분량만 보관하며 백업에서 제외됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App 與鍵盤在本機共用設定、主題、字體、詞庫和學習檔案。系統備份可能包含這些資料，回復備份時也可能一併回復。剪貼簿歷史記錄僅保留最近 24 小時，並排除在備份之外。"
+          }
+        }
+      }
+    },
     "GPL v3 或更高版本，附加例外" : {
       "localizations" : {
         "en" : {
@@ -227,6 +255,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vime 日文模型"
+          }
+        }
+      }
+    },
+    "“我添加的”最多 1,024 条，在全拼、双拼和注音键盘上生效：整段拼音与词条的完整拼音，或两个以上音节的首字母一致时，词条排在候选第一位，例如 weimai 或 wm。\n\n每个细胞词库最多导入 50,000 个词，下次打开键盘时生效。\n\n开启键盘完全访问后，词库会共享到其他 App。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added holds up to 1,024 entries and works on the Full Pinyin, Shuangpin and Zhuyin keyboards. An entry comes first when everything you typed matches its full pinyin, or the initials of two or more syllables, such as weimai or wm.\n\nEach cell dictionary imports up to 50,000 words, which take effect the next time the keyboard opens.\n\nWith Full Access on, the dictionary is shared with the keyboard in other apps."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「追加した単語」は最大 1,024 件で、全拼・双拼・注音のキーボードで使えます。入力全体が単語の完全なピンイン、または 2 音節以上の頭文字と一致すると、候補の先頭に表示されます（例：weimai、wm）。\n\nセル辞書は 1 ファイル最大 50,000 語まで読み込め、次にキーボードを開いたときに反映されます。\n\nフルアクセスを許可すると、ほかの App のキーボードでも辞書を使えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘추가한 단어’는 최대 1,024개이며 전체 병음, 쌍병, 주음부호 키보드에서 작동합니다. 입력 전체가 단어의 전체 병음이나 두 음절 이상의 첫 글자와 일치하면 후보 맨 앞에 나옵니다(예: weimai, wm).\n\n셀 사전은 파일당 최대 50,000개까지 가져오며 다음에 키보드를 열 때 적용됩니다.\n\n전체 접근을 허용하면 다른 앱의 키보드에서도 사전을 사용할 수 있습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「我新增的」最多 1,024 條，在全拼、雙拼和注音鍵盤上生效：整段拼音與詞條的完整拼音，或兩個以上音節的首字母一致時，詞條排在候選第一位，例如 weimai 或 wm。\n\n每個細胞詞庫最多匯入 50,000 個詞，下次開啟鍵盤時生效。\n\n開啟鍵盤完整取用後，詞庫會共享到其他 App。"
           }
         }
       }
@@ -773,34 +829,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "3. 點選「新增鍵盤」，選擇 Vime。"
-          }
-        }
-      }
-    },
-    "App 与键盘在本机共享设置、皮肤、字体、用户词典和学习文件。系统备份可能包含这些数据，恢复备份时也可能恢复。剪贴板历史仅保留最近 24 小时，并排除在备份之外。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The app and keyboard share settings, skins, fonts, the user dictionary and learning files on this device. System backups may include this data and restore it. Clipboard history keeps only the last 24 hours and is excluded from backups."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App とキーボードは、設定・スキン・フォント・ユーザ辞書・学習ファイルを端末内で共有します。これらはシステムのバックアップに含まれ、復元時に戻る場合があります。クリップボード履歴は直近 24 時間分のみ保持し、バックアップから除外されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "앱과 키보드는 이 기기에서 설정, 스킨, 글꼴, 사용자 사전 및 학습 파일을 공유합니다. 시스템 백업에 이 데이터가 포함되어 복원될 수 있습니다. 클립보드 기록은 최근 24시간 분량만 보관하며 백업에서 제외됩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "App 與鍵盤在本機共用設定、主題、字體、使用者辭典和學習檔案。系統備份可能包含這些資料，回復備份時也可能一併回復。剪貼簿歷史記錄僅保留最近 24 小時，並排除在備份之外。"
           }
         }
       }
@@ -1497,30 +1525,30 @@
         }
       }
     },
-    "上下滑动左侧栏使用这些符号。可以删除或拖动排序，最多保留 32 项，每项最多 4 个字符。修改后重新打开键盘即可生效。" : {
+    "上下滑动左侧栏使用这些符号。最多 32 项，每项最多 4 个字符，重新打开键盘后生效。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Swipe the left rail up or down to use these symbols. You can delete or reorder them; up to 32 items, 4 characters each. Changes apply after reopening the keyboard."
+            "value" : "Swipe the left rail up or down to use these symbols. Up to 32 items, 4 characters each; changes apply after reopening the keyboard."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "左側のバーを上下にスワイプしてこれらの記号を使います。削除や並べ替えができ、最大 32 項目、各 4 文字までです。変更はキーボードを開き直すと反映されます。"
+            "value" : "左側のバーを上下にスワイプしてこれらの記号を使います。最大 32 項目、各 4 文字まで。キーボードを開き直すと反映されます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "왼쪽 레일을 위아래로 쓸어 이 기호를 사용합니다. 삭제하거나 순서를 바꿀 수 있으며, 최대 32개, 각 4자까지입니다. 변경 사항은 키보드를 다시 열면 적용됩니다."
+            "value" : "왼쪽 레일을 위아래로 쓸어 이 기호를 사용합니다. 최대 32개, 각 4자까지이며 키보드를 다시 열면 적용됩니다."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "上下滑動左側欄使用這些符號。可以刪除或拖移排序，最多保留 32 項，每項最多 4 個字元。修改後重新打開鍵盤即可生效。"
+            "value" : "上下滑動左側欄使用這些符號。最多 32 項，每項最多 4 個字元，重新打開鍵盤後生效。"
           }
         }
       }
@@ -1553,30 +1581,30 @@
         }
       }
     },
-    "上次清空已完成。键盘会重新学习输入习惯；用户词典、剪贴板历史和皮肤保留。" : {
+    "上次清空已完成。键盘会重新学习输入习惯；你添加的词、剪贴板历史和皮肤保留。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The last reset is complete. The keyboard will relearn your habits; the user dictionary, clipboard history and skins are kept."
+            "value" : "The last reset is complete. The keyboard will relearn your habits; words you added, clipboard history and skins are kept."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "前回の消去は完了しました。キーボードは入力の傾向を学び直します。ユーザ辞書・クリップボード履歴・スキンは残ります。"
+            "value" : "前回の消去は完了しました。キーボードは入力の傾向を学び直します。追加した単語・クリップボード履歴・スキンは残ります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "마지막 초기화가 완료되었습니다. 키보드가 사용 습관을 다시 학습합니다. 사용자 사전, 클립보드 기록 및 스킨은 유지됩니다."
+            "value" : "마지막 초기화가 완료되었습니다. 키보드가 사용 습관을 다시 학습합니다. 추가한 단어, 클립보드 기록 및 스킨은 유지됩니다."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "上次清除已完成。鍵盤會重新學習輸入習慣；使用者辭典、剪貼簿歷史記錄和主題會保留。"
+            "value" : "上次清除已完成。鍵盤會重新學習輸入習慣；你新增的詞、剪貼簿歷史記錄和主題會保留。"
           }
         }
       }
@@ -1833,87 +1861,86 @@
         }
       }
     },
-    "下次打开键盘时清空中文学习记录。" : {
+    "下次打开键盘时清空所有语言学到的词和转换学习，导入的词也会一起清空，此操作无法撤销。你添加的词、剪贴板历史和皮肤不会删除。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chinese learning will be cleared the next time the keyboard opens."
+            "value" : "The next time the keyboard opens, it clears learned words and conversion learning for every language, along with imported words. This can't be undone. Words you added, clipboard history and skins are not deleted."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "次にキーボードを開いたときに中国語の学習が消去されます。"
+            "value" : "次にキーボードを開いたときに、すべての言語の学習した単語と変換の学習、読み込んだ単語を消去します。この操作は取り消せません。追加した単語・クリップボード履歴・スキンは削除されません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "다음에 키보드를 열 때 중국어 학습 기록이 지워집니다."
+            "value" : "다음에 키보드를 열 때 모든 언어의 학습한 단어와 변환 학습 내용, 가져온 단어를 지웁니다. 이 작업은 취소할 수 없습니다. 추가한 단어, 클립보드 기록 및 스킨은 삭제되지 않습니다."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下次開啟鍵盤時清除中文學習記錄。"
+            "value" : "下次打開鍵盤時會清除所有語言學到的詞和轉換學習，匯入的詞也會一併清除，此操作無法復原。你新增的詞、剪貼簿歷史記錄和主題不會刪除。"
           }
         }
       }
     },
-    "下次打开键盘时清空拼音输入学到的词语偏好，导入的细胞词库和 Rime 词典也会一起清空，此操作无法撤销。日语学习、用户词典、剪贴板历史和皮肤不会删除。" : {
-      "extractionState" : "manual",
+    "下次打开键盘时清空中文学到的词和候选偏好，包括导入后选过的词，此操作无法撤销。你添加的词、还没选过的导入词和其他语言会保留。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The next time the keyboard opens, it clears the word preferences learned from pinyin input. Imported cell dictionaries and Rime dictionaries are cleared too. This can't be undone. Japanese learning, the user dictionary, clipboard history and skins are not deleted."
+            "value" : "The next time the keyboard opens, it clears learned Chinese words and candidate preferences, including imported words you have chosen. This can't be undone. Words you added, imported words you haven't chosen and other languages are kept."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "次にキーボードを開いたときに、ピンイン入力で学習した語の好みを消去します。読み込んだセル辞書と Rime 辞書も消去されます。この操作は取り消せません。日本語の学習、ユーザ辞書、クリップボード履歴、スキンは削除されません。"
+            "value" : "次にキーボードを開いたときに、中国語の学習した単語と候補の好みを消去します。読み込んだあとに選んだ単語も含まれます。この操作は取り消せません。追加した単語、まだ選んでいない読み込んだ単語、ほかの言語は残ります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "다음에 키보드를 열 때 병음 입력으로 학습한 단어 선호를 지웁니다. 가져온 셀 사전과 Rime 사전도 함께 삭제됩니다. 이 작업은 취소할 수 없습니다. 일본어 학습, 사용자 사전, 클립보드 기록과 스킨은 삭제되지 않습니다."
+            "value" : "다음에 키보드를 열 때 학습한 중국어 단어와 후보 선호를 지웁니다. 가져온 뒤 선택한 단어도 포함됩니다. 이 작업은 취소할 수 없습니다. 추가한 단어, 아직 선택하지 않은 가져온 단어, 다른 언어는 유지됩니다."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下次打開鍵盤時清空拼音輸入學到的詞語偏好，匯入的細胞詞庫和 Rime 詞典也會一併清除，此操作無法復原。日語學習、使用者詞典、剪貼簿記錄和外觀不會刪除。"
+            "value" : "下次開啟鍵盤時清除中文學到的詞和候選偏好，包括匯入後選過的詞，此操作無法復原。你新增的詞、還沒選過的匯入詞和其他語言會保留。"
           }
         }
       }
     },
-    "下次打开键盘时清空词语偏好和转换学习，导入的细胞词库和 Rime 词典也会一起清空，此操作无法撤销。用户词典、剪贴板历史和皮肤不会删除。" : {
+    "下次打开键盘时清空日语的转换学习和候选偏好，此操作无法撤销。你添加的词和其他语言不受影响。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Word preferences and conversion learning will be cleared the next time the keyboard opens. Imported cell dictionaries and Rime dictionaries are cleared too. This can't be undone. The user dictionary, clipboard history and skins are not deleted."
+            "value" : "The next time the keyboard opens, it clears Japanese conversion learning and candidate preferences. This can't be undone. Words you added and other languages are not affected."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "次にキーボードを開いたときに単語の傾向と変換の学習を消去します。読み込んだセル辞書と Rime 辞書も消去されます。この操作は取り消せません。ユーザ辞書・クリップボード履歴・スキンは削除されません。"
+            "value" : "次にキーボードを開いたときに、日本語の変換の学習と候補の好みを消去します。この操作は取り消せません。追加した単語とほかの言語には影響しません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "다음에 키보드를 열 때 단어 선호와 변환 학습 내용이 삭제됩니다. 가져온 셀 사전과 Rime 사전도 함께 삭제됩니다. 이 작업은 실행 취소할 수 없습니다. 사용자 사전, 클립보드 기록 및 스킨은 삭제되지 않습니다."
+            "value" : "다음에 키보드를 열 때 일본어 변환 학습과 후보 선호를 지웁니다. 이 작업은 취소할 수 없습니다. 추가한 단어와 다른 언어에는 영향을 주지 않습니다."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下次打開鍵盤時會清除詞語偏好和轉換學習，匯入的細胞詞庫和 Rime 詞典也會一併清除，此操作無法復原。使用者辭典、剪貼簿歷史記錄和主題不會刪除。"
+            "value" : "下次開啟鍵盤時清除日語的轉換學習和候選偏好，此操作無法復原。你新增的詞和其他語言不受影響。"
           }
         }
       }
@@ -2681,6 +2708,34 @@
         }
       }
     },
+    "仅在键盘显示时读取，相邻相同内容不重复提示。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It's read only while the keyboard is shown, and repeated copies aren't shown twice."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み取りはキーボード表示中のみで、続けて同じ内容をコピーしても再表示しません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키보드가 표시되어 있는 동안에만 읽으며, 같은 내용을 반복해서 복사해도 다시 표시되지 않습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅在鍵盤顯示時讀取，相鄰相同內容不會重複提示。"
+          }
+        }
+      }
+    },
     "仅在键盘显示期间响应剪贴板变化，打开键盘时也会检查。主 App 不在后台自动读取。" : {
       "localizations" : {
         "en" : {
@@ -2850,6 +2905,34 @@
         }
       }
     },
+    "从词典文件导入的词会出现在这里。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Words imported from dictionary files appear here."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辞書ファイルから読み込んだ単語がここに表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사전 파일에서 가져온 단어가 여기에 표시됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從詞典檔案匯入的詞會出現在這裡。"
+          }
+        }
+      }
+    },
     "付款由 Apple 处理，Vime 不会收到你的付款信息，也不保存购买记录。每次赞助都是一次性购买，无需恢复购买。" : {
       "localizations" : {
         "en" : {
@@ -2962,6 +3045,34 @@
         }
       }
     },
+    "你添加的、导入的和学到的词都在这里，只保存在本机。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Words you added, imported and use are all here, stored only on this device."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加した単語、読み込んだ単語、学習した単語がここにまとまっています。この端末にのみ保存されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추가하고 가져오고 학습한 단어가 모두 여기에 있으며, 이 기기에만 저장됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你新增的、匯入的和學到的詞都在這裡，只儲存在本機。"
+          }
+        }
+      }
+    },
     "使用 iOS 文本替换" : {
       "localizations" : {
         "en" : {
@@ -3070,6 +3181,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用方式"
+          }
+        }
+      }
+    },
+    "使用说明" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How It Works"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使い方"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용 안내"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用說明"
           }
         }
       }
@@ -3697,6 +3836,62 @@
         }
       }
     },
+    "删除后键盘会在下次输入时同步更新。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deletions sync to the keyboard the next time you type."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除すると、次に入力したときにキーボードにも反映されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "삭제한 내용은 다음에 입력할 때 키보드에 반영됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除後鍵盤會在下次輸入時同步更新。"
+          }
+        }
+      }
+    },
+    "删除和导入会在下次打开键盘时生效。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deletions and imports take effect the next time the keyboard opens."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除と読み込みは、次にキーボードを開いたときに反映されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "삭제와 가져오기는 다음에 키보드를 열 때 적용됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除和匯入會在下次開啟鍵盤時生效。"
+          }
+        }
+      }
+    },
     "删除最近的记录，固定的条目会保留" : {
       "localizations" : {
         "en" : {
@@ -3781,30 +3976,30 @@
         }
       }
     },
-    "历史仅在本机保留 24 小时，不上传；固定的条目不会过期，清空历史时保留。关闭此功能会删除全部记录，包括固定的条目。" : {
+    "历史保留 24 小时；固定的条目不会过期，清空历史时保留。关闭此功能会删除全部记录，包括固定的条目。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "History stays on this device for 24 hours and is never uploaded. Pinned items never expire and are kept when you clear history. Turning this off deletes everything, pinned items included."
+            "value" : "History is kept for 24 hours. Pinned items never expire and are kept when you clear history. Turning this off deletes everything, pinned items included."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "履歴は端末内に 24 時間だけ保持され、送信されません。固定した項目は期限切れにならず、履歴を消去しても残ります。この機能をオフにすると、固定した項目も含めてすべて削除されます。"
+            "value" : "履歴は 24 時間保持されます。固定した項目は期限切れにならず、履歴を消去しても残ります。この機能をオフにすると、固定した項目も含めてすべて削除されます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "기록은 이 기기에 24시간 동안 보관되며 업로드되지 않습니다. 고정한 항목은 만료되지 않으며 기록을 지워도 유지됩니다. 이 기능을 끄면 고정한 항목을 포함해 모두 삭제됩니다."
+            "value" : "기록은 24시간 동안 보관됩니다. 고정한 항목은 만료되지 않으며 기록을 지워도 유지됩니다. 이 기능을 끄면 고정한 항목을 포함해 모두 삭제됩니다."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "歷史記錄僅在本機保留 24 小時，不會上傳；釘選的項目不會過期，清除歷史記錄時會保留。關閉此功能會刪除全部記錄，包括釘選的項目。"
+            "value" : "歷史記錄保留 24 小時；釘選的項目不會過期，清除歷史記錄時會保留。關閉此功能會刪除全部記錄，包括釘選的項目。"
           }
         }
       }
@@ -3917,6 +4112,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "只輸入「%@」"
+          }
+        }
+      }
+    },
+    "可导入 Vime JSON、Google 日本語入力 / Microsoft IME / ATOK 导出的文本和 macOS 用户词典。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imports Vime JSON, text exported by Google Japanese Input, Microsoft IME or ATOK, and macOS user dictionaries."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vime JSON、Google 日本語入力 / Microsoft IME / ATOK で書き出したテキスト、macOS のユーザ辞書を読み込めます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vime JSON, Google 일본어 입력 / Microsoft IME / ATOK에서 내보낸 텍스트, macOS 사용자 사전을 가져올 수 있습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可匯入 Vime JSON、Google 日本語入力 / Microsoft IME / ATOK 匯出的文字和 macOS 使用者辭典。"
           }
         }
       }
@@ -4089,30 +4312,30 @@
         }
       }
     },
-    "备份包含键盘设置、日语和中文用户词典，以及中文、日语和韩语的学习记录（可关闭），不含皮肤、字体和剪贴板。恢复时覆盖备份里有的设置，词典和学习记录与现有内容合并；下次打开键盘时生效。" : {
+    "备份包含键盘设置、日语和中文里你添加的词，以及中文、日语和韩语的学习记录和导入的词（可关闭），不含皮肤、字体和剪贴板。恢复时覆盖备份里有的设置，词库和学习记录与现有内容合并；下次打开键盘时生效。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A backup holds the keyboard settings, the Japanese and Chinese user dictionaries and, unless switched off, what Chinese, Japanese and Korean input learned; not skins, fonts or the clipboard. Restoring replaces the settings it holds and merges the dictionaries and learning with what is already there; changes take effect the next time the keyboard opens."
+            "value" : "A backup holds the keyboard settings, the Japanese and Chinese words you added and, unless switched off, imported words and what Chinese, Japanese and Korean input learned; not skins, fonts or the clipboard. Restoring replaces the settings it holds and merges words and learning with what is already there; changes take effect the next time the keyboard opens."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "バックアップにはキーボードの設定、日本語・中国語のユーザ辞書、中国語・日本語・韓国語の学習記録（オフにできます）が含まれます。スキン、フォント、クリップボードは含まれません。復元するとバックアップにある設定で上書きし、辞書と学習記録は既存の内容と統合します。次にキーボードを開いたときに反映されます。"
+            "value" : "バックアップにはキーボードの設定、日本語・中国語の追加した単語、読み込んだ単語と中国語・日本語・韓国語の学習記録（オフにできます）が含まれます。スキン、フォント、クリップボードは含まれません。復元するとバックアップにある設定で上書きし、単語と学習記録は既存の内容と統合します。次にキーボードを開いたときに反映されます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "백업에는 키보드 설정, 일본어·중국어 사용자 사전, 중국어·일본어·한국어 학습 기록(끌 수 있음)이 포함되며, 스킨, 글꼴, 클립보드는 포함되지 않습니다. 복원하면 백업에 있는 설정을 덮어쓰고 사전과 학습 기록은 기존 내용과 합칩니다. 다음에 키보드를 열 때 적용됩니다."
+            "value" : "백업에는 키보드 설정, 추가한 일본어·중국어 단어, 가져온 단어와 중국어·일본어·한국어 학습 기록(끌 수 있음)이 포함되며, 스킨, 글꼴, 클립보드는 포함되지 않습니다. 복원하면 백업에 있는 설정을 덮어쓰고 단어와 학습 기록은 기존 내용과 합칩니다. 다음에 키보드를 열 때 적용됩니다."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "備份包含鍵盤設定、日語和中文使用者辭典，以及中文、日語和韓語的學習記錄（可關閉），不含外觀、字體和剪貼板。復原時覆寫備份中有的設定，辭典和學習記錄與現有內容合併；下次開啟鍵盤時生效。"
+            "value" : "備份包含鍵盤設定、日語和中文裡你新增的詞，以及中文、日語和韓語的學習記錄和匯入的詞（可關閉），不含主題、字體和剪貼簿。復原時覆寫備份中有的設定，詞庫和學習記錄與現有內容合併；下次開啟鍵盤時生效。"
           }
         }
       }
@@ -4141,6 +4364,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "備份操作失敗"
+          }
+        }
+      }
+    },
+    "复制的文字会出现在候选栏，点一下就能输入。只保存在本机。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied text appears in the candidate bar; tap to type it. It's stored only on this device."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コピーしたテキストが候補バーに表示され、タップで入力できます。この端末にのみ保存されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "복사한 텍스트가 후보 막대에 표시되며, 탭하면 입력됩니다. 이 기기에만 저장됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷貝的文字會出現在候選列，點一下就能輸入。只儲存在本機。"
           }
         }
       }
@@ -4313,30 +4564,142 @@
         }
       }
     },
-    "导入细胞词库（.scel）" : {
+    "导入的" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Import Cell Dictionary (.scel)"
+            "value" : "Imported"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "セル辞書を読み込む（.scel）"
+            "value" : "読み込んだ単語"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "셀 사전 가져오기(.scel)"
+            "value" : "가져온 단어"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "匯入細胞詞庫（.scel）"
+            "value" : "匯入的"
+          }
+        }
+      }
+    },
+    "学到的" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learned"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "学習した単語"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "학습한 단어"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "學到的"
+          }
+        }
+      }
+    },
+    "学到的词会在下次打开键盘时清空。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learned words will be cleared the next time the keyboard opens."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "学習した単語は、次にキーボードを開いたときに消去されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "학습한 단어는 다음에 키보드를 열 때 지워집니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "學到的詞會在下次開啟鍵盤時清除。"
+          }
+        }
+      }
+    },
+    "学到的（文本）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learned (Text)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "学習した単語（テキスト）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "학습한 단어(텍스트)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "學到的（文字）"
+          }
+        }
+      }
+    },
+    "导入的和学到的（Rime 文本）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imported and Learned (Rime Text)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み込んだ単語と学習した単語（Rime テキスト）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가져온 단어와 학습한 단어(Rime 텍스트)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯入的和學到的（Rime 文字）"
           }
         }
       }
@@ -4677,6 +5040,258 @@
         }
       }
     },
+    "我添加的" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加した単語"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추가한 단어"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我新增的"
+          }
+        }
+      }
+    },
+    "我添加的（Vime JSON）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added (Vime JSON)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加した単語（Vime JSON）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추가한 단어(Vime JSON)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我新增的（Vime JSON）"
+          }
+        }
+      }
+    },
+    "我添加的（文本）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added (Text)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加した単語（テキスト）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추가한 단어(텍스트)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我新增的（文字）"
+          }
+        }
+      }
+    },
+    "我添加的（Google 日本語入力 文本）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added (Google Japanese Input Text)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加した単語（Google 日本語入力のテキスト）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추가한 단어(Google 일본어 입력 텍스트)"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我新增的（Google 日本語入力 文字）"
+          }
+        }
+      }
+    },
+    "我添加的词排在候选第一位。导入的词选过一次后，会移到“学到的”，按使用习惯排序。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Words you added come first among the candidates. Once you choose an imported word, it moves to Learned and is ranked by how you use it."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加した単語は候補の先頭に表示されます。読み込んだ単語は一度選ぶと「学習した単語」に移り、使い方に応じて並びます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추가한 단어는 후보 맨 앞에 나옵니다. 가져온 단어는 한 번 선택하면 ‘학습한 단어’로 옮겨져 사용 습관에 따라 정렬됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我新增的詞排在候選第一位。匯入的詞選過一次後，會移到「學到的」，依使用習慣排序。"
+          }
+        }
+      }
+    },
+    "支持细胞词库（.scel）、Rime 词典文本和 Vime JSON" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supports cell dictionaries (.scel), Rime dictionary text and Vime JSON"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セル辞書（.scel）、Rime 辞書のテキスト、Vime JSON に対応"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "셀 사전(.scel), Rime 사전 텍스트, Vime JSON 지원"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支援細胞詞庫（.scel）、Rime 詞典文字和 Vime JSON"
+          }
+        }
+      }
+    },
+    "正在清空" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clearing"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "消去中"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지우는 중"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在清除"
+          }
+        }
+      }
+    },
+    "把设置和词库导出成一个文件，换机后恢复" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export settings and your dictionary to one file to restore on a new device"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定と辞書を 1 つのファイルに書き出し、機種変更後に復元"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정과 사전을 파일 하나로 내보내 기기를 바꾼 뒤 복원"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把設定和詞庫匯出成一個檔案，換機後復原"
+          }
+        }
+      }
+    },
+    "把一个词语和它的读音加入 Vime 的日语或中文词库。日语读音填假名或罗马字，中文填拼音。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds a word and its reading to Vime’s Japanese or Chinese dictionary. Enter Japanese readings in kana or romaji, and Chinese readings in pinyin."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語句と読みを Vime の日本語または中国語の辞書に追加します。日本語の読みはかなかローマ字、中国語はピンインで入力します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "단어와 읽기를 Vime의 일본어 또는 중국어 사전에 추가합니다. 일본어 읽기는 가나나 로마자로, 중국어는 병음으로 입력하세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把一個詞語和它的讀音加入 Vime 的日語或中文詞庫。日語讀音填假名或羅馬字，中文填拼音。"
+          }
+        }
+      }
+    },
     "正确读音 %@" : {
       "localizations" : {
         "en" : {
@@ -4705,86 +5320,618 @@
         }
       }
     },
-    "诊断" : {
+    "添加与导入" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diagnostics"
+            "value" : "Added/Imported"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "診断"
+            "value" : "追加・読み込み"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "진단"
+            "value" : "추가·가져오기"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "診斷"
+            "value" : "新增與匯入"
           }
         }
       }
     },
-    "按键计时" : {
+    "清空后将重新学习输入习惯，导入的词也会清空。你添加的词、剪贴板历史和皮肤会保留。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Key Timing"
+            "value" : "After clearing, Vime relearns your habits, and imported words are cleared too. Words you added, clipboard history and skins are kept."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "キーのタイミング計測"
+            "value" : "消去すると入力の傾向を学び直します。読み込んだ単語も消去されます。追加した単語・クリップボード履歴・スキンは残ります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "키 입력 시간 측정"
+            "value" : "지운 후 Vime이 사용 습관을 다시 학습하며, 가져온 단어도 지워집니다. 추가한 단어, 클립보드 기록 및 스킨은 유지됩니다."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按鍵計時"
+            "value" : "清除後將重新學習輸入習慣，匯入的詞也會清除。你新增的詞、剪貼簿歷史記錄和主題會保留。"
           }
         }
       }
     },
-    "记录每次按键到候选显示的各段耗时，不记录输入内容。下次打开键盘时生效。" : {
+    "点按可试听、试振；静音时不播放按键声" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Records how long each stage takes from a key press to its candidates on screen, never what you type. Takes effect the next time the keyboard opens."
+            "value" : "Tap to try a sound or haptic; key sounds don't play in silent mode"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "キーを押してから候補が表示されるまでの各段階の時間を記録します。入力内容は記録しません。次にキーボードを開いたときに有効になります。"
+            "value" : "タップで音や振動を試せます。消音モードではキー音は鳴りません"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "키를 누른 뒤 후보가 표시될 때까지 단계별 시간을 기록하며, 입력 내용은 기록하지 않습니다. 다음에 키보드를 열 때 적용됩니다."
+            "value" : "탭하면 소리와 햅틱을 미리 느껴 볼 수 있으며, 무음 모드에서는 키 소리가 나지 않습니다"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "記錄每次按鍵到候選顯示的各段耗時，不記錄輸入內容。下次開啟鍵盤時生效。"
+            "value" : "點按可試聽、試震；靜音時不播放按鍵聲"
+          }
+        }
+      }
+    },
+    "自定义皮肤可在“定制”页编辑、导出和删除，自定义字体也可在那里删除。每种语言的词可在“设置 › 词库”中分别清空；删除你添加的词不会同时删除已有学习记录。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom skins can be edited, exported and deleted under Customize, and custom fonts can be deleted there too. Words can be cleared by language in Settings › Dictionary; deleting words you added doesn't delete learning data."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カスタムスキンは「カスタマイズ」で編集・書き出し・削除でき、追加したフォントもそこで削除できます。単語は「設定 › 辞書」で言語ごとに消去できます。追加した単語を削除しても学習データは削除されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용자 스킨은 사용자화에서 편집, 내보내기 및 삭제할 수 있으며, 추가한 글꼴도 그곳에서 삭제할 수 있습니다. 단어는 설정 › 사전에서 언어별로 지울 수 있으며, 추가한 단어를 삭제해도 학습 데이터는 삭제되지 않습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自訂主題可在「自訂」頁編輯、匯出和刪除，自訂字體也可在那裡刪除。每種語言的詞可在「設定 › 詞庫」中分別清除；刪除你新增的詞不會同時刪除已有的學習記錄。"
+          }
+        }
+      }
+    },
+    "添加、导入和学到的词" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Words you added, imported and use"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加・読み込み・学習した単語"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추가하고 가져오고 학습한 단어"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增、匯入和學到的詞"
+          }
+        }
+      }
+    },
+    "系统“文本替换”里的短语和通讯录姓名会出现在候选中。只在本机读取，不会保存到词库。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phrases from the system's Text Replacement and contact names appear among the candidates. They are read on this device only and never saved to the dictionary."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS の「ユーザ辞書」の語句と連絡先の名前が候補に表示されます。このデバイス上で読み取るだけで、Vime の辞書には保存しません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시스템 ‘텍스트 대치’의 문구와 연락처 이름이 후보에 나타납니다. 이 기기에서만 읽으며 사전에 저장하지 않습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系統「替代文字」裡的短語和聯絡人姓名會出現在候選中。只在本機讀取，不會儲存到詞庫。"
+          }
+        }
+      }
+    },
+    "清空学到的词" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Learned Words"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "学習した単語を消去"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "학습한 단어 지우기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除學到的詞"
+          }
+        }
+      }
+    },
+    "清空导入的词" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Imported Words"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み込んだ単語を消去"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가져온 단어 지우기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除匯入的詞"
+          }
+        }
+      }
+    },
+    "清空日语学到的词？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear learned Japanese words?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日本語の学習した単語を消去しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "학습한 일본어 단어를 지울까요?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除日語學到的詞？"
+          }
+        }
+      }
+    },
+    "清空中文学到的词？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear learned Chinese words?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中国語の学習した単語を消去しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "학습한 중국어 단어를 지울까요?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除中文學到的詞？"
+          }
+        }
+      }
+    },
+    "清空中文导入的词？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear imported Chinese words?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中国語の読み込んだ単語を消去しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가져온 중국어 단어를 지울까요?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除中文匯入的詞？"
+          }
+        }
+      }
+    },
+    "清空韩语学到的词？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear learned Korean words?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "韓国語の学習した単語を消去しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "학습한 한국어 단어를 지울까요?"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除韓語學到的詞？"
+          }
+        }
+      }
+    },
+    "移除所有导入后还没选过的词，此操作无法撤销。你添加的词和学到的词会保留。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This removes every imported word you haven't chosen yet. This can't be undone. Words you added and learned words are kept."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み込んでからまだ選んでいない単語をすべて削除します。この操作は取り消せません。追加した単語と学習した単語は残ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가져온 뒤 아직 선택하지 않은 단어를 모두 삭제합니다. 이 작업은 취소할 수 없습니다. 추가한 단어와 학습한 단어는 유지됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除所有匯入後還沒選過的詞，此操作無法復原。你新增的詞和學到的詞會保留。"
+          }
+        }
+      }
+    },
+    "添加词语和读音后，转换时就会出现在候选里。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a word and its reading, and it appears among the candidates when you convert."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "単語と読みを追加すると、変換時に候補に表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "단어와 읽기를 추가하면 변환할 때 후보에 나타납니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增詞語和讀音後，轉換時就會出現在候選裡。"
+          }
+        }
+      }
+    },
+    "添加词语和拼音后，打拼音时就会出现在候选里。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a word and its pinyin, and it appears among the candidates as you type."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "単語とピンインを追加すると、ピンイン入力時に候補に表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "단어와 병음을 추가하면 병음을 입력할 때 후보에 나타납니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增詞語和拼音後，打拼音時就會出現在候選裡。"
+          }
+        }
+      }
+    },
+    "添加到 Vime 词库" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to Vime Dictionary"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vime の辞書に追加"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vime 사전에 추가"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加入 Vime 詞庫"
+          }
+        }
+      }
+    },
+    "至少保留一种语言" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep at least one language"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1つ以上の言語を残してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "언어를 하나 이상 남겨 두세요"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "至少保留一種語言"
+          }
+        }
+      }
+    },
+    "设置括号自动配对，以及数字键盘左侧栏放哪些符号。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up automatic bracket pairing and the symbols on the number keyboard's left rail."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "括弧の自動補完と、数字キーボードの左側のバーに置く記号を設定します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "괄호 자동 완성과 숫자 키보드 왼쪽 레일에 둘 기호를 설정합니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定括號自動配對，以及數字鍵盤左側欄放哪些符號。"
+          }
+        }
+      }
+    },
+    "词库" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictionary"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辞書"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사전"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詞庫"
+          }
+        }
+      }
+    },
+    "读取系统文本替换和通讯录姓名，只在本机使用；可在“设置 › 词库”中关闭“使用 iOS 文本替换”。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reads system text replacements and contact names on this device only. Turn off “Use iOS Text Replacements” in Settings › Dictionary to stop."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "システムのユーザ辞書と連絡先の名前を読み取り、このデバイス上でのみ使用します。「設定 › 辞書」の「iOSのユーザ辞書を使用」でオフにできます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시스템 텍스트 대치와 연락처 이름을 읽으며 이 기기에서만 사용합니다. 설정 › 사전에서 ‘iOS 텍스트 대치 사용’을 끄면 읽지 않습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讀取系統替代文字與聯絡人姓名，僅在本機使用；可在「設定 › 詞庫」關閉「使用 iOS 文字替代」。"
+          }
+        }
+      }
+    },
+    "调整按键的声音、振动和键盘布局。声音和振动需要允许完全访问。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adjust key sounds, haptics and the keyboard layout. Sounds and haptics need Full Access."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キーの音と振動、キーボードの配列を調整します。サウンドと振動にはフルアクセスが必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키 소리, 햅틱, 키보드 배열을 조절합니다. 소리와 햅틱에는 전체 접근 허용이 필요합니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "調整按鍵的聲音、震動和鍵盤佈局。聲音和震動需要允許完整取用。"
+          }
+        }
+      }
+    },
+    "输入左括号时补上右括号，光标移到中间。粘贴的文字保持原样。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typing an opening bracket adds the closing one and puts the cursor between them. Pasted text is unchanged."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左括弧を入力すると右括弧を補い、カーソルを間に置きます。貼り付けたテキストはそのままです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "여는 괄호를 입력하면 닫는 괄호가 추가되고 커서가 그 사이에 놓입니다. 붙여넣은 텍스트는 바뀌지 않습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輸入左括號時補上右括號，游標移到中間。貼上的文字保持原樣。"
           }
         }
       }
@@ -5629,62 +6776,6 @@
         }
       }
     },
-    "把一个词语和它的读音加入 Vime 的日语或中文用户词典。日语读音填假名或罗马字，中文填拼音。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adds a word and its reading to Vime’s Japanese or Chinese user dictionary. Enter Japanese readings in kana or romaji, and Chinese readings in pinyin."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "語句と読みを Vime の日本語または中国語のユーザー辞書に追加します。日本語の読みはかなかローマ字、中国語はピンインで入力します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "단어와 읽기를 Vime의 일본어 또는 중국어 사용자 사전에 추가합니다. 일본어 읽기는 가나나 로마자로, 중국어는 병음으로 입력하세요."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "把一個詞語和它的讀音加入 Vime 的日語或中文使用者辭典。日語讀音填假名或羅馬字，中文填拼音。"
-          }
-        }
-      }
-    },
-    "把设置和用户词典导出成一个文件，换机后恢复" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export settings and user dictionaries to one file to restore on a new device"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "設定とユーザ辞書を 1 つのファイルに書き出し、機種変更後に復元"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "설정과 사용자 사전을 파일 하나로 내보내 기기를 바꾼 뒤 복원"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "把設定和使用者辭典匯出成一個檔案，換機後復原"
-          }
-        }
-      }
-    },
     "拖动调整顺序。123 总在最左，换行总在最右；空格和语言切换键不能移除，最多添加 2 个符号键。" : {
       "localizations" : {
         "en" : {
@@ -6213,34 +7304,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有可用的轉換"
-          }
-        }
-      }
-    },
-    "添加到 Vime 用户词典" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add to Vime User Dictionary"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vime のユーザー辞書に追加"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vime 사용자 사전에 추가"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "加入 Vime 使用者辭典"
           }
         }
       }
@@ -6805,34 +7868,6 @@
         }
       }
     },
-    "词典只保存在本机。导入会与已有词条合并，可读取 Vime JSON 和每行“词语 + Tab + 拼音”的文本。细胞词库的词语加入“学到的词”，每个文件最多 50,000 个，下次打开键盘时生效。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your dictionary stays on this device. Imports merge with existing entries; Vime JSON and text with “word + Tab + pinyin” on each line are supported. Words from a cell dictionary go to Learned Words, up to 50,000 per file, and take effect the next time the keyboard opens."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辞書はこのデバイスにのみ保存されます。読み込んだ内容は既存の単語と統合されます。Vime JSON と、1 行に「単語 + Tab + ピンイン」のテキストを読み込めます。セル辞書の単語は「学習した単語」に追加され、1 ファイル最大 50,000 語で、次にキーボードを開いたときに反映されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "사전은 이 기기에만 저장됩니다. 가져온 항목은 기존 항목과 합쳐지며, Vime JSON과 줄마다 “단어 + Tab + 병음” 형식의 텍스트를 읽을 수 있습니다. 셀 사전의 단어는 “학습한 단어”에 추가되며 파일당 최대 50,000개, 다음에 키보드를 열 때 적용됩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "詞典只儲存在本機。匯入會與已有詞條合併，可讀取 Vime JSON 和每行「詞語 + Tab + 拼音」的文字。細胞詞庫的詞語加入「學到的詞」，每個檔案最多 50,000 個，下次開啟鍵盤時生效。"
-          }
-        }
-      }
-    },
     "语言切换键" : {
       "localizations" : {
         "en" : {
@@ -7029,58 +8064,30 @@
         }
       }
     },
-    "还没有词条。添加词语和拼音后，打拼音时就会出现在候选里。" : {
+    "还没有词语" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No entries yet. Add a word and its pinyin, and it appears among the candidates as you type pinyin."
+            "value" : "No Words Yet"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "まだ単語がありません。単語とピンインを追加すると、ピンイン入力の候補に表示されます。"
+            "value" : "単語はまだありません"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "아직 단어가 없습니다. 단어와 병음을 추가하면 병음을 입력할 때 후보에 나타납니다."
+            "value" : "아직 단어가 없음"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "還沒有詞條。加入詞語和拼音後，打拼音時就會出現在候選中。"
-          }
-        }
-      }
-    },
-    "还没有词条。添加词语和读音后，转换时就会出现在候选里。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No entries yet. Add a word and its reading, and it appears among the conversion candidates."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "まだ単語がありません。単語と読みを追加すると、変換候補に表示されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "아직 단어가 없습니다. 단어와 읽기를 추가하면 변환 후보에 나타납니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "還沒有詞條。加入詞語和讀音後，轉換時就會出現在候選中。"
+            "value" : "還沒有詞語"
           }
         }
       }
@@ -7165,6 +8172,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選中額外候選字詞"
+          }
+        }
+      }
+    },
+    "选择要用的语言，以及每种语言的键盘。下次打开键盘时生效。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the languages you type in and a keyboard for each. Changes apply the next time the keyboard opens."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使う言語と、言語ごとのキーボードを選びます。次にキーボードを開いたときに反映されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용할 언어와 언어별 키보드를 선택합니다. 다음에 키보드를 열 때 적용됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇要用的語言，以及每種語言的鍵盤。下次打開鍵盤時生效。"
           }
         }
       }
@@ -7533,35 +8568,6 @@
         }
       }
     },
-    "全部词语" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "All Words"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "すべての単語"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "모든 단어"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全部詞語"
-          }
-        }
-      }
-    },
     "全键盘" : {
       "localizations" : {
         "en" : {
@@ -7586,34 +8592,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全鍵盤"
-          }
-        }
-      }
-    },
-    "共 %lld 个。删除和导入会在下次打开键盘时生效。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld in all. Deletions and imports take effect the next time the keyboard opens."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全 %lld 件。削除と読み込みは次にキーボードを開いたときに反映されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "총 %lld개. 삭제와 가져오기는 다음에 키보드를 열 때 적용됩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "共 %lld 個。刪除和匯入會在下次開啟鍵盤時生效。"
           }
         }
       }
@@ -10535,34 +11513,6 @@
         }
       }
     },
-    "点按声音方案或振动风格可试听、试振，振动强度对每种风格都有效\n靠近关闭、中、强时松手会吸附，档位之间可连续调节\n声音与振动需要允许完全访问\n静音时不播放按键声，振动效果以实际设备为准" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap a sound or haptic style to try it; the haptic strength applies to every style\nReleasing near Off, Medium or Strong snaps to it; values in between adjust smoothly\nSounds and haptics need Full Access\nKey sounds don't play in silent mode; haptics depend on the device"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "サウンドや振動のタイプをタップすると試せます。振動の強さはどのタイプにも反映されます\nオフ・中・強の近くで指を離すとその位置に合わせます。間は連続的に調整できます\nサウンドと振動にはフルアクセスが必要です\n消音モードではキー音は鳴りません。振動の感じ方は端末によって異なります"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "소리 또는 햅틱 스타일을 탭하면 미리 들어 보고 느껴 볼 수 있으며, 햅틱 강도는 모든 스타일에 적용됩니다\n끔, 중간 또는 강하게 근처에서 손을 떼면 해당 값에 맞춰지고, 그 사이 값은 부드럽게 조절됩니다\n소리와 햅틱에는 전체 접근 허용이 필요합니다\n무음 모드에서는 키 소리가 재생되지 않으며, 햅틱은 기기에 따라 다릅니다"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點按聲音方案或震動風格可試聽、試震，震動強度對每種風格都有效\n靠近關閉、中、強時放開會吸附，檔位之間可連續調整\n聲音與震動需要允許完整取用\n靜音時不播放按鍵聲，震動效果以實際裝置為準"
-          }
-        }
-      }
-    },
     "粤拼" : {
       "localizations" : {
         "en" : {
@@ -10839,34 +11789,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "點按輸入あ段，上下左右滑動輸入其他段"
-          }
-        }
-      }
-    },
-    "至少保留一种语言；切换后，下次打开键盘时生效" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keep at least one language. Changes apply the next time the keyboard opens."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1つ以上の言語を残してください。変更は次にキーボードを開いたときに反映されます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "언어를 하나 이상 남겨 두세요. 변경 사항은 다음에 키보드를 열 때 적용됩니다"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "至少保留一種語言；切換後，下次打開鍵盤時生效"
           }
         }
       }
@@ -12057,34 +12979,6 @@
         }
       }
     },
-    "在“设置 > 通用 > 键盘 > 文本替换”中添加的短语会出现在候选中：假名输入码在日语转换时出现，英文输入码在英文输入时出现。系统短语只在键盘中读取，不会保存到 Vime 词典。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Phrases added in Settings > General > Keyboard > Text Replacement appear as candidates: kana shortcuts while converting Japanese, and Latin shortcuts while typing English. Vime reads them only in the keyboard and never saves them to its dictionary."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「設定 > 一般 > キーボード > ユーザ辞書」に追加した語句が候補に表示されます。かなの読みは日本語変換で、英字の読みは英語入力で表示されます。キーボード内で読み取るだけで、Vimeの辞書には保存しません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "설정 > 일반 > 키보드 > 텍스트 대치에 추가한 문구가 후보로 표시됩니다. 가나 단축키는 일본어 변환 중에, 영문 단축키는 영어 입력 중에 나타납니다. 키보드에서만 읽으며 Vime 사전에는 저장하지 않습니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在「設定 > 一般 > 鍵盤 > 替代文字」中加入的短語會出現在候選中：假名輸入碼在日語轉換時出現，英文輸入碼在英文輸入時出現。系統短語只在鍵盤中讀取，不會儲存到 Vime 詞典。"
-          }
-        }
-      }
-    },
     "在「设置 → 转换与联想」中打开实时转换，输入时就会直接显示转换结果。" : {
       "localizations" : {
         "en" : {
@@ -12477,34 +13371,6 @@
         }
       }
     },
-    "复制的文字会出现在候选栏，点击即可输入。仅在键盘显示时读取，相邻相同内容不重复提示。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copied text appears in the candidate bar; tap to type it. It's read only while the keyboard is shown, and repeated copies aren't shown twice."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "コピーしたテキストが候補バーに表示され、タップで入力できます。読み取りはキーボード表示中のみで、続けて同じ内容をコピーしても再表示しません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "복사한 텍스트가 후보 막대에 표시되며, 탭하면 입력됩니다. 키보드가 표시되어 있는 동안에만 읽으며, 같은 내용을 반복해서 복사해도 다시 표시되지 않습니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拷貝的文字會出現在候選列，點選即可輸入。僅在鍵盤顯示時讀取，相鄰相同內容不會重複提示。"
-          }
-        }
-      }
-    },
     "复制的文字出现在候选栏" : {
       "localizations" : {
         "en" : {
@@ -12585,34 +13451,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "好"
-          }
-        }
-      }
-    },
-    "姓名、词语与短语" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Names, words and phrases"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "名前・単語・定型文"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이름, 단어 및 문구"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "姓名、詞語與短語"
           }
         }
       }
@@ -13263,34 +14101,6 @@
         }
       }
     },
-    "导入 Rime 用户词典" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Import Rime User Dictionary"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rime ユーザー辞書を読み込む"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rime 사용자 사전 가져오기"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "匯入 Rime 使用者詞典"
-          }
-        }
-      }
-    },
     "导入完成" : {
       "localizations" : {
         "en" : {
@@ -13427,146 +14237,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "匯出"
-          }
-        }
-      }
-    },
-    "导出 Rime 用户词典" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export Rime User Dictionary"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rime ユーザー辞書を書き出す"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rime 사용자 사전 내보내기"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "匯出 Rime 使用者詞典"
-          }
-        }
-      }
-    },
-    "导出为 Google 日本語入力 文本" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export as Google Japanese Input Text"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google 日本語入力 用テキストで書き出す"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google 일본어 입력 텍스트로 내보내기"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "匯出為 Google 日本語入力 文字"
-          }
-        }
-      }
-    },
-    "导出为 Vime JSON" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export as Vime JSON"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vime JSON で書き出す"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vime JSON으로 내보내기"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "匯出為 Vime JSON"
-          }
-        }
-      }
-    },
-    "导出为文本（词语 + Tab + 拼音）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export as Text (Word + Tab + Pinyin)"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "テキストで書き出す（単語 + タブ + ピンイン）"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "텍스트로 내보내기(단어 + 탭 + 병음)"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "匯出為文字（詞語 + Tab + 拼音）"
-          }
-        }
-      }
-    },
-    "导出词典" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export Dictionary"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辞書を書き出す"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "사전 내보내기"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "匯出辭典"
           }
         }
       }
@@ -15401,34 +16071,6 @@
         }
       }
     },
-    "拼音输入从你的选择中学到的词语，可以逐条删除，或导出、导入 Rime 用户词典文本。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Words pinyin input learned from your choices. Delete them one by one, or export and import them as Rime user dictionary text."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ピンイン入力があなたの選択から学習した単語です。1 件ずつ削除したり、Rime ユーザー辞書のテキストとして書き出し・読み込みしたりできます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "병음 입력이 사용자의 선택에서 학습한 단어입니다. 하나씩 삭제하거나 Rime 사용자 사전 텍스트로 내보내고 가져올 수 있습니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拼音輸入從你的選擇中學到的詞語，可以逐條刪除，或匯出、匯入 Rime 使用者詞典文字。"
-          }
-        }
-      }
-    },
     "拼音需为 1–16 个音节，例如 wei mai 或 weimai。" : {
       "localizations" : {
         "en" : {
@@ -16412,34 +17054,6 @@
         }
       }
     },
-    "整段拼音与词条的完整拼音，或两个以上音节的首字母一致时，词条排在候选第一位，例如 weimai 或 wm。\n\n开启键盘完全访问后，词典会共享到其他 App；重新打开键盘或继续输入即可读取更新。最多保留 1,024 条。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "An entry comes first among the candidates when everything you typed matches its full pinyin, or the initials of two or more syllables, such as weimai or wm.\n\nWith Full Access on, the dictionary is shared with other apps; reopen the keyboard or keep typing to pick up changes. Up to 1,024 entries are kept."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "入力全体が単語の完全なピンイン、または 2 音節以上の頭文字と一致すると、その単語が候補の先頭に表示されます（例：weimai、wm）。\n\nキーボードのフルアクセスをオンにすると、辞書は他の App と共有されます。キーボードを開き直すか入力を続けると更新が反映されます。最大 1,024 件まで保存されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "입력 전체가 항목의 전체 병음 또는 2음절 이상의 첫 글자와 일치하면 해당 항목이 후보 맨 앞에 표시됩니다. 예: weimai 또는 wm.\n\n키보드 전체 접근을 켜면 사전이 다른 앱과 공유됩니다. 키보드를 다시 열거나 계속 입력하면 변경 사항이 반영됩니다. 최대 1,024개까지 보관됩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "整段拼音與詞條的完整拼音，或兩個以上音節的首字母一致時，詞條排在候選第一位，例如 weimai 或 wm。\n\n開啟鍵盤完整取用後，詞典會共享到其他 App；重新開啟鍵盤或繼續輸入即可讀取更新。最多保留 1,024 條。"
-          }
-        }
-      }
-    },
     "文字" : {
       "localizations" : {
         "en" : {
@@ -16464,34 +17078,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "文字"
-          }
-        }
-      }
-    },
-    "文本每行为“词语 + Tab + 拼音 + Tab + 次数”，与 Rime 的用户词典导出格式相同，可用于备份或在其他 Rime 输入法之间迁移。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Each line is “word + Tab + pinyin + Tab + count”, the same as Rime's user dictionary export, for backups or moving between Rime input methods."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "各行は「単語 + タブ + ピンイン + タブ + 回数」で、Rime のユーザー辞書の書き出し形式と同じです。バックアップや他の Rime 入力メソッドへの移行に使えます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "각 줄은 “단어 + 탭 + 병음 + 탭 + 횟수” 형식으로, Rime 사용자 사전 내보내기 형식과 같습니다. 백업하거나 다른 Rime 입력기로 옮길 때 사용할 수 있습니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "文字每行為「詞語 + Tab + 拼音 + Tab + 次數」，與 Rime 的使用者詞典匯出格式相同，可用於備份或在其他 Rime 輸入法之間遷移。"
           }
         }
       }
@@ -17999,34 +18585,6 @@
         }
       }
     },
-    "没有匹配的词条" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No matching entries"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一致する項目はありません"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "일치하는 항목 없음"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "沒有符合的詞條"
-          }
-        }
-      }
-    },
     "没有匹配的词语" : {
       "localizations" : {
         "en" : {
@@ -18392,92 +18950,6 @@
         }
       }
     },
-    "清空中文学习记录" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear Chinese Learning"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "中国語の学習記録を消去"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "중국어 학습 기록 지우기"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清空中文學習記錄"
-          }
-        }
-      }
-    },
-    "清空中文学习记录？" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear Chinese learning?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "中国語の学習記録を消去しますか？"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "중국어 학습 기록을 지울까요?"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清空中文學習記錄？"
-          }
-        }
-      }
-    },
-    "按语言查看、删除、导出或清空" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "View, delete, export or clear by language"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "言語ごとに表示・削除・書き出し・消去"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "언어별로 보기, 삭제, 내보내기 또는 지우기"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按語言檢視、刪除、匯出或清空"
-          }
-        }
-      }
-    },
     "清空全部学习记录" : {
       "localizations" : {
         "en" : {
@@ -18590,146 +19062,6 @@
         }
       }
     },
-    "清空韩语学习记录" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear Korean Learning"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "韓国語の学習記録を消去"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "한국어 학습 기록 지우기"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清空韓語學習記錄"
-          }
-        }
-      }
-    },
-    "清空韩语学习记录？" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear Korean learning?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "韓国語の学習記録を消去しますか？"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "한국어 학습 기록을 지울까요?"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清空韓語學習記錄？"
-          }
-        }
-      }
-    },
-    "清空日语学习记录" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear Japanese Learning"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日本語の学習記録を消去"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "일본어 학습 기록 지우기"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清空日語學習記錄"
-          }
-        }
-      }
-    },
-    "清空日语学习记录？" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear Japanese learning?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日本語の学習記録を消去しますか？"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "일본어 학습 기록을 지울까요?"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清空日語學習記錄？"
-          }
-        }
-      }
-    },
-    "下次打开键盘时清空日语学习记录。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Japanese learning will be cleared the next time the keyboard opens."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "次にキーボードを開いたときに日本語の学習が消去されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "다음에 키보드를 열 때 일본어 학습 기록이 지워집니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下次開啟鍵盤時清除日語學習記錄。"
-          }
-        }
-      }
-    },
     "用日语输入选过的候选会出现在这里。" : {
       "localizations" : {
         "en" : {
@@ -18754,62 +19086,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "用日語輸入選過的候選會出現在這裡。"
-          }
-        }
-      }
-    },
-    "文本每行为“词语 + Tab + 读音 + Tab + 次数”，只保存在本机。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Each line is \"word + Tab + reading + Tab + count\". Stored only on this device."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "各行は「語 + Tab + 読み + Tab + 回数」形式です。このデバイスにのみ保存されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "각 줄은 \"단어 + Tab + 읽기 + Tab + 횟수\" 형식이며 이 기기에만 저장됩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "文字每行為「詞語 + Tab + 讀音 + Tab + 次數」，只保存在本機。"
-          }
-        }
-      }
-    },
-    "下次打开键盘时清空日语的转换学习和候选偏好，此操作无法撤销。中文和韩语学习、用户词典、剪贴板历史和皮肤不会删除。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The next time the keyboard opens, it clears Japanese conversion learning and candidate preferences. This can't be undone. Chinese and Korean learning, the user dictionary, clipboard history and skins are not deleted."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "次にキーボードを開いたときに、日本語の変換学習と候補の好みを消去します。この操作は取り消せません。中国語と韓国語の学習、ユーザ辞書、クリップボード履歴、スキンは削除されません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "다음에 키보드를 열 때 일본어 변환 학습과 후보 선호를 지웁니다. 이 작업은 취소할 수 없습니다. 중국어와 한국어 학습, 사용자 사전, 클립보드 기록과 스킨은 삭제되지 않습니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下次打開鍵盤時清空日語的轉換學習和候選偏好，此操作無法復原。中文和韓語學習、使用者詞典、剪貼簿記錄和外觀不會刪除。"
           }
         }
       }
@@ -18866,34 +19142,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清除剪貼簿歷史記錄"
-          }
-        }
-      }
-    },
-    "清空后将重新学习输入习惯。用户词典、剪贴板历史和皮肤会保留。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "After clearing, Vime relearns your habits. The user dictionary, clipboard history and skins are kept."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "消去すると入力の傾向を学び直します。ユーザ辞書・クリップボード履歴・スキンは残ります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "지운 후 Vime이 사용 습관을 다시 학습합니다. 사용자 사전, 클립보드 기록 및 스킨은 유지됩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清除後將重新學習輸入習慣。使用者辭典、剪貼簿歷史記錄和主題會保留。"
           }
         }
       }
@@ -20224,74 +20472,6 @@
         }
       }
     },
-    "读取系统文本替换和通讯录姓名，只在本机使用。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reads system text replacements and contact names on this device only."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "システムのユーザ辞書と連絡先の名前を読み取り、このデバイス上でのみ使用します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "시스템 텍스트 대치와 연락처 이름을 읽으며 이 기기에서만 사용합니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "读取系统文本替换和通讯录姓名，只在本机使用。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "讀取系統替代文字與聯絡人姓名，僅在本機使用。"
-          }
-        }
-      }
-    },
-    "读取系统文本替换和通讯录姓名，只在本机使用；可在“设置 › 用户词典”中关闭“使用 iOS 文本替换”。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reads system text replacements and contact names on this device only. Turn off “Use iOS Text Replacements” in Settings › User Dictionary to stop."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "システムのユーザ辞書と連絡先の名前を読み取り、このデバイス上でのみ使用します。「設定 › ユーザ辞書」の「iOSのユーザ辞書を使用」でオフにできます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "시스템 텍스트 대치와 연락처 이름을 읽으며 이 기기에서만 사용합니다. 설정 › 사용자 사전에서 ‘iOS 텍스트 대치 사용’을 끄면 읽지 않습니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "读取系统文本替换和通讯录姓名，只在本机使用；可在“设置 › 用户词典”中关闭“使用 iOS 文本替换”。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "讀取系統替代文字與聯絡人姓名，僅在本機使用；可在「設定 › 使用者辭典」關閉「使用 iOS 文字替代」。"
-          }
-        }
-      }
-    },
     "管理与删除" : {
       "localizations" : {
         "en" : {
@@ -20855,34 +21035,6 @@
         }
       }
     },
-    "编辑、删除或导出已添加的词条" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edit, delete or export your entries"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登録した項目の編集・削除・書き出し"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "항목 편집, 삭제 또는 내보내기"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "編輯、刪除或匯出已加入的詞條"
-          }
-        }
-      }
-    },
     "编辑皮肤" : {
       "localizations" : {
         "en" : {
@@ -21271,34 +21423,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自訂"
-          }
-        }
-      }
-    },
-    "自定义皮肤可在“定制”页编辑、导出和删除，自定义字体也可在那里删除。学习记录可单独清空；删除词典条目不会同时删除已有学习记录。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Custom skins can be edited, exported and deleted under Customize, and custom fonts can be deleted there too. Learning data can be cleared separately; deleting dictionary entries doesn't delete learning data."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "カスタムスキンは「カスタマイズ」で編集・書き出し・削除でき、追加したフォントもそこで削除できます。学習データは個別に消去でき、辞書の項目を削除しても学習データは削除されません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "사용자 스킨은 사용자화에서 편집, 내보내기 및 삭제할 수 있으며, 추가한 글꼴도 그곳에서 삭제할 수 있습니다. 학습 데이터는 따로 지울 수 있으며, 사전 항목을 삭제해도 학습 데이터는 삭제되지 않습니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自訂主題可在「自訂」頁編輯、匯出和刪除，自訂字體也可在那裡刪除。學習記錄可單獨清除；刪除辭典詞條不會同時刪除已有的學習記錄。"
           }
         }
       }
@@ -22070,34 +22194,6 @@
         }
       }
     },
-    "词典使用说明" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Using the Dictionary"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辞書の使い方"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "사전 사용하기"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辭典使用說明"
-          }
-        }
-      }
-    },
     "词典最多支持 1,024 条，导入文件不能超过 4 MB。" : {
       "localizations" : {
         "en" : {
@@ -22126,34 +22222,6 @@
         }
       }
     },
-    "词典只保存在本机。导入会与已有词条合并，可读取 Vime JSON、Google 日本語入力 / Microsoft IME / ATOK 导出的文本和 macOS 用户词典。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The dictionary stays on this device. Imports merge with existing entries and accept Vime JSON, text exported by Google Japanese Input, Microsoft IME or ATOK, and macOS user dictionaries."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辞書は端末内にのみ保存されます。読み込むと既存の項目と統合されます。Vime JSON、Google 日本語入力 / Microsoft IME / ATOK で書き出したテキスト、macOS のユーザ辞書を読み込めます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "사전은 이 기기에 저장됩니다. 가져온 항목은 기존 항목과 병합되며, Vime JSON, Google 일본어 입력 / Microsoft IME / ATOK에서 내보낸 텍스트, macOS 사용자 사전을 읽을 수 있습니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辭典只儲存在本機。匯入會與已有詞條合併，可讀取 Vime JSON、Google 日本語入力 / Microsoft IME / ATOK 匯出的文字和 macOS 使用者辭典。"
-          }
-        }
-      }
-    },
     "词典排序" : {
       "localizations" : {
         "en" : {
@@ -22178,34 +22246,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "辭典排序"
-          }
-        }
-      }
-    },
-    "词典操作失败" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dictionary Action Failed"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辞書の操作に失敗しました"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "사전 작업 실패"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "辭典操作失敗"
           }
         }
       }
@@ -22403,62 +22443,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "試打"
-          }
-        }
-      }
-    },
-    "试试其他词语或拼音。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Try another word or pinyin."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "別の単語やピンインで検索してください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "다른 단어나 병음을 입력해 보세요."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "試試其他詞語或拼音。"
-          }
-        }
-      }
-    },
-    "试试其他词语或读音。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Try another word or reading."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "別の単語や読みで検索してください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "다른 단어나 읽기를 입력해 보세요."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "試試其他詞語或讀音。"
           }
         }
       }
@@ -23138,34 +23122,6 @@
         }
       }
     },
-    "输入左括号时补上右括号，光标移到中间；支持 ()、（）、「」等括号。剪贴板粘贴保持原样。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Typing an opening bracket adds the closing one and puts the cursor between them; works with (), （）, 「」 and more. Pasted text is unchanged."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "左括弧を入力すると右括弧を補い、カーソルを間に置きます。()、（）、「」などに対応します。クリップボードからの貼り付けはそのままです。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "여는 괄호를 입력하면 닫는 괄호가 추가되고 커서가 그 사이에 놓입니다. ()、（）、「」 등에 적용됩니다. 붙여넣은 텍스트는 바뀌지 않습니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輸入左括號時補上右括號，游標移到中間；支援 ()、（）、「」等括號。剪貼簿貼上保持原樣。"
-          }
-        }
-      }
-    },
     "输入打出的字母，再按换行" : {
       "localizations" : {
         "en" : {
@@ -23190,34 +23146,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "輸入打出的字母，再按換行"
-          }
-        }
-      }
-    },
-    "输入数据留在本机" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your Input Stays on Device"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "入力データは端末内に"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "입력 내용은 기기에만 남습니다"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "輸入資料留在本機"
           }
         }
       }
@@ -23526,34 +23454,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "返回鍵盤"
-          }
-        }
-      }
-    },
-    "还没有学到的词" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No Learned Words Yet"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "学習した単語はまだありません"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "아직 학습한 단어 없음"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "還沒有學到的詞"
           }
         }
       }
@@ -25580,34 +25480,6 @@
         }
       }
     },
-    "试试其他词语。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Try another word."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "別の語を試してください。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "다른 단어로 검색해 보세요."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "試試其他詞語。"
-          }
-        }
-      }
-    },
     "选过 %lld 次" : {
       "localizations" : {
         "en" : {
@@ -25632,90 +25504,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選過 %lld 次"
-          }
-        }
-      }
-    },
-    "共 %lld 个。删除后键盘会在下次输入时同步更新。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld total. Deletions sync to the keyboard on next input."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全 %lld 件。削除は次の入力時にキーボードへ反映されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "총 %lld개. 삭제한 내용은 다음 입력 시 키보드에 반영됩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "共 %lld 個。刪除後鍵盤會在下次輸入時同步更新。"
-          }
-        }
-      }
-    },
-    "导出为文本" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Export as Text"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "テキストとして書き出し"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "텍스트로 내보내기"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "匯出為文字"
-          }
-        }
-      }
-    },
-    "文本每行为“词语 + Tab + 次数”，只保存在本机。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Each line is \"word + Tab + count\". Stored only on this device."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "各行は「語 + Tab + 回数」形式です。このデバイスにのみ保存されます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "각 줄은 \"단어 + Tab + 횟수\" 형식이며 이 기기에만 저장됩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "文字每行為「詞語 + Tab + 次數」，只保存在本機。"
           }
         }
       }

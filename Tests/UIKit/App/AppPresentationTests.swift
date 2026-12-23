@@ -55,24 +55,22 @@ final class AppPresentationTests: XCTestCase {
         XCTAssertEqual(status.modelShortVersion, "4.2")
     }
 
-    func testUserDictionaryShowsLanguagesInUseOrHoldingEntries() {
-        typealias View = Vime.KeyboardUserDictionaryView
-        XCTAssertEqual(View.pages(japanese: false, japaneseEntries: false, chinese: true, chineseEntries: false), [.chinese],
-                       "Chinese-only input opens on its own dictionary")
-        XCTAssertEqual(View.pages(japanese: true, japaneseEntries: false, chinese: false, chineseEntries: true), [.japanese, .chinese],
-                       "Entries stay reachable after Chinese is turned off")
-        XCTAssertEqual(View.pages(japanese: true, japaneseEntries: false, chinese: true, chineseEntries: false), [.japanese, .chinese])
-        XCTAssertEqual(View.pages(japanese: false, japaneseEntries: false, chinese: false, chineseEntries: false), [.japanese])
-    }
-
-    func testLearnedWordsKeepAPageForALanguageTurnedOffWithRecords() throws {
-        typealias View = Vime.KeyboardLearnedWordsView
-        XCTAssertEqual(View.pages(japanese: true, japaneseRecords: false, chinese: false, chineseRecords: true,
-                                  korean: false, koreanRecords: false), [.japanese, .chinese])
-        XCTAssertEqual(View.pages(japanese: true, japaneseRecords: false, chinese: false, chineseRecords: false,
-                                  korean: false, koreanRecords: true), [.japanese, .korean])
-        XCTAssertEqual(View.pages(japanese: false, japaneseRecords: false, chinese: false, chineseRecords: false,
-                                  korean: false, koreanRecords: false), [.japanese])
+    func testWordLibraryShowsLanguagesInUseOrHoldingWords() throws {
+        typealias View = Vime.KeyboardWordLibraryView
+        func pages(_ japanese: Bool, _ japaneseWords: Bool, _ chinese: Bool, _ chineseWords: Bool,
+                   _ korean: Bool, _ koreanWords: Bool) -> [View.Language] {
+            View.pages(japanese: japanese, japaneseWords: japaneseWords, chinese: chinese, chineseWords: chineseWords,
+                       korean: korean, koreanWords: koreanWords)
+        }
+        XCTAssertEqual(pages(false, false, true, false, false, false), [.chinese])
+        XCTAssertEqual(pages(true, false, false, true, false, true), [.japanese, .chinese, .korean],
+                       "Words stay reachable after their language is turned off")
+        XCTAssertEqual(pages(false, false, false, false, false, false), [.japanese])
+        XCTAssertEqual(View.start([.japanese, .chinese], holding: [.japanese: false, .chinese: true]), .chinese)
+        XCTAssertEqual(View.start([.japanese, .chinese], holding: [:]), .japanese)
+        XCTAssertTrue(Vime.ChineseWordLibraryPage.isVimeDictionary(Data([0xEF, 0xBB, 0xBF] + Array("\n {".utf8))))
+        XCTAssertFalse(Vime.ChineseWordLibraryPage.isVimeDictionary(Data("你好\tni hao\n".utf8)))
+        XCTAssertFalse(Vime.ChineseWordLibraryPage.isVimeDictionary(Data([0x40, 0x15, 0, 0])))
         // The Chinese check looks for the database or waiting changes, without reading them.
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -93,7 +91,8 @@ final class AppPresentationTests: XCTestCase {
         XCTAssertEqual(summary.rankingValue, "已暂停")
         summary.status?.modelPaused = false; summary.status?.modelVersion = nil
         XCTAssertEqual(summary.rankingValue, "待加载")
-        summary.ranking = .engine
+        // The one switch turns off both.
+        summary.ranking = .engine; summary.chineseModel = false
         XCTAssertEqual(summary.rankingValue, "词典排序")
         // Korean alone has no ranking model, whatever the Chinese model setting says.
         var korean = Self.settingsSummary(status: Self.reportedStatus)
@@ -494,11 +493,11 @@ final class AppPresentationTests: XCTestCase {
                              ("设置-未检测", AnyView(Vime.KeyboardSettingsView(summary: Self.settingsSummary(status: nil)))),
                              ("设置-等待完全访问", AnyView(Vime.KeyboardSettingsView(summary: Self.settingsSummary(status: nil, added: true)))),
                              ("设置-运行正常", AnyView(Vime.KeyboardSettingsView(summary: Self.settingsSummary(status: Self.reportedStatus),
-                                 counts: .init(dictionary: 24, learned: 312)))),
+                                 counts: .init(dictionary: 34_512, learned: 312)))),
                              ("设置-运行正常-深色", AnyView(Vime.KeyboardSettingsView(summary: Self.settingsSummary(status: Self.reportedStatus),
-                                 counts: .init(dictionary: 24, learned: 312)).environment(\.colorScheme, .dark))),
+                                 counts: .init(dictionary: 34_512, learned: 312)).environment(\.colorScheme, .dark))),
                              ("设置-运行正常-大字", AnyView(Vime.KeyboardSettingsView(summary: Self.settingsSummary(status: Self.reportedStatus),
-                                 counts: .init(dictionary: 24, learned: 312)).environment(\.dynamicTypeSize, .accessibility1))),
+                                 counts: .init(dictionary: 34_512, learned: 312)).environment(\.dynamicTypeSize, .accessibility1))),
                              ("定制", AnyView(Vime.KeyboardSkinsView().environmentObject(Vime.AppRouter()))),
                              ("定制-大字", AnyView(Vime.KeyboardSkinsView().environmentObject(Vime.AppRouter()).environment(\.dynamicTypeSize, .accessibility1))),
                              ("定制-深色", AnyView(Vime.KeyboardSkinsView().environmentObject(Vime.AppRouter()).environment(\.colorScheme, .dark))),
@@ -515,7 +514,11 @@ final class AppPresentationTests: XCTestCase {
                              ("关于", AnyView(Vime.AboutVimeView())),
                              ("关于-大字", AnyView(Vime.AboutVimeView().environment(\.dynamicTypeSize, .accessibility1))),
                              ("许可详情", AnyView(Vime.LicenseDetailView(component: licenseComponent))),
-                             ("用户词典", AnyView(Vime.KeyboardUserDictionaryView())),
+                             ("词库-日语", AnyView(Vime.JapaneseWordLibraryPage().navigationTitle("词库"))),
+                             ("词库-中文", AnyView(Vime.ChineseWordLibraryPage().navigationTitle("词库"))),
+                             ("词库-中文-大字", AnyView(Vime.ChineseWordLibraryPage().environment(\.dynamicTypeSize, .accessibility1))),
+                             ("词库-韩语", AnyView(Vime.KoreanWordLibraryPage().navigationTitle("词库"))),
+                             ("输入法", AnyView(Vime.KeyboardInputMethodsView())),
                              ("手感与布局", AnyView(Vime.KeyboardFeedbackSettingsView().environmentObject(Vime.AppRouter()))),
                              ("手感与布局-大字", AnyView(Vime.KeyboardFeedbackSettingsView().environmentObject(Vime.AppRouter()).environment(\.dynamicTypeSize, .accessibility1))),
                              ("符号与括号", AnyView(Vime.KeyboardNumberSymbolsView())),

@@ -33,7 +33,7 @@
               "iOS text replacements and contact names",
               "Text replacements, and the names of your contacts (no phone numbers, email addresses or other details), that iOS provides to keyboards as a supplementary lexicon",
               "Offer them as conversion candidates",
-              "Used in memory only, never stored; turn off Use iOS Text Replacements in the app’s Settings › User Dictionary"
+              "Used in memory only, never stored; turn off Use iOS Text Replacements in the app’s Settings › Dictionary"
             ],
             [
               "Smart ranking and next-word suggestions",
@@ -189,7 +189,7 @@
     {
       "title": "6. Your Rights",
       "paragraphs": [
-        "6.1 **Access and correction**. You can view and change settings, the Japanese and Chinese user dictionaries, the words learned in each language and custom skins in the app; the Settings page shows how many words have been learned and how many dictionary entries you have.",
+        "6.1 **Access and correction**. You can view and change settings, the words you added, imported or use in each language's dictionary, and custom skins in the app; the Settings page shows how many words have been learned and how many words you added or imported.",
         "6.2 **Deletion**. You can delete local data as follows:",
         {
           "columns": [
@@ -199,11 +199,11 @@
           "rows": [
             [
               "Learning data",
-              "App: Settings › Learning & Privacy › Clear All Learning; it is cleared the next time the keyboard opens. In Settings › Learning & Privacy › Learned Words you can also delete words one by one or clear a single language"
+              "App: Settings › Learning & Privacy › Clear All Learning; it is cleared the next time the keyboard opens, along with imported words. In Settings › Dictionary you can also delete words one by one, or clear only the learned or imported words of a single language"
             ],
             [
               "User dictionary",
-              "App: Settings › User Dictionary, entry by entry on the Japanese or Chinese page"
+              "App: Settings › Dictionary › Added, entry by entry on the Japanese or Chinese page"
             ],
             [
               "Clipboard history",
