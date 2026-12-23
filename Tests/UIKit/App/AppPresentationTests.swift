@@ -55,22 +55,6 @@ final class AppPresentationTests: XCTestCase {
         XCTAssertEqual(status.modelShortVersion, "4.2")
     }
 
-    func testPreviewHoldDescribesTheTime() {
-        XCTAssertEqual(Vime.KeyboardFeedbackSettingsView.previewHoldDescription(0), String(localized: "松手即消失"))
-        XCTAssertEqual(Vime.KeyboardFeedbackSettingsView.previewHoldDescription(0.15), String(localized: "\(150) 毫秒"))
-    }
-
-    func testOpeningLanguagePickerShowsTheLanguageTheKeyboardOpensIn() {
-        // Korean was the opening language, then turned off: the keyboard opens in the first language on.
-        XCTAssertEqual(Vime.KeyboardInputMethodsView.opening(.korean, on: [.japanese, .chinese]), .japanese)
-        XCTAssertEqual(Vime.KeyboardInputMethodsView.opening(.japanese, on: [.chinese, .korean]), .chinese)
-        XCTAssertEqual(Vime.KeyboardInputMethodsView.opening(.korean, on: [.japanese, .korean]), .korean)
-        let preferences = KeyboardPreferences(defaults: UserDefaults(suiteName: "vime.test.openingLanguage.\(UUID().uuidString)")!)
-        preferences.koreanInputEnabled = false
-        preferences.store.set("korean", forKey: "vime.inputLanguage")
-        XCTAssertEqual(preferences.inputLanguage, Vime.KeyboardInputMethodsView.opening(.korean, on: [.japanese, .chinese]))
-    }
-
     func testUserDictionaryShowsLanguagesInUseOrHoldingEntries() {
         typealias View = Vime.KeyboardUserDictionaryView
         XCTAssertEqual(View.pages(japanese: false, japaneseEntries: false, chinese: true, chineseEntries: false), [.chinese],
@@ -518,11 +502,8 @@ final class AppPresentationTests: XCTestCase {
                              ("定制", AnyView(Vime.KeyboardSkinsView().environmentObject(Vime.AppRouter()))),
                              ("定制-大字", AnyView(Vime.KeyboardSkinsView().environmentObject(Vime.AppRouter()).environment(\.dynamicTypeSize, .accessibility1))),
                              ("定制-深色", AnyView(Vime.KeyboardSkinsView().environmentObject(Vime.AppRouter()).environment(\.colorScheme, .dark))),
+                             ("更多自定义选项", AnyView(Vime.KeyboardMoreOptionsView())),
                              ("转换与联想", AnyView(Vime.KeyboardInputSettingsView())),
-                             ("个性化", AnyView(Vime.PersonalizationSettingsView(spelling: .constant(false),
-                                 corrections: .constant(true), semantic: .constant(false)))),
-                             ("个性化-大字", AnyView(Vime.PersonalizationSettingsView(spelling: .constant(false),
-                                 corrections: .constant(false), semantic: .constant(false)).environment(\.dynamicTypeSize, .accessibility1))),
                              ("个性化统计", AnyView(Vime.PersonalizationStatsView())),
                              ("学习与隐私", AnyView(Vime.KeyboardDataPrivacyView())),
                              ("学习与隐私-大字", AnyView(Vime.KeyboardDataPrivacyView().environment(\.dynamicTypeSize, .accessibility1))),

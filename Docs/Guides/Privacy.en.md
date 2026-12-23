@@ -108,7 +108,7 @@ Vime is a multilingual keyboard for Japanese, Chinese, Korean and English provid
 | User dictionary | App: Settings › User Dictionary, entry by entry on the Japanese or Chinese page |
 | Clipboard history | App: Settings › Clipboard › Clear Clipboard History, or clear it from the keyboard's clipboard history (pinned items stay); delete pinned items in Settings › Clipboard › Pinned Items; turning off the clipboard feature deletes all history, pinned items included |
 | Custom skins | Delete them on the app's Customize page |
-| Custom fonts | Delete them in the app's Customize › Font |
+| Custom fonts | Delete them in the app's Customize › More Customization › Font |
 | All data | Delete the Vime app |
 
 6.3 **Withdrawing consent**. You can turn off the clipboard, smart ranking or next-word suggestions at any time, turn off Allow Full Access in iOS Settings, or remove the keyboard. **Turning off smart ranking or next-word suggestions does not delete existing learning data, and deleting dictionary entries does not delete existing learning data either**. Withdrawing consent does not affect processing that took place before.

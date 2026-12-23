@@ -428,18 +428,14 @@ final class KeyboardPresentationTests: XCTestCase {
         XCTAssertTrue(previews().isEmpty)
     }
 
-    func testPreviewHoldIsClampedAndReachesTheKeys() throws {
+    func testLetterKeysHoldTheirPreviewBriefly() throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "PreviewHold-\(UUID().uuidString)"))
         let prefs = KeyboardPreferences(defaults: defaults)
-        XCTAssertEqual(prefs.previewHold, 0, "unchanged for existing users")
-        prefs.previewHold = 2
-        XCTAssertEqual(prefs.previewHold, KeyboardPreferences.previewHoldRange.upperBound)
-        prefs.previewHold = -1
-        XCTAssertEqual(prefs.previewHold, 0)
-        prefs.previewHold = .nan
-        XCTAssertEqual(prefs.previewHold, 0)
-        prefs.previewHold = 0.15
-        XCTAssertEqual(prefs.snapshot.previewHold, 0.15)
+        prefs.previewHold = 0.3 // An earlier version's setting no longer counts.
+        let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 440, height: 350), session: KeyboardSession(), preferences: prefs)
+        defer { keyboard.stopInteractions() }
+        XCTAssertFalse(keyboard.letterKeys.isEmpty)
+        XCTAssertTrue(keyboard.letterKeys.allSatisfy { $0.previewHold == 0.07 })
     }
 
     func testSymbolTopSpacingInInputViewSurvivesReopenAndResize() throws {

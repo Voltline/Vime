@@ -38,18 +38,14 @@ final class KeyboardInputDetailTests: XCTestCase {
         XCTAssertEqual(actions, 4)
     }
 
-    func testSwipeSymbolsFollowTheJapaneseFullWidthSetting() throws {
+    func testSwipeSymbolsAreFullWidthWhateverAnEarlierVersionStored() throws {
         let preferences = try preferences()
+        preferences.japaneseFullWidthSymbols = false
+        preferences.chinesePunctuation = false
         let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 440, height: 350), session: KeyboardSession(),
                                     preferences: preferences)
         defer { keyboard.stopInteractions() }
         XCTAssertEqual(["b", "n", "g", "h", "z"].map { keyboard.swipeSymbol(for: $0) }, ["？", "！", "（", "）", "＠"])
-        preferences.japaneseFullWidthSymbols = false
-        XCTAssertEqual(["b", "n", "g", "h", "z"].map { keyboard.swipeSymbol(for: $0) }, ["?", "!", "(", ")", "@"])
-        // Chinese punctuation is a setting of its own.
-        preferences.japaneseFullWidthSymbols = true
-        preferences.chinesePunctuation = false
-        XCTAssertEqual(keyboard.swipeSymbol(for: "b"), "？")
     }
 
     /// An address field types ASCII however the language was chosen, as the

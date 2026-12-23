@@ -1635,24 +1635,17 @@ final class KeyboardFeatureTests: XCTestCase {
         XCTAssertTrue(keyboard.quickCandidateItems().isEmpty)
     }
 
-    func testBackspaceUndoSettingAppliesWhenTheKeyboardStarts() throws {
+    func testBackspaceNeverUndoesAConversionButTheChipDoes() throws {
         let preferences = KeyboardPreferences()
         let old = preferences.undoConversionOnBackspace
         defer { preferences.undoConversionOnBackspace = old }
+        // An earlier version's setting no longer counts.
         preferences.undoConversionOnBackspace = true
-        preferences.undoConversionOnBackspace = false
         let session = KeyboardSession()
         let (keyboard, _, text, window) = try fixture(session: session)
         defer { keyboard.stopInteractions(); window.isHidden = true }
-        XCTAssertFalse(session.undoesCommitOnBackspace, "A keyboard started with the option off never undoes a conversion")
         keyboard.reloadPreferences()
         XCTAssertFalse(session.undoesCommitOnBackspace)
-        preferences.undoConversionOnBackspace = true
-        keyboard.reloadPreferences()
-        XCTAssertTrue(session.undoesCommitOnBackspace)
-
-        preferences.undoConversionOnBackspace = false
-        keyboard.reloadPreferences()
 
         // After a conversion the next-word row starts with a chip that returns it to its reading.
         keyboard.apply(session.type("nihongo"))

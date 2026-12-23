@@ -1,7 +1,7 @@
 import VimeCore
 import SwiftUI
 
-/// Row on the 定制 page leading to the key layout editor.
+/// Row on the 更多自定义选项 page leading to the key layout editor.
 struct KeyboardKeyLayoutRow: View {
     @State private var customized = false
     var body: some View {

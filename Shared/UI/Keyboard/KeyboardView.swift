@@ -108,7 +108,6 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         settingsPanel?.enabledLanguages = enabledPrimaryLanguages
         settingsPanel?.showsInputLanguage = enabledPrimaryLanguages.count > 1 && followsInputLanguage
         session.updateIntelligence(ranking: next.candidateRanking, suggestionsEnabled: next.phraseSuggestions)
-        session.setUndoesCommitOnBackspace(next.undoConversionOnBackspace)
         session.setFullWidthSpace(next.fullWidthSpace)
         session.setLiveConversion(next.liveConversion)
         session.setJapanesePunctuation(next.japanesePunctuation)
@@ -122,7 +121,6 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         // A Chinese custom keyboard types full pinyin, whatever the Chinese layout.
         let customChinese = next.customKeyboard?.engine == .chinese && wantedPadStyle == nil
         session.setChineseLayout(customChinese ? .fullPinyin : next.chineseLayout, shuangpin: next.shuangpinScheme)
-        session.setCorrectionSpellingHints(next.correctionSpellingHints)
         session.setRadicalLookup(next.chineseRadicalLookup)
         session.setSpecialConversionFormats(date: next.chineseDateFormat, time: next.chineseTimeFormat)
         applyNeuralRetry()
@@ -134,9 +132,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             refresh()
         }
         if next.clipboardSuggestions != previous?.clipboardSuggestions { updateClipboardMonitoring() }
-        if next.nineKeyNumbers != previous?.nineKeyNumbers || next.prolongedKey != previous?.prolongedKey
-            || next.kanaLayout != previous?.kanaLayout || next.chinesePunctuation != previous?.chinesePunctuation
-            || next.japaneseFullWidthSymbols != previous?.japaneseFullWidthSymbols
+        if next.nineKeyNumbers != previous?.nineKeyNumbers || next.kanaLayout != previous?.kanaLayout
             || next.japanesePunctuation != previous?.japanesePunctuation
             || next.keyLayout != previous?.keyLayout
             || next.customKeyboard != previous?.customKeyboard
@@ -149,8 +145,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         if next.autoCapitalize != previous?.autoCapitalize { updateAutoCapitalization() }
         if next.textReplacements != previous?.textReplacements { applyTextReplacements() }
         else if next.englishCompletion != previous?.englishCompletion { refresh() }
-        if next.previews != previous?.previews || next.previewHold != previous?.previewHold {
-            for key in letterKeys { key.showsPreview = next.previews; key.previewHold = next.previewHold }
+        if next.previews != previous?.previews {
+            for key in letterKeys { key.showsPreview = next.previews }
         }
         if next.theme != previous?.theme || next.customSkinID != previous?.customSkinID || next.skinRevision != previous?.skinRevision { applyTheme() }
         if next.toolbarItems != previous?.toolbarItems || next.brandGearBadge != previous?.brandGearBadge { refresh() }
@@ -294,7 +290,6 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         configurePersonalization(session)
         session.setCandidatePresentationPreparation { KeyboardCandidateTextMetrics.prepare($0, first: $1) }
         session.updateIntelligence(ranking: preferences.candidateRanking, suggestionsEnabled: preferences.phraseSuggestions)
-        session.setUndoesCommitOnBackspace(preferences.undoConversionOnBackspace)
         session.setFullWidthSpace(preferences.fullWidthSpace)
         session.setPinyinLookupEnabled(preferences.pinyinLookupInJapanese)
         session.setKatakanaEnglishEnabled(preferences.katakanaEnglish)
@@ -304,7 +299,6 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         session.setChineseLanguageModel(preferences.chineseLanguageModel)
         session.setFuzzyPinyin(preferences.fuzzyPinyin)
         session.setChineseLayout(preferences.chineseLayout, shuangpin: preferences.shuangpinScheme)
-        session.setCorrectionSpellingHints(preferences.correctionSpellingHints)
         session.setRadicalLookup(preferences.chineseRadicalLookup)
         session.setSpecialConversionFormats(date: preferences.chineseDateFormat, time: preferences.chineseTimeFormat)
         session.setLiveConversion(preferences.liveConversion)
@@ -529,7 +523,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         }
     }
     var previewsEnabled: Bool { preferences.previews }
-    var previewHold: TimeInterval { preferences.previewHold }
+    /// How long a key preview stays after the finger lifts.
+    var previewHold: TimeInterval { 0.07 }
     let haptics = KeyboardHaptics()
     let header = UIView()
     let candidateScroll = KeyboardCandidateScrollView()

@@ -242,7 +242,7 @@ struct ChineseLearnedWordsList: View {
             }
             Button("取消", role: .cancel) {}
         } message: {
-            Text("下次打开键盘时清空拼音输入学到的词语偏好，此操作无法撤销。日语学习、用户词典、剪贴板历史和皮肤不会删除。")
+            Text("下次打开键盘时清空拼音输入学到的词语偏好，导入的细胞词库和 Rime 词典也会一起清空，此操作无法撤销。日语学习、用户词典、剪贴板历史和皮肤不会删除。")
         }
         .task { await reload() }
         // The keyboard keeps learning in other apps; coming back shows it.

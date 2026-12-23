@@ -665,34 +665,6 @@
         }
       }
     },
-    "%lld 毫秒" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld ms"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld ミリ秒"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lldms"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 毫秒"
-          }
-        }
-      }
-    },
     "%lld 项" : {
       "localizations" : {
         "en" : {
@@ -1665,62 +1637,6 @@
         }
       }
     },
-    "上滑输入中文标点" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Swipe Up for Chinese Punctuation"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上スワイプで中国語の句読点"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "위로 쓸어 중국어 문장부호 입력"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上滑輸入中文標點"
-          }
-        }
-      }
-    },
-    "上滑输入全角符号" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Swipe Up for Full-Width Symbols"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上スワイプで全角記号"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "위로 쓸어 전각 기호 입력"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上滑輸入全形符號"
-          }
-        }
-      }
-    },
     "下一个字" : {
       "localizations" : {
         "en" : {
@@ -1945,87 +1861,59 @@
         }
       }
     },
-    "下次打开键盘时清空拼音输入学到的词语偏好，此操作无法撤销。日语学习、用户词典、剪贴板历史和皮肤不会删除。" : {
+    "下次打开键盘时清空拼音输入学到的词语偏好，导入的细胞词库和 Rime 词典也会一起清空，此操作无法撤销。日语学习、用户词典、剪贴板历史和皮肤不会删除。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The next time the keyboard opens, it clears the word preferences learned from pinyin input. This can't be undone. Japanese learning, the user dictionary, clipboard history and skins are not deleted."
+            "value" : "The next time the keyboard opens, it clears the word preferences learned from pinyin input. Imported cell dictionaries and Rime dictionaries are cleared too. This can't be undone. Japanese learning, the user dictionary, clipboard history and skins are not deleted."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "次にキーボードを開いたときに、ピンイン入力で学習した語の好みを消去します。この操作は取り消せません。日本語の学習、ユーザ辞書、クリップボード履歴、スキンは削除されません。"
+            "value" : "次にキーボードを開いたときに、ピンイン入力で学習した語の好みを消去します。読み込んだセル辞書と Rime 辞書も消去されます。この操作は取り消せません。日本語の学習、ユーザ辞書、クリップボード履歴、スキンは削除されません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "다음에 키보드를 열 때 병음 입력으로 학습한 단어 선호를 지웁니다. 이 작업은 취소할 수 없습니다. 일본어 학습, 사용자 사전, 클립보드 기록과 스킨은 삭제되지 않습니다."
+            "value" : "다음에 키보드를 열 때 병음 입력으로 학습한 단어 선호를 지웁니다. 가져온 셀 사전과 Rime 사전도 함께 삭제됩니다. 이 작업은 취소할 수 없습니다. 일본어 학습, 사용자 사전, 클립보드 기록과 스킨은 삭제되지 않습니다."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下次打開鍵盤時清空拼音輸入學到的詞語偏好，此操作無法復原。日語學習、使用者詞典、剪貼簿記錄和外觀不會刪除。"
+            "value" : "下次打開鍵盤時清空拼音輸入學到的詞語偏好，匯入的細胞詞庫和 Rime 詞典也會一併清除，此操作無法復原。日語學習、使用者詞典、剪貼簿記錄和外觀不會刪除。"
           }
         }
       }
     },
-    "下次打开键盘时清空词语偏好和转换学习，此操作无法撤销。用户词典、剪贴板历史和皮肤不会删除。" : {
+    "下次打开键盘时清空词语偏好和转换学习，导入的细胞词库和 Rime 词典也会一起清空，此操作无法撤销。用户词典、剪贴板历史和皮肤不会删除。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Word preferences and conversion learning will be cleared the next time the keyboard opens. This can't be undone. The user dictionary, clipboard history and skins are not deleted."
+            "value" : "Word preferences and conversion learning will be cleared the next time the keyboard opens. Imported cell dictionaries and Rime dictionaries are cleared too. This can't be undone. The user dictionary, clipboard history and skins are not deleted."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "次にキーボードを開いたときに単語の傾向と変換の学習を消去します。この操作は取り消せません。ユーザ辞書・クリップボード履歴・スキンは削除されません。"
+            "value" : "次にキーボードを開いたときに単語の傾向と変換の学習を消去します。読み込んだセル辞書と Rime 辞書も消去されます。この操作は取り消せません。ユーザ辞書・クリップボード履歴・スキンは削除されません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "다음에 키보드를 열 때 단어 선호와 변환 학습 내용이 삭제됩니다. 이 작업은 실행 취소할 수 없습니다. 사용자 사전, 클립보드 기록 및 스킨은 삭제되지 않습니다."
+            "value" : "다음에 키보드를 열 때 단어 선호와 변환 학습 내용이 삭제됩니다. 가져온 셀 사전과 Rime 사전도 함께 삭제됩니다. 이 작업은 실행 취소할 수 없습니다. 사용자 사전, 클립보드 기록 및 스킨은 삭제되지 않습니다."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "下次打開鍵盤時會清除詞語偏好和轉換學習，此操作無法復原。使用者辭典、剪貼簿歷史記錄和主題不會刪除。"
-          }
-        }
-      }
-    },
-    "下次打开键盘时生效" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Takes effect the next time the keyboard opens"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "次にキーボードを開いたときに反映されます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "다음에 키보드를 열 때 적용됩니다"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下次打開鍵盤時生效"
+            "value" : "下次打開鍵盤時會清除詞語偏好和轉換學習，匯入的細胞詞庫和 Rime 詞典也會一併清除，此操作無法復原。使用者辭典、剪貼簿歷史記錄和主題不會刪除。"
           }
         }
       }
@@ -3158,34 +3046,6 @@
         }
       }
     },
-    "使用位置" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use For"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使う場所"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "사용 위치"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用位置"
-          }
-        }
-      }
-    },
     "使用方式" : {
       "localizations" : {
         "en" : {
@@ -3438,34 +3298,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "修改一個原始檔，編譯為靜態函式庫；隨附的 darts-clone、UTF8-CPP 與 X11 聲明保留在下方"
-          }
-        }
-      }
-    },
-    "候选栏" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Candidate Bar"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "候補バー"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "후보 막대"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "候選列"
           }
         }
       }
@@ -4337,34 +4169,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "外來語英文"
-          }
-        }
-      }
-    },
-    "多次跳过同类纠错后，把它从第二位移到第三位" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "After you skip a kind of correction several times, moves it from second to third place"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "同じ種類の修正を何度か選ばないと、2 番目から 3 番目に下げます"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "같은 종류의 교정을 여러 번 건너뛰면 두 번째에서 세 번째로 옮깁니다"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "多次略過同類糾錯後，將它從第二位移到第三位"
           }
         }
       }
@@ -5853,34 +5657,6 @@
         }
       }
     },
-    "把可能感兴趣的词放到第五位，前四位不变，需要开启智能排序" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "For abbreviated pinyin, puts a word you may like in fifth place and leaves the first four alone. Requires Smart Ranking"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "省略ピンインの入力時、興味に合いそうな単語を 5 番目に表示します。上位 4 件は変わりません。スマート並べ替えが必要です"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "줄인 병음을 입력할 때 관심 있을 만한 단어를 다섯 번째에 표시합니다. 앞의 네 개는 바뀌지 않습니다. 스마트 순위를 켜야 합니다"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將可能感興趣的詞放到第五位，前四位不變，需要開啟智慧排序"
-          }
-        }
-      }
-    },
     "把设置和用户词典导出成一个文件，换机后恢复" : {
       "localizations" : {
         "en" : {
@@ -5989,34 +5765,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按住選擇膚色"
-          }
-        }
-      }
-    },
-    "按你的拼写习惯多找一些候选，需要开启智能排序" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Looks for more candidates that fit how you spell. Requires Smart Ranking"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "入力のくせに合わせて候補を多めに探します。スマート並べ替えが必要です"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "입력 습관에 맞춰 후보를 더 찾습니다. 스마트 순위를 켜야 합니다"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "依你的拼寫習慣多找一些候選字詞，需要開啟智慧排序"
           }
         }
       }
@@ -7785,34 +7533,6 @@
         }
       }
     },
-    "全部关闭" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn All Off"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "すべてオフにする"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "모두 끄기"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全部關閉"
-          }
-        }
-      }
-    },
     "全部词语" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8092,34 +7812,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其他相依項目"
-          }
-        }
-      }
-    },
-    "内存紧张时智能排序会暂停，点此重新启用" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smart ranking pauses when memory is low. Tap to turn it back on."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "メモリが不足するとスマート並べ替えは一時停止します。タップで再開します"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "메모리가 부족하면 스마트 정렬이 일시 중지됩니다. 탭하여 다시 켭니다"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "記憶體緊張時智慧排序會暫停，點此重新啟用"
           }
         }
       }
@@ -8404,34 +8096,6 @@
         }
       }
     },
-    "声音方案" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Key Sound"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "キー音のタイプ"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "키 소리"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "聲音方案"
-          }
-        }
-      }
-    },
     "开始" : {
       "localizations" : {
         "en" : {
@@ -8680,34 +8344,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "只影響貼了圖片的按鍵。語言切換鍵貼圖後仍會顯示地球標記。"
-          }
-        }
-      }
-    },
-    "只清除兴趣推荐累计的方向，词库、搭配和其他学习记录不受影响。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This clears only what interest-based suggestions have gathered. Dictionaries, word pairs and other learning stay."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "興味に合わせた提案のために蓄積した傾向だけを消去します。辞書、語の組み合わせ、そのほかの学習記録には影響しません。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "관심사 추천을 위해 쌓인 경향만 지웁니다. 사전, 단어 조합 및 다른 학습 기록에는 영향이 없습니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "只清除興趣推薦累計的方向，詞庫、搭配和其他學習記錄不受影響。"
           }
         }
       }
@@ -9633,34 +9269,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "剛剛使用過"
-          }
-        }
-      }
-    },
-    "刚转换完按退格回到读音" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete right after converting returns to the reading"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "変換直後に削除キーで読みに戻る"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "변환 직후 삭제 키로 읽기로 돌아갑니다"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "剛轉換完按退格回到讀音"
           }
         }
       }
@@ -10923,90 +10531,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清脆"
-          }
-        }
-      }
-    },
-    "清除" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "消去"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "지우기"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清除"
-          }
-        }
-      }
-    },
-    "清除兴趣方向" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear Interests"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "興味の傾向を消去"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "관심사 지우기"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清除興趣方向"
-          }
-        }
-      }
-    },
-    "清除兴趣方向？" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear interests?"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "興味の傾向を消去しますか？"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "관심사를 지울까요?"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清除興趣方向？"
           }
         }
       }
@@ -12697,34 +12221,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在單字後輸入句號和空格"
-          }
-        }
-      }
-    },
-    "在纠错候选上方标出改正后的拼音" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shows the corrected pinyin above correction candidates"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "修正候補の上に正しいピンインを表示"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "교정 후보 위에 고친 병음을 표시합니다"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在糾錯候選上方標出改正後的拼音"
           }
         }
       }
@@ -14436,34 +13932,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已新增 %lld 條。"
-          }
-        }
-      }
-    },
-    "已请求重试智能排序" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Smart Ranking Retry Requested"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "スマート並べ替えの再試行を要求しました"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "스마트 정렬 재시도를 요청함"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已請求重試智慧排序"
           }
         }
       }
@@ -17517,34 +16985,6 @@
         }
       }
     },
-    "显示长音键 ー" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show Long-Vowel Key ー"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "長音キー（ー）を表示"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "장음 키 ー 표시"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "顯示長音鍵 ー"
-          }
-        }
-      }
-    },
     "普通按键" : {
       "localizations" : {
         "en" : {
@@ -17709,6 +17149,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暫時無法連線 App Store，請稍後再試。"
+          }
+        }
+      }
+    },
+    "更多自定义选项" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More Customization"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その他のカスタマイズ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용자화 옵션 더 보기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更多自訂選項"
           }
         }
       }
@@ -17992,34 +17460,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本專案程式碼"
-          }
-        }
-      }
-    },
-    "松手即消失" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hide on Release"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "指を離すとすぐ消える"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "손을 떼면 바로 사라짐"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "放開即消失"
           }
         }
       }
@@ -21161,34 +20601,6 @@
         }
       }
     },
-    "纠错时显示正确拼音" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show Corrected Pinyin"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "修正時に正しいピンインを表示"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "교정 시 올바른 병음 표시"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "糾錯時顯示正確拼音"
-          }
-        }
-      }
-    },
     "纠错移到第三位" : {
       "localizations" : {
         "en" : {
@@ -24286,34 +23698,6 @@
         }
       }
     },
-    "退格撤销转换" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Backspace Undoes Conversion"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "削除キーで変換を取り消す"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "백스페이스로 변환 취소"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "退格撤銷轉換"
-          }
-        }
-      }
-    },
     "选中前移的原拼候选" : {
       "localizations" : {
         "en" : {
@@ -24534,34 +23918,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新轉換「%@」"
-          }
-        }
-      }
-    },
-    "重试智能排序" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retry Smart Ranking"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "スマート並べ替えを再試行"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "스마트 순위 다시 시도"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重試智慧排序"
           }
         }
       }
@@ -25551,34 +24907,6 @@
         }
       }
     },
-    "预览停留时间" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preview Duration"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ポップアップの表示時間"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "미리보기 표시 시간"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "預覽停留時間"
-          }
-        }
-      }
-    },
     "频道" : {
       "localizations" : {
         "en" : {
@@ -25860,58 +25188,58 @@
         }
       }
     },
-    "打开键盘时使用的语言；在键盘上，向上斜滑语言键可在已启用的语言间切换" : {
+    "在键盘上，向上斜滑语言键切换语言；下次打开键盘时沿用上次的语言" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Language used when the keyboard opens. Swipe diagonally up on the language key to switch among enabled languages."
+            "value" : "Swipe diagonally up on the language key to switch languages. The keyboard opens in the language you last used."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "キーボードを開いたときの言語です。言語キーを斜め上にスワイプすると、有効な言語を切り替えられます"
+            "value" : "言語キーを斜め上にスワイプすると言語を切り替えられます。次に開いたときは前回の言語になります"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "키보드를 열 때 사용하는 언어입니다. 언어 키를 대각선 위로 밀어 활성화된 언어 간에 전환할 수 있습니다."
+            "value" : "언어 키를 대각선 위로 밀어 언어를 전환합니다. 다음에 키보드를 열면 마지막으로 사용한 언어로 열립니다"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟鍵盤時使用的語言；在鍵盤上，向上斜滑語言鍵即可在已啟用的語言間切換"
+            "value" : "在鍵盤上，向上斜滑語言鍵切換語言；下次打開鍵盤時沿用上次的語言"
           }
         }
       }
     },
-    "打开键盘时使用的语言；在键盘上，向上滑动语言键即可在已启用的语言之间切换" : {
+    "在键盘上，向上滑动语言键切换语言；下次打开键盘时沿用上次的语言" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Language used when the keyboard opens. Swipe up on the language key to switch between enabled languages."
+            "value" : "Swipe up on the language key to switch languages. The keyboard opens in the language you last used."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "キーボードを開いたときの言語です。言語キーを上にスワイプすると、有効な言語を切り替えられます"
+            "value" : "言語キーを上にスワイプすると言語を切り替えられます。次に開いたときは前回の言語になります"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "키보드를 열 때 사용하는 언어입니다. 언어 키를 위로 밀어 활성화된 언어 간에 전환할 수 있습니다."
+            "value" : "언어 키를 위로 밀어 언어를 전환합니다. 다음에 키보드를 열면 마지막으로 사용한 언어로 열립니다"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "開啟鍵盤時使用的語言；在鍵盤上，向上滑動語言鍵即可在已啟用的語言之間切換"
+            "value" : "在鍵盤上，向上滑動語言鍵切換語言；下次打開鍵盤時沿用上次的語言"
           }
         }
       }
@@ -26420,30 +25748,30 @@
         }
       }
     },
-    "拼写、纠错和兴趣" : {
+    "按你的拼写习惯和兴趣调整候选，需要允许完全访问" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spelling, corrections and interests"
+            "value" : "Adapts candidates to how you spell and what interests you. Requires Allow Full Access"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "入力方法、修正、興味"
+            "value" : "入力のくせや興味に合わせて候補を調整します。フルアクセスの許可が必要です"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "입력 습관, 교정, 관심사"
+            "value" : "입력 습관과 관심사에 맞춰 후보를 조정합니다. 전체 접근 허용이 필요합니다"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "拼寫、糾錯和興趣"
+            "value" : "依你的拼寫習慣和興趣調整候選，需要允許完整取用"
           }
         }
       }
@@ -27116,34 +26444,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "需要允許鍵盤完整取用"
-          }
-        }
-      }
-    },
-    "需要允许键盘完全访问。更改在重新打开键盘后生效，关闭后仍保留已有的学习记录。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Requires Allow Full Access. Changes apply after you reopen the keyboard. Turning options off keeps what Vime has learned."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "キーボードのフルアクセスが必要です。変更はキーボードを開き直すと反映されます。オフにしても学習記録は残ります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "키보드에 전체 접근을 허용해야 합니다. 변경 사항은 키보드를 다시 열면 적용됩니다. 옵션을 꺼도 기존 학습 기록은 유지됩니다."
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "需要允許鍵盤完整取用。變更會在重新打開鍵盤後生效，關閉後仍保留已有的學習記錄。"
           }
         }
       }
