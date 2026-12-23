@@ -172,6 +172,21 @@ final class KeyboardSkinTests: XCTestCase {
                        "A decorated language key keeps its globe")
     }
 
+    func testASkinWhoseFileIsGoneCanStillBeRemoved() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = KeyboardSkinStore(directory: directory)
+        var kept = KeyboardSkinDocument(), lost = KeyboardSkinDocument()
+        kept.id = UUID().uuidString; lost.id = UUID().uuidString
+        try store.save(kept); try store.save(lost)
+        try FileManager.default.removeItem(at: XCTUnwrap(store.file(lost.id)))
+        try store.remove(lost.id)
+        XCTAssertEqual(store.summaries().map(\.id), [kept.id])
+        try store.remove(kept.id)
+        XCTAssertTrue(store.summaries().isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: try XCTUnwrap(store.file(kept.id)).path))
+    }
+
     func testSelectedSkinReloadsAndRendersKeyboard() throws {
         var document = KeyboardSkinDocument(); document.style.pattern = "diamonds"
         // Optional local fixture for visual review; not shipped with the App.
