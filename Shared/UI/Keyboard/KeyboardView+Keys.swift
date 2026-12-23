@@ -284,7 +284,7 @@ extension KeyboardView {
                     // computer keyboard; the row then lays out like the one with ー.
                     lettersRowHasProlongedKey = true
                     row.append(shuangpinSemicolonKey())
-                } else if letters == "asdfghjkl", preferences.prolongedKey, let prolongedInput = session.inputTraits.prolongedInput {
+                } else if letters == "asdfghjkl", let prolongedInput = session.inputTraits.prolongedInput {
                     lettersRowHasProlongedKey = true
                     let prolonged = key(prolongedInput) { [weak self] in
                         guard let self else { return }

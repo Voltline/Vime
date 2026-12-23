@@ -36,7 +36,7 @@ Vime is a multilingual keyboard for Japanese, Chinese, Korean and English provid
 | Feature | Information handled | Purpose | Storage and retention |
 | --- | --- | --- | --- |
 | Typing and conversion | The keys, kana and pinyin you type; part of the text around the cursor that the host app provides to keyboards through iOS | Generate conversion candidates, corrections and segmented conversion | Processed in memory only; not stored separately |
-| iOS text replacements and contact names | Text replacements, and the names of your contacts (no phone numbers, email addresses or other details), that iOS provides to keyboards as a supplementary lexicon | Offer them as conversion candidates | Used in memory only, never stored; turn off Use iOS Text Replacements in the app’s Settings › User Dictionary |
+| iOS text replacements and contact names | Text replacements, and the names of your contacts (no phone numbers, email addresses or other details), that iOS provides to keyboards as a supplementary lexicon | Offer them as conversion candidates | Used in memory only, never stored; turn off Use iOS Text Replacements in the app’s Settings › Dictionary |
 | Smart ranking and next-word suggestions | The text before the cursor in the current sentence, and candidate words | Let the on-device language model order candidates and suggest following words | Processed in memory only; not stored separately |
 | Chinese sentence generation | The message you just sent from the same text field (at most its last 64 characters) | When nothing precedes the cursor at the start of a new message, give the on-device language model context for generating whole sentences | Kept in memory only; discarded when the keyboard closes, when you switch text fields, or after 10 minutes; never stored or learned from |
 | Personal learning (Japanese) | Words and readings you confirm, how often and when; preceding text is kept only as hashes | Rank the words you use often higher | On this device; up to 2,048 preference records and 8,192 conversion records, kept until you clear them or delete the app |
@@ -98,17 +98,17 @@ Vime is a multilingual keyboard for Japanese, Chinese, Korean and English provid
 
 ## 6. Your Rights
 
-6.1 **Access and correction**. You can view and change settings, the Japanese and Chinese user dictionaries, the words learned in each language and custom skins in the app; the Settings page shows how many words have been learned and how many dictionary entries you have.
+6.1 **Access and correction**. You can view and change settings, the words you added, imported or use in each language's dictionary, and custom skins in the app; the Settings page shows how many words have been learned and how many words you added or imported.
 
 6.2 **Deletion**. You can delete local data as follows:
 
 | Data | How to delete |
 | --- | --- |
-| Learning data | App: Settings › Learning & Privacy › Clear All Learning; it is cleared the next time the keyboard opens. In Settings › Learning & Privacy › Learned Words you can also delete words one by one or clear a single language |
-| User dictionary | App: Settings › User Dictionary, entry by entry on the Japanese or Chinese page |
+| Learning data | App: Settings › Learning & Privacy › Clear All Learning; it is cleared the next time the keyboard opens, along with imported words. In Settings › Dictionary you can also delete words one by one, or clear only the learned or imported words of a single language |
+| User dictionary | App: Settings › Dictionary › Added, entry by entry on the Japanese or Chinese page |
 | Clipboard history | App: Settings › Clipboard › Clear Clipboard History, or clear it from the keyboard's clipboard history (pinned items stay); delete pinned items in Settings › Clipboard › Pinned Items; turning off the clipboard feature deletes all history, pinned items included |
 | Custom skins | Delete them on the app's Customize page |
-| Custom fonts | Delete them in the app's Customize › Font |
+| Custom fonts | Delete them in the app's Customize › More Customization › Font |
 | All data | Delete the Vime app |
 
 6.3 **Withdrawing consent**. You can turn off the clipboard, smart ranking or next-word suggestions at any time, turn off Allow Full Access in iOS Settings, or remove the keyboard. **Turning off smart ranking or next-word suggestions does not delete existing learning data, and deleting dictionary entries does not delete existing learning data either**. Withdrawing consent does not affect processing that took place before.

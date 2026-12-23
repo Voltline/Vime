@@ -5,7 +5,7 @@ import AppIntents
 enum DictionaryIntentLanguage: String, AppEnum {
     case japanese, chinese
 
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "用户词典"
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "词库"
     static let caseDisplayRepresentations: [Self: DisplayRepresentation] = [
         .japanese: "日语",
         .chinese: "中文",
@@ -16,8 +16,8 @@ enum DictionaryIntentLanguage: String, AppEnum {
 /// dictionary without opening the app. The keyboard picks it up through the
 /// dictionary's shared revision, as it does for words added in the app.
 struct AddDictionaryWordIntent: AppIntent {
-    static let title: LocalizedStringResource = "添加到 Vime 用户词典"
-    static let description = IntentDescription("把一个词语和它的读音加入 Vime 的日语或中文用户词典。日语读音填假名或罗马字，中文填拼音。")
+    static let title: LocalizedStringResource = "添加到 Vime 词库"
+    static let description = IntentDescription("把一个词语和它的读音加入 Vime 的日语或中文词库。日语读音填假名或罗马字，中文填拼音。")
     static let openAppWhenRun = false
 
     @Parameter(title: "词典", default: .japanese)

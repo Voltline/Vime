@@ -19,6 +19,12 @@ struct KeyboardClipboardSettingsView: View {
 
     var body: some View {
         AppSettingsPage {
+            AppSettingsActionGroup {
+                AppPageHeader(icon: .symbol("doc.on.clipboard"), tint: .gray, title: "剪贴板",
+                              detail: "复制的文字会出现在候选栏，点一下就能输入。只保存在本机。")
+                    .padding(.horizontal, 16).padding(.vertical, 10)
+            }
+
             VStack(alignment: .leading, spacing: 10) {
                 AppSettingsActionGroup {
                     Toggle("自动读取剪贴板", isOn: Binding(get: { enabled }, set: { value in
@@ -27,7 +33,7 @@ struct KeyboardClipboardSettingsView: View {
                     .padding(16)
                     .accessibilityIdentifier("vime.settings.clipboard.enabled")
                 }
-                Text("复制的文字会出现在候选栏，点击即可输入。仅在键盘显示时读取，相邻相同内容不重复提示。")
+                Text("仅在键盘显示时读取，相邻相同内容不重复提示。")
                     .font(.footnote).foregroundStyle(.secondary).lineSpacing(4)
                     .padding(.horizontal, 4)
             }
@@ -50,7 +56,7 @@ struct KeyboardClipboardSettingsView: View {
                     .disabled(historyCount == 0)
                     .accessibilityIdentifier("vime.settings.clipboard.clear")
                 }
-                Text(historyError ?? String(localized: "历史仅在本机保留 24 小时，不上传；固定的条目不会过期，清空历史时保留。关闭此功能会删除全部记录，包括固定的条目。"))
+                Text(historyError ?? String(localized: "历史保留 24 小时；固定的条目不会过期，清空历史时保留。关闭此功能会删除全部记录，包括固定的条目。"))
                     .font(.footnote).foregroundStyle(.secondary).lineSpacing(4).padding(.horizontal, 4)
             }
 

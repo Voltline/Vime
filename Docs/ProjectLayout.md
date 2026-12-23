@@ -8,7 +8,7 @@ Vime 使用一个 Xcode 工程构建 iOS 主 App 和系统键盘扩展，共享 
 | `Vime/Home` | 使用系统键盘的试打首页与启用指南 |
 | `Vime/About` | 关于、隐私政策、开源许可目录和详情 |
 | `Vime/Resources` | App 专用的隐私政策及分组件许可原文 |
-| `Vime/Settings` | 设置、皮肤、字体、高度、键位、用户词典、学到的词、剪贴板固定条目和设置备份 |
+| `Vime/Settings` | 设置、皮肤、字体、高度、键位、词库、剪贴板固定条目和设置备份 |
 | `Vime/Tips` | 赞助开发（App 内购买） |
 | `Vime/Testing` | 使用系统键盘的试打与扩展诊断页面 |
 | `Keyboard` | 系统键盘扩展入口及宿主接入 |

@@ -56,7 +56,7 @@ final class AppPadLayoutUITests: XCTestCase {
             back(app)
             open(app, "vime.settings.privacy")
             capture(app, "Privacy overview \(label)")
-            for (id, name) in [("vime.privacy.clipboard", "Clipboard"), ("vime.privacy.dictionary", "Dictionary"),
+            for (id, name) in [("vime.privacy.clipboard", "Clipboard"),
                                ("vime.privacy.policy", "Privacy policy")] {
                 open(app, id)
                 capture(app, "\(name) \(label)")

@@ -32,7 +32,6 @@ struct KeyboardInputMethodsView: View {
     @AppStorage private var chineseLayout: String
     @AppStorage private var shuangpinScheme: String
     @AppStorage private var taiwanTraditional: Bool
-    @AppStorage private var inputLanguage: KeyboardInputLanguage
     private let chineseAvailable: Bool
 
     init(chineseAvailable: Bool = RimeEngine.bundledData != nil) {
@@ -45,7 +44,6 @@ struct KeyboardInputMethodsView: View {
         _chineseLayout = AppStorage(wrappedValue: prefs.chineseLayout.rawValue, "vime.chineseLayout", store: store)
         _shuangpinScheme = AppStorage(wrappedValue: prefs.shuangpinScheme.rawValue, "vime.shuangpinScheme", store: store)
         _taiwanTraditional = AppStorage(wrappedValue: prefs.taiwanTraditional, "vime.taiwanTraditional", store: store)
-        _inputLanguage = AppStorage(wrappedValue: prefs.inputLanguage, "vime.inputLanguage", store: store)
         self.chineseAvailable = chineseAvailable
     }
 
@@ -61,20 +59,6 @@ struct KeyboardInputMethodsView: View {
         case .chinese: chineseOn
         case .korean: korean
         }
-    }
-
-    /// The language the keyboard opens in, as KeyboardPreferences reads it:
-    /// the stored one while it is on, else the first language on. The stored
-    /// value outlives turning its language off, and as a picker selection it
-    /// would match no row.
-    private var openingLanguage: Binding<KeyboardInputLanguage> {
-        Binding(get: {
-            let on: [KeyboardInputLanguage] = [japaneseOn ? .japanese : nil, chineseOn ? .chinese : nil, korean ? .korean : nil].compactMap { $0 }
-            return Self.opening(inputLanguage, on: on)
-        }, set: { inputLanguage = $0 })
-    }
-    static func opening(_ stored: KeyboardInputLanguage, on: [KeyboardInputLanguage]) -> KeyboardInputLanguage {
-        on.contains(stored) ? stored : on.first ?? .japanese
     }
 
     /// The last language on cannot be turned off.
@@ -114,6 +98,10 @@ struct KeyboardInputMethodsView: View {
     var body: some View {
         Form {
             Section {
+                AppPageHeader(icon: .symbol("globe"), tint: .cyan, title: "输入法",
+                              detail: "选择要用的语言，以及每种语言的键盘。下次打开键盘时生效。")
+            }
+            Section {
                 ForEach(languages) { language in
                     Button { toggle(language) } label: {
                         row(glyph: language.glyph, title: Text(language.title), detail: language.layouts, selected: isOn(language))
@@ -125,7 +113,14 @@ struct KeyboardInputMethodsView: View {
             } header: {
                 Text("语言")
             } footer: {
-                Text("至少保留一种语言；切换后，下次打开键盘时生效")
+                if enabledCount == 3 {
+                    Text("在键盘上，向上斜滑语言键切换语言；下次打开键盘时沿用上次的语言")
+                } else if enabledCount == 2 {
+                    Text("在键盘上，向上滑动语言键切换语言；下次打开键盘时沿用上次的语言")
+                } else {
+                    // Says why the only language on cannot be turned off.
+                    Text("至少保留一种语言")
+                }
             }
             if japaneseOn {
                 Section {
@@ -169,21 +164,6 @@ struct KeyboardInputMethodsView: View {
                     layoutRow(title: String(localized: "天地人"), detail: String(localized: "用ㅣ、ㆍ、ㅡ三笔拼出元音的十键键盘，连按辅音键切换"),
                               selected: koreanTenKey, identifier: "vime.settings.koreanLayout.tenKey") { koreanTenKey = true }
                 } header: { Text("韩语键盘") }
-            }
-            if enabledCount >= 2 {
-                Section {
-                    Picker("输入语言", selection: openingLanguage) {
-                        if japaneseOn { Text("日语").tag(KeyboardInputLanguage.japanese) }
-                        if chineseOn { Text("中文").tag(KeyboardInputLanguage.chinese) }
-                        if korean { Text("韩语").tag(KeyboardInputLanguage.korean) }
-                    }.accessibilityIdentifier("vime.settings.inputLanguage")
-                } footer: {
-                    if enabledCount == 3 {
-                        Text("打开键盘时使用的语言；在键盘上，向上斜滑语言键可在已启用的语言间切换")
-                    } else {
-                        Text("打开键盘时使用的语言；在键盘上，向上滑动语言键即可在已启用的语言之间切换")
-                    }
-                }
             }
         }
         .appReadableList()

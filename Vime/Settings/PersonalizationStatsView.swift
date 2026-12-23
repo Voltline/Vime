@@ -1,49 +1,8 @@
+#if DEBUG
 @_spi(Personalization) import VimeCore
 import SwiftUI
 
-/// Optional learning for Chinese input, one level below 转换与联想.
-struct PersonalizationSettingsView: View {
-    @Binding var spelling: Bool
-    @Binding var corrections: Bool
-    @Binding var semantic: Bool
-    @State private var confirmsClear = false
-
-    var body: some View {
-        Form {
-            Section {
-                Toggle(isOn: $spelling) { Text("学习简拼与混拼"); Text("按你的拼写习惯多找一些候选，需要开启智能排序") }
-                    .accessibilityIdentifier("vime.settings.personalization.spelling")
-                Toggle(isOn: $corrections) { Text("减少纠错干扰"); Text("多次跳过同类纠错后，把它从第二位移到第三位") }
-                    .accessibilityIdentifier("vime.settings.personalization.corrections")
-                Toggle(isOn: $semantic) { Text("按兴趣推荐简拼词"); Text("把可能感兴趣的词放到第五位，前四位不变，需要开启智能排序") }
-                    .accessibilityIdentifier("vime.settings.personalization.semantic")
-                Button("全部关闭") {
-                    spelling = false
-                    corrections = false
-                    semantic = false
-                }
-                .disabled(!spelling && !corrections && !semantic)
-                .accessibilityIdentifier("vime.settings.personalization.allOff")
-            } footer: {
-                Text("需要允许键盘完全访问。更改在重新打开键盘后生效，关闭后仍保留已有的学习记录。")
-            }
-            Section {
-                NavigationLink("个性化统计") { PersonalizationStatsView() }
-                    .accessibilityIdentifier("vime.settings.activeStatistics")
-                Button("清除兴趣方向", role: .destructive) { confirmsClear = true }
-                    .confirmationDialog("清除兴趣方向？", isPresented: $confirmsClear, titleVisibility: .visible) {
-                        Button("清除", role: .destructive) {
-                            ChineseInputSession.clearSemanticProfile(in: KeyboardPreferences().store)
-                        }
-                    } message: { Text("只清除兴趣推荐累计的方向，词库、搭配和其他学习记录不受影响。") }
-            }
-        }
-        .appReadableList()
-        .navigationTitle("个性化").navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-/// Running totals of what the options above did. Numbers only, no text.
+/// Running totals of what personalization did. Numbers only, no text.
 struct PersonalizationStatsView: View {
     @Environment(\.scenePhase) private var phase
     @State private var stats: PersonalizationMetrics?
@@ -126,3 +85,4 @@ struct PersonalizationStatsView: View {
         stats = group.flatMap { try? PersonalizationMetrics.read(directory: $0.appendingPathComponent(PersonalizationMetrics.folder)) }
     }
 }
+#endif
