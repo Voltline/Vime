@@ -163,8 +163,8 @@ nonisolated struct KeyboardSettingsCounts: Equatable, Sendable {
             }
             // Rime keeps learned and imported words together; an imported one
             // that was never chosen counts with the added words.
-            let requests = KeyboardPreferences().learningResetRequests
-            let words = try? ChineseLearnedWords.shared().words(resetPending: requests.isPending || requests.chinese.isPending)
+            let store = ChineseLearnedWords.shared()
+            let words = try? store.words(resetPending: store.isResetPending(KeyboardPreferences().learningResetRequests))
             let chinese = words.map { $0.count { $0.wasLearned } }
             let imported = words.map { $0.count { !$0.wasLearned } }
             let korean = KoreanPersonalLearningStore.shared.allWords().count
