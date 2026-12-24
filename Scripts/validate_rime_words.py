@@ -6,7 +6,8 @@
 Every entry is checked for:
 
   format       the word, one tab and its toneless pinyin, each syllable
-               lowercase and separated by one space, under a "## " section
+               lowercase and separated by one space, under a "## " section;
+               a third column, if any, is "yield"
   characters   two to MAX_WORD_LENGTH Chinese characters
   syllables    one known syllable per character
   readings     each syllable is a reading of its character in Unihan, or
@@ -85,8 +86,8 @@ def parse(path):
         if not line or line.startswith("#"):
             continue
         parts = line.split("\t")
-        if len(parts) != 2 or not SPELLING.match(parts[1]) or parts[0] != parts[0].strip():
-            problems.append((number, f"{line!r} needs the word, one tab and lowercase pinyin with single spaces"))
+        if len(parts) not in (2, 3) or parts[2:] not in ([], ["yield"]) or not SPELLING.match(parts[1]) or parts[0] != parts[0].strip():
+            problems.append((number, f"{line!r} needs the word, one tab and lowercase pinyin with single spaces, then at most a tab and yield"))
             continue
         if section is None:
             problems.append((number, f"{parts[0]} comes before the first '## ' section"))
