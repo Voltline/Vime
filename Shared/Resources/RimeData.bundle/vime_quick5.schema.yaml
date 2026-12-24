@@ -1,10 +1,10 @@
 __build_info:
   rime_version: vime
   timestamps:
-    default: 1797166006
+    default: 1798081145
     default.custom: 0
     vime_quick5.custom: 0
-    vime_quick5.schema: 1797166006
+    vime_quick5.schema: 1798081145
 engine:
   filters:
     - simplifier
