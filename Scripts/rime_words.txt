@@ -13,6 +13,7 @@
 一颗赛艇	yi ke sai ting
 一首凉凉送给你	yi shou liang liang song gei ni
 丁日	ding ri
+万字长文	wan zi chang wen
 丈育	zhang yu
 三克油	san ke you
 上馆子	shang guan zi
@@ -29,6 +30,7 @@
 丑逼	chou bi
 专楼	zhuan lou
 世界是个草台班子	shi jie shi ge cao tai ban zi
+东一榔头	dong yi lang tou
 东八区	dong ba qu
 东方明珠防御塔	dong fang ming zhu fang yu ta
 东百	dong bai
@@ -53,6 +55,7 @@
 买瓜	mai gua
 乱港	luan gang
 事儿妈	shi er ma
+事后诸葛	shi hou zhu ge
 二逼青年	er bi qing nian
 二逼青年欢乐多	er bi qing nian huan le duo
 云养猫	yun yang mao
@@ -66,13 +69,17 @@
 五二零	wu er ling
 五毛党	wu mao dang
 五蚂蚁	wu ma yi
+五迷三道	wu mi san dao
 亚美爹	ya mei die
 亚麻跌	ya ma die
 京爷	jing ye
 人工智障	ren gong zhi zhang
 人畜无害	ren chu wu hai
+人类幼崽	ren lei you zai
 人设崩了	ren she beng le
 人间清醒	ren jian qing xing
+仁者见仁	ren zhe jian ren
+仁者见仁智者见智	ren zhe jian ren zhi zhe jian zhi
 他喵的	ta miao de
 付费墙	fu fei qiang
 仨瓜俩枣	sa gua lia zao
@@ -82,6 +89,7 @@
 伪中国语	wei zhong guo yu
 伪人	wei ren
 低调奢华有内涵	di diao she hua you nei han
+体体面面	ti ti mian mian
 何意味	he yi wei
 佛波勒	fu bo lei
 佛系青年	fo xi qing nian
@@ -93,11 +101,14 @@
 你生我梦	ni sheng wo meng
 倒反天纲	dao fan tian gang
 倒血霉	dao xue mei
+倦怠感	juan dai gan
+假模假样	jia mu jia yang
 做工的	zuo gong de
 做恨	zuo hen
 做题家	zuo ti jia
 偷感	tou gan
 催殙	cui hun
+傻瓜化	sha gua hua
 元芳	yuan fang
 先审	xian shen
 先森	xian sen
@@ -106,6 +117,7 @@
 免疫风暴	mian yi feng bao
 全小将	quan xiao jiang
 全损音质	quan sun yin zhi
+全程无尿点	quan cheng wu niao dian
 公共知识分子	gong gong zhi shi fen zi
 公放	gong fang
 六边形战士	liu bian xing zhan shi
@@ -121,6 +133,7 @@
 出口成脏	chu kou cheng zang
 出坑	chu keng
 出毛	chu mao
+分享欲	fen xiang yu
 切图	qie tu
 删好友	shan hao you
 别价	bie jia
@@ -128,11 +141,14 @@
 刷弹幕	shua dan mu
 刷楼	shua lou
 刺挠	ci nao
+刻薄寡恩	ke bo gua en
 剁手	duo shou
 剃头的	ti tou de
+削尖脑袋	xue jian nao dai
 前三排	qian san pai
 力大砖飞	li da zhuan fei
 力工思维	li gong si wei
+劝人学医	quan ren xue yi
 加一秒	jia yi miao
 加塞	jia sai
 加更	jia geng
@@ -140,8 +156,11 @@
 动次	dong ci
 勾八	gou ba
 化骨水	hua gu shui
+十动然拒	shi dong ran ju
+千字长文	qian zi chang wen
 半糖	ban tang
 华子	hua zi
+单车变摩托	dan che bian mo tuo
 南山必胜客	nan shan bi sheng ke
 南梁	nan liang
 占楼	zhan lou
@@ -151,6 +170,7 @@
 卷生卷死	juan sheng juan si
 厚礼蟹	hou li xie
 厚米	hou mi
+原地起飞	yuan di qi fei
 又双叒叕	you shuang ruo zhuo
 双向奔赴	shuang xiang ben fu
 双商	shuang shang
@@ -173,6 +193,8 @@
 口癖	kou pi
 口胡	kou hu
 叫兽	jiao shou
+叫好叫座	jiao hao jiao zuo
+叫得上名字	jiao de shang ming zi
 叮咚鸡	ding dong ji
 台毒	tai du
 叶克膜	ye ke mo
@@ -181,15 +203,19 @@
 吃国家饭	chi guo jia fan
 吃席	chi xi
 吃枣药丸	chi zao yao wan
+吃糠咽菜	chi kang yan cai
 吃藕	chi ou
 吉列的豆蒸	ji lie de dou zheng
+吊起来打	diao qi lai da
 吊针	diao zhen
 同夫	tong fu
 同妻	tong qi
 同婚	tong hun
+吐槽归吐槽	tu cao gui tu cao
 吓尿	xia niao
 吓晕	xia yun
 吗喽	ma lou
+听个响	ting ge xiang
 吹爆	chui bao
 呕泥酱	ou ni jiang
 呛声	qiang sheng
@@ -204,6 +230,7 @@
 哈拉少	ha la shao
 哈集美	ha ji mei
 哎一古	ai yi gu
+哐当哐当	kuang dang kuang dang
 哟西	yo xi
 哦凑	o cou
 哦吼	o hou
@@ -213,6 +240,7 @@
 哭死	ku si
 唱跳	chang tiao
 啤酒烧烤	pi jiu shao kao
+啥啥啥	sha sha sha
 啾咪	jiu mi
 喂狗	wei gou
 喝大	he da
@@ -221,6 +249,7 @@
 嗝屁了	ge pi le
 嗝屁着凉	ge pi zhao liang
 嘉欣	jia xin
+嘚瑟	de se
 嘤嘤怪	ying ying guai
 嘴替	zui ti
 嘴贫	zui pin
@@ -232,6 +261,8 @@
 囧途	jiong tu
 国际友好手势	guo ji you hao shou shi
 国际脸	guo ji lian
+图一乐	tu yi le
+图个乐	tu ge le
 图源	tu yuan
 圆头耄耋	yuan tou mao die
 土味	tu wei
@@ -240,8 +271,11 @@
 土逼	tu bi
 圣母婊	sheng mu biao
 地图开疆	di tu kai jiang
+地狱难度	di yu nan du
 地狱黑	di yu hei
 坑货	keng huo
+坚船利炮	jian chuan li pao
+坟头蹦迪	fen tou beng di
 坡县	po xian
 垃圾佬	la ji lao
 基情四射	ji qing si she
@@ -254,11 +288,13 @@
 壮话	zhuang hua
 大体老师	da ti lao shi
 大奔	da ben
+大奸大恶	da jian da e
 大小周	da xiao zhou
 大差不差	da cha bu cha
 大撒币	da sa bi
 大果	da guo
 大清亡了	da qing wang le
+大耳刮子	da er gua zi
 大聪明	da cong ming
 大脖子病	da bo zi bing
 大舌音	da she yin
@@ -270,6 +306,7 @@
 天菜	tian cai
 天选	tian xuan
 天选打工人	tian xuan da gong ren
+失重感	shi zhong gan
 头秃	tou tu
 头铁	tou tie
 夹子音	jia zi yin
@@ -284,6 +321,7 @@
 好嘞	hao lei
 好果子	hao guo zi
 好白菜都让猪拱了	hao bai cai dou rang zhu gong le
+妄加评论	wang jia ping lun
 妈你个逼	ma ni ge bi
 妈卖批	ma mai pi
 妈的智障	ma de zhi zhang
@@ -300,11 +338,19 @@
 孙割	sun ge
 孩砸	hai za
 孩纸	hai zhi
+孰轻孰重	shu qing shu zhong
+孰高孰低	shu gao shu di
+安排得明明白白	an pai de ming ming bai bai
+安稳觉	an wen jiao
+完犊子	wan du zi
 宕机	dang ji
+官博	guan bo
 官图	guan tu
+定个小目标	ding ge xiao mu biao
 宝子	bao zi
 宝子们	bao zi men
 家里蹲大学	jia li dun da xue
+宿命感	su ming gan
 密恐	mi kong
 寒门贵子	han men gui zi
 对喷	dui pen
@@ -312,6 +358,7 @@
 小丫头片子	xiao ya tou pian zi
 小孩哥	xiao hai ge
 小日本儿	xiao ri ben er
+小破球	xiao po qiu
 小米高考	xiao mi gao kao
 小粉红	xiao fen hong
 小蓝	xiao lan
@@ -344,6 +391,7 @@
 川话	chuan hua
 川黑	chuan hei
 左人	zuo ren
+左右横跳	zuo you heng tiao
 左壬	zuo ren
 巨佬	ju lao
 巨硬	ju ying
@@ -356,6 +404,7 @@
 带薪摸鱼	dai xin mo yu
 帽子叔叔	mao zi shu shu
 干巴得	gan ba dei
+并夕夕	bing xi xi
 广子	guang zi
 店无书砸	dian wu shu za
 开封菜	kai feng cai
@@ -363,14 +412,18 @@
 开放获取	kai fang huo qu
 开盒	kai he
 开车的	kai che de
+弯弯绕	wan wan rao
 弱弱地问	ruo ruo de wen
 弹舌音	tan she yin
+强行洗白	qiang xing xi bai
 形婚	xing hun
 形式婚姻	xing shi hun yin
+往死里整	wang si li zheng
 微短剧	wei duan ju
 德三	de san
 德国佬	de guo lao
 德棍	de gun
+心气儿	xin qi er
 忧郁的台湾乌龟	you yu de tai wan wu gui
 怂货	song huo
 怂逼	song bi
@@ -384,9 +437,12 @@
 恋综	lian zong
 恰烂钱	qia lan qian
 恰饭	qia fan
+恶意满满	e yi man man
 恶趣味	e qu wei
 悲报	bei bao
+慌得一批	huang de yi pi
 慕洋犬	mu yang quan
+慢一拍	man yi pai
 懂帝	dong di
 懂王	dong wang
 成神	cheng shen
@@ -395,11 +451,14 @@
 战略忽悠局	zhan lve hu you ju
 截胡	jie hu
 戳肺管子	chuo fei guan zi
+戾气重	li qi zhong
 手抽	shou chou
 手撕	shou si
 手气王	shou qi wang
+打个预防针	da ge yu fang zhen
 打吊针	da diao zhen
 打工魂	da gong hun
+打得满地找牙	da de man di zhao ya
 打手铳	da shou chong
 打胶	da jiao
 打虎拍蝇	da hu pai ying
@@ -407,7 +466,9 @@
 抖内	dou nei
 抖友	dou you
 抛瓦	pao wa
+抠抠搜搜	kou kou sou sou
 抠搜	kou sou
+抢破头	qiang po tou
 抬头不见低头见	tai tou bu jian di tou jian
 拆腻子	chai ni zi
 拆那	chai na
@@ -419,13 +480,21 @@
 拼手气	pin shou qi
 挂逼	gua bi
 指头缝	zhi tou feng
+按在地上打	an zai di shang da
+挑事儿	tiao shi er
 挨宰	ai zai
 挨训	ai xun
 捉鸡	zhuo ji
+捋一捋	lv yi lv
 捞女	lao nv
+换个角度想想	huan ge jiao du xiang xiang
 捧油	peng you
+掘地三尺	jue di san chi
 推友	tui you
+提一嘴	ti yi zui
 提拉	ti la
+插一嘴	cha yi zui
+搞个大新闻	gao ge da xin wen
 搞事	gao shi
 搞出人命	gao chu ren ming
 搞心态	gao xin tai
@@ -434,23 +503,33 @@
 摸鱼人	mo yu ren
 撒币	sa bi
 撒浪嘿呦	sa lang hei you
+撒糖	sa tang
 撒花	sa hua
+撞南墙	zhuang nan qiang
+撞得头破血流	zhuang de tou po xue liu
 播主	bo zhu
 播单	bo dan
 操你妈逼	cao ni ma bi
 擦脸油	ca lian you
+改得面目全非	gai de mian mu quan fei
 改花刀	gai hua dao
 攻城狮	gong cheng shi
 放价	fang jia
+整明白	zheng ming bai
 整活儿	zheng huo er
 文爱	wen ai
 断子绝孙脚	duan zi jue sun jiao
+断联	duan lian
 新二代	xin er dai
 新王	xin wang
 新质生产力	xin zhi sheng chan li
 旅游搭子	lv you da zi
+无人在意	wu ren zai yi
+无尿点	wu niao dian
 无言独上枝头	wu yan du shang zhi tou
+无语凝噎	wu yu ning ye
 无限制格斗大赛	wu xian zhi ge dou da sai
+无险可守	wu xian ke shou
 无马	wu ma
 日后再说	ri hou zai shuo
 早八人	zao ba ren
@@ -463,7 +542,9 @@
 普信女	pu xin nv
 普信男	pu xin nan
 智商捉急	zhi shang zhuo ji
+智商碾压	zhi shang nian ya
 智熄	zhi xi
+智者见智	zhi zhe jian zhi
 暴富	bao fu
 暴恐	bao kong
 暴走族	bao zou zu
@@ -482,6 +563,7 @@
 杠铃般的笑声	gang ling ban de xiao sheng
 果蛆	guo qu
 柴柴	chai chai
+样子货	yang zi huo
 核平	he ping
 桌饺	zhuo jiao
 梆梆硬	bang bang ying
@@ -491,6 +573,7 @@
 樱花妹	ying hua mei
 欠打	qian da
 次奥	ci ao
+欢脱	huan tuo
 欧了	ou le
 欧气	ou qi
 歌基	ge ji
@@ -503,11 +586,14 @@
 比烂主义	bi lan zhu yi
 毕业即失业	bi ye ji shi ye
 毛妹	mao mei
+毛线关系	mao xian guan xi
 民科	min ke
 民间科学家	min jian ke xue jia
 氛围组	fen wei zu
 水群	shui qun
 求心理阴影面积	qiu xin li yin ying mian ji
+求锤得锤	qiu chui de chui
+汇成一句话	hui cheng yi ju hua
 江湖字体	jiang hu zi ti
 沃兹基硕德	wo zi ji shuo de
 沉降东	chen jiang dong
@@ -542,6 +628,7 @@
 滚远点儿	gun yuan dian er
 满屏	man ping
 漂亮国	piao liang guo
+漫迷	man mi
 漱嘴	shu zui
 火星帖	huo xing tie
 火遍	huo bian
@@ -550,7 +637,9 @@
 炫腹	xuan fu
 炮机	pao ji
 炮王	pao wang
+炸毛	zha mao
 烂剧	lan ju
+烈火烹油	lie huo peng you
 焚诀	fen jue
 熬夜党	ao ye dang
 爆肝	bao gan
@@ -583,6 +672,7 @@
 狗勾	gou gou
 狗头保命	gou tou bao ming
 狠人	hen ren
+狠劲儿	hen jin er
 狠狠安利	hen hen an li
 狼友	lang you
 猪瘾	zhu yin
@@ -591,11 +681,13 @@
 猴三儿	hou san er
 猴赛雷	hou sai lei
 玉玉	yu yu
+王二麻子	wang er ma zi
 王八犊子	wang ba du zi
 王德发	wang de fa
 玩心跳	wan xin tiao
 玩梗	wan geng
 玩闹	wan nao
+现学现卖	xian xue xian mai
 理中客	li zhong ke
 理化生	li hua sheng
 瑞思拜	rui si bai
@@ -626,6 +718,7 @@
 疯四	feng si
 疯狗病	feng gou bing
 病号儿	bing hao er
+病毒式传播	bing du shi chuan bo
 瘦猴	shou hou
 白人饭	bai ren fan
 白右	bai you
@@ -641,10 +734,12 @@
 盘他	pan ta
 盲选	mang xuan
 直女	zhi nv
+省心省事	sheng xin sheng shi
 省流	sheng liu
 看怎么说	kan zen me shuo
 看脸	kan lian
 看黄	kan huang
+睡大觉	shui da jiao
 瞌睡乔	ke shui qiao
 矮穷矬	ai qiong cuo
 石乐志	shi le zhi
@@ -662,14 +757,17 @@
 社交牛逼症	she jiao niu bi zheng
 社交货币	she jiao huo bi
 社会距离	she hui ju li
+社团招新	she tuan zhao xin
 社恐人	she kong ren
 社民	she min
 社牛	she niu
+祖坟冒青烟	zu fen mao qing yan
 神必	shen bi
 神颜	shen yan
 票圈	piao quan
 禁评	jin ping
 离大谱	li da pu
+秀下限	xiu xia xian
 私发	si fa
 私密马赛	si mi ma sai
 私戳	si chuo
@@ -680,6 +778,9 @@
 秒睡	miao shui
 移民监	yi min jian
 程序媛	cheng xu yuan
+稳定感	wen ding gan
+稳打稳扎	wen da wen zha
+穷得叮当响	qiong de ding dang xiang
 穷怕	qiong pa
 穷矮矬	qiong ai cuo
 穷逼	qiong bi
@@ -699,6 +800,7 @@
 米有	mi you
 米田共	mi tian gong
 粉毛	fen mao
+粉转路	fen zhuan lu
 粗粮厂	cu liang chang
 粤韵风华	yue yun feng hua
 精修	jing xiu
@@ -706,6 +808,7 @@
 精日	jing ri
 精神内耗	jing shen nei hao
 精神日本人	jing shen ri ben ren
+精神胜利法	jing shen sheng li fa
 精罗	jing luo
 糖爹	tang die
 紫色心情	zi se xin qing
@@ -773,14 +876,21 @@
 脑袋被驴踢	nao dai bei lv ti
 脑雾	nao wu
 脱北	tuo bei
+脱坑	tuo keng
+脸盲症	lian mang zheng
 膜法	mo fa
 膜法师	mo fa shi
 膜蛤	mo ha
+自曝	zi bao
+自然懂	zi ran dong
+自降身价	zi jiang shen jia
 舍敌	she di
 舔屏	tian ping
+舔舐伤口	tian shi shang kou
 色气	se qi
 艾玛	ai ma
 芒果人	mang guo ren
+花开两朵	hua kai liang duo
 花手	hua shou
 苏勋宗	su xun zong
 苏卡不列	su ka bu lie
@@ -791,8 +901,10 @@
 范大将军	fan da jiang jun
 茶言茶语	cha yan cha yu
 草你妈	cao ni ma
+草蛇灰线	cao she hui xian
 药劲	yao jin
 莎哟娜拉	sha yo na la
+莫得感情	mo de gan qing
 菇凉	gu liang
 菊厂	ju chang
 菜逼	cai bi
@@ -816,6 +928,8 @@
 蛤蛤	ha ha
 蜀黍	shu shu
 蟹蟹	xie xie
+血脉偾张	xue mai fen zhang
+街溜子	jie liu zi
 补贴党	bu tie dang
 袋鼠国	dai shu guo
 被墙	bei qiang
@@ -829,18 +943,25 @@
 西瓜书	xi gua shu
 视奸	shi jian
 觉着	jue zhe
+讲真	jiang zhen
 诗人握持	shi ren wo chi
+诚诚恳恳	cheng cheng ken ken
 话是这么说	hua shi zhe me shuo
 语死早	yu si zao
 误闯天家	wu chuang tian jia
 说的是呢	shuo de shi ne
 读空气	du kong qi
 谢不邀	xie bu yao
+谢邀	xie yao
 豹豹猫猫	bao bao mao mao
 贤者时间	xian zhe shi jian
 贴贴	tie tie
+费劲巴拉	fei jin ba la
 资源咖	zi yuan ka
+赌咒发誓	du zhou fa shi
 起床困难户	qi chuang kun nan hu
+越来越早	yue lai yue zao
+越长越大	yue zhang yue da
 趴体	pa ti
 跟你姓	gen ni xing
 跨服聊天	kua fu liao tian
@@ -850,9 +971,11 @@
 蹭蹭	ceng ceng
 蹲一个	dun yi ge
 蹲后续	dun hou xu
+身体倍儿棒	shen ti bei er bang
 躬匠精神	gong jiang jing shen
 躺平主义	tang ping zhu yi
 躺赚	tang zhuan
+辗转腾挪	zhan zhuan teng nuo
 迅雷不及掩耳盗铃	xun lei bu ji yan er dao ling
 运动搭子	yun dong da zi
 运输大队长	yun shu da dui zhang
@@ -862,11 +985,14 @@
 这波操作	zhe bo cao zuo
 远洋捕捞	yuan yang bu lao
 迫真	po zhen
+追完	zhui wan
 退坑	tui keng
 适人握持	shi ren wo chi
+选择性失明	xuan ze xing shi ming
 通乌	tong wu
 通乌门	tong wu men
 通俄	tong e
+逼死强迫症	bi si qiang po zheng
 逾期	yu qi
 遭重	zao zhong
 避坑	bi keng
@@ -876,6 +1002,7 @@
 酒蒙子	jiu meng zi
 酷帅狂霸拽	ku shuai kuang ba zhuai
 酷盖	ku gai
+重情重义	zhong qing zhong yi
 金拱门	jin gong men
 金金	jin jin
 针不戳	zhen bu chuo
@@ -890,6 +1017,7 @@
 长草	zhang cao
 闭眼入	bi yan ru
 闭眼冲	bi yan chong
+闷声发财	men sheng fa cai
 阔以	kuo yi
 阔怕	kuo pa
 阴国	yin guo
@@ -921,6 +1049,7 @@
 颜狗	yan gou
 风评被害	feng ping bei hai
 飞天猫	fei tian mao
+饭圈化	fan quan hua
 饭托	fan tuo
 饭搭子	fan da zi
 香蕉厂	xiang jiao chang
@@ -945,6 +1074,7 @@
 黑人问号脸	hei ren wen hao lian
 黑出租	hei chu zu
 黑命贵	hei ming gui
+黑转粉	hei zhuan fen
 鼠鼠	shu shu
 鼻子气歪了	bi zi qi wai le
 龟男	gui nan
@@ -964,6 +1094,7 @@
 个人养老金	ge ren yang lao jin
 中华民族伟大复兴	zhong hua min zu wei da fu xing
 中国人民的老朋友	zhong guo ren min de lao peng you
+主债权	zhu zhai quan
 乌军	wu jun
 乌冬	wu dong
 乙酰乙酸	yi xian yi suan
@@ -975,32 +1106,59 @@
 亚硝酰氯	ya xiao xian lv
 亲子班	qin zi ban
 人类命运共同体	ren lei ming yun gong tong ti
+代位求偿	dai wei qiu chang
 伊丽莎白港	yi li sha bai gang
+优先受偿权	you xian shou chang quan
 伤食	shang shi
 伯尔尼公约	bo er ni gong yue
 余票	yu piao
+作伪证	zuo wei zheng
+侵权法	qin quan fa
+侵犯著作权罪	qin fan zhu zuo quan zui
+便宜大碗	pian yi da wan
 俄克拉荷马城	e ke la he ma cheng
 保交楼	bao jiao lou
 保号	bao hao
+信托法	xin tuo fa
 信竞	xin jing
+借书卡	jie shu ka
 债基	zhai ji
+假信息	jia xin xi
+假发票	jia fa piao
 假连翘	jia lian qiao
 偏硅酸	pian gui suan
+储蓄账户	chu xu zhang hu
+充绒量	chong rong liang
+免邮	mian you
+入校	ru xiao
 公考	gong kao
+六险一金	liu xian yi jin
 兴军	xing jun
+兼职收入	jian zhi shou ru
 冲卡	chong ka
+冲锋裤	chong feng ku
 出租车站	chu zu che zhan
+刑法典	xing fa dian
 前备箱	qian bei xiang
 前磨牙	qian mo ya
+副机长	fu ji zhang
 副省级市辖区	fu sheng ji shi xia qu
 副省级自治州	fu sheng ji zi zhi zhou
+副科长	fu ke zhang
 加强针	jia qiang zhen
+加班时长	jia ban shi chang
 助贷	zhu dai
+包住宿	bao zhu su
 包邮	bao you
 化竞	hua jing
 北交所	bei jiao suo
+单独计税	dan du ji shui
 单身经济	dan shen jing ji
+卖假药	mai jia yao
+印花税法	yin hua shui fa
+危害公共安全罪	wei hai gong gong an quan zui
 历史虚无主义	li shi xu wu zhu yi
+压感笔	ya gan bi
 去甲油	qu jia you
 县级区	xian ji qu
 双减	shuang jian
@@ -1009,10 +1167,14 @@
 发根农杆菌	fa gen nong gan jun
 取件码	qu jian ma
 受迫振动	shou po zhen dong
+吊柜	diao gui
+名校情结	ming xiao qing jie
+含绒量	han rong liang
 哥特语	ge te yu
 商单	shang dan
 四有	si you
 团操	tuan cao
+固定支出	gu ding zhi chu
 国男	guo nan
 国际日界线	guo ji ri jie xian
 图瓦卢语	tu wa lu yu
@@ -1027,16 +1189,20 @@
 夫琅禾费衍射	fu lang he fei yan she
 奥赛	ao sai
 奶油风	nai you feng
+好物分享	hao wu fen xiang
 妙瓦底	miao wa di
+学历歧视	xue li qi shi
 安康医院	an kang yi yuan
 安拉胡阿克巴	an la hu a ke ba
 安道尔城	an dao er cheng
 定投	ding tou
 定点清除	ding dian qing chu
+工人失业	gong ren shi ye
 底物	di wu
 废话文学	fei hua wen xue
 异白氨酸	yi bai an suan
 影史	ying shi
+律师证	lv shi zheng
 得州	de zhou
 思修	si xiu
 恶意讨薪	e yi tao xin
@@ -1048,26 +1214,41 @@
 户口册	hu kou ce
 打赏	da shang
 拼团	pin tuan
+按时下班	an shi xia ban
 换电	huan dian
+收藏加购	shou cang jia gou
 放卫星	fang wei xing
 数字游民	shu zi you min
 数字藏品	shu zi cang pin
 数竞	shu jing
+整存整取	zheng cun zheng qu
 整租	zheng zu
 文综	wen zong
 斯德哥尔摩综合征	si de ge er mo zong he zheng
 新威斯敏斯特	xin wei si min si te
+新风空调	xin feng kong tiao
 施皮尔贝格	shi pi er bei ge
+旅行达人	lv xing da ren
 既有线	ji you xian
 日冕物质抛射	ri mian wu zhi pao she
+日常支出	ri chang zhi chu
+早九晚五	zao jiu wan wu
+早晚自习	zao wan zi xi
 春招	chun zhao
+晨读	chen du
+暖通	nuan tong
+未成年人保护法	wei cheng nian ren bao hu fa
 机器人课	ji qi ren ke
+机考	ji kao
+杀人未遂	sha ren wei sui
 松弛感	song chi gan
 标量玻色子	biao liang bo se zi
+树脂镜片	shu zhi jing pian
 桌头	zhuo tou
 桌球室	zhuo qiu shi
 模考	mo kao
 止盈	zhi ying
+止逆阀	zhi ni fa
 正国级	zheng guo ji
 正常物品	zheng chang wu pin
 正高	zheng gao
@@ -1075,12 +1256,19 @@
 民乐团	min yue tuan
 民族乐团	min zu yue tuan
 民族管弦乐团	min zu guan xian yue tuan
+民诉法	min su fa
 氖灯	nai deng
 氨基乙酸	an ji yi suan
 汤加语	tang jia yu
 沙特阿拉伯王国	sha te a la bo wang guo
 沙迦	sha jia
+沥水	li shui
+治安管理处罚法	zhi an guan li chu fa fa
 沽空机构	gu kong ji gou
+法考	fa kao
+洗眼液	xi yan ye
+洗脸池	xi lian chi
+洗鼻器	xi bi qi
 洛必达法则	luo bi da fa ze
 派位	pai wei
 海伦公式	hai lun gong shi
@@ -1089,12 +1277,17 @@
 涉港	she gang
 涉疆	she jiang
 涨薪	zhang xin
+清真食堂	qing zhen shi tang
 港中大	gang zhong da
 滑档	hua dang
+滑雪教练	hua xue jiao lian
 滞空	zhi kong
+热爱程度	re ai cheng du
+熨烫机	yun tang ji
 物竞	wu jing
 特蕾莎	te lei sha
 玉米晓夫	yu mi xiao fu
+班组长	ban zu zhang
 理综	li zong
 瑙鲁语	nao lu yu
 瓜尔豆	gua er dou
@@ -1109,6 +1302,8 @@
 界字辈	jie zi bei
 白氨酸	bai an suan
 盲眼	mang yan
+直邮	zhi you
+直降	zhi jiang
 省考	sheng kao
 短租	duan zu
 石头剪子布	shi tou jian zi bu
@@ -1119,7 +1314,17 @@
 磺酰胺	huang xian an
 私域	si yu
 秋招	qiu zhao
+移门	yi men
+税前工资	shui qian gong zi
+税前收入	shui qian shou ru
+税后收入	shui hou shou ru
+窗帘盒	chuang lian he
+第二件半价	di er jian ban jia
 等离体子	deng li ti zi
+答辩人	da bian ren
+签个名	qian ge ming
+签个字	qian ge zi
+简历造假	jian li zao jia
 糖异生	tang yi sheng
 纯五度	chun wu du
 纯八度	chun ba du
@@ -1127,9 +1332,11 @@
 纯稚	chun zhi
 纳米管	na mi guan
 线上课	xian shang ke
+组织机构代码证	zu zhi ji gou dai ma zheng
 维尔京群岛	wei er jing qun dao
 绿码	lv ma
 编程课	bian cheng ke
+网签	wang qian
 网络欺凌	wang luo qi ling
 网络评论员	wang luo ping lun yuan
 美洲大蠊	mei zhou da lian
@@ -1137,39 +1344,65 @@
 老挝文	lao wo wen
 老挝语	lao wo yu
 考公	kao gong
+职前教育	zhi qian jiao yu
+职级体系	zhi ji ti xi
 肌氨酸	ji an suan
 育儿假	yu er jia
+腾退	teng tui
+膏体	gao ti
+自愿加班	zi yuan jia ban
+自拍镜	zi pai jing
+良品率	liang pin lv
 艾丽斯斯普林斯	ai li si si pu lin si
+花生壳	hua sheng ke
 范德华力	fan de hua li
 茧房	jian fang
 草酰乙酸	cao xian yi suan
 草酰氯	cao xian lv
 血管紧张素	xue guan jin zhang su
+行业术语	hang ye shu yu
 行测	xing ce
 衡水体	heng shui ti
+表见代理	biao jian dai li
+裤衩子	ku cha zi
+裸考	luo kao
 西式蛋饼	xi shi dan bing
 西阿塞拜疆	xi a sai bai jiang
 规培生	gui pei sheng
+角膜厚度	jiao mo hou du
 解大手	jie da shou
 解小手	jie xiao shou
+证据法	zheng ju fa
 调薪	tiao xin
 贝氏体	bei shi ti
+购药	gou yao
+起售	qi shou
 超级单体	chao ji dan ti
 超高音速	chao gao yin su
+身份牌	shen fen pai
 转笔刀	zhuan bi dao
 软装	ruan zhuang
 辅食	fu shi
 辩题	bian ti
+迁址	qian zhi
+过失致人死亡罪	guo shi zhi ren si wang zui
+返修率	fan xiu lv
 进面	jin mian
 退档	tui dang
+选考	xuan kao
 递刀子	di dao zi
+逸夫楼	yi fu lou
+道路交通安全法	dao lu jiao tong an quan fa
 那咋了	na za le
+重号	chong hao
 重疾险	zhong ji xian
+钥匙串	yao shi chuan
 钱汤	qian tang
 长租公寓	chang zu gong yu
 门冬氨酸	men dong an suan
 门诊报销	men zhen bao xiao
 闭锁综合征	bi suo zong he zheng
+防潮箱	fang chao xiang
 阳了	yang le
 阿塞拜疆语	a sai bai jiang yu
 阿尔伯克基	a er bo ke ji
@@ -1178,15 +1411,25 @@
 阿斯伯格综合征	a si bo ge zong he zheng
 阿达西	a da xi
 降薪	jiang xin
+限值	xian zhi
 限行	xian xing
 限贷	xian dai
 限高	xian gao
+除菌	chu jun
+除菌率	chu jun lv
+除螨	chu man
 陪考	pei kao
 零钱通	ling qian tong
+非法吸收公众存款罪	fei fa xi shou gong zhong cun kuan zui
+面签	mian qian
+面诊	mian zhen
+项目经历	xiang mu jing li
 风火头	feng huo tou
 风里来雨里去	feng li lai yu li qu
+驱蚊剂	qu wen ji
 高氯酸	gao lv suan
 高碘酸	gao dian suan
+高薪行业	gao xin hang ye
 魏玛共和国	wei ma gong he guo
 鳄梨酱	e li jiang
 
@@ -1200,48 +1443,80 @@
 中断向量	zhong duan xiang liang
 中间人攻击	zhong jian ren gong ji
 串扰	chuan rao
+临界区	lin jie qu
+主函数	zhu han shu
 主存	zhu cun
 主存储器	zhu cun chu qi
+乐观锁	le guan suo
+二分类	er fen lei
+二叉搜索树	er cha sou suo shu
 二合一电脑	er he yi dian nao
+二级索引	er ji suo yin
+互信息	hu xin xi
+五轴防抖	wu zhou fang dou
 交换台	jiao huan tai
 交换文件	jiao huan wen jian
 交流慢充	jiao liu man chong
 代码审查	dai ma shen cha
+代码编译	dai ma bian yi
 代码高亮	dai ma gao liang
+仿生人	fang sheng ren
+位运算	wei yun suan
+低代码平台	di dai ma ping tai
 低空经济	di kong jing ji
+低耦合	di ou he
+低通滤波器	di tong lv bo qi
+依赖库	yi lai ku
 侧载	ce zai
 保留字	bao liu zi
 信息熵	xin xi shang
 信源	xin yuan
+倒排索引	dao pai suo yin
 候选词	hou xuan ci
 健身环	jian shen huan
 元宇宙	yuan yu zhou
 元语言	yuan yu yan
 光储充	guang chu chong
+光栅化	guang shan hua
 光标键	guang biao jian
 光追	guang zhui
 全文搜索	quan wen sou suo
+全栈工程师	quan zhan gong cheng shi
+全栈开发	quan zhan kai fa
+全连接	quan lian jie
 全量	quan liang
 公对公	gong dui gong
 公对母	gong dui mu
+公式编辑器	gong shi bian ji qi
 具身智能	ju shen zhi neng
 养龙虾	yang long xia
+内核态	nei he tai
 函数依赖	han shu yi lai
+函数式	han shu shi
+函数式编程	han shu shi bian cheng
+分布式锁	fen bu shi suo
 切屏	qie ping
 初配	chu pei
 删库	shan ku
+删除线	shan chu xian
 制表符	zhi biao fu
 前序	qian xu
 副屏	fu ping
 加壳	jia ke
 助记词	zhu ji ci
+包管理	bao guan li
 包管理器	bao guan li qi
 匈牙利命名法	xiong ya li ming ming fa
 华擎	hua qing
+协同过滤	xie tong guo lv
 协处理器	xie chu li qi
 协议栈	xie yi zhan
 单测	dan ce
+卷积核	juan ji he
 原语	yuan yu
+双卡槽	shuang ka cao
+双币卡	shuang bi ka
+双摄	shuang she
 双精度	shuang jing du
 反汇编	fan hui bian
 反汇编器	fan hui bian qi
@@ -1255,19 +1530,26 @@
 同或门	tong huo men
 向量数据库	xiang liang shu ju ku
 呼叫等待	hu jiao deng dai
+命名规范	ming ming gui fan
 哈希树	ha xi shu
+四摄	si she
 回调地狱	hui diao di yu
 国区	guo qu
+图层混合模式	tu ceng hun he mo shi
 图灵完备	tu ling wan bei
 图生图	tu sheng tu
 土区	tu qu
 场效电晶体	chang xiao dian jing ti
 均热板	jun re ban
+块级元素	kuai ji yuan su
 域名系统	yu ming xi tong
 塞班	sai ban
 壳层	ke ceng
 复活节彩蛋	fu huo jie cai dan
 外壳脚本	wai ke jiao ben
+外边距	wai bian ju
+多分类	duo fen lei
+多路复用	duo lu fu yong
 大小核	da xiao he
 大模型	da mo xing
 大语言模型	da yu yan mo xing
@@ -1275,7 +1557,10 @@
 天钡	tian bei
 头显	tou xian
 夸克网盘	kua ke wang pan
+妙控键盘	miao kong jian pan
+子查询	zi cha xun
 字典攻击	zi dian gong ji
+字节流	zi jie liu
 字面量	zi mian liang
 安谋	an mou
 宏命令	hong ming ling
@@ -1300,29 +1585,40 @@
 布尔函数	bu er han shu
 布道师	bu dao shi
 布隆过滤器	bu long guo lv qi
+幂等性	mi deng xing
+平衡树	ping heng shu
+并查集	bing cha ji
 并行端口	bing xing duan kou
 广播风暴	guang bo feng bao
+广角端	guang jiao duan
 应用程序接口	ying yong cheng xu jie kou
 开始功能表	kai shi gong neng biao
 开始按钮	kai shi an niu
 开始键	kai shi jian
 开源模型	kai yuan mo xing
 异或门	yi huo men
+引用计数	yin yong ji shu
 弱网	ruo wang
 强兼	qiang jian
 彩虹表	cai hong biao
 循环冗余检查	xun huan rong yu jian cha
 微代码	wei dai ma
 微码	wei ma
+微距模式	wei ju mo shi
+心率检测	xin lv jian ce
 快充头	kuai chong tou
 快充桩	kuai chong zhuang
 快速拨号	kuai su bo hao
 快速排序	kuai su pai xu
 思维链	si wei lian
+性能调优	xing neng tiao you
 恐怖谷	kong bu gu
+悲观锁	bei guan suo
 意图识别	yi tu shi bie
+感知器	gan zhi qi
 或门	huo men
 或非门	huo fei men
+投屏器	tou ping qi
 护眼屏	hu yan ping
 拍照识字	pai zhao shi zi
 拓竹	tuo zhu
@@ -1339,8 +1635,12 @@
 撞库	zhuang ku
 撷图	xie tu
 操作码	cao zuo ma
+散列表	san lie biao
 数字管	shu zi guan
+数据帧	shu ju zhen
+数据库连接池	shu ju ku lian jie chi
 数据通路	shu ju tong lu
+数显	shu xian
 文件传输协议	wen jian chuan shu xie yi
 文件关联	wen jian guan lian
 文字处理器	wen zi chu li qi
@@ -1353,6 +1653,7 @@
 无锁	wu suo
 时间片	shi jian pian
 星链	xing lian
+显色性	xian se xing
 晶体闸流管	jing ti zha liu guan
 智算中心	zhi suan zhong xin
 智能体重秤	zhi neng ti zhong cheng
@@ -1368,7 +1669,10 @@
 权限狗	quan xian gou
 栅格化	shan ge hua
 标压	biao ya
+标志位	biao zhi wei
+标签栏	biao qian lan
 核心显卡	he xin xian ka
+根节点	gen jie dian
 桶排序	tong pai xu
 梁文锋	liang wen feng
 检索增强	jian suo zeng qiang
@@ -1380,15 +1684,21 @@
 比特串	bi te chuan
 氢能	qing neng
 汇编器	hui bian qi
+池化层	chi hua ceng
 活锁	huo suo
+流式计算	liu shi ji suan
 浅拷贝	qian kao bei
 浮动窗口	fu dong chuang kou
 浮地	fu di
 液冷	ye leng
 深伪	shen wei
+深度优先搜索	shen du you xian sou suo
 深拷贝	shen kao bei
 混动	hun dong
+清除浮动	qing chu fu dong
 游标键	you biao jian
+源码阅读	yuan ma yue du
+潜望式长焦	qian wang shi chang jiao
 潜望镜头	qian wang jing tou
 灰客	hui ke
 灰度发布	hui du fa bu
@@ -1397,6 +1707,8 @@
 热更新	re geng xin
 热爪哇	re zhua wa
 父元素	fu yuan su
+父节点	fu jie dian
+父进程	fu jin cheng
 特努斯	te nu si
 状态机	zhuang tai ji
 生图	sheng tu
@@ -1409,12 +1721,18 @@
 电影模式	dian ying mo shi
 电调	dian diao
 电调	dian tiao
+画质差	hua zhi cha
+白盒测试	bai he ce shi
+监听耳机	jian ting er ji
+直喷	zhi pen
 直屏	zhi ping
 眼动追踪	yan dong zhui zong
+矩阵乘法	ju zhen cheng fa
 短接	duan jie
 矿卡	kuang ka
 码位	ma wei
 碰电	peng dian
+磁吸充电	ci xi chong dian
 磁鼓	ci gu
 离屏	li ping
 离散化	li san hua
@@ -1425,18 +1743,24 @@
 简入繁出	jian ru fan chu
 简繁切换	jian fan qie huan
 米家	mi jia
+粒子系统	li zi xi tong
 系统托盘	xi tong tuo pan
 纠错码	jiu cuo ma
 线上面试	xian shang mian shi
+线性表	xian xing biao
 线框	xian kuang
+线段树	xian duan shu
 绿电	lv dian
 绿联	lv lian
+编程习惯	bian cheng xi guan
+缺失值	que shi zhi
 网口	wang kou
 网安局	wang an ju
 网状网络	wang zhuang wang luo
 置中	zhi zhong
 老号	lao hao
 联想词	lian xiang ci
+聚簇索引	ju cu suo yin
 背屏	bei ping
 脑机	nao ji
 脚本小子	jiao ben xiao zi
@@ -1444,12 +1768,15 @@
 自举	zi ju
 自由软件	zi you ruan jian
 自相关	zi xiang guan
+自驱力	zi qu li
 苏妈	su ma
+蓝光碟	lan guang die
 蓝客	lan ke
 虚函数	xu han shu
 虚拟专用网	xu ni zhuan yong wang
 虚拟人	xu ni ren
 血氧	xue yang
+血氧仪	xue yang yi
 覆写	fu xie
 视口	shi kou
 计算几何	ji suan ji he
@@ -1457,6 +1784,7 @@
 计算机翻译	ji suan ji fan yi
 记忆化	ji yi hua
 词元	ci yuan
+词法分析	ci fa fen xi
 话音邮件	hua yin you jian
 语义理解	yu yi li jie
 语料库语言学	yu liao ku yu yan xue
@@ -1466,55 +1794,77 @@
 语音转文字	yu yin zhuai wen zi
 语音输入法	yu yin shu ru fa
 读屏	du ping
+调度器	diao du qi
+调整图层	tiao zheng tu ceng
+贪心算法	tan xin suan fa
 资料集	zi liao ji
 起始页	qi shi ye
+超长焦	chao chang jiao
 转义符	zhuan yi fu
 转换键	zhuan huan jian
+轻量应用服务器	qing liang ying yong fu wu qi
 输入法皮肤	shu ru fa pi fu
 过充	guo chong
+过度拟合	guo du ni he
 过拟合	guo ni he
+过渡动画	guo du dong hua
 近似算法	jin si suan fa
 返厂	fan chang
 退出键	tui chu jian
 选择排序	xuan ze pai xu
 通配	tong pei
 逻辑门	luo ji men
+重复值	chong fu zhi
 野指针	ye zhi zhen
 钠离子电池	na li zi dian chi
 链式法则	lian shi fa ze
 链接器	lian jie qi
 键鼠	jian shu
+长焦端	chang jiao duan
 长焦镜头	chang jiao jing tou
 闪极	shan ji
 闭源	bi yuan
 阔屏	kuo ping
 阿里云盘	a li yun pan
+随机森林	sui ji sen lin
+集成学习	ji cheng xue xi
 雪碧图	xue bi tu
 零假设	ling jia she
 静态程序分析	jing tai cheng xu fen xi
 非门	fei men
 面包板	mian bao ban
+音色库	yin se ku
 页宽	ye kuan
+页边距	ye bian ju
 飞客	fei ke
+首行缩进	shou hang suo jin
 驼峰命名法	tuo feng ming ming fa
 骁龙	xiao long
+验证器	yan zheng qi
+骨骼动画	gu ge dong hua
+高内聚	gao nei ju
 高分屏	gao fen ping
 高阶类型	gao jie lei xing
+黑盒测试	hei he ce shi
+鼠标手势	shu biao shou shi
 龙书	long shu
 
 ## Brands, shops, cars and products
 一加	yi jia
 七分甜	qi fen tian
+七彩虹	qi cai hong
 万和	wan he
 东方树叶	dong fang shu ye
 中创新航	zhong chuang xin hang
 丸美	wan mei
 主驾	zhu jia
 乐乐茶	le le cha
+乐百氏	le bai shi
 乐虎	le hu
 九阳	jiu yang
 云鲸	yun jing
 伊藤园	yi teng yuan
+众泰	zhong tai
 优乐美	you le mei
 传祺	chuan qi
 便宜坊	pian yi fang
@@ -1523,19 +1873,25 @@
 入华	ru hua
 农心	nong xin
 冠道	guan dao
+前脸	qian lian
 劲仔	jin zai
 劲酒	jin jiu
 北鼎	bei ding
+匡威	kuang wei
 十月稻田	shi yue dao tian
+升功率	sheng gong lv
 华帝	hua di
 博越	bo yue
 卫龙	wei long
 厨邦	chu bang
+双叉臂	shuang cha bi
+双擎	shuang qing
 古井贡	gu jing gong
 古茗	gu ming
 合创	he chuang
 同程	tong cheng
 君乐宝	jun le bao
+君威	jun wei
 启源	qi yuan
 和府捞面	he fu lao mian
 哈弗	ha fu
@@ -1552,11 +1908,13 @@
 天猫	tian mao
 太二酸菜鱼	tai er suan cai yu
 太平洋咖啡	tai ping yang ka fei
+奇骏	qi jun
 奈雪	nai xue
 好想来	hao xiang lai
 威猛先生	wei meng xian sheng
 宝骏	bao jun
 实车	shi che
+家得宝	jia de bao
 尊界	zun jie
 小杨生煎	xiao yang sheng jian
 小狗电器	xiao gou dian qi
@@ -1572,19 +1930,24 @@
 广汽	guang qi
 庆丰包子	qing feng bao zi
 库迪咖啡	ku di ka fei
+底盘调校	di pan tiao jiao
 影石	ying shi
 得物	de wu
 快乐柠檬	kuai le ning meng
 怡宝	yi bao
 戴森	dai sen
+戴森球	dai sen qiu
+扭转刚度	niu zhuan gang du
 挞柠	ta ning
 捞王	lao wang
 捷途	jie tu
 掌阅	zhang yue
 摩飞	mo fei
 文心一言	wen xin yi yan
+斯伯丁	si bo ding
 方太	fang tai
 方程豹	fang cheng bao
+施坦威	shi tan wei
 旺仔	wang zai
 星越	xing yue
 春水堂	chun shui tang
@@ -1599,6 +1962,7 @@
 极狐	ji hu
 柠季	ning ji
 森马	sen ma
+欧路词典	ou lu ci dian
 歌尔	ge er
 永和大王	yong he da wang
 汰渍	tai zi
@@ -1606,12 +1970,15 @@
 油电	you dian
 泸溪河	lu xi he
 洽洽	qia qia
+浪琴	lang qin
 润百颜	run bai yan
 深度求索	shen du qiu suo
 添可	tian ke
 溜溜梅	liu liu mei
 滴答清单	di da qing dan
 滴露	di lu
+潍柴	wei chai
+牛客网	niu ke wang
 特步	te bu
 王致和	wang zhi he
 王饱饱	wang bao bao
@@ -1621,8 +1988,14 @@
 百词斩	bai ci zhan
 盒马	he ma
 眉州东坡	mei zhou dong po
+离地间隙	li di jian xi
+科乐美	ke le mei
+科鲁兹	ke lu zi
+积家	ji jia
+米勒循环	mi le xun huan
 红米	hong mi
 纯甄	chun zhen
+纯电行驶	chun dian xing shi
 绿茶餐厅	lv cha can ting
 罗森	luo sen
 罗蒙	luo meng
@@ -1630,15 +2003,18 @@
 美年达	mei nian da
 腾势	teng shi
 腾讯元宝	teng xun yuan bao
+舍得酒	she de jiu
 艾瑞泽	ai rui ze
 苏泊尔	su bo er
 茶理宜世	cha li yi shi
 荣放	rong fang
+萌娘百科	meng niang bai ke
 萝卜快跑	luo bo kuai pao
 萨莉亚	sa li ya
 蓝思	lan si
 蓝牌	lan pai
 蔚来	wei lai
+蔡司镜头	cai si jing tou
 蔻驰	kou chi
 蕉内	jiao nei
 薇姿	wei zi
@@ -1650,6 +2026,9 @@
 讯飞星火	xun fei xing huo
 象印	xiang yin
 赫莲娜	he lian na
+车漆	che qi
+轩逸	xuan yi
+轿跑	jiao pao
 达美乐	da mei le
 迈腾	mai teng
 迪奥	di ao
@@ -1658,11 +2037,14 @@
 途观	tu guan
 通义	tong yi
 通义千问	tong yi qian wen
+避震系统	bi zhen xi tong
 郎酒	lang jiu
 金典	jin dian
 闪送	shan song
 问界	wen jie
 闲鱼	xian yu
+阅文	yue wen
+防倾杆	fang qing gan
 阶跃星辰	jie yue xing chen
 阿维塔	a wei ta
 阿香米线	a xiang mi xian
@@ -1670,8 +2052,10 @@
 雕牌	diao pai
 零一万物	ling yi wan wu
 零跑	ling pao
+雷凌	lei ling
 霸王茶姬	ba wang cha ji
 韩束	han shu
+韵达	yun da
 领克	ling ke
 飞猪	fei zhu
 首销	shou xiao
@@ -1681,89 +2065,163 @@
 ## Food, drink, beauty, fashion, sport and pets
 七分糖	qi fen tang
 三分甜	san fen tian
+三档	san dang
+九转大肠	jiu zhuan da chang
+交叉步	jiao cha bu
 仙草冻	xian cao dong
+传切配合	chuan qie pei he
+传控足球	chuan kong zu qiu
+低筋粉	di jin fen
 值机	zhi ji
 全红婵	quan hong chan
+兹维列夫	zi wei lie fu
 养宠	yang chong
+冒菜	mao cai
+冬奥	dong ao
+冬枣	dong zao
 冬阴功	dong yin gong
+冰可乐	bing ke le
+冰墩墩	bing dun dun
 冰粉	bing fen
 冷萃	leng cui
 冻干咖啡	dong gan ka fei
 减脂	jian zhi
+凤梨罐头	feng li guan tou
 刷具	shua ju
 刷酸	shua suan
 动物奶油	dong wu nai you
+助攻率	zhu gong lv
 千层酥	qian ceng su
+半高球	ban gao qiu
+单节	dan jie
 厚乳拿铁	hou ru na tie
+去腥	qu xing
 发膜	fa mo
+受助攻率	shou zhu gong lv
+咖喱块	ga li kuai
+咖喱鸡	ga li ji
+四周跳	si zhou tiao
+回甘生津	hui gan sheng jin
+围棋比赛	wei qi bi sai
 国潮	guo chao
+国际滑联	guo ji hua lian
+土笋冻	tu sun dong
 城市漫步	cheng shi man bu
 增肌	zeng ji
 备菜	bei cai
 多巴胺穿搭	duo ba an chuan da
+大煮干丝	da zhu gan si
 大阪烧	da ban shao
 奶盖	nai gai
 姜撞奶	jiang zhuang nai
+姜蒜	jiang suan
+嫩肉粉	nen rou fen
 定妆	ding zhuang
 宠物寄养	chong wu ji yang
 导入仪	dao ru yi
+寿喜锅	shou xi guo
 少冰	shao bing
+巴氏奶	ba shi nai
 干皮	gan pi
 平替	ping ti
 幼猫	you mao
 底妆	di zhuang
+开大脚	kai da jiao
 张雨霏	zhang yu fei
 戚风	qi feng
+打封闭	da feng bi
 挂糊	gua hu
 挂耳咖啡	gua er ka fei
 接睫毛	jie jie mao
+掷弹兵	zhi dan bing
+摇摇乐	yao yao le
 撞色	zhuang se
 收汁	shou zhi
 改良汉服	gai liang han fu
 无糖茶	wu tang cha
+日式咖喱	ri shi ga li
 显高	xian gao
+晾凉	liang liang
 杨倩	yang qian
 林诗栋	lin shi dong
 核心训练	he xin xun lian
 桂花乌龙	gui hua wu long
 桂花酒酿	gui hua jiu niang
+棒棒鸡	bang bang ji
+植脂末	zhi zhi mo
 橘猫	ju mao
+欧冠三连	ou guan san lian
 水乳	shui ru
+油醋汁	you cu zhi
+波多尔斯基	bo duo er si ji
+波特酒	bo te jiu
 泪沟	lei gou
 流沙包	liu sha bao
+海蛎煎	hai li jian
 港风	gang feng
 滑炒	hua chao
+潼关肉夹馍	tong guan rou jia mo
 澳瑞白	ao rui bai
+灯笼椒	deng long jiao
+烘焙程度	hong bei cheng du
 煎饺	jian jiao
 燕麦奶	yan mai nai
+牛仔骨	niu zai gu
+牛里脊	niu li ji
 特种兵旅游	te zhong bing lv you
+狂砍	kuang kan
 狗绳	gou sheng
+猪颈肉	zhu jing rou
 猫抓板	mao zhua ban
 猫条	mao tiao
 猫爬架	mao pa jia
 生椰拿铁	sheng ye na tie
 电解质水	dian jie zhi shui
+番茄味	fan qie wei
+直塞球	zhi sai qiu
+砂锅粥	sha guo zhou
 磨豆机	mo dou ji
 空瓶记	kong ping ji
+米糊	mi hu
+糖色	tang shai
 糖芋苗	tang yu miao
+糖醋鲤鱼	tang cu li yu
+糙米饭	cao mi fan
+绿军	lv jun
+羊汤	yang tang
 老火汤	lao huo tang
 胸包	xiong bao
+脱脂奶	tuo zhi nai
+腌笃鲜	yan du xian
 腰旋	yao xuan
+自制酸奶	zi zhi suan nai
 芋圆	yu yuan
 芒果冰	mang guo bing
 芒果糯米饭	mang guo nuo mi fan
 芝士奶茶	zhi shi nai cha
 茉莉绿茶	mo li lv cha
+荔枝味	li zhi wei
 荔枝红茶	li zhi hong cha
 萌宠	meng chong
+葱姜	cong jiang
+葱段	cong duan
+葱烧海参	cong shao hai shen
+蒜片	suan pian
 蒜蓉粉丝	suan rong fen si
+藕片	ou pian
+蘸料	zhan liao
+蘸酱油	zhan jiang you
+虎扑	hu pu
 蛋挞	dan ta
+蛋烘糕	dan hong gao
 蜂蜜柚子	feng mi you zi
+螳螂拳	tang lang quan
 裱花	biao hua
 视黄醇	shi huang chun
 谷物碗	gu wu wan
 贝果	bei guo
 费南雪	fei nan xue
+赤砂糖	chi sha tang
 越南粉	yue nan fen
 轻乳酪	qing ru lao
 轻奢	qing she
@@ -1771,21 +2229,41 @@
 辣妹风	la mei feng
 遮瑕	zhe xia
 郑钦文	zheng qin wen
+酥皮	su pi
 酸奶碗	suan nai wan
+酸爽	suan shuang
 酸面包	suan mian bao
+钵仔糕	bo zai gao
 锡纸烧	xi zhi shao
+长传冲吊	chang chuan chong diao
 间歇性断食	jian xie xing duan shi
 陈梦	chen meng
 陈芋汐	chen yu xi
+雨前茶	yu qian cha
+雪容融	xue rong rong
+雪莉酒	xue li jiu
+零封	ling feng
+青柠汁	qing ning zhi
+青椒肉丝	qing jiao rou si
 韩式刘海	han shi liu hai
 韩式炸鸡	han shi zha ji
 韩系	han xi
+顶薪	ding xin
 预制菜	yu zhi cai
+香葱	xiang cong
 馥芮白	fu rui bai
+高远球	gao yuan qiu
+鲜虾	xian xia
+鲶鱼	nian yu
+鸭脖	ya bo
+鸭血	ya xue
 鸭锁骨	ya suo gu
+麦芽汁	mai ya zhi
+黑胡椒碎	hei hu jiao sui
 
 ## Film, TV, anime, books, celebrities and fandom
 一键三连	yi jian san lian
+万古如长夜	wan gu ru chang ye
 三笠	san li
 三笠阿克曼	san li a ke man
 上单	shang dan
@@ -1795,43 +2273,65 @@
 中之人	zhong zhi ren
 中单	zhong dan
 主催	zhu cui
+乐队指挥	yue dui zhi hui
 乔巴	qiao ba
 乔杉	qiao shan
 乙骨忧太	yi gu you tai
+书到用时方恨少	shu dao yong shi fang hen shao
 乱入	luan ru
 乳摇	ru yao
+事出反常必有妖	shi chu fan chang bi you yao
 二创	er chuang
 二刺螈	er ci yuan
 产屋敷	chan wu fu
+人物立绘	ren wu li hui
+人生如逆旅	ren sheng ru ni lv
 企鹅人	qi e ren
 伊之助	yi zhi zhu
+伊藤润二	yi teng run er
 伍迪警长	wu di jing zhang
 伏黑惠	fu hei hui
+伪纪录片	wei ji lu pian
 何广智	he guang zhi
 作精	zuo jing
 你好李焕英	ni hao li huan ying
 傲娇萝莉	ao jiao luo li
+元婴	yuan ying
 兄控	xiong kong
 兄贵	xiong gui
 光逝去的夏天	guang shi qu de xia tian
 入宅	ru zhai
 全成就	quan cheng jiu
 八佰	ba bai
+兰尼斯特	lan ni si te
+关关雎鸠	guan guan ju jiu
 兽人控	shou ren kong
 兽控	shou kong
 兽设	shou she
 兽迷	shou mi
 再生侠	zai sheng xia
 冥斗士	ming dou shi
+冬日战士	dong ri zhan shi
+冰血暴	bing xue bao
 冷冻队长	leng dong dui zhang
 冻鳗	dong man
 凉宫	liang gong
 凉宫春日	liang gong chun ri
+凡事预则立	fan shi yu ze li
+出师未捷身先死	chu shi wei jie shen xian si
 出音味来	chu yin wei lai
 刷图	shua tu
 刷金	shua jin
+剧情梗概	ju qing geng gai
+剧版	ju ban
 加油吧同期酱	jia you ba tong qi jiang
+劲歌金曲	jing ge jin qu
 劳拉克劳馥	lao la ke lao fu
+千里共婵娟	qian li gong chan juan
+半岛铁盒	ban dao tie he
+半自传	ban zi zhuan
+华语流行乐坛	hua yu liu xing yue tan
+华语流行音乐	hua yu liu xing yin yue
 单集	dan ji
 卖腐	mai fu
 卡尔强森	ka er qiang sen
@@ -1849,12 +2349,16 @@
 史矛革	shi mao ge
 史迪奇	shi di qi
 史高治麦克老鸭	shi gao zhi mai ke lao ya
+吃一堑长一智	chi yi qian zhang yi zhi
 合成大西瓜	he cheng da xi gua
 吉米尼蟋蟀	ji mi ni xi shuai
+听君一席话	ting jun yi xi hua
 呆毛	dai mao
 周深	zhou shen
+呼兰河传	hu lan he zhuan
 哈尔乔丹	ha er qiao dan
 哥谭	ge tan
+哭戏	ku xi
 唐朝诡事录	tang chao gui shi lu
 啊我死了	a wo si le
 啊这	a zhe
@@ -1864,6 +2368,8 @@
 四排	si pai
 四斋蒸鹅心	si zhai zheng e xin
 四次元口袋	si ci yuan kou dai
+四羊方尊	si yang fang zun
+四郎探母	si lang tan mu
 团本	tuan ben
 团综	tuan zong
 团饭	tuan fan
@@ -1874,13 +2380,21 @@
 圈饭	quan fan
 地海战记	di hai zhan ji
 坑王	keng wang
+垂死病中惊坐起	chui si bing zhong jing zuo qi
 埃伦里普利	ai lun li pu li
 塌房	ta fang
+塞伯坦	sai bo tan
 填坑	tian keng
 墨雨云间	mo yu yun jian
+复联三	fu lian san
+大友克洋	da you ke yang
 大招	da zhao
+大象无形	da xiang wu xing
+大音希声	da yin xi sheng
 天书奇谭	tian shu qi tan
+天高任鸟飞	tian gao ren niao fei
 女友成双	nv you cheng shuang
+女史箴图	nv shi zhen tu
 女频	nv pin
 如果云知道	ru guo yun zhi dao
 妆娘	zhuang niang
@@ -1888,31 +2402,41 @@
 妹抖	mei dou
 妹控	mei kong
 妹汁	mei zhi
+始祖巨人	shi zu ju ren
 姐控	jie kong
 娜美	na mei
 子供向	zi gong xiang
 字幕君	zi mu jun
 孤独摇滚	gu du yao gun
 宅斗	zhai dou
+宇野昌磨	yu ye chang mo
 安妮雪莉	an ni xue li
+安室奈美惠	an shi nai mei hui
 安纳金天行者	an na jin tian xing zhe
 宋茜	song xi
 官配	guan pei
 实况主	shi kuang zhu
 宫斗	gong dou
 宿傩	su nuo
+富察贵人	fu cha gui ren
 射爆	she bao
 小怪	xiao guai
 小门神	xiao men shen
+尔康	er kang
 尤达	you da
+尼伯龙根	ni bo long gen
 尼摩船长	ni mo chuan zhang
+尾兽	wei shou
+山有木兮木有枝	shan you mu xi mu you zhi
 山治	shan zhi
+岂曰无衣	qi yue wu yi
 崩人设	beng ren she
 巴里艾伦	ba li ai lun
 希腊奶	xi la nai
 帕特罗克洛斯	pa te luo ke luo si
 带飞	dai fei
 干物女	gan wu nv
+平成系	ping cheng xi
 开坑	kai keng
 开麦	kai mai
 异瞳	yi tong
@@ -1922,45 +2446,61 @@
 张凌赫	zhang ling he
 影山飞雄	ying shan fei xiong
 徐志胜	xu zhi sheng
+徐长卿	xu chang qing
+御剑	yu jian
 御坂	yu ban
 御宅	yu zhai
 德国骨科	de guo gu ke
 急冻人	ji dong ren
+恶灵骑士	e ling qi shi
 悬崖上的金鱼公主	xuan ya shang de jin yu gong zhu
 悬崖之上	xuan ya zhi shang
+愿得一心人	yuan de yi xin ren
+戏骨	xi gu
 成毅	cheng yi
 成盒	cheng he
 我推的孩子	wo tui de hai zi
 战令	zhan ling
 战狼	zhan lang
+手抛球	shou pao qiu
 打本	da ben
 打榜	da bang
+打歌舞台	da ge wu tai
+打破砂锅问到底	da po sha guo wen dao di
 扫黑风暴	sao hei feng bao
 扶他	fu ta
 批小将	pi xiao jiang
 抽卡	chou ka
+拆弹专家	chai dan zhuan jia
 拉拉人	la la ren
 拉拉厨	la la chu
 拳四郎	quan si lang
 捏他	nie ta
 掉帧	diao zhen
 揍敌客家族	zou di ke jia zu
+摇滚巨星	yao gun ju xing
 攻壳机动队	gong ke ji dong dui
 斗图	dou tu
 断更	duan geng
 斯国一	si guo yi
 斯巴拉西	si ba la xi
 新神榜	xin shen bang
+无垢巨人	wu gou ju ren
+无心插柳柳成荫	wu xin cha liu liu cheng yin
 无惨	wu can
 无氪	wu ke
 无畏契约	wu wei qi yue
 无路赛	wu lu sai
 日向翔阳	ri xiang xiang yang
 日更	ri geng
+日落大道	ri luo da dao
 时光代理人	shi guang dai li ren
 时计塔	shi ji ta
 星爵	xing jue
 星际牛仔	xing ji niu zai
+春江水暖鸭先知	chun jiang shui nuan ya xian zhi
+春风得意马蹄疾	chun feng de yi ma ti ji
+晚来天欲雪	wan lai tian yu xue
 暗金	an jin
 暴风女	bao feng nv
 曲绘	qu hui
@@ -1983,40 +2523,55 @@
 柄图	bing tu
 柳智敏	liu zhi min
 格里弗斯将军	ge li fu si jiang jun
+桃白白	tao bai bai
 桥豆麻袋	qiao dou ma dai
 梗图	geng tu
 梦华录	meng hua lu
 梦女	meng nv
 棒读	bang du
 模玩	mo wan
+横看成岭侧成峰	heng kan cheng ling ce cheng feng
 橘里橘气	ju li ju qi
 橙装	cheng zhuang
 欧内酱	ou nei jiang
 欧比旺克诺比	ou bi wang ke nuo bi
 欧皇	ou huang
+死亡圣器	si wang sheng qi
 死亡射手	si wang she shou
+殷素素	yin su su
+民族唱法	min zu chang fa
 氪佬	ke lao
 永远的神	yong yuan de shen
 汉索罗	han suo luo
+江海寄余生	jiang hai ji yu sheng
 汪苏泷	wang su long
 沈腾	shen teng
 沙人	sha ren
+沙耶香	sha ye xiang
 泛式	fan shi
 泥面人	ni mian ren
+流行乐	liu xing yue
 海盗战记	hai dao zhan ji
 消消乐	xiao xiao le
+清唱剧	qing chang ju
 清平乐	qing ping yue
+清平调	qing ping diao
 港乐	gang yue
+滚滚长江东逝水	gun gun chang jiang dong shi shui
 满配	man pei
 漫威	man wei
 漫长的季节	man chang de ji jie
 火星猎人	huo xing lie ren
 灭霸	mie ba
 灵蝶	ling die
+熹贵妃	xi gui fei
 爱抖露	ai dou lu
+爵士乐队	jue shi yue dui
 爽文	shuang wen
 牌皇	pai huang
+犹抱琵琶半遮面	you bao pi pa ban zhe mian
 狂野飙车	kuang ye biao che
+狭路相逢勇者胜	xia lu xiang feng yong zhe sheng
 猫之报恩	mao zhi bao en
 猫人	mao ren
 王源	wang yuan
@@ -2024,6 +2579,7 @@
 现充	xian chong
 班友	ban you
 班谷米	ban gu mi
+甄嬛	zhen huan
 甜宠	tian chong
 生放送	sheng fang song
 电光人	dian guang ren
@@ -2031,14 +2587,19 @@
 电索	dian suo
 男性向	nan xing xiang
 男频	nan pin
+界王拳	jie wang quan
 番外	fan wai
 疯帽匠	feng mao jiang
 病娇	bing jiao
+痛仰乐队	tong yang yue dui
 痛吧	tong ba
 痛袋	tong dai
 白切黑	bai qie hei
+白发人送黑发人	bai fa ren song hei fa ren
+白头吟	bai tou yin
 白学堡	bai xue bao
 白鹿	bai lu
+皮姆粒子	pi mu li zi
 真娘	zhen niang
 真香	zhen xiang
 眼镜娘	yan jing niang
@@ -2047,36 +2608,51 @@
 磕糖	ke tang
 社死	she si
 神界原罪	shen jie yuan zui
+神盾局局长	shen dun ju ju zhang
 神装	shen zhuang
 福瑞控	fu rui kong
 福音战士	fu yin zhan shi
+移动城堡	yi dong cheng bao
 空洞骑士	kong dong qi shi
 空耳	kong er
 穿书	chuan shu
+立体机动装置	li ti ji dong zhuang zhi
 立希	li xi
 立牌	li pai
 立绘	li hui
 站姐	zhan jie
 章鱼博士	zhang yu bo shi
 端游	duan you
+竹杖芒鞋轻胜马	zhu zhang mang xie qing sheng ma
+筑基	zhu ji
 粪作	fen zuo
 精致穷	jing zhi qiong
 索隆	suo long
+紫萱	zi xuan
 紫装	zi zhuang
 红坦克	hong tan ke
 约翰西尔弗	yue han xi er fu
+纸上得来终觉浅	zhi shang de lai zhong jue qian
 终章	zhong zhang
+绘梨衣	hui li yi
+绝知此事要躬行	jue zhi ci shi yao gong xing
 绝绝子	jue jue zi
 绮罗星	qi luo xing
 维托柯里昂	wei tuo ke li ang
 绿魔	lv mo
 罗伯特兰登	luo bo te lan deng
+罗曼蒂克消亡史	luo man di ke xiao wang shi
+老夫聊发少年狂	lao fu liao fa shao nian kuang
 老番	lao fan
 肖战	xiao zhan
+肖斯塔科维奇	xiao si ta ke wei qi
 肝帝	gan di
 脸黑	lian hei
 腐女子	fu nv zi
+腹有诗书气自华	fu you shi shu qi zi hua
 膝枕	xi zhen
+至尊魔戒	zhi zun mo jie
+致爱丽丝	zhi ai li si
 致郁	zhi yu
 艾伦	ai lun
 艾尔登法环	ai er deng fa huan
@@ -2084,10 +2660,15 @@
 艾莎	ai sha
 芭芭拉戈登	ba ba la ge deng
 苍鹭与少年	cang lu yu shao nian
+苏东坡传	su dong po zhuan
+苏培盛	su pei sheng
 茶杯头	cha bei tou
+荒木飞吕彦	huang mu fei lv yan
 药娘	yao niang
 药屋少女	yao wu shao nv
+莫听穿林打叶声	mo ting chuan lin da ye sheng
 莱克斯卢瑟	lai ke si lu se
+菊次郎	ju ci lang
 萌二	meng er
 萌物	meng wu
 萌豚	meng tun
@@ -2100,63 +2681,82 @@
 虎杖悠仁	hu zhang you ren
 虐文	nve wen
 虹夏	hong xia
+虽千万人吾往矣	sui qian wan ren wu wang yi
 蚌埠住了	beng bu zhu le
 蛋头博士	dan tou bo shi
 蠢萌	chun meng
 血源诅咒	xue yuan zu zhou
+行香子	xing xiang zi
 西虹市首富	xi hong shi shou fu
 觉醒年代	jue xing nian dai
+角色原画	jue se yuan hua
 言语如汽水般涌现	yan yu ru qi shui ban yong xian
+诗酒趁年华	shi jiu chen nian hua
 诚哥	cheng ge
 读档	du dang
 谜语人	mi yu ren
 贝儿	bei er
 败犬	bai quan
+贾斯汀比伯	jia si ting bi bo
 贾玲	jia ling
+赛博坦	sai bo tan
 赛马娘	sai ma niang
 走位	zou wei
 超梦	chao meng
 跑毒	pao du
 路飞	lu fei
 蹲草	dun cao
+转经筒	zhuan jing tong
 软妹	ruan mei
 辛巴	xin ba
+辛德勒名单	xin de le ming dan
 达克赛德	da ke sai de
 达斯摩尔	da si mo er
 达斯维达	da si wei da
+过秦论	guo qin lun
 迪克格雷森	di ke ge lei sen
 迷你哆啦	mi ni duo la
 迷子	mi zi
+迷笛音乐节	mi di yin yue jie
 追更	zhui geng
 追漫	zhui man
 追番	zhui fan
 速刷	su shua
+酉阳杂俎	you yang za zu
 配布	pei bu
 重女	zhong nv
 野比伸助	ye bi shen zhu
 银魂	yin hun
+锁麟囊	suo lin nang
 锦依卫	jin yi wei
 镇魂	zhen hun
 长佩	chang pei
 长安三万里	chang an san wan li
 长津湖	chang jin hu
+长篇动画	chang pian dong hua
 长风渡	chang feng du
 间谍过家家	jian die guo jia jia
 阿婆主	a po zhu
+阿莉埃蒂	a li ai di
 陈赫	chen he
 隐形女侠	yin xing nv xia
 隐藏关	yin cang guan
 隔壁的山田君	ge bi de shan tian jun
 雄狮少年	xiong shi shao nian
 雌小鬼	ci xiao gui
+雏田	chu tian
 零氪	ling ke
 静香	jing xiang
 非酋	fei qiu
 韩圈	han quan
 韩星	han xing
+音乐包	yin yue bao
 页游	ye you
 颜粉	yan fen
+飞越疯人院	fei yue feng ren yuan
+食死徒	shi si tu
 首充	shou chong
+香波地群岛	xiang bo di qun dao
 马丽	ma li
 马内	ma nei
 马猴烧酒	ma hou shao jiu
@@ -2164,13 +2764,17 @@
 鬼父	gui fu
 鬼畜	gui chu
 鬼畜全明星	gui chu quan ming xing
+魁地奇	kui di qi
 鹿晗	lu han
 黄泉比良坂	huang quan bi liang ban
 黄漫	huang man
 黑神话悟空	hei shen hua wu kong
 黑金丝雀	hei jin si que
 黑长直	hei chang zhi
+齐物论	qi wu lun
 龙和雀斑公主	long he que ban gong zhu
+龟仙人	gui xian ren
+龟派气功	gui pai qi gong
 
 ## Games: Genshin Impact, Honkai: Star Rail, Zenless Zone Zero, Honkai Impact 3rd
 七圣召唤	qi sheng zhao huan
@@ -2614,6 +3218,7 @@
 冰霜之心	bing shuang zhi xin
 冰霜之拳	bing shuang zhi quan
 净化之瓶	jing hua zhi ping
+减伤	jian shang
 凯南	kai nan
 出装	chu zhuang
 击飞	ji fei
@@ -2621,6 +3226,7 @@
 刀妹	dao mei
 刀锋之影	dao feng zhi ying
 刷新球	shua xin qiu
+刷野	shua ye
 剑姬	jian ji
 剧毒术士	ju du shu shi
 努努	nu nu
@@ -2839,12 +3445,14 @@
 虚空假面	xu kong jia mian
 蛇女	she nv
 血精石	xue jing shi
+补位	bu wei
 诺手	nuo shou
 贤者之石	xian zhe zhi shi
 赵信	zhao xin
 赵怀真	zhao huai zhen
 超凡大师	chao fan da shi
 超神	chao shen
+越塔	yue ta
 跳刀	tiao dao
 软控	ruan kong
 迅捷战靴	xun jie zhan xue
@@ -2909,6 +3517,7 @@
 亚服	ya fu
 亚瑟摩根	ya se mo gen
 亡语	wang yu
+交易猫	jiao yi mao
 交界地	jiao jie di
 仙境传说	xian jing chuan shuo
 以撒的结合	yi sa de jie he
@@ -2971,6 +3580,7 @@
 加尔鲁什	jia er lu shi
 动森	dong sen
 动物井	dong wu jing
+勇者斗恶龙	yong zhe dou e long
 包装糖	bao zhuang tang
 匹诺曹的谎言	pi nuo cao de huang yan
 区服	qu fu
@@ -2981,6 +3591,7 @@
 半藏	ban zang
 博德之门	bo de zhi men
 卡利亚	ka li ya
+卡利姆多	ka li mu duo
 卡包	ka bao
 卡咪龟	ka mi gui
 卡婊	ka biao
@@ -3007,6 +3618,7 @@
 古惑狼	gu huo lang
 古惑狼赛车	gu huo lang sai che
 史尔特尔	shi er te er
+叶奈法	ye nai fa
 叶隐	ye yin
 合成台	he cheng tai
 合服	he fu
@@ -3037,6 +3649,7 @@
 土豆雷	tu dou lei
 圣三一	sheng san yi
 圣兽之王	sheng shou zhi wang
+圣堂武士	sheng tang wu shi
 圣岛	sheng dao
 圣杯瓶	sheng bei ping
 圣盾	sheng dun
@@ -3047,9 +3660,11 @@
 地球帝国	di qiu di guo
 坎巴拉太空计划	kan ba la tai kong ji hua
 垫刀	dian dao
+基尔加丹	ji er jia dan
 堕落之主	duo luo zhi zhu
 塔尔斯	ta er si
 塞尔达公主	sai er da gong zhu
+塞纳留斯	sai na liu si
 墓土	mu tu
 增幅书	zeng fu shu
 士官长	shi guan zhang
@@ -3066,6 +3681,7 @@
 大比鸟	da bi niao
 大蜡烛	da la zhu
 大逃	da tao
+大镖客	da biao ke
 天刀	tian dao
 天命人	tian ming ren
 天崩开局	tian beng kai ju
@@ -3074,6 +3690,7 @@
 天空之柱	tian kong zhi zhu
 天策	tian ce
 天罗诡道	tian luo gui dao
+天美	tian mei
 天胡	tian hu
 天谕	tian yu
 太空侵略者	tai kong qin lve zhe
@@ -3115,6 +3732,7 @@
 尤菲米亚	you fei mi ya
 尼克明星大乱斗	ni ke ming xing da luan dou
 尼禄	ni lu
+屠龙宝刀	tu long bao dao
 山口山	shan kou shan
 峡谷之眼	xia gu zhi yan
 巨剑	ju jian
@@ -3149,6 +3767,7 @@
 异画	yi hua
 异色	yi se
 弃坑	qi keng
+弹弹堂	tan tan tang
 影之刃零	ying zhi ren ling
 御灵	yu ling
 御魂副本	yu hun fu ben
@@ -3199,6 +3818,7 @@
 换牌	huan pai
 捣蛋猪	dao dan zhu
 捷风	jie feng
+掌机模式	zhang ji mo shi
 推箱子	tui xiang zi
 推线	tui xian
 推进之王	tui jin zhi wang
@@ -3229,6 +3849,7 @@
 时空之轮	shi kong zhi lun
 旷野之息	kuang ye zhi xi
 旺达与巨像	wang da yu ju xiang
+昆特牌	kun te pai
 星之海	xing zhi hai
 星布谷地	xing bu gu di
 星战前夜	xing zhan qian ye
@@ -3375,6 +3996,7 @@
 瓦路易吉	wa lu yi ji
 生化变种	sheng hua bian zhong
 生化奇兵	sheng hua qi bing
+生存者	sheng cun zhe
 生息演算	sheng xi yan suan
 生灵重塑	sheng ling chong su
 电子阳痿	dian zi yang wei
@@ -3523,6 +4145,7 @@
 请出示文件	qing chu shi wen jian
 诺森德	nuo sen de
 调香师	tiao xiang shi
+贝塞斯达	bei sai si da
 账号交易	zhang hao jiao yi
 质量效应	zhi liang xiao ying
 贸易站	mao yi zhan
@@ -3597,6 +4220,7 @@
 限定武器	xian ding wu qi
 限定角色	xian ding jue se
 陪玩	pei wan
+随机地图	sui ji di tu
 隐藏结局	yin cang jie ju
 隐迹渐现	yin ji jian xian
 雏龙	chu long
@@ -3608,6 +4232,7 @@
 雷霆崖	lei ting ya
 霍格沃茨之遗	huo ge wo ci zhi yi
 霞谷	xia gu
+霸体	ba ti
 霸刀	ba dao
 青蛙过河	qing wa guo he
 非玩家角色	fei wan jia jue se
@@ -3648,6 +4273,381 @@
 黑风山	hei feng shan
 黛西公主	dai xi gong zhu
 龙门币	long men bi
+
+## Study, exams and science
+主成分分析	zhu cheng fen fen xi
+习题册	xi ti ce
+习题课	xi ti ke
+二律背反	er lv bei fan
+二阶导数	er jie dao shu
+二项分布	er xiang fen bu
+五院四系	wu yuan si xi
+介词短语	jie ci duan yu
+价格歧视	jia ge qi shi
+伽马射线暴	ga ma she xian bao
+作业题	zuo ye ti
+信息茧房	xin xi jian fang
+偶极子	ou ji zi
+傅里叶变换	fu li ye bian huan
+元音字母	yuan yin zi mu
+先验概率	xian yan gai lv
+全真模拟	quan zhen mo ni
+八大美院	ba da mei yuan
+共价化合物	gong jia hua he wu
+典型例题	dian xing li ti
+内在动机	nei zai dong ji
+准备复试	zhun bei fu shi
+凸函数	tu han shu
+划词翻译	hua ci fan yi
+初始速度	chu shi su du
+初试分数	chu shi fen shu
+初试复试	chu shi fu shi
+动能定理	dong neng ding li
+动量守恒	dong liang shou heng
+北极点	bei ji dian
+单音节词	dan yin jie ci
+博士导师	bo shi dao shi
+卡方检验	ka fang jian yan
+原子物理	yuan zi wu li
+原子轨道	yuan zi gui dao
+参考译文	can kao yi wen
+双盲试验	shuang mang shi yan
+双非大学	shuang fei da xue
+双非院校	shuang fei yuan xiao
+双非高校	shuang fei gao xiao
+口语课	kou yu ke
+名校硕士	ming xiao shuo shi
+君权神授	jun quan shen shou
+听力题	ting li ti
+四级听力	si ji ting li
+四级词汇	si ji ci hui
+地外生命	di wai sheng ming
+复合函数	fu he han shu
+复试科目	fu shi ke mu
+多元函数	duo yuan han shu
+奥数班	ao shu ban
+安培力	an pei li
+定积分	ding ji fen
+宜居行星	yi ju xing xing
+实用主义者	shi yong zhu yi zhe
+实验题	shi yan ti
+小冰期	xiao bing qi
+岩石行星	yan shi xing xing
+帕累托	pa lei tuo
+常数项	chang shu xiang
+幂函数	mi han shu
+微波背景辐射	wei bo bei jing fu she
+怀疑主义	huai yi zhu yi
+托物言志	tuo wu yan zhi
+拟南芥	ni nan jie
+推理题	tui li ti
+教资笔试	jiao zi bi shi
+教资考试	jiao zi kao shi
+教资面试	jiao zi mian shi
+数形结合	shu xing jie he
+文学概论	wen xue gai lun
+无穷远	wu qiong yuan
+朊病毒	ruan bing du
+未知量	wei zhi liang
+本硕博	ben shuo bo
+极值点	ji zhi dian
+查单词	cha dan ci
+查词典	cha ci dian
+梯度下降法	ti du xia jiang fa
+欧拉公式	ou la gong shi
+欲扬先抑	yu yang xian yi
+段落大意	duan luo da yi
+气态巨行星	qi tai ju xing xing
+氢氧化铜	qing yang hua tong
+泰勒公式	tai le gong shi
+洛伦兹力	luo lun zi li
+渗出液	shen chu ye
+特异性免疫	te yi xing mian yi
+理科实验班	li ke shi yan ban
+电场线	dian chang xian
+电子自旋	dian zi zi xuan
+电荷分布	dian he fen bu
+电解池	dian jie chi
+画素描	hua su miao
+直博生	zhi bo sheng
+真核细胞	zhen he xi bao
+硕士招生	shuo shi zhao sheng
+磁导率	ci dao lv
+离子化合物	li zi hua he wu
+离子反应	li zi fan ying
+离子方程式	li zi fang cheng shi
+端粒酶	duan li mei
+笛卡尔积	di ka er ji
+答辩完	da bian wan
+简单题	jian dan ti
+纳什均衡	na shi jun heng
+线上复试	xian shang fu shi
+线上答辩	xian shang da bian
+线性函数	xian xing han shu
+线性化	xian xing hua
+线性相关	xian xing xiang guan
+练听力	lian ting li
+细胞外基质	xi bao wai ji zhi
+经验公式	jing yan gong shi
+统一场论	tong yi chang lun
+考研信息	kao yan xin xi
+考研分数	kao yan fen shu
+考研择校	kao yan ze xiao
+考研机构	kao yan ji gou
+考研班	kao yan ban
+考研院校	kao yan yuan xiao
+联系导师	lian xi dao shi
+自转速度	zi zhuan su du
+英汉翻译	ying han fan yi
+英语笔译	ying yu bi yi
+行星系统	xing xing xi tong
+褐矮星	he ai xing
+西方哲学史	xi fang zhe xue shi
+西方音乐史	xi fang yin yue shi
+西风带	xi feng dai
+解三角形	jie san jiao xing
+解构主义	jie gou zhu yi
+证明题	zheng ming ti
+试题调研	shi ti diao yan
+诗歌鉴赏	shi ge jian shang
+语义信息	yu yi xin xi
+课后题	ke hou ti
+调剂生	tiao ji sheng
+贝叶斯定理	bei ye si ding li
+赌徒心理	du tu xin li
+辅音字母	fu yin zi mu
+辨析题	bian xi ti
+过氧化钠	guo yang hua na
+近大远小	jin da yuan xiao
+进食障碍	jin shi zhang ai
+选择填空	xuan ze tian kong
+遗忘曲线	yi wang qu xian
+酯化反应	zhi hua fan ying
+量子涨落	liang zi zhang luo
+附加题	fu jia ti
+隐性知识	yin xing zhi shi
+霍尔效应	huo er xiao ying
+韦达定理	wei da ding li
+黎曼猜想	li man cai xiang
+
+## Business, finance and investment
+保值率	bao zhi lv
+免赔率	mian pei lv
+公地悲剧	gong di bei ju
+公链	gong lian
+动销率	dong xiao lv
+双创	shuang chuang
+回踩	hui cai
+固收类	gu shou lei
+地摊文学	di tan wen xue
+复产	fu chan
+复利增长	fu li zeng zhang
+存货周转率	cun huo zhou zhuan lv
+完播率	wan bo lv
+小额贷	xiao e dai
+年化波动率	nian hua bo dong lv
+底池	di chi
+归集	gui ji
+微盘	wei pan
+提额	ti e
+收涨	shou zhang
+收跌	shou die
+普涨	pu zhang
+普跌	pu die
+欧式期权	ou shi qi quan
+滞涨	zhi zhang
+线性增长	xian xing zeng zhang
+结售汇	jie shou hui
+续班率	xu ban lv
+罹患重疾	li huan zhong ji
+翻台率	fan tai lv
+获评	huo ping
+融券	rong quan
+融资融券	rong zi rong quan
+行业轮动	hang ye lun dong
+认沽期权	ren gu qi quan
+调仓换股	tiao cang huan gu
+转股溢价率	zhuan gu yi jia lv
+重仓	zhong cang
+重疾	zhong ji
+量价关系	liang jia guan xi
+长尾理论	chang wei li lun
+降准	jiang zhun
+降准降息	jiang zhun jiang xi
+降息降准	jiang xi jiang zhun
+领涨	ling zhang
+
+## Health, medicine and anatomy
+万古霉素	wan gu mei su
+主动脉瓣	zhu dong mai ban
+伊曲康唑	yi qu kang zuo
+传明酸	chuan ming suan
+低度近视	di du jin shi
+低钾血症	di jia xue zheng
+内眦赘皮	nei zi zhui pi
+冠状动脉搭桥术	guan zhuang dong mai da qiao shu
+减脂期	jian zhi qi
+利福平	li fu ping
+双相障碍	shuang xiang zhang ai
+吸烟史	xi yan shi
+吸脂	xi zhi
+喉返神经	hou fan shen jing
+圆肩驼背	yuan jian tuo bei
+增肌期	zeng ji qi
+外周血	wai zhou xue
+头孢曲松	tou bao qu song
+室管膜瘤	shi guan mo liu
+寒湿	han shi
+布地奈德	bu di nai de
+应力性骨折	ying li xing gu zhe
+异烟肼	yi yan jing
+扁桃体结石	bian tao ti jie shi
+扑热息痛	pu re xi tong
+放血疗法	fang xue liao fa
+斜角肌	xie jiao ji
+无氧呼吸	wu yang hu xi
+无菌性炎症	wu jun xing yan zheng
+既往史	ji wang shi
+智齿冠周炎	zhi chi guan zhou yan
+替诺福韦	ti nuo fu wei
+梨状肌	li zhuang ji
+比目鱼肌	bi mu yu ji
+气管镜	qi guan jing
+湿气重	shi qi zhong
+滑囊炎	hua nang yan
+牛磺酸	niu huang suan
+环磷酰胺	huan lin xian an
+玻璃酸钠	bo li suan na
+甲氨蝶呤	jia an die ling
+甲钴胺	jia gu an
+病耻感	bing chi gan
+痘印	dou yin
+白细胞介素	bai xi bao jie su
+百忧解	bai you jie
+眼轴长度	yan zhou chang du
+睡眠时长	shui mian shi chang
+硫酸软骨素	liu suan ruan gu su
+窦房结	dou fang jie
+糖耐量	tang nai liang
+羟色胺	qiang se an
+肌电图	ji dian tu
+肌肉围度	ji rou wei du
+肌腱炎	ji jian yan
+肌酐	ji gan
+肌钙蛋白	ji gai dan bai
+肠痉挛	chang jing luan
+肠胀气	chang zhang qi
+胃肠镜	wei chang jing
+胸锁乳突肌	xiong suo ru tu ji
+腰方肌	yao fang ji
+腹外斜肌	fu wai xie ji
+腹横肌	fu heng ji
+自身免疫病	zi shen mian yi bing
+自限性	zi xian xing
+自限性疾病	zi xian xing ji bing
+菱形肌	ling xing ji
+螺内酯	luo nei zhi
+血脑屏障	xue nao ping zhang
+血药浓度	xue yao nong du
+谷丙转氨酶	gu bing zhuan an mei
+软骨素	ruan gu su
+边缘型人格障碍	bian yuan xing ren ge zhang ai
+酮康唑	tong kang zuo
+重度抑郁	zhong du yi yu
+长痘痘	zhang dou dou
+门静脉	men jing mai
+阔筋膜张肌	kuo jin mo zhang ji
+降尿酸	jiang niao suan
+除皱	chu zhou
+静息心率	jing xi xin lv
+骶髂关节炎	di qia guan jie yan
+髂胫束	qia jing shu
+髂腰肌	qia yao ji
+
+## Places, institutions and languages
+乌克兰语	wu ke lan yu
+乌斯怀亚	wu si huai ya
+九龙塘	jiu long tang
+亚平宁半岛	ya ping ning ban dao
+亚特兰提斯	ya te lan ti si
+保加利亚语	bao jia li ya yu
+冰岛语	bing dao yu
+利沃夫	li wo fu
+勃朗峰	bo lang feng
+南印度	nan yin du
+南极半岛	nan ji ban dao
+南迦巴瓦	nan jia ba wa
+叶尼塞河	ye ni sai he
+哥廷根	ge ting gen
+地安门	di an men
+大汶口文化	da wen kou wen hua
+妙峰山	miao feng shan
+屈家岭	qu jia ling
+岳麓书社	yue lu shu she
+巴塔哥尼亚	ba ta ge ni ya
+庆应义塾大学	qing ying yi shu da xue
+未名湖	wei ming hu
+横琴	heng qin
+欧空局	ou kong ju
+河套平原	he tao ping yuan
+湘雅医学院	xiang ya yi xue yuan
+突厥语	tu jue yu
+纳帕谷	na pa gu
+老门东	lao men dong
+胡夫金字塔	hu fu jin zi ta
+良渚遗址	liang zhu yi zhi
+酒泉卫星发射中心	jiu quan wei xing fa she zhong xin
+金鞭溪	jin bian xi
+陕西历史博物馆	shan xi li shi bo wu guan
+马丘比丘	ma qiu bi qiu
+
+## History and historical figures
+丈八蛇矛	zhang ba she mao
+五德终始	wu de zhong shi
+侧妃	ce fei
+儿臣	er chen
+关内侯	guan nei hou
+南方古猿	nan fang gu yuan
+南直隶	nan zhi li
+卡斯帕罗夫	ka si pa luo fu
+司隶校尉	si li xiao wei
+嫡女	di nv
+尊王攘夷	zun wang rang yi
+师夷长技以制夷	shi yi chang ji yi zhi yi
+希波克拉底	xi bo ke la di
+庶女	shu nv
+开元通宝	kai yuan tong bao
+张议潮	zhang yi chao
+张骞出使西域	zhang qian chu shi xi yu
+德川庆喜	de chuan qing xi
+托勒密王朝	tuo le mi wang chao
+法兰克人	fa lan ke ren
+淮阴侯	huai yin hou
+白马非马	bai ma fei ma
+皇兄	huang xiong
+盎格鲁撒克逊人	ang ge lu sa ke xun ren
+礼乐制度	li yue zhi du
+窃符救赵	qie fu jiu zhao
+米开朗琪罗	mi kai lang qi luo
+续资治通鉴长编	xu zi zhi tong jian chang bian
+维京海盗	wei jing hai dao
+腓特烈大帝	fei te lie da di
+花剌子模	hua la zi mo
+萨摩藩	sa mo fan
+薛延陀	xue yan tuo
+衣冠南渡	yi guan nan du
+衣带诏	yi dai zhao
+诸葛连弩	zhu ge lian nu
+诺依曼	nuo yi man
+轻徭薄赋	qing yao bao fu
+钦察汗国	qin cha han guo
+长公主	zhang gong zhu
+阿兹特克	a zi te ke
+阿尔忒弥斯	a er te mi si
+陈胜吴广起义	chen sheng wu guang qi yi
+隋末唐初	sui mo tang chu
+韩复榘	han fu ju
+颜良文丑	yan liang wen chou
 
 ## Other newer words, picked by hand from web word frequencies
 三丽鸥	san li ou
