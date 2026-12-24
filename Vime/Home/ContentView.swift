@@ -8,6 +8,8 @@ struct ContentView: View {
     @State private var showsOnboarding = false
     /// `-VimeShowFirstLaunch` replays the first launch on a phone that is already set up.
     private let replaysFirstLaunch = ProcessInfo.processInfo.arguments.contains("-VimeShowFirstLaunch")
+    /// `-VimeShowWhatsNew` shows the release notes again.
+    private let replaysWhatsNew = ProcessInfo.processInfo.arguments.contains("-VimeShowWhatsNew")
     private let blue = Color(uiColor: UIColor(cgColor: VimeLogo.blue))
     var body: some View {
         TabView(selection: $router.tab) {
@@ -18,7 +20,10 @@ struct ContentView: View {
             NavigationStack(path: $router.settingsPath) {
                 KeyboardSettingsView()
                     .navigationDestination(for: AppRouter.SettingsDestination.self) { destination in
-                        switch destination { case .numberSymbols: KeyboardNumberSymbolsView() }
+                        switch destination {
+                        case .numberSymbols: KeyboardNumberSymbolsView()
+                        case .conversion: KeyboardInputSettingsView()
+                        }
                     }
             }
                 .tabItem { Label("设置", systemImage: "slider.horizontal.3") }.tag(AppRouter.Tab.settings)
@@ -28,8 +33,11 @@ struct ContentView: View {
         .onOpenURL { router.openURL($0) }
         .onAppear {
             // A keyboard that already reported full access needs no setup.
-            guard replaysFirstLaunch || (!onboardingCompleted && !KeyboardSetupProgress.load().fullAccess) else {
+            let isNewUser = !onboardingCompleted && !KeyboardSetupProgress.load().fullAccess
+            let showsNotes = WhatsNew.current.shouldShow(appVersion: AppBuildInfo.version, isNewUser: isNewUser)
+            guard replaysFirstLaunch || isNewUser else {
                 onboardingCompleted = true
+                if showsNotes || replaysWhatsNew { router.present(.whatsNew) }
                 return
             }
             // The welcome page is the first thing on screen, not a sheet sliding up over 试打.
@@ -63,6 +71,7 @@ struct ContentView: View {
             case .height: KeyboardHeightEditor().presentationSizing(.page)
             case .importSkin(let document, let fileSize):
                 KeyboardSkinImportView(router: router, document: document, fileSize: fileSize)
+            case .whatsNew: WhatsNewView { router.openConversionSettings() }.tint(blue)
             }
         }
         .alert("皮肤导入失败", isPresented: Binding(get: { router.error != nil }, set: { if !$0 { router.acknowledgeError() } })) {

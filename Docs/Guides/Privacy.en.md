@@ -1,8 +1,8 @@
 # Vime Privacy Policy
 
-Updated: 2026-12-07
+Updated: 2026-12-24
 
-Effective: 2026-12-07
+Effective: 2026-12-24
 
 This policy applies to the Vime app (the “app”) and its iOS keyboard extension (the “keyboard”), together “Vime”.
 
@@ -40,8 +40,10 @@ Vime is a multilingual keyboard for Japanese, Chinese, Korean and English provid
 | Smart ranking and next-word suggestions | The text before the cursor in the current sentence, and candidate words | Let the on-device language model order candidates and suggest following words | Processed in memory only; not stored separately |
 | Chinese sentence generation | The message you just sent from the same text field (at most its last 64 characters) | When nothing precedes the cursor at the start of a new message, give the on-device language model context for generating whole sentences | Kept in memory only; discarded when the keyboard closes, when you switch text fields, or after 10 minutes; never stored or learned from |
 | Personal learning (Japanese) | Words and readings you confirm, how often and when; preceding text is kept only as hashes | Rank the words you use often higher | On this device; up to 2,048 preference records and 8,192 conversion records, kept until you clear them or delete the app |
-| Personal learning (Chinese) | Words you choose in pinyin input, their pinyin and how often you choose them | Rank the words you use often higher; you can view, delete, import or export them in the app | On this device; kept until you clear or delete them or delete the app |
+| Personal learning (Chinese) | Words you choose in pinyin input, their pinyin and how often you choose them; words you choose, skip or delete right away after the same preceding text, and when, with that text stored only as hashes | Rank the words you use often higher; you can view, delete, import or export them in the app | On this device; words are kept until you clear or delete them or delete the app. Up to 2,048 records tied to preceding text and 512 of words skipped or deleted are kept until you clear learned Chinese words or delete the app |
 | Personal learning (Korean) | Korean words you commit, how often and when, and hashed adjacent-word pairs | Rank frequently used words higher and offer next-word suggestions; you can view, delete or export them in the app | On this device; up to 1,024 words and 512 adjacent-word pairs, kept until you clear them or delete the app |
+| Personalization (off by default) | How often you type full pinyin, mixed pinyin or abbreviations; an interest direction (a set of numbers) computed from the Chinese words you confirm; how often kinds of candidates are shown and chosen. None of it contains words, pinyin or sentences | Adapt Chinese candidates to how you spell and what interests you | On this device; spelling habits and the interest direction are kept until you clear learned Chinese words, the counts until you delete the app. Turning it off stops recording and keeps existing data. Not included in Vime's settings backups |
+| Key touch calibration | The average offset, spread and number of touches on each key, without typed text or individual taps | Reduce mistyped keys | On this device; kept until you delete the app |
 | User dictionary | Readings or pinyin, words and phrases you add, including entries added through Shortcuts | Offer them as conversion candidates | On this device; up to 1,024 entries each for Japanese and Chinese, kept until you delete them |
 | Clipboard (off by default) | Text on the clipboard and when it was read | Offer paste suggestions in the candidate bar and keep recent history and items you pin | On this device; recent history covers only the last 24 hours, up to 100 entries and 1 MB in total; items you pin are capped at 50 and 1 MB in total and kept until you unpin or delete them; all excluded from system backups |
 | Skins | Skins you create or import, and images you choose | Display the keyboard's appearance | On this device; kept until you delete them |
@@ -51,9 +53,9 @@ Vime is a multilingual keyboard for Japanese, Chinese, Korean and English provid
 | App Store region | The country or region code of the App Store storefront you got Vime from, provided by iOS when the app launches | Decide whether the learning exclusion list for that region applies: words on it can be typed as usual but are never learned, remembered or suggested | On this device; updated each time the app launches, never uploaded |
 | Typing practice | Your best typing practice speed in each language (characters per minute) | Show whether you set a new best when a practice ends | On this device; kept until you delete the app |
 
-1.3 **Preceding text in learning data**. To fit candidates to context, learning data is matched using SHA-256 hashes of the last 12 and the last 4 characters before the cursor; the text itself is not stored. Hashes are used for matching and are not the same as encryption or anonymization.
+1.3 **Preceding text in learning data**. To fit candidates to context, learning data is matched using SHA-256 hashes of the last 12 and the last 4 characters before the cursor (for Chinese, the last 4 and the last 2 Chinese characters); the text itself is not stored. Hashes are used for matching and are not the same as encryption or anonymization.
 
-1.4 **What we don't do**. We don't collect your name, phone number, location, device identifiers or advertising identifiers, and we don't upload or store your contacts; we don't use your input, clipboard or personal data for advertising, profiling or cloud model training; and Vime includes no third-party SDKs.
+1.4 **What we don't do**. We don't collect your name, phone number, location, device identifiers or advertising identifiers, and we don't upload or store your contacts; we don't use your input, clipboard or personalization data for advertising, commercial profiling or cloud model training, and the interest direction in Personalization is used only on your device to adapt candidates; and Vime includes no third-party SDKs.
 
 1.5 **Feedback you send**. When you send us a problem description, screenshots or test logs through the channel below, we use them only as needed to investigate, resolve and reply. Test logs may contain text you typed; please check them and remove anything sensitive before sending.
 
@@ -76,7 +78,7 @@ Vime is a multilingual keyboard for Japanese, Chinese, Korean and English provid
 
 3.2 **How long**. Retention for each kind of information is listed in the table in Section 1. Records beyond their time or size limits are removed automatically when the feature runs; deleting the Vime app deletes all of its data on your device.
 
-3.3 **System backups**. If you use iCloud Backup or back up your device to a computer, Vime's settings, user dictionary, learning data, skins, fonts and keyboard status may be included in the backup and restored with it; backups are provided by Apple or the service you choose and follow their privacy terms. Clipboard history is excluded from backups.
+3.3 **System backups**. If you use iCloud Backup or back up your device to a computer, Vime's settings, user dictionary, learning data, personalization and key calibration data, skins, fonts and keyboard status may be included in the backup and restored with it; backups are provided by Apple or the service you choose and follow their privacy terms. Clipboard history is excluded from backups.
 
 ## 4. Sharing, Transfer and Disclosure
 
@@ -105,6 +107,8 @@ Vime is a multilingual keyboard for Japanese, Chinese, Korean and English provid
 | Data | How to delete |
 | --- | --- |
 | Learning data | App: Settings › Learning & Privacy › Clear All Learning; it is cleared the next time the keyboard opens, along with imported words. In Settings › Dictionary you can also delete words one by one, or clear only the learned or imported words of a single language |
+| Personalization data | Clearing learned Chinese words or all learning also clears spelling habits and the interest direction the next time the keyboard opens; if Personalization is off, they are cleared after you next turn it on. The counts are removed when you delete the app |
+| Key touch calibration | Delete the Vime app |
 | User dictionary | App: Settings › Dictionary › Added, entry by entry on the Japanese or Chinese page |
 | Clipboard history | App: Settings › Clipboard › Clear Clipboard History, or clear it from the keyboard's clipboard history (pinned items stay); delete pinned items in Settings › Clipboard › Pinned Items; turning off the clipboard feature deletes all history, pinned items included |
 | Custom skins | Delete them on the app's Customize page |
@@ -121,7 +125,7 @@ Vime is a multilingual keyboard for Japanese, Chinese, Korean and English provid
 
 7.1 If you are under 14, please read this policy with a parent or guardian and get their consent before using features that need permissions. Parents and guardians should help manage device permissions, especially the clipboard feature, which may involve sensitive content.
 
-7.2 We do not ask for age or identity information and do not target children with advertising or profiling. Parents and guardians with questions can contact us through the channel in Section 9.
+7.2 We do not ask for age or identity information and do not target children with advertising or commercial profiling. Parents and guardians with questions can contact us through the channel in Section 9.
 
 ## 8. Changes to This Policy
 
