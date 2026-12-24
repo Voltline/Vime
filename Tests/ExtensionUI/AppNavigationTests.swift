@@ -6,9 +6,42 @@ final class AppNavigationTests: XCTestCase {
     private func launchMainInterface() -> XCUIApplication {
         // Navigation starts after setup, including on a freshly leased simulator.
         let app = XCUIApplication()
-        app.launchArguments += ["-vime.onboarding.completed", "YES"]
+        app.launchArguments += ["-vime.onboarding.completed", "YES", "-vime.whatsNew.seen", "1.7"]
         app.launch()
         return app
+    }
+
+    func testWhatsNewFitsItsContentAndItsLinksWork() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments += ["-vime.onboarding.completed", "YES", "-VimeShowWhatsNew"]
+        app.launch()
+        let done = app.buttons["vime.whatsNew.continue"]
+        XCTAssertTrue(done.waitForExistence(timeout: 5))
+        XCTAssertTrue(done.isHittable)
+        let policy = app.buttons["vime.whatsNew.policy"]
+        XCTAssertTrue(policy.isHittable, "Everything fits without scrolling")
+        capture(app, "What's New")
+        policy.tap()
+        let close = app.buttons["vime.whatsNew.policy.close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 3))
+        close.tap()
+        XCTAssertTrue(done.waitForExistence(timeout: 3))
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 3))
+        // Open it again from 关于, below which the settings link must still work.
+        app.tabBars.buttons["设置"].tap()
+        let about = app.buttons["vime.settings.about"]
+        for _ in 0..<6 { if about.isHittable { break }; app.swipeUp() }
+        about.tap()
+        app.buttons["vime.about.whatsNew"].tap()
+        XCTAssertTrue(done.waitForExistence(timeout: 3))
+        let link = app.buttons["vime.whatsNew.settings"]
+        if link.exists {
+            link.tap()
+            XCTAssertTrue(app.navigationBars["转换与联想"].waitForExistence(timeout: 3))
+            capture(app, "Conversion settings from What's New")
+        } else { done.tap() }
     }
 
     func testFeedbackSliderRightwardDragsDoNotNavigateBack() throws {

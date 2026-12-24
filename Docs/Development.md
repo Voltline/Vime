@@ -178,6 +178,8 @@ flowchart LR
 
 App Store 每次提交更新都要求各语言的「此版本的新增内容」。这些文字不进仓库，写在切出版本时生成的草稿 Release 中：在 `zh-Hans`、`zh-Hant`、`ja`、`en-US`、`ko` 标题下各写一段，`---` 以下是自动生成的 PR 列表，仅供参考，不会提交。提审任务读取这五段，任一缺失则不提交。之后 `release/*` 每次有影响 App 的变化，已填写的五段都会保留，PR 列表更新，「验收构建」清空，即回到提交最新构建；只改文档等的合并不改写草稿。提审任务发布 Release 时，`---` 以下的 PR 列表按上一个标签到新标签重新生成。
 
+App 内的「更新内容」页是另一份文字，随 App 发布：每个新的次版本在 [WhatsNewView.swift](../Vime/Home/WhatsNewView.swift) 的 `WhatsNew.current` 中更新版本号和三四条内容，并补齐各语言翻译；隐私政策有变化时填写 `policyNote`，没有则去掉。版本号与 App 不符时不会弹出，修订版本沿用次版本的内容。
+
 ### 提交前检查
 
 [App Store check](../.github/workflows/app-store-check.yml) 只读取 App Store Connect，不做任何修改，可在 Actions 页面随时手动运行，例如提审前确认能否提交。它读取版本最高的 `release/*`（或 `branch` 输入指定的分支）的营销版本，报告：

@@ -1184,6 +1184,62 @@
     "Vime %@" : {
       "shouldTranslate" : false
     },
+    "Vime %@ 更新内容" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What's New in Vime %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vime %@ の新機能"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vime %@의 새로운 기능"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vime %@ 更新內容"
+          }
+        }
+      }
+    },
+    "Vime %@ 的新功能" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New in Vime %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vime %@ で変わったこと"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vime %@에서 달라진 점"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vime %@ 的新功能"
+          }
+        }
+      }
+    },
     "Vime 的全部功能都已包含在应用中。赞助完全自愿，不会解锁任何功能、皮肤或其他内容。" : {
       "localizations" : {
         "en" : {
@@ -2221,6 +2277,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中文候選排序與聯想"
+          }
+        }
+      }
+    },
+    "中文候选更准" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Better Chinese candidates"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中国語の候補がより正確に"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더 정확해진 중국어 후보"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中文選字更準"
           }
         }
       }
@@ -5460,6 +5544,34 @@
         }
       }
     },
+    "添加、导入和学到的词，都在“设置 › 词库”里管理。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage added, imported and learned words in Settings › Dictionary."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加・読み込み・学習した単語を「設定 › 辞書」でまとめて管理できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추가하거나 가져오거나 학습한 단어를 ‘설정 › 사전’에서 모두 관리합니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增、匯入和學到的詞，都在「設定 › 詞庫」裡管理。"
+          }
+        }
+      }
+    },
     "系统“文本替换”里的短语和通讯录姓名会出现在候选中。只在本机读取，不会保存到词库。" : {
       "localizations" : {
         "en" : {
@@ -5848,6 +5960,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "詞庫"
+          }
+        }
+      }
+    },
+    "词库合为一页" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One Dictionary page"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "辞書を 1 つのページに"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한 페이지로 모은 사전"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詞庫合為一頁"
           }
         }
       }
@@ -8708,6 +8848,34 @@
         }
       }
     },
+    "关闭隐私政策" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Privacy Policy"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プライバシーポリシーを閉じる"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개인정보 처리방침 닫기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉隱私權政策"
+          }
+        }
+      }
+    },
     "其中主动点选" : {
       "localizations" : {
         "en" : {
@@ -10555,6 +10723,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "前往系統設定"
+          }
+        }
+      }
+    },
+    "前往设置" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to Settings"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定を開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정으로 이동"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前往設定"
           }
         }
       }
@@ -17795,6 +17991,62 @@
         }
       }
     },
+    "更新了中文模型。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Chinese model has been updated."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中国語モデルを更新しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "중국어 모델을 업데이트했습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新了中文模型。"
+          }
+        }
+      }
+    },
+    "更新内容" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What's New"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新機能"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새로운 기능"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新內容"
+          }
+        }
+      }
+    },
     "更新日期：%@\n生效日期：%@" : {
       "localizations" : {
         "en" : {
@@ -18130,6 +18382,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查看元件來源及完整授權"
+          }
+        }
+      }
+    },
+    "查看隐私政策" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View Privacy Policy"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プライバシーポリシーを見る"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개인정보 처리방침 보기"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看隱私權政策"
           }
         }
       }
@@ -20975,6 +21255,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "繼續"
+          }
+        }
+      }
+    },
+    "继续使用" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "続ける"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "계속"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "繼續使用"
           }
         }
       }
@@ -24552,6 +24860,34 @@
         }
       }
     },
+    "隐私政策已更新，补充了个性化等说明。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Privacy Policy has been updated to cover Personalization and more."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プライバシーポリシーを更新し、パーソナライズなどの説明を追加しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개인정보 처리방침을 업데이트해 개인화 등에 관한 설명을 추가했습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱私權政策已更新，補充了個人化等說明。"
+          }
+        }
+      }
+    },
     "隐私政策文件未找到" : {
       "localizations" : {
         "en" : {
@@ -25532,6 +25868,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜尋韓語詞語"
+          }
+        }
+      }
+    },
+    "按你的拼写习惯和兴趣调整中文候选，默认关闭。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adapts Chinese candidates to how you spell and what interests you. Off by default."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入力のくせや興味に合わせて中国語の候補を調整します。初期設定はオフです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "입력 습관과 관심사에 맞춰 중국어 후보를 조정합니다. 기본적으로 꺼져 있습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依你的拼寫習慣和興趣調整中文候選，預設關閉。"
           }
         }
       }
