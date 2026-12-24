@@ -91,7 +91,7 @@ final class KeyboardQuickInputUITests: XCTestCase {
         }
         let app = XCUIApplication()
         func clipboardSetting(_ enabled: Bool) -> Bool {
-            app.terminate(); app.launchArguments = []; app.launch()
+            app.terminate(); app.launchArguments = ["-vime.whatsNew.seen", "1.7"]; app.launch()
             app.tabBars.buttons["设置"].tap()
             app.openSettingsTile("vime.settings.clipboard")
             let toggle = app.switches["vime.settings.clipboard.enabled"]
@@ -213,7 +213,7 @@ final class KeyboardQuickInputUITests: XCTestCase {
     func testBracketPairPlacesCaretInsideAndSettingDisablesCompletion() throws {
         let app = XCUIApplication()
         func setPairing(_ enabled: Bool) -> Bool {
-            app.terminate(); app.launchArguments = []; app.launch()
+            app.terminate(); app.launchArguments = ["-vime.whatsNew.seen", "1.7"]; app.launch()
             app.tabBars.buttons["设置"].tap()
             app.openSettingsTile("vime.settings.symbols")
             let toggle = app.switches["vime.settings.autoPairBrackets"]
