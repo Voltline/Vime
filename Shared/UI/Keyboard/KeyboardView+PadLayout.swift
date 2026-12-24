@@ -61,7 +61,7 @@ extension KeyboardView {
             middle.append(shuangpinSemicolonKey())
             middle.append(returnKeyItem(weight: 1.5))
             middleIndent = 0
-        } else if preferences.prolongedKey, let prolongedInput = session.inputTraits.prolongedInput {
+        } else if let prolongedInput = session.inputTraits.prolongedInput {
             lettersRowHasProlongedKey = true
             middle.append(prolongedKey(prolongedInput))
             middle.append(returnKeyItem(weight: 1.5))
@@ -229,13 +229,13 @@ extension KeyboardView {
         if composesNumberPageInput(text) { apply(session.perform(.type(text))) } else { insertSymbol(text) }
     }
 
-    /// An ASCII symbol in the active language's own punctuation, when its setting is on.
+    /// An ASCII symbol in the active language's own punctuation.
     func localizedSymbol(_ ascii: String) -> String {
         switch session.inputTraits.language {
         case .chinese:
-            preferences.chinesePunctuation ? (Self.chinesePunctuation[ascii] ?? ascii) : ascii
+            Self.chinesePunctuation[ascii] ?? ascii
         case .japanese:
-            preferences.japaneseFullWidthSymbols ? (Self.japaneseFullWidthSymbols[ascii] ?? ascii) : ascii
+            Self.japaneseFullWidthSymbols[ascii] ?? ascii
         case .korean, .english:
             Self.asciiSymbols[ascii] ?? ascii
         }
@@ -267,17 +267,12 @@ extension KeyboardView {
         case .english, .korean:
             return ascii
         case .chinese:
-            guard preferences.chinesePunctuation else { return ascii }
             return ascii.merging([
                 "`": ("·", "～"), "1": ("1", "！"), "4": ("4", "¥"), "6": ("6", "……"), "9": ("9", "（"), "0": ("0", "）"),
                 "-": ("-", "——"), "[": ("【", "「"), "]": ("】", "」"), "\\": ("、", "|"), ";": ("；", "："),
                 "'": ("‘’", "“”"), ",": ("，", "《"), ".": ("。", "》"), "/": ("/", "？")]) { $1 }
         case .japanese:
             let marks = japaneseMarks(["、", "。"])
-            let japanese: [Character: (String, String)] = [
-                "-": ("ー", "_"), "[": ("「", "{"), "]": ("」", "}"), "\\": ("¥", "|"),
-                ",": (marks[0], "<"), ".": (marks[1], ">"), "/": ("・", "?")]
-            guard preferences.japaneseFullWidthSymbols else { return ascii.merging(japanese) { $1 } }
             return ascii.merging([
                 "`": ("｀", "〜"), "1": ("1", "！"), "2": ("2", "＠"), "3": ("3", "＃"), "4": ("4", "＄"), "5": ("5", "％"),
                 "6": ("6", "＾"), "7": ("7", "＆"), "8": ("8", "＊"), "9": ("9", "（"), "0": ("0", "）"),
@@ -316,7 +311,7 @@ extension KeyboardView {
     /// The 13" pages: the number row already holds the digits and their
     /// shifted symbols, so each page fills 13 + 11 + 10 keys of its own.
     func fullPadSymbolPages() -> ([String], [String]) {
-        let chinese = session.inputTraits.language == .chinese && (latinField == nil && preferences.chinesePunctuation)
+        let chinese = session.inputTraits.language == .chinese && latinField == nil
         let japanese = session.inputTraits.language == .japanese && latinField == nil
         let punctuation: [String] = chinese ? ["。", "，", "、", "？", "！", "：", "；", "“", "”", "‘", "’", "……", "——"]
             : japanese ? japaneseMarks(["。", "、", "？", "！", "：", "；", "「", "」", "『", "』", "・", "ー", "〜"])

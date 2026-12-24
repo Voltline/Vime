@@ -25,10 +25,14 @@ struct KeyboardNumberSymbolsView: View {
     var body: some View {
         List {
             Section {
+                AppPageHeader(icon: .symbol("number"), tint: .indigo, title: "符号与括号",
+                              detail: "设置括号自动配对，以及数字键盘左侧栏放哪些符号。")
+            }
+            Section {
                 Toggle("自动补全括号", isOn: $autoPairBrackets)
                     .accessibilityIdentifier("vime.settings.autoPairBrackets")
             } footer: {
-                Text("输入左括号时补上右括号，光标移到中间；支持 ()、（）、「」等括号。剪贴板粘贴保持原样。")
+                Text("输入左括号时补上右括号，光标移到中间。粘贴的文字保持原样。")
             }
             Section {
                 ForEach(symbols, id: \.self) { symbol in
@@ -37,7 +41,7 @@ struct KeyboardNumberSymbolsView: View {
                 .onDelete { symbols.remove(atOffsets: $0) }
                 .onMove { symbols.move(fromOffsets: $0, toOffset: $1) }
             } header: { Text("数字键盘左侧栏") } footer: {
-                Text("上下滑动左侧栏使用这些符号。可以删除或拖动排序，最多保留 32 项，每项最多 4 个字符。修改后重新打开键盘即可生效。")
+                Text("上下滑动左侧栏使用这些符号。最多 32 项，每项最多 4 个字符，重新打开键盘后生效。")
             }
             Section {
                 Button("恢复默认", role: .destructive) { confirmingReset = true }

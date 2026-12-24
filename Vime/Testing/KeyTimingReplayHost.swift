@@ -21,8 +21,7 @@ enum KeyTimingReplayHost {
         if let url = restoreURL, !FileManager.default.fileExists(atPath: url.path) {
             let saved: [String: Any] = ["layout": preferences.chineseLayout.rawValue,
                                         "language": preferences.inputLanguage.rawValue,
-                                        "kana": preferences.kanaLayout,
-                                        "timing": store?.bool(forKey: KeyTimingRecorder.enabledKey) ?? false]
+                                        "kana": preferences.kanaLayout]
             try? JSONSerialization.data(withJSONObject: saved).write(to: url, options: .atomic)
         }
         if request.layout == KeyTimingReplay.romaji {
@@ -49,8 +48,14 @@ enum KeyTimingReplayHost {
             preferences.inputLanguage = language
         }
         if let kana = saved["kana"] as? Bool { preferences.kanaLayout = kana }
-        KeyboardPreferences.sharedStore()?.set(saved["timing"] as? Bool ?? false, forKey: KeyTimingRecorder.enabledKey)
+        turnTimingOff()
         try? FileManager.default.removeItem(at: url)
+    }
+
+    /// Timing runs only during a replay: an ordinary launch turns off what an
+    /// interrupted run, or the switch About once had, left on.
+    static func turnTimingOff() {
+        KeyboardPreferences.sharedStore()?.removeObject(forKey: KeyTimingRecorder.enabledKey)
     }
 }
 
@@ -64,7 +69,7 @@ struct KeyTimingReplayHostView: View {
                 .accessibilityIdentifier("vime.keyTiming.status")
             Text(verbatim: "需要把 Vime 设为当前键盘。回放期间不要触碰屏幕。")
                 .font(.subheadline).foregroundStyle(.secondary)
-            ReplayTextView().frame(maxWidth: .infinity, minHeight: 160, maxHeight: 240)
+            ReplayTextView(text: request?.context ?? "").frame(maxWidth: .infinity, minHeight: 160, maxHeight: 240)
                 .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
             Spacer()
         }
@@ -83,8 +88,10 @@ struct KeyTimingReplayHostView: View {
 
 /// A plain text view that asks for the keyboard as soon as it is on screen.
 private struct ReplayTextView: UIViewRepresentable {
+    let text: String
     func makeUIView(context: Context) -> UITextView {
         let view = UITextView()
+        view.text = text
         view.font = .preferredFont(forTextStyle: .body)
         view.backgroundColor = .clear
         view.accessibilityIdentifier = "vime.keyTiming.editor"

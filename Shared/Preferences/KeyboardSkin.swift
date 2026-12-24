@@ -200,8 +200,9 @@ final class KeyboardSkinStore {
     }
     func remove(_ id: String) throws {
         guard let file = file(id) else { throw KeyboardSkinDocument.SkinError.invalid }
-        try FileManager.default.removeItem(at: file)
+        // The list first: a skin whose file is already gone can still be removed.
         try JSONEncoder().encode(summaries().filter { $0.id != id }).write(to: indexURL, options: .atomic)
+        try? FileManager.default.removeItem(at: file)
         let preferences = KeyboardPreferences()
         if preferences.customSkinID == id {
             preferences.customSkinID = ""; preferences.theme = .system; preferences.skinRevision += 1

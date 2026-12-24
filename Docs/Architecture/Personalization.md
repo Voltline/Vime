@@ -57,4 +57,4 @@ Vime 层按新增事件积累 delta，写入时使用独立 `.lock` 文件的跨
 
 ## 韩语
 
-[KoreanPersonalLearningStore](../../Packages/VimeEngine/Sources/VimeCore/Korean/KoreanPersonalLearningStore.swift) 记录词频和相邻词，最多 1,024 个词和 512 个相邻对，保存在 `KoreanPersonalLearning.json`。刚上屏的词被立即删除时撤销这次学习。文件只在韩语输入启用时加载，主 App 删除词语后键盘按文件修改时间重新读取。
+[KoreanPersonalLearningStore](../../Packages/VimeEngine/Sources/VimeCore/Korean/KoreanPersonalLearningStore.swift) 记录词频和相邻词，最多 1,024 个词和 512 个相邻对，保存在 `KoreanPersonalLearning.json`。刚上屏的词被立即删除时撤销这次学习。文件只在韩语输入启用时加载，主 App 删除词语后键盘按文件修改时间重新读取。文件损坏时先另存为 `KoreanPersonalLearning.json.damaged` 再重新学习；清除学习记录时一并删除。
