@@ -6,16 +6,18 @@ import Combine
 @MainActor
 final class AppRouter: ObservableObject {
     enum Tab: Hashable { case typing, customize, settings }
-    enum SettingsDestination: Hashable { case numberSymbols }
+    enum SettingsDestination: Hashable { case numberSymbols, conversion }
     enum Sheet: Identifiable {
         case skin(KeyboardSkinDocument), height
         /// An opened .vimeskin waiting for the user to add it; nothing is saved yet.
         case importSkin(KeyboardSkinDocument, fileSize: Int?)
+        case whatsNew
         var id: String {
             switch self {
             case .skin(let doc): "skin-" + doc.id
             case .height: "height"
             case .importSkin(let doc, _): "import-" + doc.id
+            case .whatsNew: "whatsNew"
             }
         }
     }
@@ -59,6 +61,10 @@ final class AppRouter: ObservableObject {
         guard url.isFileURL else { return }
         enqueue(url)
         processPendingFiles()
+    }
+    func openConversionSettings() {
+        tab = .settings
+        settingsPath = [.conversion]
     }
     func openURL(_ url: URL) {
         if url == KeyboardAppLinks.settings {

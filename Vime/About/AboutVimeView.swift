@@ -2,11 +2,16 @@ import VimeCore
 import SwiftUI
 
 struct AboutVimeView: View {
-    private var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0" }
+    @EnvironmentObject private var router: AppRouter
+    private var version: String { AppBuildInfo.version }
     var body: some View {
         AppSettingsPage {
             AppHeaderCard(title: "Vime \(version)", subtitle: "多语言输入法") { AboutLogo() }
             AppCardSection("项目") {
+                Button { router.present(.whatsNew) } label: {
+                    AppSettingsActionRow(title: "更新内容", subtitle: "Vime \(WhatsNew.current.version) 的新功能", symbol: "sparkles")
+                }.buttonStyle(.plain).accessibilityIdentifier("vime.about.whatsNew")
+                AppCardDivider(inset: 52)
                 Link(destination: URL(string: "https://github.com/Voltline/Vime")!) {
                     AppSettingsActionRow(title: "开源项目", subtitle: "在 GitHub 查看源码和反馈问题", symbol: "chevron.left.forwardslash.chevron.right", accessory: "arrow.up.right")
                 }

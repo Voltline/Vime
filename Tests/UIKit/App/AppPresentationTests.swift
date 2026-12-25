@@ -201,6 +201,24 @@ final class AppPresentationTests: XCTestCase {
         }
     }
 
+    func testWhatsNewShowsOnceAfterAnUpdateAndNeverToNewUsers() throws {
+        let suite = "vime.tests.whatsNew." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let notes = Vime.WhatsNew(version: "1.7", items: [])
+        XCTAssertFalse(notes.shouldShow(appVersion: "1.8", isNewUser: false, defaults: defaults), "1.8 has no notes yet")
+        XCTAssertFalse(notes.shouldShow(appVersion: "1.70", isNewUser: false, defaults: defaults))
+        XCTAssertTrue(notes.shouldShow(appVersion: "1.7", isNewUser: false, defaults: defaults))
+        XCTAssertTrue(notes.shouldShow(appVersion: "1.7.1", isNewUser: false, defaults: defaults), "Updating past 1.7 still shows its notes")
+        notes.markSeen(defaults: defaults)
+        XCTAssertFalse(notes.shouldShow(appVersion: "1.7", isNewUser: false, defaults: defaults))
+        XCTAssertFalse(notes.shouldShow(appVersion: "1.7.1", isNewUser: false, defaults: defaults))
+        XCTAssertTrue(Vime.WhatsNew(version: "1.8", items: []).shouldShow(appVersion: "1.8", isNewUser: false, defaults: defaults))
+        defaults.removeObject(forKey: Vime.WhatsNew.seenKey)
+        XCTAssertFalse(notes.shouldShow(appVersion: "1.7", isNewUser: true, defaults: defaults))
+        XCTAssertFalse(notes.shouldShow(appVersion: "1.7", isNewUser: false, defaults: defaults), "Not on a new user's second launch either")
+    }
+
     func testEveryPrivacyPolicyTranslationLoadsWithTheSourceStructure() throws {
         let source = try Vime.PrivacyPolicy.load(language: "zh-Hans")
         for language in Vime.PrivacyPolicy.translations {
