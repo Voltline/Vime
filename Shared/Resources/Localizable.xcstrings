@@ -7196,6 +7196,62 @@
         }
       }
     },
+    "备份超过 32 MB，无法导出。请分开导出词库和设置。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The backup is larger than 32 MB and can't be exported. Export the dictionaries and settings separately."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バックアップが 32 MB を超えるため書き出せません。辞書と設定を分けて書き出してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "백업이 32MB를 넘어 내보낼 수 없습니다. 사전과 설정을 따로 내보내세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "備份超過 32 MB，無法匯出。請分開匯出詞庫和設定。"
+          }
+        }
+      }
+    },
+    "恢复未完成，部分记录可能已经合并。请保留备份，稍后重试。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The restore didn't finish, and some records may already be merged. Keep the backup and try again later."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "復元が完了しませんでした。一部の記録はすでに統合されている可能性があります。バックアップを残して、あとでもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "복원이 완료되지 않았습니다. 일부 기록은 이미 병합되었을 수 있습니다. 백업을 보관하고 나중에 다시 시도하세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "復原未完成，部分記錄可能已經合併。請保留備份，稍後再試。"
+          }
+        }
+      }
+    },
     "智能 ABC" : {
       "localizations" : {
         "en" : {

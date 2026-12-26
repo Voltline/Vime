@@ -840,7 +840,7 @@
 			repositoryURL = "https://github.com/Voltline/Vime-Engine.git";
 			requirement = {
 				kind = revision;
-				revision = a31a18001cf0740abf16c43a24b157a9d875371a;
+				revision = c07b1302cafe465e17882d8f31e14c13f9f55a16;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
