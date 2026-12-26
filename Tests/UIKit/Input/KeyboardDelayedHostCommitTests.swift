@@ -3,6 +3,33 @@ import UIKit
 
 @MainActor
 final class KeyboardDelayedHostCommitTests: XCTestCase {
+    func testRepeatedPreeditDoesNotReadBackOrHideExternalChanges() throws {
+        let controller = DelayedHostController()
+        controller.loadViewIfNeeded(); controller.viewWillAppear(false)
+        defer { controller.viewWillDisappear(false); controller.viewDidDisappear(false) }
+        func descendants(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(descendants) }
+        let keyboard = try XCTUnwrap(descendants(controller.view).compactMap { $0 as? KeyboardView }.first)
+        let proxy = controller.proxy
+        let mark = KeyboardPreedit(text: "zaoshang")
+        keyboard.onPreeditChange?(mark)
+        proxy.reads = 0
+        keyboard.onPreeditChange?(mark)
+        XCTAssertEqual(proxy.reads, 0)
+        let moved = try XCTUnwrap(KeyboardPreedit(text: mark.text, selectedRange: NSRange(location: 3, length: 0)))
+        keyboard.onPreeditChange?(moved)
+        XCTAssertEqual(proxy.text.selectedRange.location, 3)
+        XCTAssertGreaterThan(proxy.reads, 0)
+        // A late publication must not adopt an unrelated edit as our own.
+        proxy.publish(before: "teazaoshang", after: "")
+        keyboard.onPreeditChange?(moved)
+        controller.selectionDidChange(nil)
+        XCTAssertEqual(keyboard.learningContextProvider?()?.before, "teazaoshang")
+        keyboard.onPreeditChange?(nil)
+        proxy.publish(before: "coffee", after: " cake")
+        XCTAssertEqual(keyboard.learningContextProvider?()?.before, "coffee")
+        XCTAssertEqual(keyboard.learningContextProvider?()?.after, " cake")
+    }
+
     func testCalculationReplacementReceiptsPreserveNewInputAcrossQueuedHostStages() throws {
         let preferences = KeyboardPreferences(), previousLayout = preferences.nineKeyNumbers
         let previousSymbols = preferences.numberSymbols
@@ -258,7 +285,8 @@ private final class DelayedDocumentProxy: NSObject, UITextDocumentProxy {
                 (text.text as NSString).substring(from: NSMaxRange(text.selectedRange)))
     }
     private func capture() { if captureStages { stages.append(context()) } }
-    var documentContextBeforeInput: String? { publishedBefore }
+    var reads = 0
+    var documentContextBeforeInput: String? { reads += 1; return publishedBefore }
     var documentContextAfterInput: String? { publishedAfter }
     var selectedText: String? {
         text.selectedRange.length == 0 ? nil : (text.text as NSString).substring(with: text.selectedRange)

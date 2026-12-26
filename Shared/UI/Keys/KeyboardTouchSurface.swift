@@ -141,9 +141,9 @@ final class KeyboardTouchSurface: UIView {
         resolvedRegion(at: point)?.key
     }
 
-    private func resolvedRegion(
-        at point: CGPoint
-    ) -> (key: KeyboardKey, rawKey: KeyboardKey, body: CGRect, calibrated: Bool)? {
+    func containsKey(at point: CGPoint) -> Bool { rawRegion(at: point) != nil }
+
+    private func rawRegion(at point: CGPoint) -> Region? {
         // Visible key bodies are always anchored to their own key. Disjoint
         // cells split only the blank gaps at the adjacent edge midpoints.
         var bodyMatch: Region?
@@ -157,7 +157,13 @@ final class KeyboardTouchSurface: UIView {
                 cellMatch = region
             }
         }
-        guard let raw = bodyMatch ?? cellMatch else { return nil }
+        return bodyMatch ?? cellMatch
+    }
+
+    private func resolvedRegion(
+        at point: CGPoint
+    ) -> (key: KeyboardKey, rawKey: KeyboardKey, body: CGRect, calibrated: Bool)? {
+        guard let raw = rawRegion(at: point) else { return nil }
         guard raw.key.correctionLetter != nil, let letterModel else {
             return (raw.key, raw.key, raw.body, false)
         }
@@ -200,7 +206,9 @@ final class KeyboardTouchSurface: UIView {
             KeyboardTouchDiagnostics.record("container.hitTest", point: point, view: self, detail: "outside/hidden/disabled")
             return nil
         }
-        let key = resolvedKey(at: point)
+        // UIKit needs only membership here. Calibration can change the
+        // letter but never whether this surface owns the touch.
+        let key = KeyboardTouchDiagnostics.enabled ? resolvedKey(at: point) : rawRegion(at: point)?.key
         KeyboardTouchDiagnostics.record("container.hitTest", point: point, view: self, result: key)
         return key == nil ? nil : self
     }
@@ -273,8 +281,14 @@ final class KeyboardTouchSurface: UIView {
         }
         let touched = KeyHitCorrection.Key(letter: letter, body: adjustedBody(letter, body))
         var nearby: [KeyHitCorrection.Key] = []
-        nearby.reserveCapacity(regions.count)
+        nearby.reserveCapacity(9)
         for region in regions {
+            // A whole extra key on each side exceeds the largest calibrated
+            // offset plus fast-tap reach (0.28 + 0.45 * 1.12 horizontally,
+            // 0.22 + 0.35 * 1.12 vertically). Keep the engine's exact check.
+            let rect = region.body
+            guard abs(point.x - rect.midX) <= 1.5 * rect.width,
+                  abs(point.y - rect.midY) <= 1.5 * rect.height else { continue }
             let other = region.key
             guard other !== key, let ch = other.correctionLetter, other.isEnabled, !other.isHidden else { continue }
             nearby.append(.init(letter: ch, body: adjustedBody(ch, region.body)))

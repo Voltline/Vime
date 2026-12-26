@@ -152,7 +152,7 @@ extension KeyboardView {
         guard !word.isEmpty else { return [] }
         var titles: [String] = []
         if preferences.textReplacements {
-            titles += systemTextReplacements.filter { $0.shortcut.caseInsensitiveCompare(word) == .orderedSame }.map(\.phrase)
+            titles += replacementPhrases[word.folding(options: .caseInsensitive, locale: nil)] ?? []
         }
         // An address or user name takes no spelling or emoji suggestions; a
         // text replacement (an address for its shortcut) still comes.

@@ -9,6 +9,34 @@ final class KeyHitCalibrationTests: XCTestCase {
         return dir
     }
 
+    @MainActor
+    func testCalibrationExaminesOnlyReachableKeysAndKeepsExtremeNeighbor() {
+        let surface = KeyboardTouchSurface(frame: CGRect(x: 0, y: 0, width: 400, height: 60))
+        var typed: [Character] = []
+        func region(_ letter: Character, x: CGFloat) -> KeyboardTouchSurface.Region {
+            let key = KeyboardKey(title: String(letter))
+            key.correctionLetter = letter
+            key.action = { typed.append(letter) }
+            let body = CGRect(x: x, y: 5, width: 40, height: 50)
+            return .init(key: key, body: body, cell: body)
+        }
+        surface.regions = [region("o", x: 20), region("p", x: 88), region("a", x: 300)]
+        var queried: [Character] = []
+        surface.letterModel = { letter in
+            queried.append(letter)
+            return .init(dx: letter == "o" ? 0.28 : 0, dy: 0, varX: 0.04, varY: 0.04, weight: 1, count: 100)
+        }
+        surface.letterPrior = { _ in KeyHitCorrection.romajiPrior(after: "ky") }
+        // 29 pt from O becomes 17.8 pt after calibration, inside the 18 pt reach.
+        let point = CGPoint(x: 89, y: 30)
+        XCTAssertTrue(surface.hitTest(point, with: nil) === surface)
+        if !KeyboardTouchDiagnostics.enabled { XCTAssertTrue(queried.isEmpty) }
+        XCTAssertTrue(surface.beginPress(id: 1, at: point))
+        surface.endPress(id: 1, at: point)
+        XCTAssertEqual(typed, ["o"])
+        XCTAssertFalse(queried.contains("a"))
+    }
+
     func testSmoothShrinkageAndHardClamp() {
         let cal = KeyHitCalibration(directory: nil)
         let body = CGRect(x: 100, y: 100, width: 40, height: 50)
