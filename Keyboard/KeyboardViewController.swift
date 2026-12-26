@@ -39,8 +39,15 @@ class KeyboardViewController: UIInputViewController {
     /// leaves a selection for the first step to place the caret in.
     private var cursorSwipeStarting = false
     private var selectionSwipe = KeyboardSelectionSwipe()
+    // The host already deduplicates marks (including their selected range).
+    // Count actual writes so a candidate-only delivery needs no proxy readback.
+    private var markWrites: UInt = 0
     private lazy var host = KeyboardHostConnection(
-        setMarkedText: { [weak self] in self?.textDocumentProxy.setMarkedText($0, selectedRange: $1) },
+        setMarkedText: { [weak self] text, range in
+            guard let self else { return }
+            self.markWrites &+= 1
+            self.textDocumentProxy.setMarkedText(text, selectedRange: range)
+        },
         unmarkText: { [weak self] in self?.textDocumentProxy.unmarkText() },
         insertText: { [weak self] in self?.textDocumentProxy.insertText($0) },
         deleteBackward: { [weak self] in self?.textDocumentProxy.deleteBackward() },
@@ -70,16 +77,12 @@ class KeyboardViewController: UIInputViewController {
         keyboard.inputModeListTarget = self
         keyboard.leftContextProvider = { [weak self] in
             guard let self, let proxy = self.attachedProxy else { return nil }
-            var left = proxy.documentContextBeforeInput
-            if let mark = self.host.markedText, left?.hasSuffix(mark) == true {
-                left = left.map { String($0.dropLast(mark.count)) }
-            }
-            return left
+            return self.committedBefore(proxy)
         }
         keyboard.learningContextProvider = { [weak self] in
             guard let self, let proxy = self.attachedProxy else { return nil }
             return KeyboardLearningContext(document: self.documentIdentity(proxy),
-                before: self.keyboard.leftContextProvider?(), after: proxy.documentContextAfterInput,
+                before: self.committedBefore(proxy), after: proxy.documentContextAfterInput,
                 hasSelection: proxy.selectedText?.isEmpty == false)
         }
         keyboard.selectedTextProvider = { [weak self] in self?.attachedProxy?.selectedText }
@@ -409,14 +412,18 @@ class KeyboardViewController: UIInputViewController {
         // its steps reports here. Reading the context and refreshing for each
         // step lagged the caret; the drag's end catches up once.
         if keyboard.isMovingCursor { keyboard.hostContextDidChange(); return }
-        if !isApplyingEdits && contextChanged {
+        // Only reuse a snapshot inside this callback. Resetting the session
+        // or updating field traits can edit the document, invalidating it.
+        var snapshot = isApplyingEdits ? nil : attachedProxy.map({ documentSnapshot($0) })
+        if let context = snapshot, contextChanged(context) {
+            snapshot = nil
             partialCommitReceipt = nil
             recordOrphanedMarkedTextIfNeeded()
             host.abandon()
             keyboard.resetComposition()
         }
         if updatingTraits { updateTraits() }
-        rememberContext()
+        rememberContext(updatingTraits ? nil : snapshot)
         if !isApplyingEdits { keyboard.hostContextDidChange() }
     }
 
@@ -429,30 +436,32 @@ class KeyboardViewController: UIInputViewController {
         keyboard.autocorrectionType = textDocumentProxy.autocorrectionType ?? .default
     }
 
-    private func rememberContext() {
-        // A candidate delivery after viewDidDisappear lands here too.
-        guard let proxy = attachedProxy else { return }
-        // UIKit's disconnected proxy can return nil for documentIdentifier,
-        // despite its nonoptional Swift UUID signature. Never bridge that value.
-        knownDocument = documentIdentity(proxy)
-        knownBefore = proxy.documentContextBeforeInput
-        knownAfter = proxy.documentContextAfterInput
-        knownSelected = proxy.selectedText
+    private func committedBefore(_ proxy: any UITextDocumentProxy) -> String? {
+        guard let left = proxy.documentContextBeforeInput else { return nil }
+        guard let mark = host.markedText, left.hasSuffix(mark) else { return left }
+        return String(left.dropLast(mark.count))
+    }
+
+    private func rememberContext(_ snapshot: KeyboardUndoAnchor? = nil) {
+        guard hostAttached, let context = snapshot ?? attachedProxy.map({ documentSnapshot($0) }) else { return }
+        knownDocument = context.document
+        knownBefore = context.before
+        knownAfter = context.after
+        knownSelected = context.selection
         KeyboardSentMessage.shared.observe(document: knownDocument ?? "", before: knownBefore, after: knownAfter,
             ownDeletion: lastEditDeleted || (isApplyingEdits && !returnPending))
-        if let consumedLineContext, deletionUndoAnchor() != consumedLineContext {
+        if let consumedLineContext, context != consumedLineContext {
             self.consumedLineContext = nil
         }
     }
 
-    private var contextChanged: Bool {
-        let proxy = textDocumentProxy
-        if partialCommitReceipt?.acknowledges(document: documentIdentity(proxy), before: proxy.documentContextBeforeInput,
-            after: proxy.documentContextAfterInput, selection: proxy.selectedText) == true { return false }
-        let documentChanged = knownDocument != documentIdentity(proxy)
-        let beforeChanged = knownBefore != proxy.documentContextBeforeInput
-        let afterChanged = knownAfter != proxy.documentContextAfterInput
-        let selectionChanged = knownSelected != proxy.selectedText
+    private func contextChanged(_ context: KeyboardUndoAnchor) -> Bool {
+        if partialCommitReceipt?.acknowledges(document: context.document, before: context.before,
+            after: context.after, selection: context.selection) == true { return false }
+        let documentChanged = knownDocument != context.document
+        let beforeChanged = knownBefore != context.before
+        let afterChanged = knownAfter != context.after
+        let selectionChanged = knownSelected != context.selection
         let changed = documentChanged || beforeChanged || afterChanged || selectionChanged
         if changed && host.markedText != nil {
             // Counts/flags only: never expose host text or the user's candidates.
@@ -564,7 +573,10 @@ class KeyboardViewController: UIInputViewController {
     }
 
     private func deletionUndoAnchor() -> KeyboardUndoAnchor {
-        let proxy = textDocumentProxy
+        documentSnapshot(textDocumentProxy)
+    }
+
+    private func documentSnapshot(_ proxy: any UITextDocumentProxy) -> KeyboardUndoAnchor {
         return KeyboardUndoAnchor(document: documentIdentity(proxy),
             before: proxy.documentContextBeforeInput, after: proxy.documentContextAfterInput, selection: proxy.selectedText)
     }
@@ -607,8 +619,9 @@ class KeyboardViewController: UIInputViewController {
         else { partialCommitReceipt = nil }
         isApplyingEdits = true
         defer { isApplyingEdits = false }
+        let writes = markWrites
         host.updatePreedit(preedit)
-        rememberContext()
+        if preedit == nil || writes != markWrites { rememberContext() }
     }
 
     @objc private func switchInputMode(_ sender: UIView, event: UIEvent) {

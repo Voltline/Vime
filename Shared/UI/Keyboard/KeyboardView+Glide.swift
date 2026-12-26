@@ -125,8 +125,10 @@ extension KeyboardView {
 
     /// The glide's other words for the candidate bar; each replaces the word.
     func glideCandidateItems() -> [KeyboardQuickCandidate] {
-        guard glideTypingActive, onReplaceText != nil, let commit = activeGlideCommit,
-              let anchor = learningContextProvider?() else { return [] }
+        guard glideTypingActive, onReplaceText != nil, !session.isComposing,
+              let commit = glideCommit, !commit.alternatives.isEmpty,
+              let anchor = learningContextProvider?(), !anchor.hasSelection,
+              anchor.before?.hasSuffix(commit.inserted) == true else { return [] }
         let space = commit.inserted.hasSuffix(" ") ? " " : ""
         return commit.alternatives.map {
             .init(title: $0, action: .replacement(KeyboardTextReplacement(anchor: anchor, markedText: nil,

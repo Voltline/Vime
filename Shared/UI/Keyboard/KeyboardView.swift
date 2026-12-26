@@ -492,7 +492,16 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     /// mark (hosts give a window of text that drops its start as one types).
     var autoPairs: [(closing: String, tail: String)] = []
     /// Every iOS text replacement the host lexicon supplied, kana or Latin.
-    var systemTextReplacements: [(shortcut: String, phrase: String)] = []
+    var systemTextReplacements: [(shortcut: String, phrase: String)] = [] {
+        didSet {
+            var index: [String: [String]] = [:]
+            for (shortcut, phrase) in systemTextReplacements {
+                index[shortcut.folding(options: .caseInsensitive, locale: nil), default: []].append(phrase)
+            }
+            replacementPhrases = index
+        }
+    }
+    private(set) var replacementPhrases: [String: [String]] = [:]
     var systemContactNames: [String] = []
     /// Refreshes ask several times per key, so the last word's completions are kept.
     var completionCache: (word: String, values: [String])?
@@ -1065,8 +1074,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         // Real toolbar/candidate/globe controls keep their own interactions.
         // Empty space in the key plane routes to a key. The toolbar is reserved
         // for controls and must never insert a letter when a tap misses them.
-        if !keysContainer.isHidden, (hit === self || hit === header || hit === keysContainer),
-           keysContainer.resolvedKey(at: keysContainer.convert(point, from: self)) != nil {
+        if !keysContainer.isHidden, (hit === self || hit === header),
+           keysContainer.containsKey(at: keysContainer.convert(point, from: self)) {
             KeyboardTouchDiagnostics.record("KeyboardView.hitTest", point: point, view: self, result: keysContainer)
             return keysContainer
         }

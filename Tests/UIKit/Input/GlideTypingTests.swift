@@ -91,6 +91,36 @@ final class GlideTypingTests: XCTestCase {
         XCTAssertEqual(GlideTypingClassifier.length(resampled), 40, accuracy: 0.1, "The corner is cut by under a sample")
     }
 
+    func testGlideAlternativesUseOneCurrentSnapshotAndRejectChangedSelection() throws {
+        let (keyboard, _, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        text.text = "tea "
+        text.selectedRange = NSRange(location: 4, length: 0)
+        keyboard.glideCommit = GlideCommit(inserted: "tea ", alternatives: ["ten"])
+        let context = try XCTUnwrap(keyboard.learningContextProvider)
+        var reads = 0
+        keyboard.learningContextProvider = { reads += 1; return context() }
+        let candidate = try XCTUnwrap(keyboard.glideCandidateItems().first)
+        XCTAssertEqual(reads, 1)
+        text.selectedRange = NSRange(location: 0, length: 3)
+        XCTAssertTrue(keyboard.glideCandidateItems().isEmpty)
+        keyboard.selectQuickCandidate(candidate)
+        XCTAssertEqual(text.text, "tea ")
+    }
+
+    func testShortcutIndexPreservesCaseInsensitiveOrderAndReloads() throws {
+        let (keyboard, _, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        keyboard.systemTextReplacements = [("Tea", "teapot"), ("TEA", "teacup"), ("tea", "teapot")]
+        text.text = "tea"
+        text.selectedRange = NSRange(location: 3, length: 0)
+        XCTAssertEqual(keyboard.englishWordItems().prefix(2).map(\.title), ["teapot", "teacup"])
+        keyboard.systemTextReplacements = [("tea", "tea time")]
+        XCTAssertEqual(keyboard.englishWordItems().first?.title, "tea time")
+        keyboard.systemTextReplacements = []
+        XCTAssertFalse(keyboard.englishWordItems().contains { $0.title == "tea time" })
+    }
+
     func testIdealGlidesFindTheirWordFirst() {
         let classifier = GlideTypingClassifier(layout: Self.layout)
         var generator = Generator(state: 1)
