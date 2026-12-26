@@ -936,7 +936,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
                 self.deleteStepsKeys = nil
             }
             for row in self.rows { for (key, _) in row { key.alpha = gesture == .horizontalCursor || gesture == .spaceCursor ? 0 : 1 } }
-            self.gestureHint.text = gesture == .spaceCursor ? String(localized: "上下左右移动光标") : String(localized: "左右移动光标")
+            self.gestureHint.text = String(localized: "上下左右移动光标")
             self.gestureHint.isHidden = gesture != .horizontalCursor && gesture != .spaceCursor
             // The delete key's track: up or left, clearing or stepping.
             if gesture == .deleteLine || gesture == .deleteSteps {
