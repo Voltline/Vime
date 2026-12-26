@@ -14,14 +14,15 @@ struct GlideCommit: Equatable {
     var glided = true
 }
 
-// Glide typing: drag across the English letters, lift to type a word.
+// Glide typing: drag across letters, lift to insert English or compose pinyin.
 extension KeyboardView {
-    /// Glides type on the English letter keys while the setting is on; the
+    /// Glides type on English and full-pinyin letter keys while the setting is on; the
     /// sideways caret swipe on those keys is off then. Not in email, web
     /// address or user name fields: a glided word brings its own spaces,
     /// which break an address ("john @", "apple. ") or a name.
     var glideTypingActive: Bool {
-        (appliedPreferences?.glideTyping ?? preferences.glideTyping) && session.inputTraits.isEnglish
+        (appliedPreferences?.glideTyping ?? preferences.glideTyping) && !usesCustomKeyboard
+            && (session.inputTraits.isEnglish || (session as? ChineseInputSession)?.acceptsPinyinGlide == true)
             && latinField != .email && latinField != .url && textContentType != .username
             && page == .letters && panel == .keyboard && !flickGridActive && !chineseNineKeyActive
             && !cangjieActive && !koreanLayoutActive
@@ -31,8 +32,8 @@ extension KeyboardView {
         switch event {
         case .began(let points):
             // Read the word list while the finger is still moving.
-            let lexicon = GlideLexicon.shared
-            if !lexicon.isLoaded { DispatchQueue.global(qos: .userInitiated).async { _ = lexicon.count } }
+            let lexicon = session.inputTraits.isEnglish ? GlideLexicon.shared : GlideLexicon.pinyin
+            DispatchQueue.global(qos: .userInitiated).async { _ = lexicon.count }
             let now = CACurrentMediaTime()
             glideTrailPoints = points.map { (keysContainer.convert($0, to: self), now) }
             startGlideTrail()
@@ -64,6 +65,10 @@ extension KeyboardView {
 
     private func finishGlide(_ points: [CGPoint]) {
         guard glideTypingActive, let layout = glideLayout() else { return }
+        if !session.inputTraits.isEnglish, let chinese = session as? ChineseInputSession {
+            chinese.glidePinyin(points, layout: layout)
+            return
+        }
         let started = KeyboardPerformance.start()
         let words = GlideTypingClassifier(layout: layout).candidates(for: points, limit: 5).map(\.text)
         KeyboardPerformance.record(.glideRecognition, since: started)

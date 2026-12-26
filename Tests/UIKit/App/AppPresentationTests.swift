@@ -165,7 +165,7 @@ final class AppPresentationTests: XCTestCase {
         let resources = Bundle.keyboardResources
         XCTAssertEqual(resources.bundleURL.lastPathComponent, "VimeKeyboard.appex")
         for (name, ext) in [(AzooKeyResources.bundleName, "bundle"), ("RimeData", "bundle"),
-                            ("KoreanLexicon", "bin"), ("EnglishGlideLexicon", "txt")] {
+                            ("KoreanLexicon", "bin"), ("EnglishGlideLexicon", "txt"), ("PinyinGlideLexicon", "txt")] {
             XCTAssertNotNil(resources.url(forResource: name, withExtension: ext), name)
             XCTAssertNil(Bundle.main.url(forResource: name, withExtension: ext), name)
         }

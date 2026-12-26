@@ -316,6 +316,39 @@ final class GlideTypingTests: XCTestCase {
         XCTAssertTrue(keyboard.glideTypingActive)
     }
 
+    func testPinyinGlidesComposeAndUndoWithoutEnglishSpace() async throws {
+        let (keyboard, surface, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        let input = try XCTUnwrap(ChineseInputSession.bundled())
+        keyboard.switchSession(to: input)
+        keyboard.layoutIfNeeded()
+        XCTAssertTrue(keyboard.glideTypingActive)
+        XCTAssertEqual(GlideLexicon.pinyin.count, 60_000)
+        try glide("nihao", on: surface)
+        for _ in 0..<200 where input.raw.isEmpty || !input.candidatesAreCurrent {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(input.raw, "nihao")
+        XCTAssertTrue(input.isComposing)
+        XCTAssertFalse(text.text.hasSuffix(" "))
+        try glide("xiexie", on: surface)
+        for _ in 0..<200 where !input.raw.contains("'") || !input.candidatesAreCurrent {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(input.raw, "nihao'xiexie")
+        keyboard.apply(input.backspace())
+        XCTAssertEqual(input.raw, "nihao")
+        keyboard.apply(input.backspace())
+        XCTAssertFalse(input.isComposing)
+        XCTAssertEqual(text.text, "")
+        for layout in [ChineseKeyboardLayout.nineKey, .shuangpin, .bopomofo, .cangjie, .quick, .wubi, .jyutping] {
+            input.setChineseLayout(layout)
+            XCTAssertFalse(keyboard.glideTypingActive)
+        }
+        input.setChineseLayout(.fullPinyin)
+        XCTAssertTrue(keyboard.glideTypingActive)
+    }
+
     func testGlideAddsSpaceAfterTypedWord() throws {
         let (keyboard, surface, text, window) = try fixture()
         defer { keyboard.stopInteractions(); window.isHidden = true }

@@ -614,10 +614,12 @@ struct KeyboardInputSettingsView: View {
                 } header: { LanguageHeader(glyph: "한", title: "韩语") }
             }
             Section {
+                Toggle(isOn: $glideTyping) { Text("滑行输入"); Text("英文和中文全拼可划过字母输入，字母键横划不再移动光标") }
+                    .accessibilityIdentifier("vime.settings.glideTyping")
+            }
+            Section {
                 Toggle(isOn: $englishCompletion) { Text("单词补全"); Text("点按候选替换当前单词") }
                     .accessibilityIdentifier("vime.settings.englishCompletion")
-                Toggle(isOn: $glideTyping) { Text("滑行输入"); Text("划过字母输入单词，字母键横划不再移动光标") }
-                    .accessibilityIdentifier("vime.settings.glideTyping")
                 Toggle(isOn: $autoCapitalize) { Text("自动大写"); Text("按输入框的要求在句首或词首大写") }
                     .accessibilityIdentifier("vime.settings.autoCapitalize")
                 Toggle(isOn: $doubleSpacePeriod) { Text("连按两下空格输入句号"); Text("在单词后输入句号和空格") }
