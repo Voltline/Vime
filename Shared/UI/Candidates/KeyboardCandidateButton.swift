@@ -62,6 +62,8 @@ final class KeyboardCandidateButton: UIButton {
         }
     }
     var selectionToken: CandidateSelectionToken? { presentedPresentation?.selectionToken }
+    // A held button may change width only after the surrounding strip has laid out.
+    var onDeferredWidthChange: (() -> Void)?
     private var armedSelectionToken: CandidateSelectionToken?
     private var selectionArmed = false
     /// Deferred visual update while this button is held down so the text under the finger does not jump.
@@ -83,7 +85,9 @@ final class KeyboardCandidateButton: UIButton {
         armedSelectionToken = nil
         if let pending = pendingPresentation {
             pendingPresentation = nil
+            let oldWidth = presentationWidth
             present(pending.presentation, index: pending.index, highlighted: pending.highlighted)
+            if oldWidth != presentationWidth { onDeferredWidthChange?() }
         }
     }
 
@@ -129,11 +133,23 @@ final class KeyboardCandidateButton: UIButton {
             return
         }
         pendingPresentation = nil
-        tag = index
         let suggests = presentation.selectionToken?.kind == .suggestion
-        let needsMeasurement = presentation.text != presentedPresentation?.text
-            || presentation.annotation != presentedPresentation?.annotation || presentedIndex != index
-            || presentation.rubyReading != presentedPresentation?.rubyReading || suggests != suggestion
+        let textChanged = presentation.text != presentedPresentation?.text
+        // A rerank issues new tokens even for words that stayed in place.
+        // Rebind the tap without invalidating the labels or correction animation.
+        if !textChanged, presentedIndex == index, presentedHighlight == highlighted, suggestion == suggests,
+           var previous = presentedPresentation {
+            previous.selectionToken = presentation.selectionToken
+            if previous == presentation {
+                presentedPresentation = presentation
+                return
+            }
+        }
+        tag = index
+        let note = presentation.annotation
+        let rubyChanged = presentedPresentation == nil || presentation.rubyReading != presentedPresentation?.rubyReading
+        let noteChanged = presentedPresentation == nil || note != presentedPresentation?.annotation
+        let needsMeasurement = textChanged || noteChanged || rubyChanged || presentedIndex != index || suggests != suggestion
         if suggests != suggestion {
             suggestion = suggests
             contentHorizontalAlignment = suggests ? .center : .left
@@ -143,17 +159,22 @@ final class KeyboardCandidateButton: UIButton {
         }
         separator.isHidden = !suggests || index == 0
         if presentation != presentedPresentation {
-            if presentation.text != presentedPresentation?.text { setTitle(presentation.text, for: .normal) }
+            if textChanged { setTitle(presentation.text, for: .normal) }
             let markChanged = presentation.lateCorrection != presentedPresentation?.lateCorrection
+            let hintChanged = presentedPresentation == nil || (presentation.correction == nil) != (presentedPresentation?.correction == nil)
             presentedPresentation = presentation
             if markChanged { presentLateCorrection(presentation, index: index) }
-            ruby.text = presentation.rubyReading
-            ruby.isHidden = presentation.rubyReading == nil
-            annotation.text = presentation.annotation
-            // The ruby is the note for these words; one line of each fits.
-            annotation.isHidden = presentation.annotation == nil || !ruby.isHidden
+            if rubyChanged {
+                ruby.text = presentation.rubyReading
+                ruby.isHidden = presentation.rubyReading == nil
+            }
+            if noteChanged { annotation.text = note }
+            // The ruby replaces the note when both are available.
+            if noteChanged || rubyChanged { annotation.isHidden = note == nil || !ruby.isHidden }
             accessibilityLabel = presentation.accessibilityLabel
-            accessibilityHint = presentation.correction == nil ? String(localized: "点击确认候选词") : String(localized: "点击采用建议读音")
+            if hintChanged {
+                accessibilityHint = presentation.correction == nil ? String(localized: "点击确认候选词") : String(localized: "点击采用建议读音")
+            }
             invalidateIntrinsicContentSize()
         }
         let hasRuby = !ruby.isHidden
