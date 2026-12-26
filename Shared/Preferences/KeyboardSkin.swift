@@ -150,17 +150,31 @@ final class KeyboardSkinStore {
         self.directory = directory ?? root.appendingPathComponent("Vime/Skins", isDirectory: true)
     }
     private var indexURL: URL { directory.appendingPathComponent("index.json") }
+    // A 60-character name can contain hundreds of UTF-8 bytes. Use the
+    // same encoded budget for every reader and validate before saving a skin.
+    private nonisolated static let indexLimit = 256 * 1024
+
+    private nonisolated static func readIndex(_ url: URL) throws -> [Summary] {
+        let handle: FileHandle
+        do { handle = try FileHandle(forReadingFrom: url) }
+        catch CocoaError.fileNoSuchFile, CocoaError.fileReadNoSuchFile { return [] }
+        defer { try? handle.close() }
+        let data = try handle.read(upToCount: indexLimit + 1) ?? Data()
+        guard data.count <= indexLimit else { throw KeyboardSkinDocument.SkinError.tooLarge }
+        let values = try JSONDecoder().decode([Summary].self, from: data)
+        guard values.count <= 30, values.allSatisfy({ UUID(uuidString: $0.id) != nil && $0.name.count <= 60 })
+        else { throw KeyboardSkinDocument.SkinError.invalid }
+        return values
+    }
+
     func summaries() -> [Summary] {
-        guard let data = try? Data(contentsOf: indexURL), data.count < 32 * 1024,
-              let values = try? JSONDecoder().decode([Summary].self, from: data) else { return [] }
-        return Array(values.filter { UUID(uuidString: $0.id) != nil && $0.name.count <= 60 }.prefix(30))
+        (try? Self.readIndex(indexURL)) ?? []
     }
     /// The saved skin with the same look, if any. Entries without a stored hash are
     /// hashed from their file. Reads only, so it can run off the main thread.
     nonisolated static func skin(matching hash: String, in directory: URL) -> Summary? {
         let indexURL = directory.appendingPathComponent("index.json")
-        guard let data = try? Data(contentsOf: indexURL), data.count < 32 * 1024,
-              let index = try? JSONDecoder().decode([Summary].self, from: data) else { return nil }
+        guard let index = try? readIndex(indexURL) else { return nil }
         return index.first { entry in
             if let stored = entry.hash { return stored == hash }
             guard let uuid = UUID(uuidString: entry.id) else { return false }
@@ -179,15 +193,17 @@ final class KeyboardSkinStore {
     func save(_ document: KeyboardSkinDocument) throws {
         let data = try document.encoded()
         guard let file = file(document.id) else { throw KeyboardSkinDocument.SkinError.invalid }
-        var index = summaries()
+        var index = try Self.readIndex(indexURL)
         guard index.count < 30 || index.contains(where: { $0.id == document.id }) else {
             throw KeyboardSkinDocument.SkinError.full
         }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        try data.write(to: file, options: .atomic)
         index.removeAll { $0.id == document.id }
         index.append(Summary(id: document.id, name: document.name, hash: document.contentHash))
-        try JSONEncoder().encode(index).write(to: indexURL, options: .atomic)
+        let encoded = try JSONEncoder().encode(index)
+        guard encoded.count <= Self.indexLimit else { throw KeyboardSkinDocument.SkinError.tooLarge }
+        try data.write(to: file, options: .atomic)
+        try encoded.write(to: indexURL, options: .atomic)
         let preferences = KeyboardPreferences()
         if preferences.customSkinID == document.id { preferences.skinRevision += 1 }
     }
@@ -201,7 +217,7 @@ final class KeyboardSkinStore {
     func remove(_ id: String) throws {
         guard let file = file(id) else { throw KeyboardSkinDocument.SkinError.invalid }
         // The list first: a skin whose file is already gone can still be removed.
-        try JSONEncoder().encode(summaries().filter { $0.id != id }).write(to: indexURL, options: .atomic)
+        try JSONEncoder().encode(Self.readIndex(indexURL).filter { $0.id != id }).write(to: indexURL, options: .atomic)
         try? FileManager.default.removeItem(at: file)
         let preferences = KeyboardPreferences()
         if preferences.customSkinID == id {

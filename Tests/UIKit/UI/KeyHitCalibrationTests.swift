@@ -30,7 +30,7 @@ final class KeyHitCalibrationTests: XCTestCase {
         // 29 pt from O becomes 17.8 pt after calibration, inside the 18 pt reach.
         let point = CGPoint(x: 89, y: 30)
         XCTAssertTrue(surface.hitTest(point, with: nil) === surface)
-        if !KeyboardTouchDiagnostics.enabled { XCTAssertTrue(queried.isEmpty) }
+        if !KeyboardTouchDiagnostics.isRecording { XCTAssertTrue(queried.isEmpty) }
         XCTAssertTrue(surface.beginPress(id: 1, at: point))
         surface.endPress(id: 1, at: point)
         XCTAssertEqual(typed, ["o"])
