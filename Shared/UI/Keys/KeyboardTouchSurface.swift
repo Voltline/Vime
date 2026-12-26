@@ -247,7 +247,7 @@ final class KeyboardTouchSurface: UIView {
         nextSequence += 1
         key.beginResolvedPress(deferRepeatingAction: key.repeats)
         if key !== resolved.rawKey { scheduleCorrectedHold(id: id, corrected: key, touched: resolved.rawKey) }
-        if key.repeats { onDeleteArmedChange?(false) }
+        if key.isDelete { onDeleteArmedChange?(false) }
         spaceTimer?.invalidate(); spaceTimer = nil
         recordLanguageGuardTouchDown(id: id, key: key, at: point)
         if key.accessibilityIdentifier == "vime.key.space", presses.count == 1 {
@@ -317,7 +317,8 @@ final class KeyboardTouchSurface: UIView {
                 return
             }
             let x = Int((point.x - cursorPoint.x) / (8 * scale))
-            let y = gesture == .spaceCursor ? Int((point.y - cursorPoint.y) / (24 * scale)) : 0
+            // Both caret gestures move up and down too, once started.
+            let y = Int((point.y - cursorPoint.y) / (24 * scale))
             if x != 0 || y != 0 {
                 cursorPoint.x += CGFloat(x) * 8 * scale
                 cursorPoint.y += CGFloat(y) * 24 * scale
@@ -364,12 +365,12 @@ final class KeyboardTouchSurface: UIView {
         if allowsActivation, presses.count == 1 {
             // The delete key: one direction steps through characters, the
             // other clears the composition or the line.
-            if press.key.repeats, delta.y <= -30 * scale, abs(delta.x) < 30 * scale {
+            if press.key.isDelete, delta.y <= -30 * scale, abs(delta.x) < 30 * scale {
                 let swapped = deleteSwipeSwapped()
                 deleteLineLeftward = false
                 startGesture(swapped ? .deleteSteps : .deleteLine, owner: id, at: point); return
             }
-            if press.key.repeats, delta.x <= -20 * scale, abs(delta.x) > abs(delta.y) * 1.2 {
+            if press.key.isDelete, delta.x <= -20 * scale, abs(delta.x) > abs(delta.y) * 1.2 {
                 let swapped = deleteSwipeSwapped()
                 deleteLineLeftward = swapped
                 startGesture(swapped ? .deleteLine : .deleteSteps, owner: id, at: point)
@@ -455,7 +456,7 @@ final class KeyboardTouchSurface: UIView {
         }
         correctedHoldTimers.removeValue(forKey: id)?.invalidate()
         guard let press = presses.removeValue(forKey: id) else { return }
-        if press.key.repeats { onDeletePressChange?(presses.values.contains { $0.key.repeats }) }
+        if press.key.isDelete { onDeletePressChange?(presses.values.contains { $0.key.isDelete }) }
         // Remove ownership before invoking an action: switching layouts may
         // cancel the remaining touches and remove these same key objects.
         let draggedAway = !press.alternateLocked && press.flick == .center

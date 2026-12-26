@@ -155,6 +155,25 @@ final class KeyboardFeatureTests: XCTestCase {
                        "Production gesture navigation restores the column after a short line without splitting emoji")
     }
 
+    func testLetterSwipeMovesAcrossLinesOnceStarted() throws {
+        let (keyboard, surface, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        text.text = "abcdef\nabcdef\nabcdef"; text.selectedRange = NSRange(location: 1, length: 0)
+        text.layoutIfNeeded()
+        let q = try point("vime.key.q", in: surface)
+        surface.beginPress(id: 1, at: q)
+        let start = CGPoint(x: q.x + 60 * surface.scale, y: q.y)
+        surface.movePress(id: 1, to: start)
+        XCTAssertTrue(surface.regions.allSatisfy { $0.key.alpha == 0 })
+        XCTAssertEqual(text.selectedRange.location, 2, "The swipe starts with one step right")
+        let down = CGPoint(x: start.x, y: start.y + 24 * surface.scale)
+        surface.movePress(id: 1, to: down)
+        surface.endPress(id: 1, at: down)
+        XCTAssertEqual(text.selectedRange.location, 9, "Then down to the same column on the next line")
+        XCTAssertEqual(text.text, "abcdef\nabcdef\nabcdef", "The swipe types nothing")
+        XCTAssertTrue(surface.regions.allSatisfy { $0.key.alpha == 1 })
+    }
+
     func testDeleteSwipeRemovesOnlyPrefixAndCancellationDoesNotDelete() throws {
         let (keyboard, surface, text, window) = try fixture()
         defer { keyboard.stopInteractions(); window.isHidden = true }

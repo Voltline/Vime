@@ -14522,34 +14522,6 @@
         }
       }
     },
-    "左右移动光标" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move cursor left or right"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "左右にカーソル移動"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "커서를 좌우로 이동"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "左右移動游標"
-          }
-        }
-      }
-    },
     "已学习" : {
       "localizations" : {
         "en" : {

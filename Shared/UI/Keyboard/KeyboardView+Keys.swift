@@ -102,7 +102,7 @@ extension KeyboardView {
             rail.layoutIfNeeded()
         }
         updateTouchBounds(metrics: metrics)
-        if let key = rows.flatMap({ $0 }).first(where: { $0.0.repeats })?.0 {
+        if let key = rows.flatMap({ $0 }).first(where: { $0.0.isDelete })?.0 {
             // The track covers the key and reaches one key height above it,
             // into the toolbar when the key sits on the top row.
             let top = max(4 * scale, key.frame.minY - metrics.keyHeight - 8 * scale)
@@ -686,6 +686,7 @@ extension KeyboardView {
         }
         item.0.accessibilityIdentifier = "vime.key.delete"
         item.0.repeats = true
+        item.0.isDelete = true
         item.0.canRepeat = { [weak self] in self?.hasDeletableContent ?? false }
         item.0.repeatFeedback = { [weak self] in self?.playFeedback(.repeatDelete) }
         item.0.wordRepeatAction = { [weak self] in self?.deleteWordBackward() }

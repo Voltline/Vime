@@ -63,6 +63,9 @@ final class KeyboardKey: UIButton {
     var footnote: String? { didSet { footnoteLabel.text = footnote; setNeedsLayout() } }
     private var usedAlternate = false
     var repeats = false
+    /// The delete key: only it owns the swipe-to-delete gestures; other
+    /// repeating keys, such as the arrow keys, only repeat.
+    var isDelete = false
     var isUtility = false
     private var resolvedRepeatOccurred = false
     var showsPreview = false
