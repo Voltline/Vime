@@ -319,16 +319,18 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
                 DispatchQueue.main.async { [weak self] in
                     guard let self, self.candidatesAwaitRefresh else { return }
                     self.publishPreedit()
-                    self.refresh()
+                    self.refresh(candidateUpdate: true)
                 }
                 return
             }
             self.publishPreedit()
             let publicationStartedAt = KeyboardPerformance.start()
-            self.refresh()
+            self.refresh(candidateUpdate: true)
             if let startedAt = self.session.candidateInitialRequestStartedAt,
                let token = self.stripButtons.first?.selectionToken {
                 self.pendingCandidateTiming = (startedAt, token)
+                // Interactive timing is delivered by the next layout pass.
+                self.setNeedsLayout()
             }
             KeyboardPerformance.record(.candidatePublication, since: publicationStartedAt)
             KeyboardPerformance.record(.resultToCandidateUI, since: self.session.candidateResultReadyAt)
@@ -591,7 +593,9 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     let shortenRange = KeyboardToolbarButton(type: .system)
     let lengthenRange = KeyboardToolbarButton(type: .system)
     let wholeRange = KeyboardToolbarButton(type: .system)
-    var panelLimit = 40
+    static let panelPageSize = 40
+    var panelLimit = KeyboardView.panelPageSize
+    var panelHighlight: Int?
     let gestureHint = UILabel()
     let deletePrompt = KeyboardDeletePrompt()
     /// What the delete key's stepwise swipe took, the latest last, so a
@@ -645,7 +649,12 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         return checker
     }
     func invalidateKeyGrid() { keyGridGeneration &+= 1; setNeedsLayout() }
-    var letterKeys: [KeyboardKey] = []
+    var letterKeys: [KeyboardKey] = [] {
+        didSet { displayedUppercase = nil }
+    }
+    var displayedUppercase: Bool?
+    var displayedToolbar: ToolbarLayout?
+    var displayedSyllables: SyllableState?
     /// The custom keyboard the current rows were built for, and its text keys.
     var customRowsActive: KeyboardCustomKeyboard?
     var customTextKeys: [(KeyboardKey, KeyboardCustomKeyboard.Key)] = []
@@ -1239,7 +1248,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
                 left: panelLeft, cellWidth: cellWidth, gap: aligned ? 8 : 5, columns: columns, extraLineHeight: lineHeight)
             for (button, item) in zip(panelCandidates, panelLayout.items) {
                 button.titleLines = item.lines
-                button.frame = item.frame
+                if button.frame != item.frame { button.frame = item.frame }
             }
             panelScroll.contentSize = CGSize(width: width, height: panelLayout.contentHeight)
         }
@@ -1287,7 +1296,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         else if !edits.isEmpty && panel == .candidates {
             // A committed prefix starts a new suffix candidate list. Keeping
             // the old page can hide its leading candidates above the viewport.
-            panelLimit = 40
+            panelLimit = Self.panelPageSize
             panelScroll.setContentOffset(.zero, animated: false)
         }
         if !edits.isEmpty {

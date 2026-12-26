@@ -889,6 +889,8 @@ extension KeyboardView {
         guard padPlan != nil || shuangpinActive == nil else { return }
         let lowercase = padPlan != nil || session.inputTraits.isEnglish
         let upper = !lowercase || (shifted && shiftTypesCapitals)
+        guard displayedUppercase != upper else { return }
+        displayedUppercase = upper
         for key in letterKeys {
             guard let id = key.accessibilityIdentifier, id.hasPrefix("vime.key.") else { continue }
             let letter = String(id.dropFirst("vime.key.".count))
