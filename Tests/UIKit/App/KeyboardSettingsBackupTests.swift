@@ -107,7 +107,9 @@ final class KeyboardSettingsBackupTests: XCTestCase {
         archive["version"] = KeyboardSettingsBackup.version + 1
         XCTAssertThrowsError(try KeyboardSettingsBackup.restore(try JSONSerialization.data(withJSONObject: archive),
                                                                 defaults: defaults, japanese: japanese, chinese: chinese)) {
-            XCTAssertEqual($0 as? KeyboardSettingsBackup.Failure, .newerVersion)
+            guard case .newerVersion? = $0 as? KeyboardSettingsBackup.Failure else {
+                return XCTFail("Expected newerVersion, got \($0)")
+            }
         }
     }
 
