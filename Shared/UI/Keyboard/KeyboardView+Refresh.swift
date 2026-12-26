@@ -170,6 +170,8 @@ extension KeyboardView {
             ?? session.reconvertibleCommit.map { .commit(text: $0.text, reading: $0.reading) }
         let reconversionChanged = displayedReconversion != reconversion?.key
         if candidatesChanged || selectionChanged || reconversionChanged {
+            let previous = displayedCandidates
+            let previousSelection = displayedSelection
             displayedReconversion = reconversion?.key
             presentReconvertChip(reconversion)
             displayedCandidates = presentations
@@ -180,13 +182,20 @@ extension KeyboardView {
                 spareCandidateButtons.append(button)
             }
             while stripButtons.count < displayedCandidates.count {
-                let index = stripButtons.count
-                let button = spareCandidateButtons.popLast() ?? candidateButton(displayedCandidates[index], index: index)
+                let button: KeyboardCandidateButton
+                if let spare = spareCandidateButtons.popLast() {
+                    button = spare
+                } else {
+                    button = candidateButton()
+                    button.onDeferredWidthChange = { [weak self] in self?.layoutCandidateStrip() }
+                }
                 stripButtons.append(button)
                 candidateRow.addSubview(button)
             }
             for (index, button) in stripButtons.enumerated() {
-                presentCandidate(button, presentation: displayedCandidates[index], index: index)
+                let selectionMoved = selectionChanged && (index == (previousSelection ?? 0) || index == (displayedSelection ?? 0))
+                guard selectionMoved || !previous.indices.contains(index) || previous[index] != presentations[index] else { continue }
+                presentCandidate(button, presentation: presentations[index], index: index)
             }
             // Frames and label layout are published here and included in timing.
             // A one-dimensional strip needs no changing Auto Layout graph.
@@ -201,7 +210,11 @@ extension KeyboardView {
         }
         // The retained list may belong to the previous input revision. Keep
         // its appearance, but never let a stale tap discard the newer letters.
-        stripButtons.forEach { $0.isUserInteractionEnabled = session.candidatesAreCurrent && $0.selectionToken != nil }
+        let current = session.candidatesAreCurrent
+        for button in stripButtons {
+            let enabled = current && button.selectionToken != nil
+            if button.isUserInteractionEnabled != enabled { button.isUserInteractionEnabled = enabled }
+        }
         correctionVisibility.schedule(self)
     }
 

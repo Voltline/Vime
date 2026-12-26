@@ -7,7 +7,7 @@ import UIKit
 private final class FixedCandidateSession: KeyboardInputSession {
     let id = UUID()
     let inputTraits: KeyboardInputTraits
-    let candidatePresentations: [CandidatePresentation]
+    var candidatePresentations: [CandidatePresentation]
     init(language: KeyboardInputLanguage, candidates: [String]) {
         inputTraits = KeyboardInputTraits(language: language, modeLabel: language.glyph)
         let id = id
@@ -23,8 +23,8 @@ private final class FixedCandidateSession: KeyboardInputSession {
     var markedText: KeyboardPreedit? { KeyboardPreedit(text: composition) }
     var stripPresentations: [CandidatePresentation] { candidatePresentations }
     var showsStrip: Bool { true }
-    var candidatesAreCurrent: Bool { true }
-    var selectedIndex: Int? { 0 }
+    var candidatesAreCurrent = true
+    var selectedIndex: Int? = 0
     var candidateResultReadyAt: TimeInterval? { nil }
     var onCandidatesChange: (() -> Void)?
     var onCommittedEdits: ((KeyboardCommitBatch) -> Void)?
@@ -51,6 +51,88 @@ private final class FixedCandidateSession: KeyboardInputSession {
 
 @MainActor
 final class KeyboardCandidatePanelTests: XCTestCase {
+    func testStripRebindsTokensAndPreservesHeldWordUntilRelease() throws {
+        let session = FixedCandidateSession(language: .chinese, candidates: ["早", "明天", "晚安"])
+        let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 390, height: 320), session: session)
+        keyboard.layoutIfNeeded()
+        keyboard.refreshCandidateStrip()
+        let first = try XCTUnwrap(keyboard.stripButtons.first)
+        let second = keyboard.stripButtons[1]
+        let original = first.frame
+        let next = CandidateSelectionToken(sessionID: session.id, generation: 2, index: 0, kind: .composition)
+        session.candidatePresentations[0].selectionToken = next
+        keyboard.refreshCandidateStrip()
+        XCTAssertEqual(first.selectionToken, next)
+        XCTAssertEqual(first.frame, original)
+
+        first.sendActions(for: .touchDown)
+        var replacement = CandidatePresentation(text: "早上好", source: .conversion, consumedInputCount: 3, correction: nil)
+        replacement.selectionToken = .init(sessionID: session.id, generation: 3, index: 0, kind: .composition)
+        session.candidatePresentations[0] = replacement
+        keyboard.refreshCandidateStrip()
+        XCTAssertEqual(first.title(for: .normal), "早")
+        XCTAssertEqual(first.frame, original)
+        XCTAssertEqual(first.takeSelectionToken(), next)
+        XCTAssertEqual(first.title(for: .normal), "早上好")
+        XCTAssertEqual(first.selectionToken, replacement.selectionToken)
+        XCTAssertGreaterThan(first.frame.width, original.width)
+        XCTAssertEqual(second.frame.minX, first.frame.maxX + 2)
+        XCTAssertEqual(keyboard.candidateScroll.contentSize.width, try XCTUnwrap(keyboard.stripButtons.last).frame.maxX)
+    }
+
+    func testStripUpdatesSelectionReadingAndReusedButtons() throws {
+        let session = FixedCandidateSession(language: .chinese, candidates: ["早", "明天", "晚安"])
+        let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 390, height: 320), session: session)
+        keyboard.layoutIfNeeded()
+        keyboard.refreshCandidateStrip()
+        let buttons = keyboard.stripButtons
+        let frames = buttons.map(\.frame)
+        func highlighted(_ i: Int) throws -> Bool {
+            let view = try XCTUnwrap(buttons[i].subviews.first { $0.accessibilityIdentifier == "vime.candidate.highlight" })
+            return !view.isHidden
+        }
+        session.selectedIndex = 1
+        keyboard.refreshCandidateStrip()
+        XCTAssertFalse(try highlighted(0))
+        XCTAssertTrue(try highlighted(1))
+        XCTAssertEqual(buttons.map(\.frame), frames)
+        let last = session.candidatePresentations.removeLast()
+        session.candidatePresentations[0].rubyReading = "zao shang hao"
+        keyboard.refreshCandidateStrip()
+        XCTAssertEqual(keyboard.stripButtons.count, 2)
+        XCTAssertGreaterThan(buttons[0].frame.width, frames[0].width)
+        XCTAssertEqual(buttons[1].frame.minX, buttons[0].frame.maxX + 2)
+        session.candidatePresentations[0].rubyReading = nil
+        session.candidatePresentations.append(last)
+        keyboard.refreshCandidateStrip()
+        XCTAssertEqual(keyboard.stripButtons.map(\.frame), frames)
+        XCTAssertEqual(keyboard.stripButtons.last?.selectionToken, last.selectionToken)
+    }
+
+    func testStripAppendKeepsScrollAndStaleListCannotBeTapped() {
+        let words = (1...16).map { "第\($0)天" }
+        let session = FixedCandidateSession(language: .chinese, candidates: words)
+        session.selectedIndex = nil
+        let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 390, height: 320), session: session)
+        keyboard.layoutIfNeeded()
+        let last = session.candidatePresentations.removeLast()
+        keyboard.refreshCandidateStrip()
+        keyboard.candidateScroll.contentOffset.x = 40
+        session.candidatePresentations.append(last)
+        keyboard.refreshCandidateStrip()
+        XCTAssertEqual(keyboard.candidateScroll.contentOffset.x, 40)
+        XCTAssertEqual(keyboard.stripButtons.count, words.count)
+        session.candidatesAreCurrent = false
+        keyboard.refreshCandidateStrip()
+        XCTAssertFalse(keyboard.stripButtons.contains { $0.isUserInteractionEnabled })
+        session.candidatesAreCurrent = true
+        keyboard.refreshCandidateStrip()
+        XCTAssertTrue(keyboard.stripButtons.allSatisfy { $0.isUserInteractionEnabled })
+        session.candidatePresentations.swapAt(0, 1)
+        keyboard.refreshCandidateStrip()
+        XCTAssertEqual(keyboard.candidateScroll.contentOffset.x, 0)
+    }
+
     static let chinese = [
         "我们明天下午三点在学校门口见面然后一起去图书馆复习功课",
         "我们明天下午三点在学校门口见面",
