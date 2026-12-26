@@ -1716,3 +1716,44 @@ final class KeyboardFeatureTests: XCTestCase {
         XCTAssertEqual(try button("vime.key.q", in: keyboard).frame, fullQ)
     }
 }
+
+extension KeyboardFeatureTests {
+    func testEnglishSpaceAndUndoRespectSelectionsAndWordBoundaries() throws {
+        let (keyboard, _, text, window) = try fixture()
+        let preferences = keyboard.preferences
+        let old = preferences.englishContractions
+        defer {
+            preferences.englishContractions = old
+            keyboard.reloadPreferences()
+            keyboard.stopInteractions()
+            window.isHidden = true
+        }
+        try button("vime.key.language", in: keyboard).sendActions(for: .touchUpInside)
+        preferences.englishContractions = true
+        keyboard.reloadPreferences()
+        keyboard.leftContextProvider = { (text.text as NSString).substring(to: text.selectedRange.location) }
+        keyboard.learningContextProvider = {
+            let range = text.selectedRange
+            let value = text.text as NSString
+            return KeyboardLearningContext(document: "fixture", before: value.substring(to: range.location),
+                                           after: value.substring(from: NSMaxRange(range)), hasSelection: range.length > 0)
+        }
+        text.text = "dontcare"
+        text.selectedRange = NSRange(location: 4, length: 4)
+        keyboard.space(at: 10)
+        XCTAssertEqual(text.text, "dont ")
+        text.text = "dontcare"
+        text.selectedRange = NSRange(location: 4, length: 0)
+        keyboard.space(at: 20)
+        XCTAssertEqual(text.text, "dont care")
+
+        text.text = "dont"
+        text.selectedRange = NSRange(location: 4, length: 0)
+        keyboard.space(at: 30)
+        XCTAssertEqual(text.text, "don't ")
+        text.text = "don't care"
+        text.selectedRange = NSRange(location: 6, length: 4)
+        XCTAssertFalse(keyboard.undoContractionFix())
+        XCTAssertEqual(text.text, "don't care")
+    }
+}

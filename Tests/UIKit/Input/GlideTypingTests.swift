@@ -502,3 +502,16 @@ final class GlideTypingTests: XCTestCase {
         XCTAssertEqual(alpha(140, 240), 0, "Nothing is drawn away from the line")
     }
 }
+
+extension GlideTypingTests {
+    func testHostResetInvalidatesWholeWordDeletionEvenWithTheSameSuffix() throws {
+        let (keyboard, surface, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        try glide("hello", on: surface)
+        XCTAssertNotNil(keyboard.activeGlideCommit)
+        keyboard.resetComposition()
+        XCTAssertNil(keyboard.activeGlideCommit)
+        XCTAssertFalse(keyboard.deleteGlideWord())
+        XCTAssertEqual(text.text, "Hello ")
+    }
+}

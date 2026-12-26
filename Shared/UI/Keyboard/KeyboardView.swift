@@ -937,6 +937,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
                 if self.hostChangedDuringCursorMove { self.hostChangedDuringCursorMove = false; self.hostContextDidChange() }
             }
             if gesture == .horizontalCursor || gesture == .spaceCursor {
+                self.invalidateEditingContext()
                 self.playFeedback(.tick)
                 self.confirmComposition()
                 self.session.finishLearningFeedback()
@@ -1336,10 +1337,17 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         session.didApplyEdits([]); refresh(); updateAutoCapitalization()
     }
     func finishLearningFeedback() { session.finishLearningFeedback() }
+    // A matching suffix alone cannot identify the word at the previous caret.
+    private func invalidateEditingContext() {
+        autoPairs = []
+        glideCommit = nil
+        contractionFix = nil
+        contractionKept = nil
+        lastSpaceTap = 0
+    }
+
     func prepareForInput() {
-        // Each appearance may be in another field, whose text can end the
-        // same way: the last field's pairs and glided word are not in it.
-        autoPairs = []; glideCommit = nil; contractionFix = nil; contractionKept = nil
+        invalidateEditingContext()
         session.prepareForInput()
         if (appliedPreferences?.hapticIntensity ?? preferences.hapticIntensity) > 0 {
             haptics.preset = appliedPreferences?.hapticPreset ?? preferences.hapticPreset
@@ -1355,6 +1363,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     }
 
     func resetComposition() {
+        invalidateEditingContext()
         emojiSearchActive = false
         session.reset()
         if panel == .candidates { panel = .keyboard }

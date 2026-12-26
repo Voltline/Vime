@@ -555,3 +555,39 @@ final class AppPresentationTests: XCTestCase {
         }
     }
 }
+
+extension AppPresentationTests {
+    func testLongSkinNamesSurviveReopeningAndDuplicateLookup() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = Vime.KeyboardSkinStore(directory: directory)
+        var last = Vime.KeyboardSkinDocument()
+        for i in 1...30 {
+            var skin = Vime.KeyboardSkinDocument()
+            skin.name = String(repeating: "👨‍👩‍👧‍👦", count: 58) + String(i)
+            skin.palette.key = String(format: "#%06x", i)
+            try store.save(skin)
+            last = skin
+        }
+        let reopened = Vime.KeyboardSkinStore(directory: directory)
+        XCTAssertEqual(reopened.summaries().count, 30)
+        let hash = try XCTUnwrap(last.contentHash)
+        XCTAssertEqual(Vime.KeyboardSkinStore.skin(matching: hash, in: directory)?.id, last.id)
+        XCTAssertThrowsError(try reopened.save(Vime.KeyboardSkinDocument()))
+    }
+
+    func testUnreadableSkinIndexIsNeverReplacedWithAnEmptyList() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = Vime.KeyboardSkinStore(directory: directory)
+        let saved = Vime.KeyboardSkinDocument()
+        try store.save(saved)
+        let index = directory.appendingPathComponent("index.json")
+        let broken = Data("incomplete".utf8)
+        try broken.write(to: index)
+        XCTAssertThrowsError(try store.save(Vime.KeyboardSkinDocument()))
+        XCTAssertThrowsError(try store.remove(saved.id))
+        XCTAssertEqual(try Data(contentsOf: index), broken)
+        XCTAssertEqual(try store.load(saved.id).id, saved.id)
+    }
+}
