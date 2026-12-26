@@ -11177,30 +11177,30 @@
         }
       }
     },
-    "划过字母输入单词，字母键横划不再移动光标" : {
+    "英文和中文全拼可划过字母输入，字母键横划不再移动光标" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slide across the letters to type a word; swiping sideways on a letter no longer moves the cursor"
+            "value" : "Glide to type English or full Pinyin. Swiping sideways on letters no longer moves the cursor."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文字をなぞって単語を入力。文字キーの横スワイプでカーソルは移動しなくなります"
+            "value" : "英語と中国語の全拼で文字をなぞって入力。文字キーの横スワイプでカーソルは移動しなくなります"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "글자 위를 밀어서 단어를 입력합니다. 글자 키를 옆으로 밀어도 커서가 움직이지 않습니다"
+            "value" : "영어와 중국어 전체 병음에서 밀어서 입력합니다. 글자 키를 옆으로 밀어도 커서가 움직이지 않습니다"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在字母上滑過以輸入單字，字母鍵橫滑不再移動游標"
+            "value" : "英文和中文全拼可滑過字母輸入，字母鍵橫滑不再移動游標"
           }
         }
       }

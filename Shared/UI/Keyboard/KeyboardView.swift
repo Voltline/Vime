@@ -1366,6 +1366,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         englishPrefixCache.removeAll(keepingCapacity: false)
         completionCache = nil
         GlideLexicon.shared.release()
+        GlideLexicon.pinyin.release()
         symbolPanel?.isHidden = true // Cancel this panel's preparation; retain the bounded shared bitmaps.
         symbolPanel?.removeFromSuperview(); symbolPanel = nil
         haptics.release()
@@ -1383,6 +1384,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         englishPrefixCache.removeAll(keepingCapacity: false)
         completionCache = nil
         GlideLexicon.shared.release()
+        GlideLexicon.pinyin.release()
         if panel != .symbols { symbolPanel?.isHidden = true; symbolPanel?.removeFromSuperview(); symbolPanel = nil }
         haptics.release()
         KeySoundPlayer.shared.release()

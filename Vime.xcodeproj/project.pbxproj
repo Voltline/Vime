@@ -81,6 +81,7 @@
 				Resources/CorrectionReadings.bin,
 				Resources/DictionarySource.json,
 				Resources/EnglishGlideLexicon.txt,
+				Resources/PinyinGlideLexicon.txt,
 				Resources/JapaneseLexicon.tsv,
 				Resources/JapaneseMisreadings.tsv,
 				Resources/KatakanaEnglish.tsv,
@@ -111,6 +112,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Resources/EnglishGlideLexicon.txt,
+				Resources/PinyinGlideLexicon.txt,
 				Resources/TinyChineseV2KVBatchV4FP32KVINT8.mlmodelc,
 				Resources/TinyJapaneseV6KVBatchV4FP32KVINT8.mlmodelc,
 				Resources/VimeChineseTokenizerV1.model,
@@ -838,7 +840,7 @@
 			repositoryURL = "https://github.com/Voltline/Vime-Engine.git";
 			requirement = {
 				kind = revision;
-				revision = da8453e531e8dd5b8d266e9d9c2f702edc10e3e5;
+				revision = 43d59a8fa825f252fadc97cf045397c134549701;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

@@ -784,7 +784,8 @@ extension KeyboardView {
     }
 
     var hasDeletableContent: Bool {
-        session.isComposing || (deletionAvailabilityProvider?() ?? true)
+        session.isComposing || (session as? ChineseInputSession)?.hasPendingGlide == true
+            || (deletionAvailabilityProvider?() ?? true)
     }
 
     static let bracketPairs: [String: String] = [
