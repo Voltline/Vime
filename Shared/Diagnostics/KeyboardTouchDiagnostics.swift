@@ -14,6 +14,15 @@ enum KeyboardTouchDiagnostics {
     }
 #endif
 
+    /// Whether `record` writes anything; always false in release builds.
+    static var isRecording: Bool {
+#if DEBUG
+        enabled
+#else
+        false
+#endif
+    }
+
     static func record(_ stage: String, point: CGPoint? = nil, view: UIView? = nil,
                        result: UIView? = nil, detail: String = "") {
 #if DEBUG

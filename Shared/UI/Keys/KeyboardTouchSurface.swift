@@ -208,7 +208,7 @@ final class KeyboardTouchSurface: UIView {
         }
         // UIKit needs only membership here. Calibration can change the
         // letter but never whether this surface owns the touch.
-        let key = KeyboardTouchDiagnostics.enabled ? resolvedKey(at: point) : rawRegion(at: point)?.key
+        let key = KeyboardTouchDiagnostics.isRecording ? resolvedKey(at: point) : rawRegion(at: point)?.key
         KeyboardTouchDiagnostics.record("container.hitTest", point: point, view: self, result: key)
         return key == nil ? nil : self
     }
