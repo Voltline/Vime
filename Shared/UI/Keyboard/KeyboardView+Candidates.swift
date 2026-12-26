@@ -94,7 +94,7 @@ extension KeyboardView {
         if panel == .candidates {
             // A pick that leaves input open lists the rest from its top, not
             // at the depth the old list was scrolled to.
-            panelLimit = 40
+            panelLimit = Self.panelPageSize
             panelScroll.setContentOffset(.zero, animated: false)
         }
         apply(session.perform(.choose(token)))
@@ -199,14 +199,28 @@ extension KeyboardView {
         return String(localized: "重新转换「\(shown)」")
     }
 
-    func rebuildCandidatePanel() {
+    func rebuildCandidatePanel(appending: Bool = false) {
         refreshSyllableColumn()
-        let values = session.candidatePage(offset: 0, limit: panelLimit)
-        while panelCandidates.count > values.count {
+        // Only scrolling can extend a page. A refresh may replace the
+        // entire list, even if its first word still reads the same.
+        var offset = 0
+        let current = session.candidatesAreCurrent
+        let highlight = session.isComposing ? (session.selectedIndex ?? 0) : nil
+        // A scroll can arrive before the refresh for a newly current list.
+        // Never leave a disabled prefix or an outdated selection on screen.
+        if appending, current, panelHighlight == highlight, !UIAccessibility.isVoiceOverRunning,
+           panelCandidates.count == panelLimit - Self.panelPageSize, session.candidateCount >= panelCandidates.count,
+           let button = panelCandidates.first, button.isUserInteractionEnabled, let first = button.selectionToken,
+           session.candidatePage(offset: 0, limit: 1).first?.selectionToken == first {
+            offset = panelCandidates.count
+        }
+        let values = session.candidatePage(offset: offset, limit: panelLimit - offset)
+        let count = offset + values.count
+        while panelCandidates.count > count {
             let button = panelCandidates.removeLast()
             button.removeFromSuperview(); sparePanelButtons.append(button)
         }
-        while panelCandidates.count < values.count {
+        while panelCandidates.count < count {
             let button = sparePanelButtons.popLast() ?? candidateButton()
             button.backgroundColor = .clear
             button.layer.cornerRadius = 6
@@ -215,13 +229,22 @@ extension KeyboardView {
             panelScroll.addSubview(button)
             panelCandidates.append(button)
         }
-        for (index, button) in panelCandidates.enumerated() {
-            presentCandidate(button, presentation: values[index], index: index)
-            button.isUserInteractionEnabled = session.candidatesAreCurrent && button.selectionToken != nil
+        panelHighlight = highlight
+        for (index, value) in values.enumerated() {
+            let button = panelCandidates[offset + index]
+            presentCandidate(button, presentation: value, index: offset + index)
+            button.isUserInteractionEnabled = current && button.selectionToken != nil
         }
     }
 
     static let syllableColumnWidth: CGFloat = 64
+
+    struct SyllableState: Equatable {
+        let values: [String]
+        let selected: String?
+        let corrected: Set<String>
+        let enabled: Bool
+    }
 
     /// The syllables the input can start with, Rime's current one marked.
     func refreshSyllableColumn() {
@@ -229,10 +252,14 @@ extension KeyboardView {
         let current = session.currentLeadingSyllable
         let corrected = session.correctedLeadingSyllables
         let hidden = syllables.isEmpty
-        if syllableColumn.isHidden != hidden || syllableButtons.map({ $0.title(for: .normal) ?? "" }) != syllables {
+        let state = SyllableState(values: syllables, selected: current, corrected: corrected,
+                                  enabled: session.candidatesAreCurrent)
+        guard state != displayedSyllables || syllableColumn.isHidden != hidden else { return }
+        if syllableColumn.isHidden != hidden || displayedSyllables?.values != syllables {
             setNeedsLayout()
             syllableColumn.setContentOffset(.zero, animated: false)
         }
+        displayedSyllables = state
         syllableColumn.isHidden = hidden
         syllableDivider.isHidden = hidden
         while syllableButtons.count > syllables.count { syllableButtons.removeLast().removeFromSuperview() }
@@ -257,7 +284,7 @@ extension KeyboardView {
             button.isSelected = selected
             button.accessibilityIdentifier = "vime.syllable.\(syllable)"
             button.accessibilityTraits = selected ? [.button, .selected] : .button
-            button.isUserInteractionEnabled = session.candidatesAreCurrent
+            button.isUserInteractionEnabled = state.enabled
         }
     }
 
@@ -274,7 +301,7 @@ extension KeyboardView {
     @objc func chooseSyllable(_ sender: UIButton) {
         guard let syllable = sender.title(for: .normal), !sender.isSelected else { return }
         playFeedback()
-        panelLimit = 40
+        panelLimit = Self.panelPageSize
         panelScroll.setContentOffset(.zero, animated: false)
         apply(session.perform(.syllable(syllable)))
     }
@@ -363,19 +390,19 @@ extension KeyboardView {
     }
 
     @objc func shortenConversion() {
-        panelLimit = 40
+        panelLimit = Self.panelPageSize
         session.adjustConversionRange(by: -1)
         panelScroll.setContentOffset(.zero, animated: false)
         refresh()
     }
     @objc func lengthenConversion() {
-        panelLimit = 40
+        panelLimit = Self.panelPageSize
         session.adjustConversionRange(by: 1)
         panelScroll.setContentOffset(.zero, animated: false)
         refresh()
     }
     @objc func wholeConversion() {
-        panelLimit = 40
+        panelLimit = Self.panelPageSize
         session.resetConversionRange()
         refresh()
     }
@@ -383,12 +410,12 @@ extension KeyboardView {
         guard scrollView === panelScroll, panel == .candidates, panelLimit < session.candidateCount,
               session.candidatesAreCurrent, scrollView.contentSize.height > scrollView.bounds.height,
               scrollView.contentOffset.y + scrollView.bounds.height >= scrollView.contentSize.height - 90 else { return }
-        panelLimit += 40
-        rebuildCandidatePanel()
+        panelLimit += Self.panelPageSize
+        rebuildCandidatePanel(appending: true)
         setNeedsLayout()
     }
     @objc func toggleExpanded() {
-        panelLimit = 40
+        panelLimit = Self.panelPageSize
         panel = panel == .candidates ? .keyboard : .candidates
         panelScroll.setContentOffset(.zero, animated: false)
         refresh()

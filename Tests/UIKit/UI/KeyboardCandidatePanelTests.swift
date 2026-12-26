@@ -19,7 +19,14 @@ private final class FixedCandidateSession: KeyboardInputSession {
     }
     let hostEpoch = 0
     var isComposing: Bool { true }
-    var composition: String { "reading" }
+    var composition = "reading"
+    var leadingSyllables: [String] = []
+    var currentLeadingSyllable: String?
+    var pages: [Range<Int>] = []
+    func candidatePage(offset: Int, limit: Int) -> [CandidatePresentation] {
+        pages.append(offset..<(offset + limit))
+        return Array(candidatePresentations.dropFirst(offset).prefix(limit))
+    }
     var markedText: KeyboardPreedit? { KeyboardPreedit(text: composition) }
     var stripPresentations: [CandidatePresentation] { candidatePresentations }
     var showsStrip: Bool { true }
@@ -51,6 +58,93 @@ private final class FixedCandidateSession: KeyboardInputSession {
 
 @MainActor
 final class KeyboardCandidatePanelTests: XCTestCase {
+    func testPanelAppendsOnlyNewPageAndRebindsOnNewGeneration() throws {
+        let session = FixedCandidateSession(language: .chinese, candidates: (0..<98).map { "早餐\($0)" })
+        let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 390, height: 320), session: session)
+        keyboard.panel = .candidates
+        keyboard.rebuildCandidatePanel()
+        let first = try XCTUnwrap(keyboard.panelCandidates.first)
+        keyboard.panelLimit = 80
+        keyboard.rebuildCandidatePanel(appending: true)
+        XCTAssertEqual(session.pages.last, 40..<80)
+        XCTAssertTrue(first === keyboard.panelCandidates.first)
+        XCTAssertEqual(keyboard.panelCandidates.last?.selectionToken, session.candidatePresentations[79].selectionToken)
+        for i in session.candidatePresentations.indices {
+            session.candidatePresentations[i].selectionToken = .init(sessionID: session.id, generation: 2,
+                                                                    index: i, kind: .composition)
+        }
+        keyboard.panelLimit = 120
+        keyboard.rebuildCandidatePanel(appending: true)
+        XCTAssertEqual(session.pages.last, 0..<120)
+        XCTAssertEqual(keyboard.panelCandidates.map(\.selectionToken), session.candidatePresentations.map(\.selectionToken))
+        session.candidatesAreCurrent = false
+        keyboard.rebuildCandidatePanel()
+        XCTAssertTrue(keyboard.panelCandidates.allSatisfy { !$0.isUserInteractionEnabled })
+    }
+
+    func testPanelScrollRestoresStaleButtonsAndUpdatesSelectionBeforeAppending() throws {
+        let session = FixedCandidateSession(language: .chinese, candidates: (0..<120).map { "水果\($0)" })
+        let keyboard = KeyboardView(frame: .zero, session: session)
+        keyboard.panel = .candidates
+        session.candidatesAreCurrent = false
+        keyboard.rebuildCandidatePanel()
+        XCTAssertFalse(try XCTUnwrap(keyboard.panelCandidates.first).isUserInteractionEnabled)
+        session.candidatesAreCurrent = true
+        keyboard.panelLimit = 80
+        keyboard.rebuildCandidatePanel(appending: true)
+        XCTAssertTrue(keyboard.panelCandidates.allSatisfy { $0.isUserInteractionEnabled })
+        session.selectedIndex = 2
+        keyboard.panelLimit = 120
+        keyboard.rebuildCandidatePanel(appending: true)
+        XCTAssertEqual(session.pages.last, 0..<120)
+    }
+
+    func testSyllablesUpdateSelectionAndAvailabilityWithoutChangingTitles() throws {
+        let session = FixedCandidateSession(language: .chinese, candidates: ["早上", "早餐"])
+        let keyboard = KeyboardView(frame: .zero, session: session)
+        keyboard.panel = .candidates
+        session.leadingSyllables = ["zao", "zhao"]
+        session.currentLeadingSyllable = "zao"
+        keyboard.refreshSyllableColumn()
+        let first = try XCTUnwrap(keyboard.syllableButtons.first)
+        XCTAssertTrue(first.isSelected)
+        session.currentLeadingSyllable = "zhao"
+        session.candidatesAreCurrent = false
+        keyboard.refreshSyllableColumn()
+        XCTAssertFalse(first.isSelected)
+        XCTAssertTrue(keyboard.syllableButtons[1].isSelected)
+        XCTAssertFalse(first.isUserInteractionEnabled)
+        session.candidatesAreCurrent = true
+        keyboard.panel = .keyboard
+        keyboard.refresh()
+        keyboard.panel = .candidates
+        keyboard.refresh()
+        XCTAssertFalse(keyboard.syllableColumn.isHidden)
+        XCTAssertTrue(first.isUserInteractionEnabled)
+    }
+
+    func testCandidateUpdateKeepsMarkedTextAndRebuiltLetterCaseCurrent() throws {
+        let session = FixedCandidateSession(language: .english, candidates: ["tea"])
+        let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 390, height: 320), session: session)
+        keyboard.shifted = false
+        keyboard.refresh()
+        session.composition = "te"
+        session.onCandidatesChange?()
+        XCTAssertTrue(keyboard.accessibilityValue?.contains("te") == true)
+        func title() throws -> String? {
+            try XCTUnwrap(keyboard.letterKeys.first { $0.correctionLetter == "a" }).title(for: .normal)
+        }
+        XCTAssertEqual(try title(), "a")
+        keyboard.shifted = true
+        keyboard.refresh()
+        XCTAssertEqual(try title(), "A")
+        keyboard.rebuildKeys()
+        XCTAssertEqual(try title(), "A")
+        keyboard.shifted = false
+        keyboard.refresh()
+        XCTAssertEqual(try title(), "a")
+    }
+
     func testStripRebindsTokensAndPreservesHeldWordUntilRelease() throws {
         let session = FixedCandidateSession(language: .chinese, candidates: ["早", "明天", "晚安"])
         let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 390, height: 320), session: session)

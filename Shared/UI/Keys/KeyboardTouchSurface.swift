@@ -228,9 +228,9 @@ final class KeyboardTouchSurface: UIView {
             iki = nil
             lastLetterDownAt = nil
         }
-        let key = correctedKey(touched, at: point, interKeyInterval: iki)
+        let key = correctedKey(touched, body: resolved.body, at: point, interKeyInterval: iki)
         let langCorrected = key !== touched
-        let finalBody = regions.first(where: { $0.key === key })?.body ?? resolved.body
+        let finalBody = langCorrected ? (regions.first(where: { $0.key === key })?.body ?? resolved.body) : resolved.body
         KeyboardTouchDiagnostics.record("surface.touchDown", point: point, view: self, result: key,
             detail: key === resolved.rawKey ? "" : "corrected from \(resolved.rawKey.correctionLetter.map(String.init) ?? "?")")
         presses[id] = Press(
@@ -262,9 +262,8 @@ final class KeyboardTouchSurface: UIView {
     }
 
     /// A letter tap near a neighbour that continues the input better.
-    private func correctedKey(_ key: KeyboardKey, at point: CGPoint, interKeyInterval: TimeInterval? = nil) -> KeyboardKey {
-        guard let letter = key.correctionLetter, let letterPrior,
-              let body = regions.first(where: { $0.key === key })?.body else { return key }
+    private func correctedKey(_ key: KeyboardKey, body: CGRect, at point: CGPoint, interKeyInterval: TimeInterval? = nil) -> KeyboardKey {
+        guard let letter = key.correctionLetter, let letterPrior else { return key }
         // A tap well inside the painted keycap is what the user meant, whatever
         // the language prior says (e.g. "hi" typed in Chinese mode).
         if KeyHitCalibration.isInRawKeyAnchorZone(point: point, body: body) { return key }
@@ -272,19 +271,25 @@ final class KeyboardTouchSurface: UIView {
             guard let model = self.letterModel?(ch), model.weight > 0 else { return rect }
             return rect.offsetBy(dx: CGFloat(model.dx) * rect.width, dy: CGFloat(model.dy) * rect.height)
         }
-        let neighbours = regions.filter {
-            $0.key !== key && $0.key.correctionLetter != nil && $0.key.isEnabled && !$0.key.isHidden
-        }
         let touched = KeyHitCorrection.Key(letter: letter, body: adjustedBody(letter, body))
-        let nearby = neighbours.map { KeyHitCorrection.Key(letter: $0.key.correctionLetter!, body: adjustedBody($0.key.correctionLetter!, $0.body)) }
+        var nearby: [KeyHitCorrection.Key] = []
+        nearby.reserveCapacity(regions.count)
+        for region in regions {
+            let other = region.key
+            guard other !== key, let ch = other.correctionLetter, other.isEnabled, !other.isHidden else { continue }
+            nearby.append(.init(letter: ch, body: adjustedBody(ch, region.body)))
+        }
         var held = ""
         let choice = KeyHitCorrection.replacement(at: point, touched: touched, neighbours: nearby, interKeyInterval: interKeyInterval) {
-            held = String(self.presses.values.sorted { $0.sequence < $1.sequence }.compactMap(\.key.correctionLetter))
+            if !self.presses.isEmpty {
+                held = String(self.presses.values.sorted { $0.sequence < $1.sequence }.compactMap(\.key.correctionLetter))
+            }
             return letterPrior(held)
         }
-        guard let index = nearby.firstIndex(where: { $0.letter == choice }) else { return key }
-        if keepsTouched?(touched, nearby[index], point, held) == true { return key }
-        return neighbours[index].key
+        guard let choice, let replacement = nearby.first(where: { $0.letter == choice }),
+              keepsTouched?(touched, replacement, point, held) != true else { return key }
+        return regions.first { $0.key !== key && $0.key.correctionLetter == choice
+            && $0.key.isEnabled && !$0.key.isHidden }?.key ?? key
     }
 
     func movePress(id: AnyHashable, to point: CGPoint) {

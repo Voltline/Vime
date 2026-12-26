@@ -48,7 +48,19 @@ extension KeyboardView {
         }
     }
 
-    func refresh() {
+    struct ToolbarLayout: Equatable {
+        let chrome: ChromeState
+        let items: [KeyboardToolbarItem]
+        let idle: Bool
+        let composing: Bool
+        let emojiSearch: Bool
+        let panel: Panel
+        let page: Page
+    }
+
+    func refresh() { refresh(candidateUpdate: false) }
+
+    func refresh(candidateUpdate: Bool) {
         candidatesAwaitRefresh = false
         let uiStartedAt = KeyboardPerformance.start()
         defer { KeyboardPerformance.record(.candidateUIUpdate, since: uiStartedAt) }
@@ -64,6 +76,7 @@ extension KeyboardView {
         refreshPunctuationKey()
         // 中/A changes the keycaps' case.
         refreshLetterCase()
+        let previousToolbar = displayedToolbar
         refreshToolbar(traits, composing: composing)
         refreshCandidateStrip()
         refreshPanels(composing: composing)
@@ -71,7 +84,11 @@ extension KeyboardView {
         // The question is about one list; typing or a new list closes it.
         if let token = forgetPrompt?.token, !candidateOffersActions(token) { dismissForgetPrompt() }
         refreshActionKeys(traits, composing: composing)
-        setNeedsLayout()
+        // Candidate buttons lay themselves out. A rerank with the same toolbar
+        // geometry needs no keyboard-wide pass. Other callers still request one.
+        if !candidateUpdate || panel != .keyboard || displayedToolbar != previousToolbar {
+            setNeedsLayout()
+        }
     }
 
     /// The language key's pill in the keys' ink, as this keyboard resolves
@@ -116,27 +133,31 @@ extension KeyboardView {
             settingsPanel?.showsInputLanguage = enabledPrimaryLanguages.count > 1 && followsInputLanguage
             settingsPanel?.update(hasFullAccess: hasFullAccess)
         }
+        let items = toolbarItems
+        // Keep the strip empty until suggestions arrive after a commit.
+        let awaitsSuggestions = (session as? ChineseInputSession)?.awaitsSuggestions == true
+        let idle = !state.strip && panel == .keyboard && page == .letters && !emojiSearchActive && !awaitsSuggestions
+        let layout = ToolbarLayout(chrome: state, items: items, idle: idle, composing: composing,
+                                   emojiSearch: emojiSearchActive, panel: panel, page: page)
+        // Keep content live even when visibility and ordering do not change.
+        brandGear.isHidden = !showsBrandGear || state.hidesBrand || brandArtwork.image != nil
+        modeButton.accessibilityLabel = traits.primaryVariantAccessibilityLabel
+        if modeButton.title(for: .normal) != traits.modeLabel { modeButton.setTitle(traits.modeLabel, for: .normal) }
+        accessibilityValue = composing ? String(localized: "输入中：\(session.markedText?.text ?? "")") : traits.modeLabel
+        showsNextWordClose = state.showsNextWords || (emojiSearchActive && panel == .keyboard)
+        guard panel != .keyboard || layout != displayedToolbar else { return }
+        displayedToolbar = layout
         header.isHidden = state.hidesHeader
         undoButton.isHidden = state.hidesUndo
         brandButton.isHidden = state.hidesBrand
         // The user's toolbar buttons show only while the toolbar is idle;
         // dismiss leaves then too when the user took it out of the list.
-        let items = toolbarItems
-        // Right after a commit the strip stays empty until suggestions come,
-        // so they never replace a button under the finger.
-        let awaitsSuggestions = (session as? ChineseInputSession)?.awaitsSuggestions == true
-        let idle = !state.strip && panel == .keyboard && page == .letters && !emojiSearchActive && !awaitsSuggestions
         modeButton.isHidden = state.hidesMode || !items.contains(.script)
         for item in [KeyboardToolbarItem.edit, .clipboard, .emoji] {
             toolbarButton(for: item)?.isHidden = !idle || !items.contains(item)
         }
-        modeButton.accessibilityLabel = traits.primaryVariantAccessibilityLabel
         candidateScroll.isHidden = state.hidesCandidateScroll
         expandButton.isHidden = state.showsClipboard || (idle && !composing && !items.contains(.dismiss))
-        brandGear.isHidden = !showsBrandGear || brandButton.isHidden || brandArtwork.image != nil
-        showsNextWordClose = state.showsNextWords || (emojiSearchActive && panel == .keyboard)
-        modeButton.setTitle(traits.modeLabel, for: .normal)
-        accessibilityValue = composing ? String(localized: "输入中：\(session.markedText?.text ?? "")") : traits.modeLabel
         // The open panel's close button keeps its round backing, as the range capsules beside it do.
         expandButton.backgroundColor = composing && panel == .keyboard ? .clear : KeyboardPalette.key
         divider.isHidden = state.hidesDivider
@@ -236,6 +257,7 @@ extension KeyboardView {
         keysContainer.isHidden = panelOpen
         panelScroll.isHidden = panel != .candidates
         if panel != .candidates, !syllableColumn.isHidden {
+            displayedSyllables = nil
             syllableColumn.isHidden = true
             syllableDivider.isHidden = true
             setNeedsLayout()
