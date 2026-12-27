@@ -164,19 +164,30 @@ final class KeyboardSkinStore {
         let values = try JSONDecoder().decode([Summary].self, from: data)
         guard values.count <= 30, values.allSatisfy({ UUID(uuidString: $0.id) != nil && $0.name.count <= 60 })
         else { throw KeyboardSkinDocument.SkinError.invalid }
-        return values
+        // Older imports could append two spellings of the same UUID.
+        // The most recent save owns the one shared file.
+        var seen = Set<UUID>()
+        return values.reversed().filter { entry in
+            guard let key = UUID(uuidString: entry.id) else { return false }
+            return seen.insert(key).inserted
+        }.reversed()
     }
 
     func summaries() -> [Summary] {
         (try? Self.readIndex(indexURL)) ?? []
     }
-    /// The saved skin with the same look, if any. Entries without a stored hash are
-    /// hashed from their file. Reads only, so it can run off the main thread.
+    func storedID(_ id: String) -> String? {
+        guard let key = UUID(uuidString: id) else { return nil }
+        return summaries().first { UUID(uuidString: $0.id) == key }?.id
+    }
+
+    /// Verify a possible match against the file before dismissing an import.
+    /// A stale index alone cannot restore a missing or damaged skin.
     nonisolated static func skin(matching hash: String, in directory: URL) -> Summary? {
         let indexURL = directory.appendingPathComponent("index.json")
         guard let index = try? readIndex(indexURL) else { return nil }
         return index.first { entry in
-            if let stored = entry.hash { return stored == hash }
+            if let stored = entry.hash, stored != hash { return false }
             guard let uuid = UUID(uuidString: entry.id) else { return false }
             let file = directory.appendingPathComponent(uuid.uuidString + ".vimeskin")
             return (try? KeyboardSkinDocument.read(from: file))?.contentHash == hash
@@ -188,12 +199,16 @@ final class KeyboardSkinStore {
     }
     func load(_ id: String) throws -> KeyboardSkinDocument {
         guard let file = file(id) else { throw KeyboardSkinDocument.SkinError.invalid }
-        return try KeyboardSkinDocument.read(from: file)
+        let document = try KeyboardSkinDocument.read(from: file)
+        guard UUID(uuidString: document.id) == UUID(uuidString: id) else { throw KeyboardSkinDocument.SkinError.invalid }
+        return document
     }
     func save(_ document: KeyboardSkinDocument) throws {
         let data = try document.encoded()
         guard let file = file(document.id) else { throw KeyboardSkinDocument.SkinError.invalid }
         var index = try Self.readIndex(indexURL)
+        guard !index.contains(where: { $0.id != document.id && UUID(uuidString: $0.id) == UUID(uuidString: document.id) })
+        else { throw KeyboardSkinDocument.SkinError.invalid }
         guard index.count < 30 || index.contains(where: { $0.id == document.id }) else {
             throw KeyboardSkinDocument.SkinError.full
         }
@@ -202,8 +217,31 @@ final class KeyboardSkinStore {
         index.append(Summary(id: document.id, name: document.name, hash: document.contentHash))
         let encoded = try JSONEncoder().encode(index)
         guard encoded.count <= Self.indexLimit else { throw KeyboardSkinDocument.SkinError.tooLarge }
-        try data.write(to: file, options: .atomic)
-        try encoded.write(to: indexURL, options: .atomic)
+        // Keep the old inode until the index also commits. Atomic writes
+        // replace the path, so a hard link costs no second copy of the artwork.
+        // Where links are refused, a copy (a clone on APFS) does the same.
+        let manager = FileManager.default
+        let backup = directory.appendingPathComponent("." + UUID().uuidString + ".previous")
+        let replacing = manager.fileExists(atPath: file.path)
+        if replacing {
+            do { try manager.linkItem(at: file, to: backup) } catch { try manager.copyItem(at: file, to: backup) }
+        }
+        do { try data.write(to: file, options: .atomic) }
+        catch {
+            if replacing { try? manager.removeItem(at: backup) }
+            throw error
+        }
+        do { try encoded.write(to: indexURL, options: .atomic) }
+        catch {
+            if replacing {
+                // Keep the backup on disk if the filesystem also refuses rollback.
+                if rename(backup.path, file.path) != 0 { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
+            } else {
+                try manager.removeItem(at: file)
+            }
+            throw error
+        }
+        if replacing { try? manager.removeItem(at: backup) }
         let preferences = KeyboardPreferences()
         if preferences.customSkinID == document.id { preferences.skinRevision += 1 }
     }
@@ -217,10 +255,12 @@ final class KeyboardSkinStore {
     func remove(_ id: String) throws {
         guard let file = file(id) else { throw KeyboardSkinDocument.SkinError.invalid }
         // The list first: a skin whose file is already gone can still be removed.
-        try JSONEncoder().encode(Self.readIndex(indexURL).filter { $0.id != id }).write(to: indexURL, options: .atomic)
+        let index = try Self.readIndex(indexURL)
+        guard let entry = index.first(where: { UUID(uuidString: $0.id) == UUID(uuidString: id) }) else { return }
+        try JSONEncoder().encode(index.filter { $0.id != entry.id }).write(to: indexURL, options: .atomic)
         try? FileManager.default.removeItem(at: file)
         let preferences = KeyboardPreferences()
-        if preferences.customSkinID == id {
+        if UUID(uuidString: preferences.customSkinID) == UUID(uuidString: entry.id) {
             preferences.customSkinID = ""; preferences.theme = .system; preferences.skinRevision += 1
         }
     }

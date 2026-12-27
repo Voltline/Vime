@@ -42,9 +42,11 @@ actor ClipboardHistoryStore {
             try prune(at: date)
             let query = try statement("SELECT attempt_version, boot FROM state WHERE id = 1")
             defer { sqlite3_finalize(query) }
-            if sqlite3_step(query) == SQLITE_ROW,
+            let status = sqlite3_step(query)
+            guard status == SQLITE_ROW || status == SQLITE_DONE else { throw Failure.database }
+            if status == SQLITE_ROW,
                sqlite3_column_int64(query, 0) == Int64(version), string(query, 1) == boot { return false }
-            try execute("INSERT INTO state(id, attempt_version, boot) VALUES(1, ?, ?) ON CONFLICT(id) DO UPDATE SET attempt_version=excluded.attempt_version, boot=excluded.boot",
+            try execute("INSERT INTO state(id, attempt_version, boot, pending) VALUES(1, ?, ?, 1) ON CONFLICT(id) DO UPDATE SET attempt_version=excluded.attempt_version, boot=excluded.boot, pending=1",
                         [.integer(Int64(version)), .text(boot)])
             return true
         }
@@ -56,7 +58,7 @@ actor ClipboardHistoryStore {
         if let text, !Self.accepts(text) { throw Failure.invalidText }
         try open()
         return try transaction {
-            let query = try statement("SELECT fingerprint FROM state WHERE id=1 AND attempt_version=? AND boot=?",
+            let query = try statement("SELECT fingerprint FROM state WHERE id=1 AND attempt_version=? AND boot=? AND pending=1",
                                       [.integer(Int64(version)), .text(boot)])
             let status = sqlite3_step(query)
             let previous = status == SQLITE_ROW ? string(query, 0) : nil
@@ -64,11 +66,11 @@ actor ClipboardHistoryStore {
             guard status == SQLITE_ROW || status == SQLITE_DONE else { throw Failure.database }
             guard status == SQLITE_ROW else { return false }
             guard let text else {
-                try execute("UPDATE state SET fingerprint=NULL WHERE id=1")
+                try execute("UPDATE state SET pending=0, fingerprint=NULL WHERE id=1")
                 return false
             }
             let fingerprint = SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
-            try execute("UPDATE state SET fingerprint=? WHERE id=1", [.text(fingerprint)])
+            try execute("UPDATE state SET pending=0, fingerprint=? WHERE id=1", [.text(fingerprint)])
             try execute("INSERT INTO history(fingerprint, text, bytes, captured) VALUES(?, ?, ?, ?) ON CONFLICT(fingerprint) DO UPDATE SET captured=excluded.captured",
                         [.text(fingerprint), .text(text), .integer(Int64(text.utf8.count)), .real(date.timeIntervalSince1970)])
             try prune(at: date)
@@ -121,12 +123,19 @@ actor ClipboardHistoryStore {
         try open()
         try transaction {
             if pinned {
-                let query = try statement("SELECT pin_order IS NOT NULL, bytes FROM history WHERE id=?", [.integer(id)])
+                // An old panel can still show a row that has expired since it opened.
+                let cutoff = date.timeIntervalSince1970 - Self.lifetime
+                let query = try statement("SELECT pin_order IS NOT NULL, bytes FROM history WHERE id=? AND captured>?",
+                                          [.integer(id), .real(cutoff)])
                 let status = sqlite3_step(query)
+                guard status == SQLITE_ROW else {
+                    sqlite3_finalize(query)
+                    guard status == SQLITE_DONE else { throw Failure.database }
+                    return
+                }
                 let already = sqlite3_column_int(query, 0) != 0, bytes = sqlite3_column_int64(query, 1)
                 sqlite3_finalize(query)
-                guard status == SQLITE_ROW || status == SQLITE_DONE else { throw Failure.database }
-                guard status == SQLITE_ROW, !already else { return }
+                guard !already else { return }
                 let totals = try statement("SELECT COUNT(*), COALESCE(SUM(bytes), 0), COALESCE(MIN(pin_order), 0) FROM history WHERE pin_order IS NOT NULL")
                 let totalsStatus = sqlite3_step(totals)
                 let count = sqlite3_column_int64(totals, 0), total = sqlite3_column_int64(totals, 1)
@@ -156,11 +165,22 @@ actor ClipboardHistoryStore {
             while status == SQLITE_ROW { pinned.append(sqlite3_column_int64(query, 0)); status = sqlite3_step(query) }
             sqlite3_finalize(query)
             guard status == SQLITE_DONE else { throw Failure.database }
-            let listed = Set(ids)
-            let order = ids + pinned.filter { !listed.contains($0) }
+            var remaining = Set(pinned)
+            let listed = ids.filter { remaining.remove($0) != nil }
+            let order = listed + pinned.filter { remaining.contains($0) }
             for (offset, id) in order.enumerated() {
                 try execute("UPDATE history SET pin_order=? WHERE id=? AND pin_order IS NOT NULL",
                             [.integer(Int64(offset - order.count)), .integer(id)])
+            }
+        }
+    }
+
+    /// The keyboard may have unpinned a row since the app displayed it.
+    func removePinned(_ ids: [Int64]) throws {
+        try open()
+        try transaction {
+            for id in ids {
+                try execute("DELETE FROM history WHERE id=? AND pin_order IS NOT NULL", [.integer(id)])
             }
         }
     }
@@ -179,6 +199,7 @@ actor ClipboardHistoryStore {
             if includingReadState || includingPinned { try execute("DELETE FROM history") }
             else { try execute("DELETE FROM history WHERE pin_order IS NULL") }
             if includingReadState { try execute("DELETE FROM state") }
+            else { try execute("UPDATE state SET pending=0 WHERE id=1") }
         }
     }
 
@@ -211,6 +232,7 @@ actor ClipboardHistoryStore {
         database = handle
         do {
             sqlite3_busy_timeout(handle, 250)
+            guard try userVersion() <= Self.schemaVersion else { throw Failure.database }
             try execute("PRAGMA journal_mode=DELETE")
             try execute("PRAGMA secure_delete=ON")
             try execute("PRAGMA cache_size=-256")
@@ -226,19 +248,26 @@ actor ClipboardHistoryStore {
         }
     }
 
-    /// Version 1 adds `pin_order` (NULL: not pinned; ascending: pinned group
-    /// order). Another keyboard process may migrate the same file at once, so
-    /// the check and the change share one write transaction.
+    private static let schemaVersion: Int64 = 2
+
+    /// V1 adds pins. V2 separates an outstanding read from a completed attempt.
+    /// Old attempts stay consumed. Check again under the lock for other processes.
     private func migrate() throws {
-        guard try userVersion() < 1 else { return }
+        guard try userVersion() < Self.schemaVersion else { return }
         try transaction {
-            guard try userVersion() < 1 else { return }
-            let columns = try statement("SELECT 1 FROM pragma_table_info('history') WHERE name='pin_order'")
-            let status = sqlite3_step(columns)
-            sqlite3_finalize(columns)
-            guard status == SQLITE_ROW || status == SQLITE_DONE else { throw Failure.database }
-            if status == SQLITE_DONE { try execute("ALTER TABLE history ADD COLUMN pin_order INTEGER") }
-            try execute("PRAGMA user_version=1")
+            let version = try userVersion()
+            guard version <= Self.schemaVersion else { throw Failure.database }
+            if version < 1 {
+                let columns = try statement("SELECT 1 FROM pragma_table_info('history') WHERE name='pin_order'")
+                let status = sqlite3_step(columns)
+                sqlite3_finalize(columns)
+                guard status == SQLITE_ROW || status == SQLITE_DONE else { throw Failure.database }
+                if status == SQLITE_DONE { try execute("ALTER TABLE history ADD COLUMN pin_order INTEGER") }
+            }
+            if version < 2 {
+                try execute("ALTER TABLE state ADD COLUMN pending INTEGER NOT NULL DEFAULT 0")
+                try execute("PRAGMA user_version=2")
+            }
         }
     }
 

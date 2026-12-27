@@ -76,11 +76,12 @@ extension KeyboardView {
             view.onSelect = { [weak self] entry in self?.selectClipboardHistory(entry) }
             view.onTogglePin = { [weak self] entry in self?.toggleClipboardPin(entry) }
             view.onClear = { [weak self] in
-                guard let self else { return }
+                guard let self, self.canAccessHistory else { return }
                 self.historyRequest += 1
+                let request = self.historyRequest
                 self.clipboardHistoryPanel?.present([], message: String(localized: "正在清空…"))
                 Task { [weak self] in
-                    guard let self else { return }
+                    guard let self, self.canAccessHistory, self.historyRequest == request else { return }
                     do { try await self.clipboard.clearHistory(); self.reloadClipboardHistory() }
                     catch { self.clipboardHistoryPanel?.present([], message: String(localized: "清空失败，请重试")) }
                 }
@@ -92,11 +93,16 @@ extension KeyboardView {
         refresh()
     }
 
+    private var canAccessHistory: Bool {
+        panel == .clipboardHistory && clipboardActive && window != nil
+            && preferences.clipboardSuggestions && hasFullAccess
+    }
+
     func reloadClipboardHistory() {
         historyRequest += 1
         let request = historyRequest
         guard panel == .clipboardHistory else { return }
-        guard preferences.clipboardSuggestions, hasFullAccess, clipboardActive, window != nil else {
+        guard canAccessHistory else {
             clipboardHistoryPanel?.present([], message: preferences.clipboardSuggestions
                 ? String(localized: "请允许键盘完全访问后查看") : String(localized: "请先在 Vime App 开启剪贴板功能"))
             return
@@ -106,6 +112,7 @@ extension KeyboardView {
             do {
                 let entries = try await self.clipboard.history.entries()
                 guard self.panel == .clipboardHistory, self.historyRequest == request else { return }
+                guard self.canAccessHistory else { self.clipboardHistoryPanel?.present([]); return }
                 self.clipboardHistoryPanel?.present(entries)
             } catch {
                 guard self.panel == .clipboardHistory, self.historyRequest == request else { return }
@@ -115,9 +122,11 @@ extension KeyboardView {
     }
 
     func toggleClipboardPin(_ entry: ClipboardHistoryStore.Entry) {
+        guard canAccessHistory else { return }
+        let request = historyRequest
         playFeedback()
         Task { [weak self] in
-            guard let self else { return }
+            guard let self, self.canAccessHistory, self.historyRequest == request else { return }
             do {
                 try await self.clipboard.history.setPinned(!entry.isPinned, id: entry.id)
                 self.reloadClipboardHistory()
@@ -132,11 +141,9 @@ extension KeyboardView {
     func selectClipboardHistory(_ entry: ClipboardHistoryStore.Entry) {
         let request = historyRequest
         Task { [weak self] in
-            guard let self else { return }
+            guard let self, self.canAccessHistory, self.historyRequest == request else { return }
             let value = try? await self.clipboard.history.text(for: entry.id)
-            guard self.panel == .clipboardHistory, self.historyRequest == request,
-                  self.clipboardActive, self.window != nil, self.preferences.clipboardSuggestions,
-                  self.hasFullAccess, value == entry.text else { return }
+            guard self.canAccessHistory, self.historyRequest == request, value == entry.text else { return }
             self.playFeedback()
             self.insertClipboardText(entry.text)
             if self.clipboard.text == entry.text { self.clipboard.consume() }

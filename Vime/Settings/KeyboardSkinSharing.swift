@@ -31,7 +31,7 @@ struct KeyboardSkinShareItem: Transferable {
     }
     /// Files of earlier shares. The share sheet, and a share to Vime itself
     /// (AppRouter.selfSharedSource), are done with them within moments.
-    static func removeStaleFiles(olderThan age: TimeInterval = 600, now: Date = Date()) {
+    static func removeStaleFiles(in directory: URL = Self.directory, olderThan age: TimeInterval = 600, now: Date = Date()) {
         let manager = FileManager.default
         guard let folders = try? manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey])
         else { return }
@@ -44,7 +44,14 @@ struct KeyboardSkinShareItem: Transferable {
     static func fileName(_ name: String) -> String {
         let cleaned = name.components(separatedBy: CharacterSet(charactersIn: "/\\:?%*|\"<>").union(.controlCharacters))
             .joined(separator: "-").trimmingCharacters(in: .whitespacesAndNewlines)
-        return cleaned.isEmpty || cleaned.hasPrefix(".") ? "Vime Skin" : String(cleaned.prefix(60))
+        // Reserve room for both extensions. One grapheme may span many bytes.
+        var stem = ""
+        for character in cleaned.prefix(60) {
+            let next = stem + String(character)
+            guard next.utf8.count <= 240 else { break }
+            stem = next
+        }
+        return stem.isEmpty || stem.hasPrefix(".") ? "Vime Skin" : stem
     }
     var preview: SharePreview<KeyboardSkinSnapshot, Never> {
         SharePreview(name, image: KeyboardSkinSnapshot(source: source))
