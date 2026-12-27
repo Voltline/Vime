@@ -25,10 +25,17 @@ class KeyboardViewController: UIInputViewController {
     /// torn down the proxy's connection, and reading it crashed in
     /// _UITextDocumentInterface; late candidate deliveries read it then.
     private var hostAttached = false
+    /// False from the host's WillResignActive or DidEnterBackground until it
+    /// comes back. The keyboard can stay attached while the host leaves the
+    /// foreground, and a late candidate delivery then read a proxy whose
+    /// connection was gone, crashing in _UITextDocumentInterface.
+    private var hostInForeground = true
+    /// Whether the host's text may be read or edited now.
+    private var hostReadable: Bool { hostAttached && hostInForeground }
     /// Only iOS releases known to leave the host's top padding give it back.
     private static let compensatesHostPadding = KeyboardHostPadding.compensates(on: ProcessInfo.processInfo.operatingSystemVersion)
     /// The proxy while the host is attached.
-    private var attachedProxy: UITextDocumentProxy? { hostAttached ? textDocumentProxy : nil }
+    private var attachedProxy: UITextDocumentProxy? { hostReadable ? textDocumentProxy : nil }
     private var partialCommitReceipt: KeyboardPartialCommitReceipt?
     private var consumedLineContext: KeyboardUndoAnchor?
     /// The context and composition as the line-deletion swipe found them.
@@ -108,7 +115,7 @@ class KeyboardViewController: UIInputViewController {
         }
         keyboard.onEdit = { [weak self] edits in self?.apply(edits) }
         keyboard.onLineDeletionWillBegin = { [weak self] in
-            guard let self, self.hostAttached else { return }
+            guard let self, self.hostReadable else { return }
             self.lineDeletionStart = (self.deletionUndoAnchor(), self.host.markedText)
         }
         keyboard.onCursorGestureEnd = { [weak self] in self?.rememberContext() }
@@ -191,6 +198,7 @@ class KeyboardViewController: UIInputViewController {
             }
         }
         hostAttached = true
+        hostInForeground = true
         KeyTimingRecorder.shared.beginShowing()
         // Before the clear below, which is the first command of this showing.
         RimeEngine.reopenUserDictionaries()
@@ -357,10 +365,12 @@ class KeyboardViewController: UIInputViewController {
     /// suspended next, and the extension with it, so the dictionary closes
     /// now rather than on DidEnterBackground, which can come too late.
     @objc private func hostWillResignActive() {
+        hostInForeground = false
         keyboard.setClipboardActive(false)
         Self.closeSharedFiles()
     }
     @objc private func hostDidBecomeActive() {
+        hostInForeground = true
         guard hostAttached, isViewLoaded, view.window != nil else { return }
         RimeEngine.reopenUserDictionaries()
         guard clipboardVisible else { return }
@@ -368,8 +378,12 @@ class KeyboardViewController: UIInputViewController {
         keyboard.setClipboardActive(true)
     }
 
-    @objc private func hostDidEnterBackground() { Self.closeSharedFiles() }
+    @objc private func hostDidEnterBackground() {
+        hostInForeground = false
+        Self.closeSharedFiles()
+    }
     @objc private func hostWillEnterForeground() {
+        hostInForeground = true
         guard hostAttached, isViewLoaded, view.window != nil else { return }
         RimeEngine.reopenUserDictionaries()
     }
@@ -443,7 +457,7 @@ class KeyboardViewController: UIInputViewController {
     }
 
     private func rememberContext(_ snapshot: KeyboardUndoAnchor? = nil) {
-        guard hostAttached, let context = snapshot ?? attachedProxy.map({ documentSnapshot($0) }) else { return }
+        guard hostReadable, let context = snapshot ?? attachedProxy.map({ documentSnapshot($0) }) else { return }
         knownDocument = context.document
         knownBefore = context.before
         knownAfter = context.after
@@ -471,7 +485,7 @@ class KeyboardViewController: UIInputViewController {
     }
 
     private func apply(_ edits: [KeyboardEdit]) {
-        guard hostAttached else { return }
+        guard hostReadable else { return }
         orphanedMark.cancel()
         partialCommitReceipt = nil
         if edits.contains(.undoLineDeletion) { consumedLineContext = nil }
@@ -483,7 +497,7 @@ class KeyboardViewController: UIInputViewController {
     }
 
     private func replaceText(_ replacement: KeyboardTextReplacement) -> Bool {
-        guard hostAttached else { return false }
+        guard hostReadable else { return false }
         isApplyingEdits = true
         defer { isApplyingEdits = false }
         guard host.replaceText(replacement) else { return false }
@@ -614,7 +628,7 @@ class KeyboardViewController: UIInputViewController {
     }
 
     private func updatePreedit(_ preedit: KeyboardPreedit?) {
-        guard hostAttached else { return }
+        guard hostReadable else { return }
         if let preedit { orphanedMark.cancel(); partialCommitReceipt?.updatePreedit(preedit) }
         else { partialCommitReceipt = nil }
         isApplyingEdits = true
