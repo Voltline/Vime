@@ -314,3 +314,33 @@ private final class DelayedDocumentProxy: NSObject, UITextDocumentProxy {
         if queuedUnmark { text.unmarkText(); capture(); queuedUnmark = false }
     }
 }
+
+extension KeyboardDelayedHostCommitTests {
+    func testDismissalRejectsLateCallbacksBeforeDidDisappear() {
+        let controller = DelayedHostController()
+        controller.loadViewIfNeeded()
+        controller.viewWillAppear(false)
+        controller.viewWillDisappear(false)
+        defer { controller.viewDidDisappear(false) }
+        controller.proxy.reads = 0
+        controller.selectionDidChange(nil)
+        controller.textDidChange(nil)
+        XCTAssertEqual(controller.proxy.reads, 0)
+    }
+
+    func testSelectionIsNotAnEmptySentMessage() {
+        let controller = DelayedHostController()
+        controller.loadViewIfNeeded()
+        controller.viewWillAppear(false)
+        defer { controller.viewWillDisappear(false); controller.viewDidDisappear(false) }
+        let proxy = controller.proxy
+        proxy.text.text = "下午茶"
+        proxy.text.selectedRange = NSRange(location: 3, length: 0)
+        proxy.acknowledge()
+        controller.textDidChange(nil)
+        proxy.text.selectedRange = NSRange(location: 0, length: 3)
+        proxy.acknowledge()
+        controller.selectionDidChange(nil)
+        XCTAssertNil(KeyboardSentMessage.shared.text())
+    }
+}
