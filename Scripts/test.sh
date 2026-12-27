@@ -50,8 +50,28 @@ esac
 base=${VIME_DERIVED_DATA:-$HOME/Library/Developer/Xcode/DerivedData/Vime-tests}
 export VIME_TEST_TIMINGS=$base/Results/test-timings.json
 
-# Unit test classes for this mode, and the time they should take.
+# Snapshot failures once, before acquiring a lease. A concurrent run may
+# replace the file, and an empty selector list would run the whole target.
+failed_list=$base/Results/failed-$target.txt
 classes=()
+if [ "$mode" = failed ]; then
+    shift
+    if [ -s "$failed_list" ]; then
+        while IFS= read -r test || [ -n "$test" ]; do
+            [ -n "$test" ] || continue
+            case "$test" in
+                "$target"/?*|"$target".xctest/?*) classes+=("${test#*/}") ;;
+                *) echo "Unexpected test identifier: $test" >&2; exit 2 ;;
+            esac
+        done < "$failed_list"
+    fi
+    if [ "${#classes[@]}" = 0 ]; then echo "No failures recorded for $target" >&2; exit 0; fi
+elif [ "$mode" = named ] && [ "$list" = 1 ]; then
+    for name in "$@"; do
+        [ "$name" != -- ] || break
+        classes+=("$name")
+    done
+fi
 if [ "$extension" = 0 ] && [ "$mode" != failed ] && [ "$mode" != named ]; then
     case $mode in
         related) picked=$(python3 Scripts/test_select.py related ${VIME_TEST_BASE:+--base "$VIME_TEST_BASE"}) ;;
@@ -60,8 +80,12 @@ if [ "$extension" = 0 ] && [ "$mode" != failed ] && [ "$mode" != named ]; then
     esac
     while read -r name; do [ -n "$name" ] && classes+=("$name"); done <<< "$picked"
     if [ ${#classes[@]} = 0 ]; then echo "No related unit tests for these changes; nothing to run." >&2; exit 0; fi
-    full_flag=""; [ "$full" = 1 ] && full_flag=--full
-    read -r seconds count timed <<< "$(python3 Scripts/test_select.py estimate $full_flag "${classes[@]}")"
+fi
+if [ "$extension" = 0 ] && [ "${#classes[@]}" -gt 0 ]; then
+    full_flag=""
+    if [ "$full" = 1 ] || [ "$mode" = named ] || [ "$mode" = failed ]; then full_flag=--full; fi
+    estimate=$(python3 Scripts/test_select.py estimate $full_flag "${classes[@]}")
+    read -r seconds count timed <<< "$estimate"
     label=$mode; [ "$mode" = module ] && label="module $modules"; [ "$full" = 1 ] && label=full
     echo "test.sh $label: $count classes, about $(( (seconds + 59) / 60 )) min ($timed timed before; build and launch included)" >&2
     if [ "$mode" = all ]; then
@@ -98,8 +122,6 @@ done
 if [ "$slot" != 1 ]; then echo "Another run holds $base; building in $derived" >&2; fi
 results=$derived/Results
 mkdir -p "$results" "$base/Results"
-# What failed last, whichever folder the run used, for --failed.
-failed_list=$base/Results/failed-$target.txt
 
 simulator=${VIME_SIMULATOR:-}
 if [ -z "${CI:-}" ] && command -v simlease > /dev/null; then
@@ -152,15 +174,10 @@ if [[ $simulator =~ ^[0-9A-F-]{36}$ ]]; then destination="platform=iOS Simulator
 else destination="platform=iOS Simulator,name=$simulator"; fi
 
 selectors=()
-if [ "${1:-}" = --failed ]; then
-    [ -s "$failed_list" ] || { echo "No failures recorded for $target" >&2; exit 0; }
-    while read -r test; do selectors+=("-only-testing:$test"); done < "$failed_list"
-    shift
-fi
 case $mode in
-    related|module) for name in "${classes[@]}"; do selectors+=("-only-testing:$target/$name"); done ;;
-    all) while read -r name; do [ -n "$name" ] && selectors+=("-skip-testing:$target/$name"); done \
-            <<< "$(python3 Scripts/test_select.py skip)" ;;
+    related|module|failed) for name in "${classes[@]}"; do selectors+=("-only-testing:$target/$name"); done ;;
+    all) skipped=$(python3 Scripts/test_select.py skip)
+         while read -r name; do [ -n "$name" ] && selectors+=("-skip-testing:$target/$name"); done <<< "$skipped" ;;
 esac
 while [ $# -gt 0 ]; do
     if [ "$1" = -- ]; then shift; selectors+=("$@"); break; fi
@@ -198,34 +215,20 @@ fi
 
 # Summarize from the result bundle; the log keeps the full output.
 if [ -d "$bundle" ]; then
-    xcrun xcresulttool get test-results tests --path "$bundle" --format json | python3 -c '
-import json, sys
-target, failed_path = sys.argv[1:]
-counts, failed = {}, []
-def visit(node, bundle=None):
-    if node.get("nodeType") == "Unit test bundle" or node.get("nodeType") == "UI test bundle":
-        bundle = node["name"]
-    if node.get("nodeType") == "Test Case":
-        counts[node["result"]] = counts.get(node["result"], 0) + 1
-        if node["result"] == "Failed":
-            name = node["nodeIdentifier"].removesuffix("()")
-            failed.append(f"{bundle or target}/{name}")
-    for child in node.get("children", []):
-        visit(child, bundle)
-for node in json.load(sys.stdin)["testNodes"]:
-    visit(node)
-open(failed_path, "w").write("".join(name + "\n" for name in failed))
-print(", ".join(f"{count} {result.lower()}" for result, count in sorted(counts.items())) or "no tests ran")
-for name in failed:
-    print("  failed:", name)
-' "$target" "$failed_list"
+    xcrun xcresulttool get test-results tests --path "$bundle" --format json |
+        python3 Scripts/test_select.py results "$target" "$failed_list" || {
+            if [ "$status" = 0 ]; then status=1; fi
+        }
+elif [ "$status" = 0 ]; then
+    echo "Missing test result bundle: $bundle" >&2
+    status=1
 fi
 # Per-test times for the next run's estimate.
 if [ "$target" = VimeKeyboardTests ]; then python3 Scripts/test_select.py record "$results/$target.log" || true; fi
 # KeyboardBudgetTests prints one line per latency or memory budget.
 grep -h "^VIME_BUDGET " "$results/$target.log" | sed 's/^VIME_BUDGET /  budget: /' || true
 if [ "$status" != 0 ]; then
-    grep -E "error:|\*\* (TEST|BUILD) .*FAILED" "$results/$target.log" | head -20 >&2
+    grep -E "error:|\*\* (TEST|BUILD) .*FAILED" "$results/$target.log" | head -20 >&2 || true
     echo "Log: $results/$target.log" >&2
 fi
 exit "$status"
