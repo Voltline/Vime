@@ -290,7 +290,9 @@ import XCTest
         XCTAssertEqual(after.version, before.version)
         for letter in ["a", "b", "c", "u"] { XCTAssertEqual(after.buckets["portrait"]?[letter], before.buckets["portrait"]?[letter], "untyped keys keep their statistics") }
         XCTAssertGreaterThanOrEqual(after.buckets["portrait"]?["h"]?.count ?? 0, 40)
-        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path), ["state.json"], "no new file")
+        // The lock beside the file coordinates writers across processes.
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { !$0.hasSuffix(".lock") },
+                       ["state.json"], "no new file")
         XCTAssertEqual(UserDefaults.standard.persistentDomain(forName: r.suite).map { Set($0.keys) }, settings, "no new setting")
     }
 }
