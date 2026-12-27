@@ -110,3 +110,54 @@ final class KeyboardCustomFontTests: XCTestCase {
         XCTAssertTrue(library.entries().isEmpty, "Nothing is copied for a preinstalled font")
     }
 }
+
+extension KeyboardCustomFontTests {
+    func testDamagedIndexPreservesFilesAndSelection() throws {
+        let library = KeyboardFontLibrary(directory: directory, defaults: defaults)
+        let source = try sampleFontFile()
+        let entry = try library.importFont(from: source)
+        library.select(entry.id, for: .keys)
+        let index = directory.appendingPathComponent("index.json")
+        let files = try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()
+        let duplicate = try JSONEncoder().encode([entry, entry])
+        for data in [Data("broken".utf8), duplicate, Data("[]".utf8) + Data(repeating: 32, count: 65536)] {
+            try data.write(to: index)
+            XCTAssertThrowsError(try library.remove(entry.id))
+            XCTAssertThrowsError(try library.importFont(from: source))
+            XCTAssertEqual(try Data(contentsOf: index), data)
+            XCTAssertEqual(library.selection(for: .keys), entry.id)
+            XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted(), files)
+        }
+    }
+
+    func testImportCannotMakeIndexUnreadable() throws {
+        let library = KeyboardFontLibrary(directory: directory, defaults: defaults)
+        let source = try sampleFontFile()
+        let entry = try library.importFont(from: source)
+        let large = KeyboardCustomFontEntry(id: entry.id, fileName: entry.fileName,
+            postScriptName: String(repeating: "x", count: 65260), displayName: "Tea", bytes: entry.bytes)
+        let index = directory.appendingPathComponent("index.json")
+        try JSONEncoder().encode([large]).write(to: index)
+        XCTAssertEqual(library.entries(), [large])
+        XCTAssertThrowsError(try library.importFont(from: source))
+        XCTAssertEqual(library.entries(), [large])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path).count, 2)
+    }
+}
+
+extension KeyboardCustomFontTests {
+    func testConcurrentImportsRespectCapacityAndLeaveNoOrphans() throws {
+        let source = try sampleFontFile()
+        let folder = try XCTUnwrap(directory)
+        let suiteName = suite
+        DispatchQueue.concurrentPerform(iterations: KeyboardFontLibrary.maximumFonts + 2) { _ in
+            let library = KeyboardFontLibrary(directory: folder, defaults: UserDefaults(suiteName: suiteName))
+            _ = try? library.importFont(from: source)
+        }
+        let library = KeyboardFontLibrary(directory: folder, defaults: defaults)
+        let entries = library.entries()
+        XCTAssertEqual(entries.count, KeyboardFontLibrary.maximumFonts)
+        XCTAssertEqual(Set(try FileManager.default.contentsOfDirectory(atPath: folder.path)),
+                       Set(entries.map(\.fileName) + ["index.json"]))
+    }
+}

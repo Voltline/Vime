@@ -10,6 +10,7 @@ struct JapaneseWordLibraryPage: View {
     @State private var added: [JapaneseUserDictionaryEntry] = []
     @State private var learned: [Learned] = []
     @State private var loading = true
+    @State private var pendingRead: UUID?
     @State private var adding: JapaneseUserDictionaryEntry?
     @State private var importing = false
     @State private var exporting = false
@@ -19,7 +20,14 @@ struct JapaneseWordLibraryPage: View {
     @State private var errorMessage: String?
 
     static var hasLearnedWords: Bool {
-        CandidatePreferenceMemory.sharedDirectory.map { CandidatePreferenceMemory(directory: $0).learnedConversionCount > 0 } ?? false
+        (learnedCount(requests: KeyboardPreferences().learningResetRequests) ?? 0) > 0
+    }
+
+    nonisolated static func learnedCount(requests: KeyboardLearningResetRequests) -> Int? {
+        guard !requests.isPending, !requests.japanese.isPending else { return 0 }
+        guard let directory = CandidatePreferenceMemory.sharedDirectory else { return nil }
+        let memory = CandidatePreferenceMemory(directory: directory)
+        return memory.persistenceError == nil ? memory.learnedConversionCount : nil
     }
     private var requests: KeyboardLearningResetRequests { KeyboardPreferences().learningResetRequests }
     private var resetPending: Bool { requests.isPending || requests.japanese.isPending }
@@ -82,7 +90,7 @@ struct JapaneseWordLibraryPage: View {
             JapaneseEntryEditor(entry: entry) { added = try Self.save($0, in: store) }
         }
         .confirmationDialog("清空日语学到的词？", isPresented: $confirmClear, titleVisibility: .visible) {
-            Button("清空学到的词", role: .destructive) { requests.japanese.request(); learned = [] }
+            Button("清空学到的词", role: .destructive) { requests.japanese.request(); pendingRead = nil; loading = false; learned = [] }
             Button("取消", role: .cancel) {}
         } message: {
             Text("下次打开键盘时清空日语的转换学习和候选偏好，此操作无法撤销。你添加的词和其他语言不受影响。")
@@ -121,18 +129,17 @@ struct JapaneseWordLibraryPage: View {
         text.applyingTransform(.hiraganaToKatakana, reverse: true) ?? text
     }
 
-    fileprivate static func save(_ value: JapaneseUserDictionaryEntry,
+    fileprivate static func save(_ value: JapaneseUserDictionaryEntry, original: JapaneseUserDictionaryEntry? = nil,
                                  in store: JapaneseUserDictionaryStore) throws -> [JapaneseUserDictionaryEntry] {
         // From the store, not the list: a Shortcuts action may have added words since.
-        var values = try store.entries()
-        if let index = values.firstIndex(where: { $0.id == value.id }) { values[index] = value }
-        else { values.append(value) }
-        try store.save(values)
+        try store.save(WordLibraryEdit.saving(value, original: original, in: store.entries()))
         return try store.entries()
     }
 
     private func forget(_ removed: [Learned]) throws {
-        guard let directory = CandidatePreferenceMemory.sharedDirectory else { return }
+        guard let directory = CandidatePreferenceMemory.sharedDirectory else {
+            throw CocoaError(.fileWriteNoPermission)
+        }
         let pairs = removed.map { (reading: $0.reading, surface: $0.surface) }
         let memory = CandidatePreferenceMemory(directory: directory)
         memory.forget(pairs)
@@ -140,15 +147,26 @@ struct JapaneseWordLibraryPage: View {
             throw LearnedWordsError(errorDescription: String(localized: "无法保存学习记录，请稍后再试。"))
         }
         requests.queueJapaneseForgets(pairs)
+        pendingRead = nil
+        loading = false
     }
 
     private func reload() async {
+        let read = UUID()
+        pendingRead = read
         perform { added = try store.entries() }
-        if resetPending { learned = []; loading = false; return }
-        learned = await Task.detached(priority: .userInitiated) {
-            CandidatePreferenceMemory.sharedDirectory.map { CandidatePreferenceMemory(directory: $0).learnedConversions } ?? []
+        if resetPending { pendingRead = nil; learned = []; loading = false; return }
+        let result = await Task.detached(priority: .userInitiated) { () -> [Learned]? in
+            guard let directory = CandidatePreferenceMemory.sharedDirectory else { return [] }
+            let memory = CandidatePreferenceMemory(directory: directory)
+            return memory.persistenceError == nil ? memory.learnedConversions : nil
         }.value
+        guard pendingRead == read else { return }
+        pendingRead = nil
         loading = false
+        if resetPending { learned = [] }
+        else if let result { learned = result }
+        else { errorMessage = String(localized: "无法读取学习记录，请稍后再试。") }
     }
 
     private func export(_ type: UTType, _ name: String, _ data: () throws -> Data) {
@@ -173,8 +191,8 @@ private struct JapaneseAddedWords: View {
                             return { $0.surface.localizedCaseInsensitiveContains(query) || $0.reading.localizedCaseInsensitiveContains(reading) }
                         },
                         delete: { removed in
-                            let ids = Set(removed.map(\.id))
-                            try store.save(try store.entries().filter { !ids.contains($0.id) })
+                            try store.save(WordLibraryEdit.removing(removed, from: store.entries()))
+                            entries = try store.entries()
                         }) { entry in
             Button { editing = entry } label: {
                 WordLibraryLabel(text: entry.surface, detail: RomajiConverter.hiragana(entry.reading)
@@ -185,7 +203,7 @@ private struct JapaneseAddedWords: View {
             Button("添加词条", systemImage: "plus") { editing = .init(reading: "", surface: "") }
         }
         .sheet(item: $editing) { entry in
-            JapaneseEntryEditor(entry: entry) { entries = try JapaneseWordLibraryPage.save($0, in: store) }
+            JapaneseEntryEditor(entry: entry) { entries = try JapaneseWordLibraryPage.save($0, original: entry.reading.isEmpty ? nil : entry, in: store) }
         }
     }
 }

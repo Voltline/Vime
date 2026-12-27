@@ -9,6 +9,7 @@ struct KeyboardClipboardSettingsView: View {
     @State private var pinnedCount = 0
     @State private var confirmingDisable = false
     @State private var historyError: String?
+    @State private var reloadID = 0
     private let history = ClipboardHistoryStore()
     @Environment(\.openURL) private var openURL
 
@@ -28,7 +29,7 @@ struct KeyboardClipboardSettingsView: View {
             VStack(alignment: .leading, spacing: 10) {
                 AppSettingsActionGroup {
                     Toggle("自动读取剪贴板", isOn: Binding(get: { enabled }, set: { value in
-                        if value { confirming = true } else if pinnedCount > 0 { confirmingDisable = true } else { enabled = false }
+                        if value { confirming = true } else { confirmingDisable = true }
                     }))
                     .padding(16)
                     .accessibilityIdentifier("vime.settings.clipboard.enabled")
@@ -47,7 +48,7 @@ struct KeyboardClipboardSettingsView: View {
                     Divider().padding(.leading, 52)
                     Button(role: .destructive) {
                         Task {
-                            do { try await history.clear(); historyCount = 0; historyError = nil }
+                            do { try await history.clear(); await reload() }
                             catch { historyError = String(localized: "清空失败，请稍后重试") }
                         }
                     } label: {
@@ -98,13 +99,12 @@ struct KeyboardClipboardSettingsView: View {
         }
         .navigationTitle("剪贴板").navigationBarTitleDisplayMode(.inline)
         .task(id: enabled) { await reload() }
-        .onAppear { Task { await reload() } }
         // The keyboard records copies made in other apps meanwhile.
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await reload() } } }
         .confirmationDialog("关闭后将删除全部剪贴板记录", isPresented: $confirmingDisable, titleVisibility: .visible) {
             Button("关闭并删除", role: .destructive) { enabled = false }
         } message: {
-            Text("包括 \(pinnedCount) 条固定的条目。")
+            Text("固定的条目也会删除。")
         }
         .alert("开启自动读取剪贴板？", isPresented: $confirming) {
             Button("取消", role: .cancel) {}
@@ -115,12 +115,20 @@ struct KeyboardClipboardSettingsView: View {
     }
 
     private func reload() async {
+        guard !Task.isCancelled else { return }
+        reloadID += 1
+        let request = reloadID
+        let reading = enabled
         do {
-            if !enabled { try await history.clear(includingReadState: true) }
+            if !reading { try await history.clear(includingReadState: true) }
             let entries = try await history.entries()
+            guard !Task.isCancelled, request == reloadID, reading == enabled else { return }
             pinnedCount = entries.filter(\.isPinned).count
             historyCount = entries.count - pinnedCount
             historyError = nil
-        } catch { historyError = String(localized: "历史暂时无法读取，请稍后重试") }
+        } catch {
+            guard !Task.isCancelled, request == reloadID, reading == enabled else { return }
+            historyError = reading ? String(localized: "历史暂时无法读取，请稍后重试") : String(localized: "清空失败，请稍后重试")
+        }
     }
 }

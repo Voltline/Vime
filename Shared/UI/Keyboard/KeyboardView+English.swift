@@ -6,7 +6,7 @@ extension KeyboardView {
     static let doubleSpaceInterval: TimeInterval = 0.6
 
     func space(at now: TimeInterval = Date.timeIntervalSinceReferenceDate) {
-        let quick = now - lastSpaceTap < Self.doubleSpaceInterval
+        let quick = lastSpaceTap != 0 && now >= lastSpaceTap && now - lastSpaceTap < Self.doubleSpaceInterval
         lastSpaceTap = now
         if glideCommit != nil, consumeSpaceAfterGlide() { return }
         if quick, appliedPreferences?.doubleSpacePeriod == true, session.inputTraits.isEnglish, !session.isComposing,
@@ -121,17 +121,32 @@ extension KeyboardView {
         let replacements = enabled ? systemTextReplacements : []
         let contacts = enabled ? systemContactNames : []
         JapaneseSystemShortcuts.update(replacements)
+        Self.pendingLexiconUpdate?.cancel()
+        if !enabled {
+            // Withdraw Chinese shortcuts before refreshing the visible menu.
+            // The serial update below also follows any already-running build.
+            ChineseSystemLexicon.update(replacements: [], contacts: [])
+        }
         refresh()
         // Spelling contact names in pinyin takes a system transform per name:
         // 500 names cost about 180 ms, which on the main thread held up the
         // first keys of every new keyboard process. A serial queue keeps the
         // last update the one that stays.
-        Self.systemLexiconQueue.async { [weak self] in
+        let update = DispatchWorkItem {
             ChineseSystemLexicon.update(replacements: replacements, contacts: contacts)
-            DispatchQueue.main.async { MainActor.assumeIsolated { self?.refresh() } }
         }
+        Self.pendingLexiconUpdate = update
+        update.notify(queue: .main) { [weak self, weak update] in
+            MainActor.assumeIsolated {
+                guard let update, Self.pendingLexiconUpdate === update else { return }
+                Self.pendingLexiconUpdate = nil
+                self?.refresh()
+            }
+        }
+        Self.systemLexiconQueue.async(execute: update)
     }
 
+    private static var pendingLexiconUpdate: DispatchWorkItem?
     static let systemLexiconQueue = DispatchQueue(label: "com.Voltline.Vime.systemLexicon", qos: .userInitiated)
 
     /// The space a suggested or glided word takes, given the character after

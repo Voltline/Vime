@@ -1757,3 +1757,33 @@ extension KeyboardFeatureTests {
         XCTAssertEqual(text.text, "don't care")
     }
 }
+
+extension KeyboardFeatureTests {
+    func testSteppedDeleteRestoresWholeSelectionAtFieldStart() throws {
+        let (keyboard, surface, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        keyboard.leftContextProvider = { (text.text as NSString).substring(to: text.selectedRange.location) }
+        keyboard.selectedTextProvider = { (text.text as NSString).substring(with: text.selectedRange) }
+        let selected = "茶🍵"
+        text.text = selected + "和面包"
+        text.selectedRange = NSRange(location: 0, length: selected.utf16.count)
+        surface.onGestureChange?(.deleteSteps)
+        surface.onDeleteStep?(-1)
+        XCTAssertEqual(text.text, "和面包")
+        XCTAssertEqual(keyboard.deleteStepsTaken, [.text(selected)])
+        surface.onDeleteStep?(1)
+        XCTAssertEqual(text.text, selected + "和面包")
+        surface.onDeleteStep?(-1)
+        surface.onGestureChange?(nil)
+        XCTAssertTrue(keyboard.deleteStepsTaken.isEmpty)
+        XCTAssertFalse(keyboard.deletePrompt.stepsCaption.contains("🍵"))
+    }
+
+    func testCursorLayoutStopsReturningMovesAfterGestureEnds() {
+        let layout = KeyboardProxyCursorLayout()
+        layout.beginGesture(before: "早餐", after: "面包", width: 200)
+        XCTAssertEqual(layout.moveInGesture(horizontal: 1, vertical: 0), 1)
+        layout.endGesture()
+        XCTAssertEqual(layout.moveInGesture(horizontal: 1, vertical: 0), 0)
+    }
+}

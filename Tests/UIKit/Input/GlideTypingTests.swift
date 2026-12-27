@@ -515,3 +515,61 @@ extension GlideTypingTests {
         XCTAssertEqual(text.text, "Hello ")
     }
 }
+
+extension GlideTypingTests {
+    func testPendingGlideKeepsBulkDeletesInsideComposition() throws {
+        let (keyboard, surface, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        let input = try XCTUnwrap(ChineseInputSession.bundled())
+        keyboard.switchSession(to: input)
+        keyboard.layoutIfNeeded()
+        text.text = "tea"
+        text.selectedRange = NSRange(location: 3, length: 0)
+        for action in [ { surface.onDeleteLine?(); return () }, { keyboard.deleteWordBackward() }, {
+            surface.onGestureChange?(.deleteSteps)
+            surface.onDeleteStep?(-3)
+            surface.onGestureChange?(nil)
+        } ] {
+            try glide("nihao", on: surface)
+            XCTAssertTrue(input.hasPendingGlide)
+            action()
+            XCTAssertFalse(input.hasPendingGlide)
+            XCTAssertEqual(text.text, "tea")
+        }
+    }
+
+    func testWordDeleteRespectsSelectionAndMissingGlideAnchor() throws {
+        let (keyboard, _, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        text.text = "breakfast tea"
+        text.selectedRange = NSRange(location: 10, length: 3)
+        keyboard.deleteWordBackward()
+        XCTAssertEqual(text.text, "breakfast ")
+        keyboard.glideCommit = GlideCommit(inserted: "breakfast ", alternatives: [])
+        keyboard.learningContextProvider = { nil }
+        XCTAssertFalse(keyboard.deleteGlideWord())
+        XCTAssertEqual(text.text, "breakfast ")
+    }
+
+    func testSwipeDeletesAndRestoresOnePinyinGlide() async throws {
+        let (keyboard, surface, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        let input = try XCTUnwrap(ChineseInputSession.bundled())
+        keyboard.switchSession(to: input)
+        keyboard.layoutIfNeeded()
+        text.text = "tea"
+        text.selectedRange = NSRange(location: 3, length: 0)
+        try glide("nihao", on: surface)
+        for _ in 0..<200 where input.raw.isEmpty || !input.candidatesAreCurrent {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(input.raw, "nihao")
+        surface.onGestureChange?(.deleteSteps)
+        surface.onDeleteStep?(-4)
+        XCTAssertEqual(text.text, "tea")
+        XCTAssertEqual(keyboard.deleteStepsTaken, [.keys("nihao")])
+        surface.onDeleteStep?(1)
+        XCTAssertEqual(input.raw, "nihao")
+        surface.onGestureChange?(nil)
+    }
+}

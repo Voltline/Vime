@@ -114,10 +114,11 @@ extension KeyboardView {
     var activeGlideCommit: GlideCommit? {
         guard let glideCommit, !session.isComposing else { return nil }
         let before: String?
-        if let anchor = learningContextProvider?() {
-            guard !anchor.hasSelection else { return nil }
+        if let provider = learningContextProvider {
+            guard let anchor = provider(), !anchor.hasSelection else { return nil }
             before = anchor.before
         } else {
+            guard selectedTextProvider?()?.isEmpty != false else { return nil }
             before = leftContextProvider?()
         }
         return before?.hasSuffix(glideCommit.inserted) == true ? glideCommit : nil

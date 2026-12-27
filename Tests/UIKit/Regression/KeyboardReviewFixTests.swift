@@ -181,3 +181,25 @@ private final class LineDeletionProxy: NSObject, UITextDocumentProxy {
     func setMarkedText(_ value: String, selectedRange: NSRange) { text.setMarkedText(value, selectedRange: selectedRange) }
     func unmarkText() { text.unmarkText() }
 }
+
+extension KeyboardReviewFixTests {
+    func testOnlyLatestSupplementaryLexiconMayPublishOnce() {
+        var requests = KeyboardLexiconRequests()
+        let first = requests.begin()
+        let second = requests.begin()
+        XCTAssertFalse(requests.consume(first))
+        XCTAssertTrue(requests.consume(second))
+        XCTAssertFalse(requests.consume(second))
+        XCTAssertFalse(requests.consume(first))
+    }
+
+    func testDismissalInvalidatesPendingLexicon() {
+        var requests = KeyboardLexiconRequests()
+        let dismissed = requests.begin()
+        XCTAssertTrue(requests.consume(dismissed))
+        XCTAssertFalse(requests.consume(dismissed))
+        let next = requests.begin()
+        XCTAssertFalse(requests.consume(dismissed))
+        XCTAssertTrue(requests.consume(next))
+    }
+}

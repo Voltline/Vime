@@ -317,6 +317,7 @@ struct KeyboardSkinsView: View {
                 (try? KeyboardSkinDocument.read(from: url)).map { (id, $0.palette) }
             }, uniquingKeysWith: { first, _ in first })
         }.value
+        guard !Task.isCancelled else { return }
         palettes = loaded
     }
     private var currentShareItem: KeyboardSkinShareItem {

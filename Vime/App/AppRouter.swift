@@ -31,7 +31,11 @@ final class AppRouter: ObservableObject {
     @Published var alreadyImported: String?
     /// What became of an opened .vimekeyboard file, shown until acknowledged.
     @Published var keyboardImportMessage: String?
-    private var pendingFiles: [URL] = []
+    private enum PendingFile {
+        case staged(URL)
+        case failedKeyboard
+    }
+    private var pendingFiles: [PendingFile] = []
     private var sheetPresented = false
     private var filePickerPresented = false
     private let store: KeyboardSkinStore
@@ -78,8 +82,10 @@ final class AppRouter: ObservableObject {
     /// The system may delete a shared file right after opening Vime, and the queue can wait
     /// behind a draft, so each file is copied into the app's own staging folder at once.
     private func enqueue(_ url: URL) {
-        do { pendingFiles.append(try Self.stage(url)) } catch {
-            if self.error == nil { self.error = error.localizedDescription }
+        do { pendingFiles.append(.staged(try Self.stage(url))) } catch {
+            if url.pathExtension.lowercased() == KeyboardCustomKeyboard.fileExtension {
+                pendingFiles.append(.failedKeyboard)
+            } else if self.error == nil { self.error = error.localizedDescription }
         }
     }
     nonisolated static var stagingDirectory: URL {
@@ -89,6 +95,14 @@ final class AppRouter: ObservableObject {
         let url = selfSharedSource(url) ?? url
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
+        // Refuse oversized files before copying them into the staging area.
+        let info = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+        guard info.isRegularFile == true, let size = info.fileSize else { throw CocoaError(.fileReadCorruptFile) }
+        if url.pathExtension.lowercased() == KeyboardCustomKeyboard.fileExtension {
+            guard size <= KeyboardCustomKeyboard.importByteLimit else { throw CocoaError(.fileReadTooLarge) }
+        } else if size > KeyboardSkinDocument.maximumFileBytes {
+            throw KeyboardSkinDocument.SkinError.tooLarge
+        }
         let folder = stagingDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let copy = folder.appendingPathComponent(url.lastPathComponent)
@@ -99,25 +113,43 @@ final class AppRouter: ObservableObject {
         removeInboxCopy(url)
         return copy
     }
-    /// Sharing a skin to Vime itself: the share sheet deletes its copy under our own tmp
-    /// before the URL arrives, but the file written for it is still in SharedSkins.
+    /// The share sheet can remove its own temporary copy before the URL arrives.
+    /// Only reuse a recent export of the same type and name.
     nonisolated static func selfSharedSource(_ url: URL) -> URL? {
         let manager = FileManager.default
+        let directory: URL
+        switch url.pathExtension.lowercased() {
+        case KeyboardCustomKeyboard.fileExtension: directory = KeyboardCustomKeyboardShareItem.directory
+        case "vimeskin": directory = KeyboardSkinShareItem.directory
+        default: return nil
+        }
+        guard url.isFileURL, !manager.fileExists(atPath: url.path) else { return nil }
+        // Resolve an existing ancestor. Foundation can leave /private/var
+        // aliases unresolved when the share sheet already removed its folder.
+        var parent = url.standardizedFileURL.deletingLastPathComponent()
+        while !manager.fileExists(atPath: parent.path) {
+            let next = parent.deletingLastPathComponent()
+            guard next.path != parent.path else { return nil }
+            parent = next
+        }
         let tmp = manager.temporaryDirectory.resolvingSymlinksInPath().path + "/"
-        guard !manager.fileExists(atPath: url.path),
-              url.standardizedFileURL.resolvingSymlinksInPath().path.hasPrefix(tmp),
-              let folders = try? manager.contentsOfDirectory(at: KeyboardSkinShareItem.directory,
+        guard (parent.resolvingSymlinksInPath().path + "/").hasPrefix(tmp),
+              let folders = try? manager.contentsOfDirectory(at: directory,
                                                              includingPropertiesForKeys: nil) else { return nil }
         return folders.map { $0.appendingPathComponent(url.lastPathComponent) }
             .compactMap { file in
                 (try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate).map { (file, $0) }
             }
+            .filter { Date().timeIntervalSince($0.1) <= 600 }
             .max { $0.1 < $1.1 }?.0
     }
     private func processPendingFiles() {
         guard error == nil, alreadyImported == nil, keyboardImportMessage == nil, !sheetPresented, !filePickerPresented,
               !importing, !pendingFiles.isEmpty else { return }
-        let url = pendingFiles.removeFirst()
+        guard case .staged(let url) = pendingFiles.removeFirst() else {
+            keyboardImportMessage = String(localized: "无法读取这个键盘文件。")
+            return
+        }
         if url.pathExtension.lowercased() == KeyboardCustomKeyboard.fileExtension {
             importKeyboard(url)
             return
@@ -151,7 +183,7 @@ final class AppRouter: ObservableObject {
               url.standardizedFileURL.deletingLastPathComponent() == inbox else { return }
         try? FileManager.default.removeItem(at: url)
     }
-    func hasSkin(_ id: String) -> Bool { store.summaries().contains { $0.id == id } }
+    func hasSkin(_ id: String) -> Bool { store.storedID(id) != nil }
     /// Saves a previewed skin. An existing skin with the same ID is replaced unless
     /// the user keeps both, in which case the copy gets a new ID. A skin added
     /// next to others (a kept copy, or a shared built-in look, which has a fresh
@@ -159,6 +191,7 @@ final class AppRouter: ObservableObject {
     func addImported(_ document: KeyboardSkinDocument, keepingBoth: Bool, select: Bool) throws {
         var document = document
         if keepingBoth { document.id = UUID().uuidString }
+        else if let existing = store.storedID(document.id) { document.id = existing }
         let others = store.summaries().filter { $0.id != document.id }.map(\.name)
         document.name = Self.copyName(document.name, taken: Set(others))
         // Save only after validation; a failed import leaves the selection intact.
@@ -189,8 +222,7 @@ final class AppRouter: ObservableObject {
         tab = .customize
         let preferences = KeyboardPreferences()
         var all = preferences.customKeyboards
-        guard let data = try? Data(contentsOf: url), data.count < 1_000_000,
-              var keyboard = KeyboardCustomKeyboard.importing(data) else {
+        guard var keyboard = try? KeyboardCustomKeyboard.readImportFile(url) else {
             keyboardImportMessage = String(localized: "无法读取这个键盘文件。")
             return
         }

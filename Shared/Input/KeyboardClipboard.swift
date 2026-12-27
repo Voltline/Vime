@@ -74,7 +74,11 @@ final class KeyboardClipboard {
     }
 
     static func loadText(from provider: NSItemProvider, complete: @escaping (String?) -> Void) -> Progress {
-        provider.loadObject(ofClass: NSString.self) { value, _ in
+        guard !isPrivate(types: provider.registeredTypeIdentifiers) else {
+            complete(nil)
+            return Progress(totalUnitCount: 0)
+        }
+        return provider.loadObject(ofClass: NSString.self) { value, _ in
             let text = value as? String
             DispatchQueue.main.async { complete(text) }
         }
@@ -94,7 +98,7 @@ final class KeyboardClipboard {
             nextCleanup = now().addingTimeInterval(60)
             Task { [weak self] in
                 guard let self else { return }
-                try? await self.history.removeExpired()
+                try? await self.history.removeExpired(at: self.now())
                 self.onChange?()
             }
         }
@@ -115,7 +119,15 @@ final class KeyboardClipboard {
             guard let self else { return }
             await self.erasure?.value
             guard self.request == currentRequest else { self.completeRead(currentRequest); return }
-            let shouldRead = (try? await self.history.beginRead(version: version, boot: self.boot, at: self.now())) ?? true
+            // Don't request paste permission unless we can persist the attempt.
+            guard let shouldRead = try? await self.history.beginRead(version: version, boot: self.boot, at: self.now()) else {
+                if self.request == currentRequest {
+                    self.attemptedChange = nil
+                    self.needsRefresh = false
+                }
+                self.completeRead(currentRequest)
+                return
+            }
             guard self.request == currentRequest, self.changeCount() == version, shouldRead else {
                 self.completeRead(currentRequest)
                 return
@@ -134,10 +146,10 @@ final class KeyboardClipboard {
         preparation = Task { [weak self] in
             guard let self else { return }
             guard self.request == currentRequest else { self.completeRead(currentRequest); return }
-            let fresh = (try? await self.history.record(accepted, version: version, boot: self.boot, at: self.now())) ?? true
+            let fresh = try? await self.history.record(accepted, version: version, boot: self.boot, at: self.now())
             defer { self.completeRead(currentRequest) }
             guard self.request == currentRequest, self.changeCount() == version else { return }
-            self.text = fresh ? accepted : nil
+            self.text = fresh == true ? accepted : nil
             if self.text != nil { self.scheduleExpiration() }
             self.onChange?()
         }
@@ -188,7 +200,10 @@ final class KeyboardClipboard {
         guard !disabled else { return }
         disabled = true
         attemptedChange = nil
-        erasure = Task { try? await history.clear(includingReadState: true) }
+        erasure = Task { [weak self, history] in
+            do { try await history.clear(includingReadState: true) }
+            catch { self?.disabled = false } // Retry on the next disabled check.
+        }
     }
 
     func clearHistory() async throws {
@@ -196,16 +211,7 @@ final class KeyboardClipboard {
         try await history.clear()
     }
 
-    func consume() {
-        cancelExpiration()
-        request += 1
-        preparation?.cancel(); preparation = nil
-        loadingRequest = nil
-        pending?.cancel(); pending = nil
-        guard text != nil else { return }
-        text = nil
-        onChange?()
-    }
+    func consume() { clear() }
 
     deinit { pending?.cancel(); preparation?.cancel(); expiration?.cancel() }
 }

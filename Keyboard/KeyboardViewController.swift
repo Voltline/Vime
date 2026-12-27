@@ -2,7 +2,27 @@ import VimeCore
 import UIKit
 import os
 
+/// UIKit can keep two controllers alive during a switch. The dictionaries
+/// are process-wide, so only the newest appearance can supply their data.
+struct KeyboardLexiconRequests {
+    private var pending: UUID?
+
+    mutating func begin() -> UUID {
+        let ticket = UUID()
+        pending = ticket
+        return ticket
+    }
+
+    mutating func consume(_ ticket: UUID) -> Bool {
+        guard pending == ticket else { return false }
+        pending = nil
+        return true
+    }
+}
+
 class KeyboardViewController: UIInputViewController {
+    private static var lexiconRequests = KeyboardLexiconRequests()
+    private var lexiconRequest: UUID?
     private static let liveControllers = NSHashTable<KeyboardViewController>.weakObjects()
     /// Marked text left in the host when the keyboard went away (WeChat keeps it on scroll-dismiss).
     private let orphanedMark = KeyboardOrphanedMark(defaults: KeyboardOrphanedMark.sharedDefaults)
@@ -21,7 +41,7 @@ class KeyboardViewController: UIInputViewController {
     /// The last edit Vime made deleted text, so an empty field is Vime's doing.
     private var lastEditDeleted = false
     private var clipboardVisible = false
-    /// Between viewWillAppear and viewDidDisappear. Outside it UIKit may have
+    /// Between viewWillAppear and teardown in viewWillDisappear. Outside it UIKit may have
     /// torn down the proxy's connection, and reading it crashed in
     /// _UITextDocumentInterface; late candidate deliveries read it then.
     private var hostAttached = false
@@ -118,7 +138,10 @@ class KeyboardViewController: UIInputViewController {
             guard let self, self.hostReadable else { return }
             self.lineDeletionStart = (self.deletionUndoAnchor(), self.host.markedText)
         }
-        keyboard.onCursorGestureEnd = { [weak self] in self?.rememberContext() }
+        keyboard.onCursorGestureEnd = { [weak self] in
+            self?.finishCursorGesture()
+            self?.rememberContext()
+        }
         keyboard.onCursorGestureBegin = { [weak self] in self?.cursorSwipeStarting = true }
         keyboard.onEditsAndPreeditChange = { [weak self] in self?.apply($0, preedit: $1) }
         keyboard.onPreeditChange = { [weak self] in self?.updatePreedit($0) }
@@ -204,6 +227,8 @@ class KeyboardViewController: UIInputViewController {
         RimeEngine.reopenUserDictionaries()
         keyboard.reloadPreferences()
         (view as? KeyboardInputView)?.attachKeyboard(keyboard)
+        let ticket = Self.lexiconRequests.begin()
+        lexiconRequest = ticket
         requestSupplementaryLexicon { [weak self] lexicon in
             var pairs: [(shortcut: String, phrase: String)] = []
             var contacts: [String] = []
@@ -216,7 +241,11 @@ class KeyboardViewController: UIInputViewController {
             }
             // The lexicon arrives on a background queue, and the keyboard
             // lays out views; touching them there aborts the extension.
-            DispatchQueue.main.async { self?.keyboard.setTextReplacements(pairs, contacts: contacts) }
+            DispatchQueue.main.async {
+                guard let self, self.hostAttached, Self.lexiconRequests.consume(ticket) else { return }
+                self.lexiconRequest = nil
+                self.keyboard.setTextReplacements(pairs, contacts: contacts)
+            }
         }
         logLifecycle("appearing")
         VimeExtensionAudit.recordLifecycle(event: .viewWillAppear)
@@ -290,6 +319,10 @@ class KeyboardViewController: UIInputViewController {
                 pid: ProcessInfo.processInfo.processIdentifier, currentAndNext: list, own: own)
         }
         KeyTimingRecorder.shared.endShowing()
+        if let lexiconRequest {
+            _ = Self.lexiconRequests.consume(lexiconRequest)
+            self.lexiconRequest = nil
+        }
         keyboard.stopInteractions()
         clipboardVisible = false
         keyboard.setClipboardActive(false)
@@ -297,8 +330,31 @@ class KeyboardViewController: UIInputViewController {
         recordOrphanedMarkedTextIfNeeded()
         host.abandon()
         keyboard.resetComposition()
-        KeyboardSentMessage.shared.forget()
+        // Ignore delayed proxy callbacks during dismissal, including those
+        // between willDisappear and didDisappear.
+        hostAttached = false
+        clearFieldState()
         super.viewWillDisappear(animated)
+    }
+
+    private func finishCursorGesture() {
+        cursorSwipeStarting = false
+        selectionSwipe.cancel()
+        cursorLayout.endGesture()
+    }
+
+    private func clearFieldState() {
+        knownDocument = nil
+        knownBefore = nil
+        knownAfter = nil
+        knownSelected = nil
+        lastEditDeleted = false
+        returnPending = false
+        partialCommitReceipt = nil
+        consumedLineContext = nil
+        lineDeletionStart = nil
+        finishCursorGesture()
+        KeyboardSentMessage.shared.forget()
     }
 
     private func recordOrphanedMarkedTextIfNeeded() {
@@ -421,6 +477,7 @@ class KeyboardViewController: UIInputViewController {
     /// The host's text or selection changed: an edit Vime did not make drops
     /// the composition.
     private func hostTextDidChange(updatingTraits: Bool) {
+        guard hostReadable else { return }
         clearOrphanedMarkIfNeeded()
         // The caret drag confirmed the composition when it began, and each of
         // its steps reports here. Reading the context and refreshing for each
@@ -430,6 +487,10 @@ class KeyboardViewController: UIInputViewController {
         // or updating field traits can edit the document, invalidating it.
         var snapshot = isApplyingEdits ? nil : attachedProxy.map({ documentSnapshot($0) })
         if let context = snapshot, contextChanged(context) {
+            if let knownDocument, knownDocument != context.document {
+                keyboard.stopInteractions()
+                clearFieldState()
+            }
             snapshot = nil
             partialCommitReceipt = nil
             recordOrphanedMarkedTextIfNeeded()
@@ -462,8 +523,13 @@ class KeyboardViewController: UIInputViewController {
         knownBefore = context.before
         knownAfter = context.after
         knownSelected = context.selection
-        KeyboardSentMessage.shared.observe(document: knownDocument ?? "", before: knownBefore, after: knownAfter,
-            ownDeletion: lastEditDeleted || (isApplyingEdits && !returnPending))
+        if context.selection?.isEmpty == false {
+            // A selection can hide all text in the field without a send.
+            KeyboardSentMessage.shared.forget()
+        } else {
+            KeyboardSentMessage.shared.observe(document: context.document, before: knownBefore, after: knownAfter,
+                ownDeletion: lastEditDeleted || (isApplyingEdits && !returnPending))
+        }
         if let consumedLineContext, context != consumedLineContext {
             self.consumedLineContext = nil
         }
@@ -605,8 +671,11 @@ class KeyboardViewController: UIInputViewController {
         // dropped: the proxy may not show that edit yet.
         let start = lineDeletionStart
         lineDeletionStart = nil
+        let document = start?.snapshot.document ?? documentIdentity(proxy)
         for batch in 0..<64 {
+            guard hostReadable, documentIdentity(proxy) == document else { return "" }
             let snapshot = batch == 0 ? start?.snapshot ?? deletionUndoAnchor() : deletionUndoAnchor()
+            guard snapshot.document == document else { return "" }
             guard snapshot != consumedLineContext else { break }
             var selected = snapshot.selection ?? ""
             var before = snapshot.before ?? ""

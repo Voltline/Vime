@@ -15,6 +15,7 @@ struct ChineseWordLibraryPage: View {
     @State private var imported: [ChineseLearnedWord] = []
     @State private var learned: [ChineseLearnedWord] = []
     @State private var loading = true
+    @State private var pendingRead: UUID?
     /// Reading a dictionary or clearing a list, off the main thread.
     @State private var working: LocalizedStringKey?
     @State private var adding: ChineseUserPhrase?
@@ -28,7 +29,7 @@ struct ChineseWordLibraryPage: View {
     private static let scel = UTType(filenameExtension: ScelDictionary.fileExtension, conformingTo: .data) ?? .data
 
     private var resetPending: Bool { Self.resetPending }
-    private static var resetPending: Bool {
+    nonisolated private static var resetPending: Bool {
         ChineseLearnedWords.shared().isResetPending(KeyboardPreferences().learningResetRequests)
     }
 
@@ -109,6 +110,7 @@ struct ChineseWordLibraryPage: View {
                     }
             }
         }
+        .disabled(working != nil)
         .listStyle(.insetGrouped)
         .appReadableList()
         .task { await reload() }
@@ -133,24 +135,25 @@ struct ChineseWordLibraryPage: View {
                             return { $0.text.localizedCaseInsensitiveContains(query)
                                 || (!letters.isEmpty && $0.pinyin.replacingOccurrences(of: " ", with: "").contains(letters)) }
                         },
-                        delete: { try shared.delete($0) },
+                        delete: {
+                            try shared.delete($0)
+                            pendingRead = nil
+                            loading = false
+                        },
                         footer: "删除和导入会在下次打开键盘时生效。") { word in
             WordLibraryLabel(text: word.text, detail: detail(word))
         }
     }
 
-    fileprivate static func save(_ value: ChineseUserPhrase, in store: ChineseUserDictionaryStore) throws -> [ChineseUserPhrase] {
+    fileprivate static func save(_ value: ChineseUserPhrase, original: ChineseUserPhrase? = nil, in store: ChineseUserDictionaryStore) throws -> [ChineseUserPhrase] {
         // From the store, not the list: a Shortcuts action may have added words since.
-        var values = try store.entries()
-        if let index = values.firstIndex(where: { $0.id == value.id }) { values[index] = value }
-        else { values.append(value) }
-        try store.save(values)
+        try store.save(WordLibraryEdit.saving(value, original: original, in: store.entries()))
         return try store.entries()
     }
 
     /// Vime's own JSON goes back to 我添加的. Everything else goes to 导入的,
     /// which holds far more words.
-    static func isVimeDictionary(_ data: Data) -> Bool {
+    nonisolated static func isVimeDictionary(_ data: Data) -> Bool {
         let text = data.starts(with: [0xEF, 0xBB, 0xBF]) ? data.dropFirst(3) : data[...]
         return text.first { ![0x20, 0x09, 0x0A, 0x0D].contains($0) } == UInt8(ascii: "{")
     }
@@ -158,6 +161,7 @@ struct ChineseWordLibraryPage: View {
     /// Checking 50,000 words takes about a second, so it runs off the main thread.
     private func importFile(_ picked: Result<URL, Error>) {
         let shared = shared
+        pendingRead = nil
         working = "正在导入"
         Task {
             let outcome = await Task.detached(priority: .userInitiated) {
@@ -190,6 +194,7 @@ struct ChineseWordLibraryPage: View {
     /// Both clears read the whole dictionary first.
     private func clear(_ action: @escaping @Sendable (ChineseLearnedWords) throws -> Void) {
         let shared = shared
+        pendingRead = nil
         working = "正在清空"
         Task {
             let outcome = await Task.detached(priority: .userInitiated) { Result { try action(shared) } }.value
@@ -200,6 +205,9 @@ struct ChineseWordLibraryPage: View {
     }
 
     private func reload() async {
+        guard working == nil else { return }
+        let read = UUID()
+        pendingRead = read
         perform { added = try store.entries() }
         let shared = shared
         let result = await Task.detached(priority: .userInitiated) {
@@ -208,6 +216,8 @@ struct ChineseWordLibraryPage: View {
                 return (words.filter(\.wasLearned), words.filter { !$0.wasLearned })
             }
         }.value
+        guard pendingRead == read else { return }
+        pendingRead = nil
         loading = false
         perform { (learned, imported) = try result.get() }
     }
@@ -235,8 +245,8 @@ private struct ChineseAddedWords: View {
                                 || (!letters.isEmpty && $0.pinyin.replacingOccurrences(of: " ", with: "").contains(letters)) }
                         },
                         delete: { removed in
-                            let ids = Set(removed.map(\.id))
-                            try store.save(try store.entries().filter { !ids.contains($0.id) })
+                            try store.save(WordLibraryEdit.removing(removed, from: store.entries()))
+                            entries = try store.entries()
                         }) { entry in
             Button { editing = entry } label: { WordLibraryLabel(text: entry.text, detail: entry.pinyin) }
         }
@@ -244,7 +254,7 @@ private struct ChineseAddedWords: View {
             Button("添加词条", systemImage: "plus") { editing = .init(pinyin: "", text: "") }
         }
         .sheet(item: $editing) { entry in
-            ChinesePhraseEditor(entry: entry) { entries = try ChineseWordLibraryPage.save($0, in: store) }
+            ChinesePhraseEditor(entry: entry) { entries = try ChineseWordLibraryPage.save($0, original: entry.pinyin.isEmpty ? nil : entry, in: store) }
         }
     }
 }

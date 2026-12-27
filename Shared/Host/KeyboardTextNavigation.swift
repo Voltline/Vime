@@ -134,6 +134,14 @@ final class KeyboardProxyCursorLayout {
         gestureCaret = before.utf16.count
         gestureX = nil
     }
+    func endGesture() {
+        text = ""
+        if laidOut { layout.text = "" }
+        laidOut = false
+        gestureCaret = nil
+        gestureX = nil
+    }
+
     /// Keep text passed by the caret during this gesture. Some proxies return
     /// nil/truncated after-context after moving upward; rebuilding each step
     /// would make the new position the apparent document end and block down.
