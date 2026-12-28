@@ -6,7 +6,7 @@ final class AppNavigationTests: XCTestCase {
     private func launchMainInterface() -> XCUIApplication {
         // Navigation starts after setup, including on a freshly leased simulator.
         let app = XCUIApplication()
-        app.launchArguments += ["-vime.onboarding.completed", "YES", "-vime.whatsNew.seen", "1.7"]
+        app.launchArguments += ["-vime.onboarding.completed", "YES", "-vime.whatsNew.seen", "1.8"]
         app.launch()
         return app
     }
@@ -19,14 +19,17 @@ final class AppNavigationTests: XCTestCase {
         let done = app.buttons["vime.whatsNew.continue"]
         XCTAssertTrue(done.waitForExistence(timeout: 5))
         XCTAssertTrue(done.isHittable)
-        let policy = app.buttons["vime.whatsNew.policy"]
-        XCTAssertTrue(policy.isHittable, "Everything fits without scrolling")
         capture(app, "What's New")
-        policy.tap()
-        let close = app.buttons["vime.whatsNew.policy.close"]
-        XCTAssertTrue(close.waitForExistence(timeout: 3))
-        close.tap()
-        XCTAssertTrue(done.waitForExistence(timeout: 3))
+        // Only a release whose privacy policy changed links to it.
+        let policy = app.buttons["vime.whatsNew.policy"]
+        if policy.exists {
+            XCTAssertTrue(policy.isHittable, "Everything fits without scrolling")
+            policy.tap()
+            let close = app.buttons["vime.whatsNew.policy.close"]
+            XCTAssertTrue(close.waitForExistence(timeout: 3))
+            close.tap()
+            XCTAssertTrue(done.waitForExistence(timeout: 3))
+        }
         done.tap()
         XCTAssertTrue(done.waitForNonExistence(timeout: 3))
         // Open it again from 关于, below which the settings link must still work.

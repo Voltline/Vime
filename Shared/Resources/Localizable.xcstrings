@@ -1637,6 +1637,34 @@
         }
       }
     },
+    "上下移动光标" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move the Cursor Up and Down"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カーソルを上下に移動"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "커서를 위아래로 이동"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上下移動游標"
+          }
+        }
+      }
+    },
     "上次清空已完成。键盘会重新学习输入习惯；你添加的词、剪贴板历史和皮肤保留。" : {
       "localizations" : {
         "en" : {
@@ -2334,6 +2362,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中文拼音輸入引擎"
+          }
+        }
+      }
+    },
+    "中文滑行输入" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide to Type for Chinese"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中国語でスライド入力"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "중국어 밀어서 입력"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中文滑動輸入"
           }
         }
       }
@@ -9546,6 +9602,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開始"
+          }
+        }
+      }
+    },
+    "打字更流畅，候选首位更可靠，并修复若干问题。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typing is smoother, the first candidate is more reliable, and several issues are fixed."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入力がよりスムーズになり、最上位の候補がより信頼できるようになりました。いくつかの問題も修正しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "입력이 더 매끄러워지고 첫 번째 후보를 더 믿을 수 있으며, 여러 문제를 고쳤습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打字更流暢，首選字詞更可靠，並修正若干問題。"
           }
         }
       }
@@ -18351,6 +18435,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "更新日期：%@\n生效日期：%@"
+          }
+        }
+      }
+    },
+    "更流畅、更可靠" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smoother and More Reliable"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "よりスムーズで確かに"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더 매끄럽고 믿을 수 있게"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更流暢、更可靠"
           }
         }
       }
@@ -27308,6 +27420,34 @@
         }
       }
     },
+    "中文全拼也能滑行输入，在设置中打开「滑行输入」。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chinese full Pinyin now supports Slide to Type. Turn on Slide to Type in Settings."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中国語の全拼でもスライドで入力できます。設定で「スライドで入力」をオンにしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "중국어 전체 병음에서도 밀어서 입력할 수 있습니다. 설정에서 '밀어서 입력'을 켜세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中文全拼也能滑動輸入，可在設定中開啟「滑動輸入」。"
+          }
+        }
+      }
+    },
     "中文扩展单字与行政区划、名人、艺人领域词库" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -28606,6 +28746,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除「%@」？"
+          }
+        }
+      }
+    },
+    "在按键上横划移动光标时，也能上下换行。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you swipe across a key to move the cursor, you can also move it between lines."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キーを横にスライドしてカーソルを動かすとき、上下の行にも移動できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키를 가로로 밀어 커서를 옮길 때 위아래 줄로도 이동할 수 있습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在按鍵上橫滑移動游標時，也能上下換行。"
           }
         }
       }
