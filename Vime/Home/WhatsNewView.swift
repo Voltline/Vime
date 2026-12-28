@@ -18,16 +18,16 @@ nonisolated struct WhatsNew: Sendable {
     /// Set for a release whose privacy policy changed (policy section 8.2).
     var policyNote: LocalizedStringResource?
 
-    static let current = WhatsNew(version: "1.7", items: [
-        Item(symbol: "text.badge.checkmark", title: "中文候选更准", detail: "更新了中文模型。"),
-        Item(symbol: "person", title: "个性化", detail: "按你的拼写习惯和兴趣调整中文候选，默认关闭。", opensConversionSettings: true),
-        Item(symbol: "character.book.closed", title: "词库合为一页", detail: "添加、导入和学到的词，都在“设置 › 词库”里管理。"),
-    ], policyNote: "隐私政策已更新，补充了个性化等说明。")
+    static let current = WhatsNew(version: "1.8", items: [
+        Item(symbol: "hand.draw", title: "中文滑行输入", detail: "中文全拼也能滑行输入，在设置中打开「滑行输入」。"),
+        Item(symbol: "arrow.up.and.down", title: "上下移动光标", detail: "在按键上横划移动光标时，也能上下换行。"),
+        Item(symbol: "checkmark.seal", title: "更流畅、更可靠", detail: "打字更流畅，候选首位更可靠，并修复若干问题。"),
+    ])
 
     static let seenKey = "vime.whatsNew.seen"
 
     /// A new user has nothing to compare with, so `isNewUser` only records the
-    /// version. 1.7.1 keeps 1.7's notes: people who saw them are left alone.
+    /// version. 1.8.1 keeps 1.8's notes: people who saw them are left alone.
     /// A release without notes of its own shows none.
     func shouldShow(appVersion: String, isNewUser: Bool, defaults: UserDefaults = .standard) -> Bool {
         guard appVersion == version || appVersion.hasPrefix(version + ".") else { return false }
