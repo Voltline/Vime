@@ -1,7 +1,7 @@
 import XCTest
 @testable import Vime
 
-/// Sentence generation on the bundled zh-v2 kvbatch-v4 package and Rime's
+/// Sentence generation on the bundled zh-v3 kvbatch-v5 package and Rime's
 /// dictionary — forward only, kept across keystrokes — then rescoring with
 /// the same package.
 final class ChineseSentenceGenerationTests: XCTestCase {
@@ -21,7 +21,7 @@ final class ChineseSentenceGenerationTests: XCTestCase {
     func setup() throws -> Setup {
         if let cached = Self.cached { return cached }
         XCTAssertNotNil(ChinesePinyinLexicon.bundled, "RimeData.bundle is not bundled")
-        let model = try ChineseLanguageModel(bundle: Bundle(for: Self.self), version: .v2)
+        let model = try ChineseLanguageModel(bundle: Bundle(for: Self.self), version: .v3)
         let setup = Setup(model: model, generator: try XCTUnwrap(ChineseSentenceGeneration.Storage.generator(for: model)))
         Self.cached = setup
         return setup

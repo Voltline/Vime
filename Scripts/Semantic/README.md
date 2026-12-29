@@ -8,7 +8,7 @@ typing.
 ## Rebuild
 
 Rebuild the table whenever the Chinese model or tokenizer changes. The header
-carries a fingerprint of `VimeLMManifestZhV2KVBatchV4-fp32kv.json` and
+carries a fingerprint of `VimeLMManifestZhV3KVBatchV5-fp32kv.json` and
 `VimeChineseTokenizerV1.model`, and the engine refuses a table whose
 fingerprint does not match the bundled files. The trial then nominates nothing
 and every list stays as Rime and the model ordered it.

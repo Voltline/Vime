@@ -47,7 +47,7 @@ def main():
     keys = np.array([fnv(words[i].encode()) for i in order], dtype="<u8")
     assert len(set(keys.tolist())) == len(words) and scale.min() > 0
     res = Path(resources)
-    fingerprint = struct.pack("<QQ", fnv((res / "VimeLMManifestZhV2KVBatchV4-fp32kv.json").read_bytes()),
+    fingerprint = struct.pack("<QQ", fnv((res / "VimeLMManifestZhV3KVBatchV5-fp32kv.json").read_bytes()),
                               fnv((res / "VimeChineseTokenizerV1.model").read_bytes()))
     n = len(words)
     hash_offset, row_offset = 64, 64 + 8 * n
