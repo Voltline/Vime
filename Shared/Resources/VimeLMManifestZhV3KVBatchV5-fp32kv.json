@@ -1,0 +1,207 @@
+{
+  "format": "vime_ios_lm_zh_v3_kv_batch_v5",
+  "bundle_manifest_sha256": "40403b6714bab2d0c83a99bf28870179a812bb20a4ece7e4f359a94cc7a8e260",
+  "tokenizer_sha256": "68bd37c45bcb018b32b2eef5b241561ab5b6dc1b77c1c3aadcc1b41c4bf47e5a",
+  "kv_batch_v5": {
+    "arm": "w6_m9_d384_s2",
+    "resource": "TinyChineseV3KVBatchV5FP32KVINT8.mlmodelc",
+    "variant": {
+      "name": "fp32kv",
+      "kv": "fp32",
+      "compute": "fp32",
+      "tolerance": 0.0003,
+      "sum_tolerance": 0.001
+    },
+    "source_manifest_sha256": "4cf76bcaf0687b25f644909d817cbbd05a00a807876ee10c6a367c5487e83a4f",
+    "compiled_bytes": 21424305,
+    "compiled_files_sha256": {
+      "analytics/coremldata.bin": "40511c0d91982636d7a32bc9e81e12e635c742b369d1a760fcbaa188b0173e12",
+      "coremldata.bin": "eb529b0be1a20399b6747dce285627728fb61c55212b293bb895b2a123125208",
+      "metadata.json": "d8d4914c5d16a540cf64a2fad06eed695534083cca9a12294895c1516b28890a",
+      "model.mil": "69e691311bc4b3ec87645c55cdd966ee212cb01d6275acb99e2d264cf4758409",
+      "weights/weight.bin": "9a8f6852c59486e2f562002168433e031d7d76450896190884dbc32fca825563"
+    },
+    "v3_state_shape": {
+      "kv_layers": 9,
+      "kv_heads": 1,
+      "head_dim": 64,
+      "conv_layers": 0,
+      "conv_window": 0,
+      "d_model": 384,
+      "has_qkv_conv": false,
+      "attn_layers": 9,
+      "qkv_window": 0,
+      "qkv_width": 512,
+      "vocab": 12288,
+      "context": 128
+    },
+    "cont_id": 37,
+    "default_incremental_policy": "v3_cons_s7",
+    "fast_incremental_policy": "v3_s7_b12_g4",
+    "supported_incremental_policies": [
+      "v3_cons_s7",
+      "v3_s7_b12_g4",
+      "v3_s7_b10_g4_m25",
+      "v3_s6_b12_g4",
+      "v3_cons_s6"
+    ],
+    "functions": {
+      "logits": {
+        "source_manifest_sha256": "9223fd2fa9864752553f029f355f8e711c138cc520d21c65718310443e24400e",
+        "batch_range": [
+          1,
+          16
+        ],
+        "input_names": [
+          "input_ids",
+          "position",
+          "key_cache",
+          "value_cache",
+          "prefix_length",
+          "prefix_key",
+          "prefix_value"
+        ],
+        "output_names": [
+          "logits",
+          "new_key",
+          "new_value"
+        ]
+      },
+      "scored": {
+        "source_manifest_sha256": "e4652f454bc613fad679b5af986dd245ec55296e812c000da6fa4c2e8027dd99",
+        "batch_range": [
+          1,
+          16
+        ],
+        "input_names": [
+          "input_ids",
+          "position",
+          "key_cache",
+          "value_cache",
+          "prefix_length",
+          "prefix_key",
+          "prefix_value",
+          "allowed"
+        ],
+        "output_names": [
+          "logsumexp",
+          "allowed_logits",
+          "new_key",
+          "new_value"
+        ]
+      },
+      "score": {
+        "source_manifest_sha256": "3befb407f386dbf483db7e172db52f4cf9b32c0852e0d2aed913d2d198cd4834",
+        "batch_range": [
+          1,
+          16
+        ],
+        "input_names": [
+          "input_ids",
+          "targets",
+          "prefix_length",
+          "prefix_key",
+          "prefix_value"
+        ],
+        "output_names": [
+          "target_logprobs"
+        ]
+      },
+      "prefix": {
+        "source_manifest_sha256": "10edd64c14d158b874c899ada29d3159f9ab706540b251fd943adcc113505de0",
+        "batch_range": [
+          1,
+          1
+        ],
+        "input_names": [
+          "input_ids",
+          "prefix_length",
+          "prefix_key",
+          "prefix_value"
+        ],
+        "output_names": [
+          "new_key",
+          "new_value"
+        ]
+      }
+    },
+    "loading": "MLModelConfiguration.functionName = \"logits\" | \"scored\" | \"score\" | \"prefix\" (iOS 18)",
+    "alignment_tolerance": {
+      "atol": 0.0003,
+      "rtol": 0.0003,
+      "per_sum": 0.001
+    },
+    "alignment_sha256": "6937492a034aec50948eb2ae536064894cadbd852dcc4bb48bde31a8447e1fb0",
+    "search_check": {
+      "cases": 125,
+      "prompt_ids_equal": 125,
+      "gen_top1_equal": 122,
+      "rescored_top1_equal": 124,
+      "same_text_set": 98,
+      "max_common_gen_diff": 0.35037,
+      "max_common_final_diff": 0.48524,
+      "rescored_mismatch_ids": [
+        "zh-pin-cped-1eb733ea16/mixed"
+      ],
+      "gen_mismatch_ids": [
+        "zh-pin-crosswoz-63f5c4abf8/mixed",
+        "zh-pin-kdconv-0fbff23180/mixed",
+        "zh-pin-kdconv-0fbff23180/initials"
+      ],
+      "p50_search_ms": 59.7,
+      "p50_rescore_ms": 7.3
+    },
+    "incremental_check": {
+      "mode": "coreml_int8_kvbatch_v5",
+      "cont_id": 37,
+      "trajectories_checked": 144,
+      "total_steps": 4072,
+      "step_matches": 3959,
+      "step_match_rate": 0.97225,
+      "trajectory_full_mismatches": 132,
+      "per_policy": {
+        "v3_cons_s6": {
+          "trajectories": 36,
+          "total_steps": 1018,
+          "step_matches": 986,
+          "full_mismatches": 46,
+          "step_match_rate": 0.968566
+        },
+        "v3_cons_s7": {
+          "trajectories": 36,
+          "total_steps": 1018,
+          "step_matches": 989,
+          "full_mismatches": 30,
+          "step_match_rate": 0.971513
+        },
+        "v3_s7_b12_g4": {
+          "trajectories": 36,
+          "total_steps": 1018,
+          "step_matches": 988,
+          "full_mismatches": 32,
+          "step_match_rate": 0.97053
+        },
+        "v3_s6_b12_g4": {
+          "trajectories": 36,
+          "total_steps": 1018,
+          "step_matches": 996,
+          "full_mismatches": 24,
+          "step_match_rate": 0.978389
+        }
+      },
+      "backspace_checked": 20,
+      "backspace_failed": 0,
+      "backspace_by_policy": {
+        "v3_cons_s6": {
+          "checked": 10,
+          "failed": 0
+        },
+        "v3_s7_b12_g4": {
+          "checked": 10,
+          "failed": 0
+        }
+      },
+      "passed": true
+    }
+  }
+}

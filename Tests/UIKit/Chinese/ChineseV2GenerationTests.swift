@@ -59,10 +59,10 @@ final class ChineseV2GenerationTests: XCTestCase {
     }
 
     func testDefaultVersionAndSwitch() throws {
-        XCTAssertEqual(ChineseLanguageModel.defaultVersion, .v2)
-        let v2 = try ChineseLanguageModel(bundle: Bundle(for: Self.self), version: .v2)
-        XCTAssertEqual(v2.decodingMode, .task)
-        XCTAssertTrue(v2.modelVersion.hasPrefix("vimeml-zh-v2-20m-kvbatch-v4-"))
+        XCTAssertEqual(ChineseLanguageModel.defaultVersion, .v3)
+        let v3 = try ChineseLanguageModel(bundle: Bundle(for: Self.self), version: .v3)
+        XCTAssertEqual(v3.decodingMode, .task)
+        XCTAssertTrue(v3.modelVersion.hasPrefix("vimeml-zh-v3-20m-kvbatch-v5-"))
     }
 
     func testV2TaskModeBasicSentencesAndPrefixReuse() throws {

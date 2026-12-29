@@ -1,4 +1,4 @@
-"""Validate the Japanese ja-v6 and Chinese zh-v2 models before a Release build,
+"""Validate the Japanese ja-v6 and Chinese zh-v3 models before a Release build,
 and that no retired model files are still bundled."""
 import argparse
 import hashlib
@@ -46,22 +46,46 @@ def validate_ja_v6(resources):
     return "vimeml-ja-v6-20m kvbatch-v4-fp32kv"
 
 
-def validate_zh_v2(resources):
-    """The Chinese keyboard's model: zh-v2-20m as kvbatch-v4 fp32kv package
-    and its tokenizer. Keyboard extension only."""
-    validate_kvbatch4(resources, "VimeLMManifestZhV2KVBatchV4-fp32kv.json",
-                      "TinyChineseV2KVBatchV4FP32KVINT8.mlmodelc",
+def validate_kvbatch5(resources, manifest_name, resource_name, tokenizer_name, expected_format, label):
+    manifest = json.loads((resources / manifest_name).read_text())
+    v5 = manifest["kv_batch_v5"]
+    variant = v5.get("variant", {})
+    functions = v5.get("functions", {})
+    shape = v5.get("v3_state_shape", {})
+    if (manifest["format"] != expected_format
+            or v5["resource"] != resource_name
+            or variant.get("name") != "fp32kv"
+            or variant.get("kv") != "fp32" or variant.get("compute") != "fp32"
+            or set(functions) != {"logits", "scored", "score", "prefix"}
+            or any(functions[fn].get("batch_range") != [1, 16] for fn in ("logits", "scored", "score"))
+            or functions["prefix"].get("batch_range") != [1, 1]
+            or shape.get("conv_layers") != 0 or shape.get("has_qkv_conv") is not False
+            or shape.get("kv_layers", 0) <= 0 or shape.get("kv_heads", 0) <= 0 or shape.get("head_dim", 0) <= 0
+            or not {"atol", "rtol"} <= set(v5["alignment_tolerance"])):
+        raise ValueError(f"{label} kvbatch-v5 manifest identity is invalid")
+    if digest(resources / tokenizer_name) != manifest["tokenizer_sha256"]:
+        raise ValueError(f"{label} tokenizer checksum mismatch")
+    validate_compiled(resources / resource_name, v5["compiled_files_sha256"], f"{label} kvbatch-v5")
+
+
+def validate_zh_v3(resources):
+    """The Chinese keyboard's model: zh-v3-20m (pure MQA + RoPE + QK-norm) as
+    kvbatch-v5 fp32kv package and its tokenizer. Keyboard extension only."""
+    validate_kvbatch5(resources, "VimeLMManifestZhV3KVBatchV5-fp32kv.json",
+                      "TinyChineseV3KVBatchV5FP32KVINT8.mlmodelc",
                       "VimeChineseTokenizerV1.model",
-                      "vime_ios_lm_zh_kv_batch_v4", "zh-v2-20m")
+                      "vime_ios_lm_zh_v3_kv_batch_v5", "zh-v3-20m")
     retired = [name for name in ("VimeLMManifestZhV1.json", "VimeLMManifestZhV1KVBatchV3.json",
                                  "VimeLMManifestZhKVBatchV4-fp32kv.json",
+                                 "VimeLMManifestZhV2KVBatchV4-fp32kv.json",
                                  "TinyChineseV1INT8.mlmodelc", "TinyChineseV1KVChunkINT8.mlmodelc",
                                  "TinyChineseV1KVBatchV2INT8.mlmodelc", "TinyChineseV1KVBatchV3INT8.mlmodelc",
                                  "TinyChineseV1KVSequenceINT8.mlmodelc",
-                                 "TinyChineseKVBatchV4FP32KVINT8.mlmodelc") if (resources / name).exists()]
+                                 "TinyChineseKVBatchV4FP32KVINT8.mlmodelc",
+                                 "TinyChineseV2KVBatchV4FP32KVINT8.mlmodelc") if (resources / name).exists()]
     if retired:
-        raise ValueError(f"retired zh-v1 packages are still bundled: {', '.join(retired)}")
-    return "vimeml-zh-v2-20m kvbatch-v4-fp32kv"
+        raise ValueError(f"retired zh packages are still bundled: {', '.join(retired)}")
+    return "vimeml-zh-v3-20m kvbatch-v5-fp32kv"
 
 
 def fnv1a(data):
@@ -77,7 +101,7 @@ def validate_semantic_table(resources):
     with (resources / "VimeSemanticZh.bin").open("rb") as source:
         header = source.read(64)
     expected = b"".join(fnv1a((resources / name).read_bytes()) for name in (
-        "VimeLMManifestZhV2KVBatchV4-fp32kv.json", "VimeChineseTokenizerV1.model"))
+        "VimeLMManifestZhV3KVBatchV5-fp32kv.json", "VimeChineseTokenizerV1.model"))
     if header[:4] != b"VSEM" or header[16:32] != expected:
         raise ValueError("VimeSemanticZh.bin was built for another Chinese model; run Scripts/Semantic/build.sh")
 
@@ -108,7 +132,7 @@ def main():
                                         "TinyJapaneseV42INT8.mlmodelc") if (args.resources / name).exists()]
         if retired_ja:
             raise ValueError(f"retired Japanese model files are still bundled: {', '.join(retired_ja)}")
-        chinese = validate_zh_v2(args.resources)
+        chinese = validate_zh_v3(args.resources)
         validate_semantic_table(args.resources)
     except (OSError, ValueError, KeyError) as error:
         print(f"error: Vime model preflight failed: {error}.", file=sys.stderr)
