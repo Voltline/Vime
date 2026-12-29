@@ -27,7 +27,7 @@ final class ChinesePauseGenerationTests: XCTestCase {
     }
 
     private func injectV2Model() throws {
-        let model = try ChineseLanguageModel(bundle: Bundle(for: Self.self), version: .v2, preload: true)
+        let model = try ChineseLanguageModel(bundle: Bundle(for: Self.self), version: .v3, preload: true)
         JapaneseCandidateWorker.modelQueue.sync {
             JapaneseCandidateWorker.LanguageModelStorage.shared.useChinese(model)
         }
@@ -177,13 +177,16 @@ final class ChinesePauseGenerationTests: XCTestCase {
         var commits: [KeyboardCommitBatch] = []
         session.onCommittedEdits = { commits.append($0) }
 
-        // Rime produces "我们下个月底打算去杭州湾"; v2 task mode generates "我们下个月底打算去杭州玩".
+        // Rime produces "我们下个月底打算去杭州湾"; v3 task mode generates sentences ending in "打算去杭州玩".
         _ = session.type("womenxiageyuedidasuanquhangzhouwan")
         waitUntil { session.candidatesAreCurrent && session.hasGeneratedCandidate }
 
         let generatedIdx = try XCTUnwrap(
-            session.candidatePresentations.firstIndex { $0.text == "我们下个月底打算去杭州玩" },
+            session.candidatePresentations.firstIndex {
+                $0.text.hasPrefix("我们下个月") && $0.text.hasSuffix("打算去杭州玩")
+            },
             "Expected generated sentence in \(session.candidatePresentations.map(\.text))")
+        let expectedText = session.candidatePresentations[generatedIdx].text
         XCTAssertLessThanOrEqual(generatedIdx, 1, "Generated sentence should be at rank 1 or 2")
         // One changed character is below LateCorrectionMark.minimumChanges.
         XCTAssertTrue(session.candidatePresentations.allSatisfy { $0.lateCorrection == nil })
@@ -193,7 +196,7 @@ final class ChinesePauseGenerationTests: XCTestCase {
         let committedText = (edits + commits.flatMap(\.edits)).compactMap { edit -> String? in
             if case .insert(let s) = edit { return s } else { return nil }
         }.joined()
-        XCTAssertEqual(committedText, "我们下个月底打算去杭州玩")
+        XCTAssertEqual(committedText, expectedText)
         XCTAssertFalse(session.isComposing)
     }
 
@@ -376,14 +379,17 @@ final class ChinesePauseGenerationTests: XCTestCase {
         let texts = session.candidatePresentations.map(\.text)
         XCTAssertEqual(Set(texts).count, texts.count, "No duplicate candidates in traditional mode: \(texts)")
         let idx = try XCTUnwrap(
-            session.candidatePresentations.firstIndex { $0.text == "我們下個月底打算去杭州玩" },
+            session.candidatePresentations.firstIndex {
+                $0.text.hasPrefix("我們下個月") && $0.text.hasSuffix("打算去杭州玩")
+            },
             "Expected traditional generated sentence in \(texts)")
+        let expectedText = session.candidatePresentations[idx].text
         let token = try XCTUnwrap(session.candidatePresentations[idx].selectionToken)
         let edits = session.chooseCandidate(token)
         let committedText = (edits + commits.flatMap(\.edits)).compactMap { edit -> String? in
             if case .insert(let s) = edit { return s } else { return nil }
         }.joined()
-        XCTAssertEqual(committedText, "我們下個月底打算去杭州玩")
+        XCTAssertEqual(committedText, expectedText)
         XCTAssertFalse(session.isComposing)
     }
 
@@ -401,15 +407,19 @@ final class ChinesePauseGenerationTests: XCTestCase {
         let texts = session.candidatePresentations.map(\.text)
         XCTAssertEqual(Set(texts).count, texts.count, "Generated traditional candidate must not duplicate lead: \(texts)")
         let idx = try XCTUnwrap(
-            session.candidatePresentations.firstIndex { $0.text == "我們下個月底打算去杭州玩" },
+            session.candidatePresentations.firstIndex {
+                $0.text.hasPrefix("我們下個月") && $0.text.hasSuffix("打算去杭州玩")
+            },
             "Expected traditional generated sentence in \(texts)")
-        XCTAssertFalse(texts.contains("我们下个月底打算去杭州玩"), "Simplified text must never appear in traditional mode")
+        let expectedText = session.candidatePresentations[idx].text
+        XCTAssertTrue(texts.allSatisfy { !$0.contains("我们") && !$0.contains("个月") },
+                      "Simplified text must never appear in traditional mode: \(texts)")
         let token = try XCTUnwrap(session.candidatePresentations[idx].selectionToken)
         let edits = session.chooseCandidate(token)
         let committedText = (edits + commits.flatMap(\.edits)).compactMap { edit -> String? in
             if case .insert(let s) = edit { return s } else { return nil }
         }.joined()
-        XCTAssertEqual(committedText, "我們下個月底打算去杭州玩")
+        XCTAssertEqual(committedText, expectedText)
         XCTAssertFalse(session.isComposing)
     }
 

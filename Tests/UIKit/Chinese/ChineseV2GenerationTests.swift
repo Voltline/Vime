@@ -2,7 +2,7 @@ import XCTest
 import Darwin
 @testable import Vime
 
-/// Tests and benchmarks for `vimeml-zh-v2-20m` (task-mode generation with
+/// Tests and benchmarks for `vimeml-zh-v3-20m` (task-mode generation with
 /// `prefix`-cached context KV, EOS scoring, LM-mode self-rescoring at λ = 1.6,
 /// and v1/v2 model switching).
 final class ChineseV2GenerationTests: XCTestCase {
@@ -38,18 +38,18 @@ final class ChineseV2GenerationTests: XCTestCase {
 
     private func setupV2() throws -> (model: ChineseLanguageModel, generator: ChineseSentenceGeneration.Storage.Generator) {
         if let cached = Self.cachedV2 { return cached }
-        let model = try ChineseLanguageModel(bundle: Bundle(for: Self.self), version: .v2)
+        let model = try ChineseLanguageModel(bundle: Bundle(for: Self.self), version: .v3)
         let generator = try XCTUnwrap(ChineseSentenceGeneration.Storage.generator(for: model))
         Self.cachedV2 = (model, generator)
         return (model, generator)
     }
 
     private func loadFixtures() throws -> Fixtures {
-        guard let url = Bundle(for: Self.self).url(forResource: "VimeMLGenerationFixturesZhV2", withExtension: "json") else {
-            throw XCTSkip("VimeMLGenerationFixturesZhV2.json is not bundled")
+        guard let url = Bundle(for: Self.self).url(forResource: "VimeMLGenerationFixturesZhV3", withExtension: "json") else {
+            throw XCTSkip("VimeMLGenerationFixturesZhV3.json is not bundled")
         }
         let fixtures = try JSONDecoder().decode(Fixtures.self, from: Data(contentsOf: url))
-        XCTAssertEqual(fixtures.format, "vime_zh_generation_fixture_v2")
+        XCTAssertEqual(fixtures.format, "vime_zh_generation_fixture_v3")
         XCTAssertEqual(fixtures.search.mode, "task")
         XCTAssertEqual(fixtures.search.beam, ChineseSentenceGeneration.parameters.beam)
         XCTAssertEqual(fixtures.search.topk, ChineseSentenceGeneration.parameters.count)
@@ -381,7 +381,7 @@ final class ChineseV2GenerationTests: XCTestCase {
                 let cands = autoreleasepool {
                     ChineseSentenceGeneration.candidates(
                         keys: item.keys, leftContext: item.context, generator: generator,
-                        scorer: version == .v2 ? model : nil, allows: { _ in true }, cancelled: { false })
+                        scorer: version == .v3 ? model : nil, allows: { _ in true }, cancelled: { false })
                 }
                 let elapsed = (ProcessInfo.processInfo.systemUptime - t0) * 1000
                 wholeSentenceMS.append(elapsed)
@@ -420,7 +420,7 @@ final class ChineseV2GenerationTests: XCTestCase {
         let only = ProcessInfo.processInfo.environment["VIME_V2_BENCHMARK_ONLY"]
         var full: [String: Any] = [:]
         if only == nil || only == "v2" {
-            full["v2"] = try autoreleasepool { try measureVersion(.v2) }
+            full["v3"] = try autoreleasepool { try measureVersion(.v3) }
         }
         let data = try JSONSerialization.data(withJSONObject: full, options: [.sortedKeys])
         print("VIME_V2_BENCHMARK \(String(decoding: data, as: UTF8.self))")
