@@ -804,12 +804,20 @@ extension KeyboardView {
                     } else {
                         deleteStepsKeys?.append(contentsOf: keys)
                     }
-                case .text(let text): apply(session.perform(.literal(text)))
+                case .text(let text): apply(session.perform(.literal(restorable(text))))
                 }
                 playFeedback(.cursorTick)
             }
         }
         deletePrompt.stepsCaption = deleteStepsHint
+    }
+
+    /// Text the stepwise swipe gives back. A field whose return key sends
+    /// (or searches, goes…) takes a line feed as that key, so a restored line
+    /// break goes in as a carriage return, as holding Send does.
+    func restorable(_ text: String) -> String {
+        guard returnKeyType != .default, text.contains(where: \.isNewline) else { return text }
+        return String(text.map { $0.isNewline ? "\r" : $0 })
     }
 
     /// The text the stepwise swipe has taken so far, as the document read it.

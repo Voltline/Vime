@@ -1779,6 +1779,38 @@ extension KeyboardFeatureTests {
         XCTAssertFalse(keyboard.deletePrompt.stepsCaption.contains("🍵"))
     }
 
+    func testSteppedDeleteRestoresLineBreaksWithoutSending() throws {
+        let (keyboard, surface, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        keyboard.leftContextProvider = { (text.text as NSString).substring(to: text.selectedRange.location) }
+        keyboard.selectedTextProvider = { (text.text as NSString).substring(with: text.selectedRange) }
+        for (type, restored) in [(UIReturnKeyType.send, "早餐\r面包"), (.default, "早餐\n面包")] {
+            keyboard.returnKeyType = type
+            text.text = "早餐\n面包"
+            text.selectedRange = NSRange(location: (text.text as NSString).length, length: 0)
+            surface.onGestureChange?(.deleteSteps)
+            surface.onDeleteStep?(-3)
+            XCTAssertEqual(text.text, "早餐", "\(type.rawValue)")
+            surface.onDeleteStep?(3)
+            // A line feed in a field that sends on Return would send the message.
+            XCTAssertEqual(text.text, restored, "\(type.rawValue)")
+            surface.onGestureChange?(nil)
+        }
+    }
+
+    func testCursorLayoutReportsTheEndOfTheKnownLine() {
+        let layout = KeyboardProxyCursorLayout()
+        // A proxy's after-context stops at the line break.
+        layout.beginGesture(before: "早餐\n面", after: "包", width: 200)
+        XCTAssertFalse(layout.isAtRecordedEnd)
+        XCTAssertEqual(layout.moveInGesture(horizontal: 3, vertical: 0), 1)
+        XCTAssertTrue(layout.isAtRecordedEnd)
+        XCTAssertTrue(layout.isUnchanged(before: "面包", after: ""), "The host has not moved yet")
+        XCTAssertFalse(layout.isUnchanged(before: "面包\n", after: "牛奶"), "Now on the next line")
+        XCTAssertFalse(layout.isUnchanged(before: "面包\n", after: ""), "An empty next line")
+        layout.endGesture()
+    }
+
     func testCursorLayoutStopsReturningMovesAfterGestureEnds() {
         let layout = KeyboardProxyCursorLayout()
         layout.beginGesture(before: "早餐", after: "面包", width: 200)
