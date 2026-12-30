@@ -286,7 +286,13 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     }
 
     /// Connects a session to this view and applies the current preferences.
+    // Epochs start at zero in each backend. A retained callback must also
+    // belong to this binding, even if a previous session is reused.
+    private var bindingID = 0
+
     private func bind(_ session: any KeyboardInputSession) {
+        bindingID &+= 1
+        let binding = bindingID
         configurePersonalization(session)
         session.setCandidatePresentationPreparation { KeyboardCandidateTextMetrics.prepare($0, first: $1) }
         session.updateIntelligence(ranking: preferences.candidateRanking, suggestionsEnabled: preferences.phraseSuggestions)
@@ -306,29 +312,31 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         (session as? ChineseInputSession)?.emojiTonesProvider = { [weak self] in self?.preferences.emojiTones ?? [:] }
         applyNeuralRetry()
         session.onCommittedEdits = { [weak self] batch in
-            guard let self, batch.hostEpoch == self.session.hostEpoch else { return }
+            guard let self, self.bindingID == binding, batch.hostEpoch == self.session.hostEpoch else { return }
             self.apply(batch.edits)
         }
         session.onCandidatesChange = { [weak self] in
-            guard let self else { return }
+            guard let self, self.bindingID == binding else { return }
             if self.session.publishesCandidatesSynchronously {
                 // Usually a key's own call: its apply refreshes right after,
                 // and this turn's refresh would be the same work again.
                 guard !self.candidatesAwaitRefresh else { return }
                 self.candidatesAwaitRefresh = true
                 DispatchQueue.main.async { [weak self] in
-                    guard let self, self.candidatesAwaitRefresh else { return }
+                    guard let self, self.bindingID == binding, self.candidatesAwaitRefresh else { return }
                     self.publishPreedit()
-                    self.refresh()
+                    self.refresh(candidateUpdate: true)
                 }
                 return
             }
             self.publishPreedit()
             let publicationStartedAt = KeyboardPerformance.start()
-            self.refresh()
+            self.refresh(candidateUpdate: true)
             if let startedAt = self.session.candidateInitialRequestStartedAt,
                let token = self.stripButtons.first?.selectionToken {
                 self.pendingCandidateTiming = (startedAt, token)
+                // Interactive timing is delivered by the next layout pass.
+                self.setNeedsLayout()
             }
             KeyboardPerformance.record(.candidatePublication, since: publicationStartedAt)
             KeyboardPerformance.record(.resultToCandidateUI, since: self.session.candidateResultReadyAt)
@@ -340,10 +348,14 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     func switchSession(to next: any KeyboardInputSession) {
         apply(session.confirmAll())
         session.finishLearningFeedback()
-        session.reset()
-        session.releaseLanguageModels()
         session.onCommittedEdits = nil
         session.onCandidatesChange = nil
+        session.reset()
+        session.releaseLanguageModels()
+        invalidateEditingContext(keepingPairs: true)
+        pendingCandidateTiming = nil
+        candidatesAwaitRefresh = false
+        correctionVisibility.cancel()
         next.leftContextProvider = session.leftContextProvider
         next.learningContextProvider = session.learningContextProvider
         session = next
@@ -490,7 +502,16 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     /// mark (hosts give a window of text that drops its start as one types).
     var autoPairs: [(closing: String, tail: String)] = []
     /// Every iOS text replacement the host lexicon supplied, kana or Latin.
-    var systemTextReplacements: [(shortcut: String, phrase: String)] = []
+    var systemTextReplacements: [(shortcut: String, phrase: String)] = [] {
+        didSet {
+            var index: [String: [String]] = [:]
+            for (shortcut, phrase) in systemTextReplacements {
+                index[shortcut.folding(options: .caseInsensitive, locale: nil), default: []].append(phrase)
+            }
+            replacementPhrases = index
+        }
+    }
+    private(set) var replacementPhrases: [String: [String]] = [:]
     var systemContactNames: [String] = []
     /// Refreshes ask several times per key, so the last word's completions are kept.
     var completionCache: (word: String, values: [String])?
@@ -591,7 +612,9 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     let shortenRange = KeyboardToolbarButton(type: .system)
     let lengthenRange = KeyboardToolbarButton(type: .system)
     let wholeRange = KeyboardToolbarButton(type: .system)
-    var panelLimit = 40
+    static let panelPageSize = 40
+    var panelLimit = KeyboardView.panelPageSize
+    var panelHighlight: Int?
     let gestureHint = UILabel()
     let deletePrompt = KeyboardDeletePrompt()
     /// What the delete key's stepwise swipe took, the latest last, so a
@@ -645,7 +668,12 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         return checker
     }
     func invalidateKeyGrid() { keyGridGeneration &+= 1; setNeedsLayout() }
-    var letterKeys: [KeyboardKey] = []
+    var letterKeys: [KeyboardKey] = [] {
+        didSet { displayedUppercase = nil }
+    }
+    var displayedUppercase: Bool?
+    var displayedToolbar: ToolbarLayout?
+    var displayedSyllables: SyllableState?
     /// The custom keyboard the current rows were built for, and its text keys.
     var customRowsActive: KeyboardCustomKeyboard?
     var customTextKeys: [(KeyboardKey, KeyboardCustomKeyboard.Key)] = []
@@ -919,6 +947,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
                 if self.hostChangedDuringCursorMove { self.hostChangedDuringCursorMove = false; self.hostContextDidChange() }
             }
             if gesture == .horizontalCursor || gesture == .spaceCursor {
+                self.invalidateEditingContext()
                 self.playFeedback(.tick)
                 self.confirmComposition()
                 self.session.finishLearningFeedback()
@@ -929,14 +958,13 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             }
             if gesture == .deleteSteps {
                 self.deleteStepsTaken = []
-                self.deleteStepsKeys = self.session.isComposing ? self.session.raw : nil
+                self.deleteStepsKeys = self.hasCompositionToDelete ? self.session.raw : nil
                 self.session.invalidateLearningFeedback()
             } else if gesture == nil {
-                self.deleteStepsTaken = []
-                self.deleteStepsKeys = nil
+                self.clearDeleteSteps()
             }
             for row in self.rows { for (key, _) in row { key.alpha = gesture == .horizontalCursor || gesture == .spaceCursor ? 0 : 1 } }
-            self.gestureHint.text = gesture == .spaceCursor ? String(localized: "上下左右移动光标") : String(localized: "左右移动光标")
+            self.gestureHint.text = String(localized: "上下左右移动光标")
             self.gestureHint.isHidden = gesture != .horizontalCursor && gesture != .spaceCursor
             // The delete key's track: up or left, clearing or stepping.
             if gesture == .deleteLine || gesture == .deleteSteps {
@@ -983,7 +1011,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             // With a composition, the swipe takes only the composition and
             // leaves the host's text alone: the host's context can lag behind
             // the mark, so the line around it cannot be told apart reliably.
-            let composing = self.session.isComposing
+            let composing = self.hasCompositionToDelete
             if !composing { self.onLineDeletionWillBegin?() }
             self.session.invalidateLearningFeedback()
             self.session.reset()
@@ -1056,8 +1084,8 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         // Real toolbar/candidate/globe controls keep their own interactions.
         // Empty space in the key plane routes to a key. The toolbar is reserved
         // for controls and must never insert a letter when a tap misses them.
-        if !keysContainer.isHidden, (hit === self || hit === header || hit === keysContainer),
-           keysContainer.resolvedKey(at: keysContainer.convert(point, from: self)) != nil {
+        if !keysContainer.isHidden, (hit === self || hit === header),
+           keysContainer.containsKey(at: keysContainer.convert(point, from: self)) {
             KeyboardTouchDiagnostics.record("KeyboardView.hitTest", point: point, view: self, result: keysContainer)
             return keysContainer
         }
@@ -1239,7 +1267,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
                 left: panelLeft, cellWidth: cellWidth, gap: aligned ? 8 : 5, columns: columns, extraLineHeight: lineHeight)
             for (button, item) in zip(panelCandidates, panelLayout.items) {
                 button.titleLines = item.lines
-                button.frame = item.frame
+                if button.frame != item.frame { button.frame = item.frame }
             }
             panelScroll.contentSize = CGSize(width: width, height: panelLayout.contentHeight)
         }
@@ -1287,7 +1315,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         else if !edits.isEmpty && panel == .candidates {
             // A committed prefix starts a new suffix candidate list. Keeping
             // the old page can hide its leading candidates above the viewport.
-            panelLimit = 40
+            panelLimit = Self.panelPageSize
             panelScroll.setContentOffset(.zero, animated: false)
         }
         if !edits.isEmpty {
@@ -1318,10 +1346,21 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         session.didApplyEdits([]); refresh(); updateAutoCapitalization()
     }
     func finishLearningFeedback() { session.finishLearningFeedback() }
+    // A matching suffix alone cannot identify the word at the previous caret.
+    /// A language switch keeps the brackets the keyboard closed: they are
+    /// in the text either way, and `currentAutoPair` checks them against it.
+    func invalidateEditingContext(keepingPairs: Bool = false) {
+        kanaToggle = nil
+        lastShiftTap = 0
+        if !keepingPairs { autoPairs = [] }
+        glideCommit = nil
+        contractionFix = nil
+        contractionKept = nil
+        lastSpaceTap = 0
+    }
+
     func prepareForInput() {
-        // Each appearance may be in another field, whose text can end the
-        // same way: the last field's pairs and glided word are not in it.
-        autoPairs = []; glideCommit = nil; contractionFix = nil; contractionKept = nil
+        invalidateEditingContext()
         session.prepareForInput()
         if (appliedPreferences?.hapticIntensity ?? preferences.hapticIntensity) > 0 {
             haptics.preset = appliedPreferences?.hapticPreset ?? preferences.hapticPreset
@@ -1337,6 +1376,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
     }
 
     func resetComposition() {
+        invalidateEditingContext()
         emojiSearchActive = false
         session.reset()
         if panel == .candidates { panel = .keyboard }
@@ -1346,8 +1386,15 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
 
     func confirmComposition() { apply(session.confirmAll()) }
 
+    private func clearDeleteSteps() {
+        deleteStepsTaken = []
+        deleteStepsKeys = nil
+        deletePrompt.stepsCaption = deleteStepsHint
+    }
+
     func stopInteractions() {
         keysContainer.cancelAllPresses()
+        clearDeleteSteps()
         for row in rows { for (key, _) in row { key.stopTracking() } }
         // Panels' held keys repeat on timers of their own.
         editPanel?.endRepeat()
@@ -1366,6 +1413,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         englishPrefixCache.removeAll(keepingCapacity: false)
         completionCache = nil
         GlideLexicon.shared.release()
+        GlideLexicon.pinyin.release()
         symbolPanel?.isHidden = true // Cancel this panel's preparation; retain the bounded shared bitmaps.
         symbolPanel?.removeFromSuperview(); symbolPanel = nil
         haptics.release()
@@ -1383,6 +1431,7 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
         englishPrefixCache.removeAll(keepingCapacity: false)
         completionCache = nil
         GlideLexicon.shared.release()
+        GlideLexicon.pinyin.release()
         if panel != .symbols { symbolPanel?.isHidden = true; symbolPanel?.removeFromSuperview(); symbolPanel = nil }
         haptics.release()
         KeySoundPlayer.shared.release()

@@ -6,17 +6,17 @@
 
 | 资源 / 属性 | 日语 | 中文 |
 | --- | --- | --- |
-| 模型 | `vimeml-ja-v6-20m` | `vimeml-zh-v2-20m` |
-| 编译模型 | `TinyJapaneseV6KVBatchV4FP32KVINT8.mlmodelc` | `TinyChineseV2KVBatchV4FP32KVINT8.mlmodelc` |
+| 模型 | `vimeml-ja-v6-20m` | `vimeml-zh-v3-20m` |
+| 编译模型 | `TinyJapaneseV6KVBatchV4FP32KVINT8.mlmodelc` | `TinyChineseV3KVBatchV5FP32KVINT8.mlmodelc` |
 | 分词器 | `VimeJapaneseTokenizerV6.model` | `VimeChineseTokenizerV1.model` |
-| Manifest | `VimeLMManifestJaKVBatchV4-fp32kv.json` | `VimeLMManifestZhV2KVBatchV4-fp32kv.json` |
+| Manifest | `VimeLMManifestJaKVBatchV4-fp32kv.json` | `VimeLMManifestZhV3KVBatchV5-fp32kv.json` |
 | 附加索引 | `VimeJapaneseKanaIndexV6.json`（假名读音到 token） | 无 |
 | 加载类 | [JapaneseLanguageModelV6](../../Packages/VimeEngine/Sources/VimeCore/Models/JapaneseLanguageModelV6.swift) | [ChineseLanguageModel](../../Packages/VimeEngine/Sources/VimeCore/Chinese/ChineseLanguageModel.swift) |
 
 两个模型的共同约定：
 
 - 词表 12,288，上下文 128 tokens；特殊 token 为 pad 0、unk 1、bos 2、eos 3，4–6 是任务标记 `<CTX>`、`<READ>`、`<OUT>`。
-- 权重 INT8 量化，计算与 KV 缓存为 FP32（kvbatch-v4 fp32kv 包），只用 CPU。改变 compute units 需要先验证模型兼容性和整条输入路径。
+- 权重 INT8 量化，计算与 KV 缓存为 FP32（日语 kvbatch-v4 fp32kv 包，中文 kvbatch-v5 fp32kv MQA 包），只用 CPU。改变 compute units 需要先验证模型兼容性和整条输入路径。
 - 一个包提供 `prefix`、`score`、`scored`、`logits` 四个函数，由 [VimeKVBatchLanguageModel](../../Packages/VimeEngine/Sources/VimeCore/Models/VimeKVBatchLanguageModel.swift) 按需分别加载。前文的 KV 缓存跨按键复用，前文变长时只计算新增部分。
 - 单次批量大小按进程剩余内存决定。
 

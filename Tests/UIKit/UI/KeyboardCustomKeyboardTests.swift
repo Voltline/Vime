@@ -178,11 +178,37 @@ final class KeyboardCustomKeyboardTests: XCTestCase {
         XCTAssertEqual(language.alternateTitle, "中")
     }
 
+    func testArrowKeySwipesDoNotDelete() throws {
+        let keyboard = try XCTUnwrap(Custom(name: "Arrows", rows: [[.text("a"), .action(.cursorLeft), .action(.cursorRight)]]).normalized)
+        let fixture = try Fixture(active: keyboard)
+        defer { fixture.close() }
+        fixture.keyboard.deletionAvailabilityProvider = { true }
+        let surface = try XCTUnwrap(fixture.surface)
+        let scale = surface.scale
+        for (index, id) in ["vime.custom.left", "vime.custom.right"].enumerated() {
+            let region = try XCTUnwrap(surface.regions.first { $0.key.accessibilityIdentifier == id })
+            let center = CGPoint(x: region.body.midX, y: region.body.midY)
+            for (step, end) in [CGPoint(x: center.x, y: center.y - 40 * scale),
+                                CGPoint(x: center.x - 30 * scale, y: center.y)].enumerated() {
+                let touch = index * 10 + step
+                surface.beginPress(id: touch, at: center)
+                surface.movePress(id: touch, to: end)
+                surface.endPress(id: touch, at: end)
+            }
+        }
+        XCTAssertFalse(fixture.edits.contains { $0.contains("delete") }, "\(fixture.edits)")
+        let left = try XCTUnwrap(surface.regions.first { $0.key.accessibilityIdentifier == "vime.custom.left" })
+        let tap = CGPoint(x: left.body.midX, y: left.body.midY)
+        surface.beginPress(id: 99, at: tap); surface.endPress(id: 99, at: tap)
+        XCTAssertTrue(fixture.edits.contains { $0.contains("moveCursor") }, "The arrow keys still move the caret")
+    }
+
     @MainActor private final class Fixture {
         let keyboard: KeyboardView
         let preferences: KeyboardPreferences
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 440, height: 900))
         var inserted = ""
+        var edits: [String] = []
         private let suite = "vime.custom.\(UUID())"
 
         init(active: KeyboardCustomKeyboard? = nil, others: [KeyboardCustomKeyboard] = []) throws {
@@ -197,6 +223,7 @@ final class KeyboardCustomKeyboardTests: XCTestCase {
             keyboard = KeyboardView(frame: CGRect(x: 0, y: 400, width: 440, height: 350), session: KeyboardSession(), preferences: preferences)
             keyboard.onEditsAndPreeditChange = { [unowned self] edits, _ in
                 for case .insert(let text) in edits { inserted += text }
+                self.edits += edits.map { String(describing: $0) }
             }
             window.rootViewController = UIViewController()
             window.rootViewController?.view.addSubview(keyboard)
@@ -207,6 +234,10 @@ final class KeyboardCustomKeyboardTests: XCTestCase {
         var keys: [KeyboardKey] {
             func all(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(all) }
             return all(keyboard).compactMap { $0 as? KeyboardKey }.filter { $0.superview != nil && !$0.isHidden }
+        }
+        var surface: KeyboardTouchSurface? {
+            func all(_ view: UIView) -> [UIView] { [view] + view.subviews.flatMap(all) }
+            return all(keyboard).compactMap { $0 as? KeyboardTouchSurface }.first
         }
         func key(_ id: String) throws -> KeyboardKey {
             keyboard.layoutIfNeeded()

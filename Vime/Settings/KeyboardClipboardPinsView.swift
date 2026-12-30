@@ -67,7 +67,7 @@ struct KeyboardClipboardPinsView: View {
     private func delete(_ offsets: IndexSet) {
         let ids = offsets.map { entries[$0].id }
         entries.remove(atOffsets: offsets)
-        Task { await perform { for id in ids { try await history.remove(id: id) } } }
+        Task { await perform { try await history.removePinned(ids) } }
     }
 
     private func move(_ source: IndexSet, _ destination: Int) {

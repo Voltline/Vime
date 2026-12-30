@@ -6,6 +6,7 @@
     test_select.py all                      every class
     test_select.py skip                     classes every run leaves out unless named
     test_select.py estimate [--full] CLASS...  estimated seconds, class count, timed count ("all" = every class)
+    test_select.py results TARGET PATH     summarize xcresult JSON and publish failed selectors
     test_select.py record LOG               store per-class durations from an xcodebuild log
 
 `related`, `module` and `all` print one class per line on stdout and notes on
@@ -13,10 +14,12 @@ stderr. Durations come from earlier runs on this Mac (TIMINGS below); classes
 never timed count as DEFAULT_SECONDS.
 """
 import json
+import math
 import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -78,23 +81,30 @@ def module_classes(name):
     return [c for folder in MODULES[name] for f in sorted((TESTS / folder).glob("*.swift")) for c in classes_in(f)]
 
 
-def git(*args):
-    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.split("\n")
+def git(*args, optional=False):
+    result = subprocess.run(["git", *args], cwd=ROOT, capture_output=True)
+    if result.returncode:
+        if optional and result.returncode == 1:
+            return b""
+        sys.exit(result.stderr.decode(errors="replace").strip() or f"git {' '.join(args)} failed")
+    return result.stdout
 
 
 def changed_files(base):
     if base is None:
         for ref in ("origin/dev", "dev"):
-            if git("rev-parse", "--verify", "-q", ref)[0]:
+            if git("rev-parse", "--verify", "-q", ref, optional=True):
                 base = ref
                 break
-    files = set()
+    start = "HEAD"
     if base:
-        merge_base = git("merge-base", "HEAD", base)[0]
-        if merge_base:
-            files.update(git("diff", "--name-only", merge_base))
-    files.update(git("diff", "--name-only", "HEAD"))
-    files.update(git("ls-files", "--others", "--exclude-standard"))
+        commit = git("rev-parse", "--verify", "--end-of-options", base + "^{commit}").strip().decode()
+        start = git("merge-base", "HEAD", commit).strip().decode()
+    # Preserve both ends of a move, and literal Unicode, tabs and newlines.
+    files = set()
+    for ref in {start, "HEAD"}:
+        files.update(map(os.fsdecode, git("diff", "--name-only", "--no-renames", "-z", ref, "--").split(b"\0")))
+    files.update(map(os.fsdecode, git("ls-files", "-z", "--others", "--exclude-standard").split(b"\0")))
     # The project builds the pinned remote package. A sibling checkout may
     # be absent or checked out at an unrelated revision.
     return sorted(f for f in files if f), base
@@ -145,9 +155,14 @@ def related(base):
 
 def load_timings():
     try:
-        return json.loads(TIMINGS.read_text())
+        data = json.loads(TIMINGS.read_text())
     except (OSError, ValueError):
         return {}
+    if not isinstance(data, dict):
+        return {}
+    return {key: entry for key, entry in data.items()
+            if isinstance(entry, dict) and type(entry.get("seconds")) in (float, int)
+            and 0 <= entry["seconds"] <= 86400 and math.isfinite(entry["seconds"])}
 
 
 def slow_tests():
@@ -206,6 +221,35 @@ def record(log):
     TIMINGS.write_text(json.dumps(timings, indent=0, sort_keys=True))
 
 
+def results(target, failed_path):
+    """Publish a complete retry list only after parsing a nonempty run."""
+    counts, failed = {}, []
+
+    def visit(node):
+        if node.get("nodeType") == "Test Case":
+            result = node["result"]
+            counts[result] = counts.get(result, 0) + 1
+            if result == "Failed":
+                name = node["nodeIdentifier"].removesuffix("()")
+                failed.append(f"{target}/{name}")
+        for child in node.get("children", []):
+            visit(child)
+
+    for node in json.load(sys.stdin)["testNodes"]:
+        visit(node)
+    if not counts:
+        sys.exit("No tests ran. Check the test identifiers and scheme.")
+    with tempfile.TemporaryDirectory(dir=failed_path.parent) as tmp:
+        staged = Path(tmp) / failed_path.name
+        staged.write_text("".join(name + "\n" for name in failed))
+        staged.replace(failed_path)
+    print(", ".join(f"{count} {result.lower()}" for result, count in sorted(counts.items())))
+    for name in failed:
+        print("  failed:", name)
+    if failed:
+        sys.exit(1)
+
+
 def main():
     args = sys.argv[1:]
     if not args:
@@ -221,6 +265,8 @@ def main():
     elif command == "estimate":
         full = "--full" in rest
         return estimate([c for c in rest if c != "--full"], full)
+    elif command == "results":
+        return results(rest[0], Path(rest[1]))
     elif command == "record":
         return record(rest[0])
     else:

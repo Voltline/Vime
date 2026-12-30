@@ -22,7 +22,6 @@ struct KeyboardSettingsBackupView: View {
                 Toggle("包含学习记录", isOn: $includeLearning)
                     .accessibilityIdentifier("vime.backup.includeLearning")
                 Button("导出设置备份", systemImage: "square.and.arrow.up") { export() }
-                    .disabled(preparing)
                     .accessibilityIdentifier("vime.backup.export")
                 Button("从备份恢复", systemImage: "square.and.arrow.down") { importing = true }
                     .accessibilityIdentifier("vime.backup.import")
@@ -33,6 +32,7 @@ struct KeyboardSettingsBackupView: View {
                 Section { Text(message).accessibilityIdentifier("vime.backup.message") }
             }
         }
+        .disabled(preparing)
         .appReadableList()
         .navigationTitle("设置备份").navigationBarTitleDisplayMode(.inline)
         .fileExporter(isPresented: $exporting, document: document, contentType: Self.contentType,
@@ -43,14 +43,7 @@ struct KeyboardSettingsBackupView: View {
             }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [Self.contentType, .json]) { result in
-            perform {
-                let data = try readImport(result, limit: KeyboardSettingsBackup.maximumBytes)
-                let summary = try KeyboardSettingsBackup.restore(data, defaults: KeyboardPreferences().store,
-                                                                 japanese: JapaneseUserDictionaryStore(), chinese: ChineseUserDictionaryStore(),
-                                                                 learning: .shared())
-                message = String(localized: "已恢复 \(summary.settings) 项设置，日语词典新增 \(summary.japaneseWords) 条，中文词典新增 \(summary.chineseWords) 条。")
-                    + (summary.learnedRecords > 0 ? String(localized: "学习记录新增 \(summary.learnedRecords) 条。") : "")
-            }
+            restore(result)
         }
         .alert("备份操作失败", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
             Button("好", role: .cancel) { errorMessage = nil }
@@ -60,6 +53,7 @@ struct KeyboardSettingsBackupView: View {
     /// Reading Chinese learning copies and exports Rime's database, so the
     /// file is made off the main thread.
     private func export() {
+        message = nil
         preparing = true
         let learning = includeLearning
         Task {
@@ -75,7 +69,23 @@ struct KeyboardSettingsBackupView: View {
         }
     }
 
-    private func perform(_ work: () throws -> Void) {
-        do { try work() } catch { errorMessage = error.localizedDescription }
+    private func restore(_ result: Result<URL, Error>) {
+        message = nil
+        preparing = true
+        Task {
+            defer { preparing = false }
+            do {
+                // Keep the stores and the non-Sendable summary on the worker.
+                let notice = try await Task.detached(priority: .userInitiated) {
+                    let data = try readImport(result, limit: KeyboardSettingsBackup.maximumBytes)
+                    let summary = try KeyboardSettingsBackup.restore(
+                        data, defaults: KeyboardPreferences().store, japanese: JapaneseUserDictionaryStore(),
+                        chinese: ChineseUserDictionaryStore(), learning: .shared())
+                    return String(localized: "已恢复 \(summary.settings) 项设置，日语词典新增 \(summary.japaneseWords) 条，中文词典新增 \(summary.chineseWords) 条。")
+                        + (summary.learnedRecords > 0 ? String(localized: "学习记录新增 \(summary.learnedRecords) 条。") : "")
+                }.value
+                message = notice
+            } catch { errorMessage = error.localizedDescription }
+        }
     }
 }

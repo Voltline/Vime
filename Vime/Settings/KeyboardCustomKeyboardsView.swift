@@ -10,17 +10,29 @@ extension UTType {
 struct KeyboardCustomKeyboardShareItem: Transferable {
     let keyboard: KeyboardCustomKeyboard
 
+    static var directory: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("SharedKeyboards", isDirectory: true)
+    }
+
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(exportedContentType: .vimeKeyboard) { item in
-            let folder = FileManager.default.temporaryDirectory
-                .appendingPathComponent("SharedKeyboards", isDirectory: true)
-                .appendingPathComponent(UUID().uuidString, isDirectory: true)
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let url = folder.appendingPathComponent(KeyboardSkinShareItem.fileName(item.keyboard.name))
-                .appendingPathExtension(KeyboardCustomKeyboard.fileExtension)
-            guard let data = item.keyboard.fileData() else { throw CocoaError(.fileWriteUnknown) }
+            SentTransferredFile(try item.writeTemporaryFile())
+        }
+    }
+
+    func writeTemporaryFile() throws -> URL {
+        KeyboardSkinShareItem.removeStaleFiles(in: Self.directory)
+        guard let data = keyboard.fileData() else { throw CocoaError(.fileWriteUnknown) }
+        let folder = Self.directory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appendingPathComponent(KeyboardSkinShareItem.fileName(keyboard.name))
+            .appendingPathExtension(KeyboardCustomKeyboard.fileExtension)
+        do {
             try data.write(to: url, options: .atomic)
-            return SentTransferredFile(url)
+            return url
+        } catch {
+            try? FileManager.default.removeItem(at: folder)
+            throw error
         }
     }
 }
@@ -128,24 +140,26 @@ struct KeyboardCustomKeyboardsView: View {
         }
     }
 
-    private func add(_ keyboard: KeyboardCustomKeyboard) {
-        guard !full else { return }
+    @discardableResult
+    private func add(_ keyboard: KeyboardCustomKeyboard) -> String? {
+        guard !full else { return nil }
         var keyboard = keyboard
         keyboard.name = Self.uniqueName(keyboard.name, among: all.keyboards)
         all.keyboards.append(keyboard)
         all.enabled.insert(keyboard.id)
+        return keyboard.name
     }
 
     private func importFile(_ url: URL) {
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        guard let data = try? Data(contentsOf: url), data.count < 1_000_000,
-              let keyboard = KeyboardCustomKeyboard.importing(data) else {
+        guard let keyboard = try? KeyboardCustomKeyboard.readImportFile(url) else {
             message = String(localized: "无法读取这个键盘文件。")
             return
         }
-        add(keyboard)
-        message = String(localized: "已导入「\(keyboard.name)」并加入语言切换。")
+        guard let importedName = add(keyboard) else {
+            message = String(localized: "自定义键盘已满 \(KeyboardCustomKeyboards.maximumCount) 个，删除一个后再导入。")
+            return
+        }
+        message = String(localized: "已导入「\(importedName)」并加入语言切换。")
     }
 
     private func save(_ keyboard: KeyboardCustomKeyboard, enabled: Bool) {
@@ -163,8 +177,24 @@ struct KeyboardCustomKeyboardsView: View {
         let names = Set(keyboards.map(\.name))
         guard names.contains(name) else { return name }
         var number = 2
-        while names.contains("\(name) \(number)") { number += 1 }
-        return "\(name) \(number)"
+        while true {
+            let suffix = " \(number)"
+            let candidate = String(name.prefix(KeyboardCustomKeyboard.maximumNameLength - suffix.count)) + suffix
+            if !names.contains(candidate) { return candidate }
+            number += 1
+        }
+    }
+}
+
+extension KeyboardCustomKeyboard {
+    static let importByteLimit = 999_999
+
+    static func readImportFile(_ url: URL) throws -> KeyboardCustomKeyboard {
+        let data = try readImport(.success(url), limit: importByteLimit)
+        guard data.count <= importByteLimit, let keyboard = importing(data) else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        return keyboard
     }
 }
 

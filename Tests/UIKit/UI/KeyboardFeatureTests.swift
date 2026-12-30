@@ -155,6 +155,25 @@ final class KeyboardFeatureTests: XCTestCase {
                        "Production gesture navigation restores the column after a short line without splitting emoji")
     }
 
+    func testLetterSwipeMovesAcrossLinesOnceStarted() throws {
+        let (keyboard, surface, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        text.text = "abcdef\nabcdef\nabcdef"; text.selectedRange = NSRange(location: 1, length: 0)
+        text.layoutIfNeeded()
+        let q = try point("vime.key.q", in: surface)
+        surface.beginPress(id: 1, at: q)
+        let start = CGPoint(x: q.x + 60 * surface.scale, y: q.y)
+        surface.movePress(id: 1, to: start)
+        XCTAssertTrue(surface.regions.allSatisfy { $0.key.alpha == 0 })
+        XCTAssertEqual(text.selectedRange.location, 2, "The swipe starts with one step right")
+        let down = CGPoint(x: start.x, y: start.y + 24 * surface.scale)
+        surface.movePress(id: 1, to: down)
+        surface.endPress(id: 1, at: down)
+        XCTAssertEqual(text.selectedRange.location, 9, "Then down to the same column on the next line")
+        XCTAssertEqual(text.text, "abcdef\nabcdef\nabcdef", "The swipe types nothing")
+        XCTAssertTrue(surface.regions.allSatisfy { $0.key.alpha == 1 })
+    }
+
     func testDeleteSwipeRemovesOnlyPrefixAndCancellationDoesNotDelete() throws {
         let (keyboard, surface, text, window) = try fixture()
         defer { keyboard.stopInteractions(); window.isHidden = true }
@@ -1695,5 +1714,108 @@ final class KeyboardFeatureTests: XCTestCase {
         XCTAssertEqual(preferences.oneHanded, .off)
         XCTAssertTrue(restore.isHidden)
         XCTAssertEqual(try button("vime.key.q", in: keyboard).frame, fullQ)
+    }
+}
+
+extension KeyboardFeatureTests {
+    func testEnglishSpaceAndUndoRespectSelectionsAndWordBoundaries() throws {
+        let (keyboard, _, text, window) = try fixture()
+        let preferences = keyboard.preferences
+        let old = preferences.englishContractions
+        defer {
+            preferences.englishContractions = old
+            keyboard.reloadPreferences()
+            keyboard.stopInteractions()
+            window.isHidden = true
+        }
+        try button("vime.key.language", in: keyboard).sendActions(for: .touchUpInside)
+        preferences.englishContractions = true
+        keyboard.reloadPreferences()
+        keyboard.leftContextProvider = { (text.text as NSString).substring(to: text.selectedRange.location) }
+        keyboard.learningContextProvider = {
+            let range = text.selectedRange
+            let value = text.text as NSString
+            return KeyboardLearningContext(document: "fixture", before: value.substring(to: range.location),
+                                           after: value.substring(from: NSMaxRange(range)), hasSelection: range.length > 0)
+        }
+        text.text = "dontcare"
+        text.selectedRange = NSRange(location: 4, length: 4)
+        keyboard.space(at: 10)
+        XCTAssertEqual(text.text, "dont ")
+        text.text = "dontcare"
+        text.selectedRange = NSRange(location: 4, length: 0)
+        keyboard.space(at: 20)
+        XCTAssertEqual(text.text, "dont care")
+
+        text.text = "dont"
+        text.selectedRange = NSRange(location: 4, length: 0)
+        keyboard.space(at: 30)
+        XCTAssertEqual(text.text, "don't ")
+        text.text = "don't care"
+        text.selectedRange = NSRange(location: 6, length: 4)
+        XCTAssertFalse(keyboard.undoContractionFix())
+        XCTAssertEqual(text.text, "don't care")
+    }
+}
+
+extension KeyboardFeatureTests {
+    func testSteppedDeleteRestoresWholeSelectionAtFieldStart() throws {
+        let (keyboard, surface, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        keyboard.leftContextProvider = { (text.text as NSString).substring(to: text.selectedRange.location) }
+        keyboard.selectedTextProvider = { (text.text as NSString).substring(with: text.selectedRange) }
+        let selected = "茶🍵"
+        text.text = selected + "和面包"
+        text.selectedRange = NSRange(location: 0, length: selected.utf16.count)
+        surface.onGestureChange?(.deleteSteps)
+        surface.onDeleteStep?(-1)
+        XCTAssertEqual(text.text, "和面包")
+        XCTAssertEqual(keyboard.deleteStepsTaken, [.text(selected)])
+        surface.onDeleteStep?(1)
+        XCTAssertEqual(text.text, selected + "和面包")
+        surface.onDeleteStep?(-1)
+        surface.onGestureChange?(nil)
+        XCTAssertTrue(keyboard.deleteStepsTaken.isEmpty)
+        XCTAssertFalse(keyboard.deletePrompt.stepsCaption.contains("🍵"))
+    }
+
+    func testSteppedDeleteRestoresLineBreaksWithoutSending() throws {
+        let (keyboard, surface, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        keyboard.leftContextProvider = { (text.text as NSString).substring(to: text.selectedRange.location) }
+        keyboard.selectedTextProvider = { (text.text as NSString).substring(with: text.selectedRange) }
+        for (type, restored) in [(UIReturnKeyType.send, "早餐\r面包"), (.default, "早餐\n面包")] {
+            keyboard.returnKeyType = type
+            text.text = "早餐\n面包"
+            text.selectedRange = NSRange(location: (text.text as NSString).length, length: 0)
+            surface.onGestureChange?(.deleteSteps)
+            surface.onDeleteStep?(-3)
+            XCTAssertEqual(text.text, "早餐", "\(type.rawValue)")
+            surface.onDeleteStep?(3)
+            // A line feed in a field that sends on Return would send the message.
+            XCTAssertEqual(text.text, restored, "\(type.rawValue)")
+            surface.onGestureChange?(nil)
+        }
+    }
+
+    func testCursorLayoutReportsTheEndOfTheKnownLine() {
+        let layout = KeyboardProxyCursorLayout()
+        // A proxy's after-context stops at the line break.
+        layout.beginGesture(before: "早餐\n面", after: "包", width: 200)
+        XCTAssertFalse(layout.isAtRecordedEnd)
+        XCTAssertEqual(layout.moveInGesture(horizontal: 3, vertical: 0), 1)
+        XCTAssertTrue(layout.isAtRecordedEnd)
+        XCTAssertTrue(layout.isUnchanged(before: "面包", after: ""), "The host has not moved yet")
+        XCTAssertFalse(layout.isUnchanged(before: "面包\n", after: "牛奶"), "Now on the next line")
+        XCTAssertFalse(layout.isUnchanged(before: "面包\n", after: ""), "An empty next line")
+        layout.endGesture()
+    }
+
+    func testCursorLayoutStopsReturningMovesAfterGestureEnds() {
+        let layout = KeyboardProxyCursorLayout()
+        layout.beginGesture(before: "早餐", after: "面包", width: 200)
+        XCTAssertEqual(layout.moveInGesture(horizontal: 1, vertical: 0), 1)
+        layout.endGesture()
+        XCTAssertEqual(layout.moveInGesture(horizontal: 1, vertical: 0), 0)
     }
 }

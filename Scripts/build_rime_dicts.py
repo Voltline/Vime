@@ -182,6 +182,9 @@ COLLOCATION_SHARE = 0.3
 # fairly common two-character word, so it ranks for its full pinyin without
 # outweighing everyday words that share the reading.
 NEW_WORD_FREQUENCY = 180
+# A word in WORDS marked "yield" stays at most at this share of the most
+# frequent other word with its reading (逸语道破 behind 一语道破).
+YIELD_SHARE = 0.5
 # Bangumi names rank low, above rime-essay-simp's rarest words (0.36) and
 # rising with how many users collected them: about 1 at 10, 2.5 at 100 and
 # 16 at 10,000. Two-character names, which collide with common words most,
@@ -757,11 +760,13 @@ def build_chinese(cache, refresh_tatoeba=False):
             words[word] = (spellings, min(BANGUMI_TOP, BANGUMI_BASE * (1 + collects) ** BANGUMI_EXPONENT) * len(spellings))
     # Newer words the sources lack; a listed word they have keeps its
     # readings and ranks at least as high.
-    for word, spelled in listed_words(valid):
+    listed = listed_words(valid)
+    yielding = {word for word, _, yields in listed if yields}
+    for word, spelled, yields in listed:
         spellings, f = words.get(word, ([], 0.0))
         if spelled not in spellings:
             spellings = spellings + [spelled]
-        words[word] = (spellings, max(f, NEW_WORD_FREQUENCY * len(spellings)))
+        words[word] = (spellings, f if yields else max(f, NEW_WORD_FREQUENCY * len(spellings)))
     for word, (spellings, f) in words.items():
         for spelled in spellings:
             entries[word, spelled] = f / len(spellings)
@@ -789,6 +794,16 @@ def build_chinese(cache, refresh_tatoeba=False):
         for (text, code), f in domain_entries.items():
             entries[text, code] = f
             existing_words.add(text)
+
+    # Words marked "yield", once every word they could outrank is in.
+    rivals = defaultdict(float)
+    for (text, code), f in entries.items():
+        if len(text) > 1 and text not in yielding:
+            rivals[code] = max(rivals[code], f)
+    for word, spelled, yields in listed:
+        if yields:
+            limit = min(NEW_WORD_FREQUENCY, rivals[spelled] * YIELD_SHARE) or NEW_WORD_FREQUENCY
+            entries[word, spelled] = max(entries[word, spelled], limit)
 
     entries = [(text, code, f) for (text, code), f in entries.items()]
     entries.sort(key=lambda e: (-e[2], e[1], e[0]))
@@ -890,17 +905,19 @@ def bangumi_names():
 
 
 def listed_words(valid):
-    """(word, reading) pairs from WORDS, checked against the syllables."""
-    pairs = []
+    """(word, reading, whether it yields) from WORDS, checked against the syllables."""
+    listed = []
     for number, line in enumerate(WORDS.read_text(encoding="utf-8").splitlines(), 1):
         if not line or line.startswith("#"):
             continue
-        word, spelled = line.split("\t")
+        word, spelled, *mark = line.split("\t")
+        if mark not in ([], ["yield"]):
+            raise SystemExit(f"{WORDS.name}:{number}: {line!r} has an unknown third column")
         syllables = spelled.split(" ")
         if len(syllables) != len(word) or not all(s in valid for s in syllables):
             raise SystemExit(f"{WORDS.name}:{number}: {line!r} needs one known syllable per character")
-        pairs.append((word, spelled))
-    return pairs
+        listed.append((word, spelled, bool(mark)))
+    return listed
 
 
 def full_pinyin(code, valid):

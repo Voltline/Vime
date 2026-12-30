@@ -91,6 +91,36 @@ final class GlideTypingTests: XCTestCase {
         XCTAssertEqual(GlideTypingClassifier.length(resampled), 40, accuracy: 0.1, "The corner is cut by under a sample")
     }
 
+    func testGlideAlternativesUseOneCurrentSnapshotAndRejectChangedSelection() throws {
+        let (keyboard, _, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        text.text = "tea "
+        text.selectedRange = NSRange(location: 4, length: 0)
+        keyboard.glideCommit = GlideCommit(inserted: "tea ", alternatives: ["ten"])
+        let context = try XCTUnwrap(keyboard.learningContextProvider)
+        var reads = 0
+        keyboard.learningContextProvider = { reads += 1; return context() }
+        let candidate = try XCTUnwrap(keyboard.glideCandidateItems().first)
+        XCTAssertEqual(reads, 1)
+        text.selectedRange = NSRange(location: 0, length: 3)
+        XCTAssertTrue(keyboard.glideCandidateItems().isEmpty)
+        keyboard.selectQuickCandidate(candidate)
+        XCTAssertEqual(text.text, "tea ")
+    }
+
+    func testShortcutIndexPreservesCaseInsensitiveOrderAndReloads() throws {
+        let (keyboard, _, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        keyboard.systemTextReplacements = [("Tea", "teapot"), ("TEA", "teacup"), ("tea", "teapot")]
+        text.text = "tea"
+        text.selectedRange = NSRange(location: 3, length: 0)
+        XCTAssertEqual(keyboard.englishWordItems().prefix(2).map(\.title), ["teapot", "teacup"])
+        keyboard.systemTextReplacements = [("tea", "tea time")]
+        XCTAssertEqual(keyboard.englishWordItems().first?.title, "tea time")
+        keyboard.systemTextReplacements = []
+        XCTAssertFalse(keyboard.englishWordItems().contains { $0.title == "tea time" })
+    }
+
     func testIdealGlidesFindTheirWordFirst() {
         let classifier = GlideTypingClassifier(layout: Self.layout)
         var generator = Generator(state: 1)
@@ -316,6 +346,39 @@ final class GlideTypingTests: XCTestCase {
         XCTAssertTrue(keyboard.glideTypingActive)
     }
 
+    func testPinyinGlidesComposeAndUndoWithoutEnglishSpace() async throws {
+        let (keyboard, surface, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        let input = try XCTUnwrap(ChineseInputSession.bundled())
+        keyboard.switchSession(to: input)
+        keyboard.layoutIfNeeded()
+        XCTAssertTrue(keyboard.glideTypingActive)
+        XCTAssertEqual(GlideLexicon.pinyin.count, 60_000)
+        try glide("nihao", on: surface)
+        for _ in 0..<200 where input.raw.isEmpty || !input.candidatesAreCurrent {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(input.raw, "nihao")
+        XCTAssertTrue(input.isComposing)
+        XCTAssertFalse(text.text.hasSuffix(" "))
+        try glide("xiexie", on: surface)
+        for _ in 0..<200 where !input.raw.contains("'") || !input.candidatesAreCurrent {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(input.raw, "nihao'xiexie")
+        keyboard.apply(input.backspace())
+        XCTAssertEqual(input.raw, "nihao")
+        keyboard.apply(input.backspace())
+        XCTAssertFalse(input.isComposing)
+        XCTAssertEqual(text.text, "")
+        for layout in [ChineseKeyboardLayout.nineKey, .shuangpin, .bopomofo, .cangjie, .quick, .wubi, .jyutping] {
+            input.setChineseLayout(layout)
+            XCTAssertFalse(keyboard.glideTypingActive)
+        }
+        input.setChineseLayout(.fullPinyin)
+        XCTAssertTrue(keyboard.glideTypingActive)
+    }
+
     func testGlideAddsSpaceAfterTypedWord() throws {
         let (keyboard, surface, text, window) = try fixture()
         defer { keyboard.stopInteractions(); window.isHidden = true }
@@ -437,5 +500,76 @@ final class GlideTypingTests: XCTestCase {
         XCTAssertGreaterThan(alpha(140, 210), 0, "The line passes through its middle point")
         XCTAssertGreaterThan(alpha(180, 190), 0, "The head is drawn")
         XCTAssertEqual(alpha(140, 240), 0, "Nothing is drawn away from the line")
+    }
+}
+
+extension GlideTypingTests {
+    func testHostResetInvalidatesWholeWordDeletionEvenWithTheSameSuffix() throws {
+        let (keyboard, surface, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        try glide("hello", on: surface)
+        XCTAssertNotNil(keyboard.activeGlideCommit)
+        keyboard.resetComposition()
+        XCTAssertNil(keyboard.activeGlideCommit)
+        XCTAssertFalse(keyboard.deleteGlideWord())
+        XCTAssertEqual(text.text, "Hello ")
+    }
+}
+
+extension GlideTypingTests {
+    func testPendingGlideKeepsBulkDeletesInsideComposition() throws {
+        let (keyboard, surface, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        let input = try XCTUnwrap(ChineseInputSession.bundled())
+        keyboard.switchSession(to: input)
+        keyboard.layoutIfNeeded()
+        text.text = "tea"
+        text.selectedRange = NSRange(location: 3, length: 0)
+        for action in [ { surface.onDeleteLine?(); return () }, { keyboard.deleteWordBackward() }, {
+            surface.onGestureChange?(.deleteSteps)
+            surface.onDeleteStep?(-3)
+            surface.onGestureChange?(nil)
+        } ] {
+            try glide("nihao", on: surface)
+            XCTAssertTrue(input.hasPendingGlide)
+            action()
+            XCTAssertFalse(input.hasPendingGlide)
+            XCTAssertEqual(text.text, "tea")
+        }
+    }
+
+    func testWordDeleteRespectsSelectionAndMissingGlideAnchor() throws {
+        let (keyboard, _, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        text.text = "breakfast tea"
+        text.selectedRange = NSRange(location: 10, length: 3)
+        keyboard.deleteWordBackward()
+        XCTAssertEqual(text.text, "breakfast ")
+        keyboard.glideCommit = GlideCommit(inserted: "breakfast ", alternatives: [])
+        keyboard.learningContextProvider = { nil }
+        XCTAssertFalse(keyboard.deleteGlideWord())
+        XCTAssertEqual(text.text, "breakfast ")
+    }
+
+    func testSwipeDeletesAndRestoresOnePinyinGlide() async throws {
+        let (keyboard, surface, text, window) = try fixture()
+        defer { keyboard.stopInteractions(); window.isHidden = true }
+        let input = try XCTUnwrap(ChineseInputSession.bundled())
+        keyboard.switchSession(to: input)
+        keyboard.layoutIfNeeded()
+        text.text = "tea"
+        text.selectedRange = NSRange(location: 3, length: 0)
+        try glide("nihao", on: surface)
+        for _ in 0..<200 where input.raw.isEmpty || !input.candidatesAreCurrent {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(input.raw, "nihao")
+        surface.onGestureChange?(.deleteSteps)
+        surface.onDeleteStep?(-4)
+        XCTAssertEqual(text.text, "tea")
+        XCTAssertEqual(keyboard.deleteStepsTaken, [.keys("nihao")])
+        surface.onDeleteStep?(1)
+        XCTAssertEqual(input.raw, "nihao")
+        surface.onGestureChange?(nil)
     }
 }

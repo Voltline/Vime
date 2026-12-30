@@ -81,6 +81,7 @@
 				Resources/CorrectionReadings.bin,
 				Resources/DictionarySource.json,
 				Resources/EnglishGlideLexicon.txt,
+				Resources/PinyinGlideLexicon.txt,
 				Resources/JapaneseLexicon.tsv,
 				Resources/JapaneseMisreadings.tsv,
 				Resources/KatakanaEnglish.tsv,
@@ -88,13 +89,13 @@
 				Resources/PinyinKanjiLookup.bin,
 				Resources/PinyinKanjiLookupSource.json,
 				Resources/RimeData.bundle,
-				Resources/TinyChineseV2KVBatchV4FP32KVINT8.mlmodelc,
+				Resources/TinyChineseV3KVBatchV5FP32KVINT8.mlmodelc,
 				Resources/TinyJapaneseV6KVBatchV4FP32KVINT8.mlmodelc,
 				Resources/VimeChineseTokenizerV1.model,
 				Resources/VimeJapaneseKanaIndexV6.json,
 				Resources/VimeJapaneseTokenizerV6.model,
 				Resources/VimeLMManifestJaKVBatchV4-fp32kv.json,
-				Resources/VimeLMManifestZhV2KVBatchV4-fp32kv.json,
+				Resources/VimeLMManifestZhV3KVBatchV5-fp32kv.json,
 			);
 			target = B2ED4C073071EF7600C73DB0 /* Vime */;
 		};
@@ -111,13 +112,14 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Resources/EnglishGlideLexicon.txt,
-				Resources/TinyChineseV2KVBatchV4FP32KVINT8.mlmodelc,
+				Resources/PinyinGlideLexicon.txt,
+				Resources/TinyChineseV3KVBatchV5FP32KVINT8.mlmodelc,
 				Resources/TinyJapaneseV6KVBatchV4FP32KVINT8.mlmodelc,
 				Resources/VimeChineseTokenizerV1.model,
 				Resources/VimeJapaneseKanaIndexV6.json,
 				Resources/VimeJapaneseTokenizerV6.model,
 				Resources/VimeLMManifestJaKVBatchV4-fp32kv.json,
-				Resources/VimeLMManifestZhV2KVBatchV4-fp32kv.json,
+				Resources/VimeLMManifestZhV3KVBatchV5-fp32kv.json,
 			);
 			target = D10000000000000000000004 /* VimeKeyboardTests */;
 		};
@@ -611,7 +613,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7;
+				MARKETING_VERSION = 1.8;
 				PRODUCT_BUNDLE_IDENTIFIER = com.Voltline.Vime;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -648,7 +650,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7;
+				MARKETING_VERSION = 1.8;
 				PRODUCT_BUNDLE_IDENTIFIER = com.Voltline.Vime;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -675,7 +677,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.7;
+				MARKETING_VERSION = 1.8;
 				PRODUCT_BUNDLE_IDENTIFIER = com.Voltline.Vime.Keyboard;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -701,7 +703,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.7;
+				MARKETING_VERSION = 1.8;
 				PRODUCT_BUNDLE_IDENTIFIER = com.Voltline.Vime.Keyboard;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -838,7 +840,7 @@
 			repositoryURL = "https://github.com/Voltline/Vime-Engine.git";
 			requirement = {
 				kind = revision;
-				revision = da8453e531e8dd5b8d266e9d9c2f702edc10e3e5;
+				revision = df018d16fc7a1873afcd919af2f3a73160d641f9;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

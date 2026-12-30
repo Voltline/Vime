@@ -59,12 +59,12 @@ final class ChineseSentenceCorrectionTests: XCTestCase {
             let calls: Int
         }
         let bundle = Bundle(for: Self.self)
-        let url = try XCTUnwrap(bundle.url(forResource: "KVBatchV4Fixture-fp32kv-score", withExtension: "jsonl"))
+        let url = try XCTUnwrap(bundle.url(forResource: "KVBatchV5Fixture-fp32kv-score", withExtension: "jsonl"))
         let cases = try String(contentsOf: url, encoding: .utf8).split(separator: "\n")
             .map { try JSONDecoder().decode(Case.self, from: Data($0.utf8)) }
         XCTAssertEqual(cases.count, 8)
         // A fresh package, to see which functions load.
-        let chinese = try ChineseLanguageModel(bundle: bundle, version: .v2)
+        let chinese = try ChineseLanguageModel(bundle: bundle, version: .v3)
         let model = chinese.batch
         XCTAssertEqual(model.maximumBatch, 16)
         for item in cases {

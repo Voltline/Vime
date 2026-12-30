@@ -6,11 +6,11 @@ extension KeyboardView {
     static let doubleSpaceInterval: TimeInterval = 0.6
 
     func space(at now: TimeInterval = Date.timeIntervalSinceReferenceDate) {
-        let quick = now - lastSpaceTap < Self.doubleSpaceInterval
+        let quick = lastSpaceTap != 0 && now >= lastSpaceTap && now - lastSpaceTap < Self.doubleSpaceInterval
         lastSpaceTap = now
         if glideCommit != nil, consumeSpaceAfterGlide() { return }
         if quick, appliedPreferences?.doubleSpacePeriod == true, session.inputTraits.isEnglish, !session.isComposing,
-           let context = leftContextProvider?(), context.hasSuffix(" "),
+           let context = editableWordContext(), context.hasSuffix(" "),
            // A closing quote or bracket may follow the word: (hello) → (hello).
            let word = context.dropLast().last(where: { !"\"')]}”’»".contains($0) }), word.isLetter || word.isNumber,
            context.dropLast().last.map({ !$0.isWhitespace }) == true {
@@ -29,11 +29,24 @@ extension KeyboardView {
         announceConversion()
     }
 
+    /// Fixed-count deletions are valid only at a collapsed caret at a word boundary.
+    private func editableWordContext() -> String? {
+        if let provider = learningContextProvider {
+            guard let anchor = provider(), !anchor.hasSelection else { return nil }
+            if let next = anchor.after?.first, next.isLetter || next.isNumber || next == "'" || next == "’" {
+                return nil
+            }
+            return anchor.before
+        }
+        guard selectedTextProvider?()?.isEmpty != false else { return nil }
+        return leftContextProvider?()
+    }
+
     /// The English word before the caret and its fixed spelling, when
     /// Space should fix it.
     private func pendingContractionFix() -> (typed: String, fixed: String)? {
         guard appliedPreferences?.englishContractions == true, session.inputTraits.isEnglish, !session.isComposing,
-              latinField == nil, autocorrectionType != .no, let context = leftContextProvider?() else { return nil }
+              latinField == nil, autocorrectionType != .no, let context = editableWordContext() else { return nil }
         let word = String(context.reversed().prefix(while: \.isLetter).reversed())
         guard !word.isEmpty, word.allSatisfy(\.isASCII), word != contractionKept else { return nil }
         // Part of a longer token (an address, a path, a name with digits) stays as typed.
@@ -46,7 +59,7 @@ extension KeyboardView {
     /// A delete right after Space fixed a word puts the typed word back,
     /// without the space. False when there is nothing to undo.
     func undoContractionFix() -> Bool {
-        guard let fix = contractionFix, let context = leftContextProvider?(), context.hasSuffix(fix.fixed + " ") else {
+        guard let fix = contractionFix, let context = editableWordContext(), context.hasSuffix(fix.fixed + " ") else {
             contractionFix = nil; return false
         }
         apply(Array(repeating: .deleteBackward, count: fix.fixed.count + 1) + [.insert(fix.typed)])
@@ -108,17 +121,32 @@ extension KeyboardView {
         let replacements = enabled ? systemTextReplacements : []
         let contacts = enabled ? systemContactNames : []
         JapaneseSystemShortcuts.update(replacements)
+        Self.pendingLexiconUpdate?.cancel()
+        if !enabled {
+            // Withdraw Chinese shortcuts before refreshing the visible menu.
+            // The serial update below also follows any already-running build.
+            ChineseSystemLexicon.update(replacements: [], contacts: [])
+        }
         refresh()
         // Spelling contact names in pinyin takes a system transform per name:
         // 500 names cost about 180 ms, which on the main thread held up the
         // first keys of every new keyboard process. A serial queue keeps the
         // last update the one that stays.
-        Self.systemLexiconQueue.async { [weak self] in
+        let update = DispatchWorkItem {
             ChineseSystemLexicon.update(replacements: replacements, contacts: contacts)
-            DispatchQueue.main.async { MainActor.assumeIsolated { self?.refresh() } }
         }
+        Self.pendingLexiconUpdate = update
+        update.notify(queue: .main) { [weak self, weak update] in
+            MainActor.assumeIsolated {
+                guard let update, Self.pendingLexiconUpdate === update else { return }
+                Self.pendingLexiconUpdate = nil
+                self?.refresh()
+            }
+        }
+        Self.systemLexiconQueue.async(execute: update)
     }
 
+    private static var pendingLexiconUpdate: DispatchWorkItem?
     static let systemLexiconQueue = DispatchQueue(label: "com.Voltline.Vime.systemLexicon", qos: .userInitiated)
 
     /// The space a suggested or glided word takes, given the character after
@@ -152,7 +180,7 @@ extension KeyboardView {
         guard !word.isEmpty else { return [] }
         var titles: [String] = []
         if preferences.textReplacements {
-            titles += systemTextReplacements.filter { $0.shortcut.caseInsensitiveCompare(word) == .orderedSame }.map(\.phrase)
+            titles += replacementPhrases[word.folding(options: .caseInsensitive, locale: nil)] ?? []
         }
         // An address or user name takes no spelling or emoji suggestions; a
         // text replacement (an address for its shortcut) still comes.

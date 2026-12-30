@@ -102,7 +102,7 @@ extension KeyboardView {
             rail.layoutIfNeeded()
         }
         updateTouchBounds(metrics: metrics)
-        if let key = rows.flatMap({ $0 }).first(where: { $0.0.repeats })?.0 {
+        if let key = rows.flatMap({ $0 }).first(where: { $0.0.isDelete })?.0 {
             // The track covers the key and reaches one key height above it,
             // into the toolbar when the key sits on the top row.
             let top = max(4 * scale, key.frame.minY - metrics.keyHeight - 8 * scale)
@@ -600,6 +600,7 @@ extension KeyboardView {
     /// pad that changes with the language (kana, nine-key, Korean) on its
     /// own; the caller rebuilds once after.
     func applyLanguageToggle() {
+        invalidateEditingContext(keepingPairs: true)
         let edits = session.toggleEnglish()
         rebuildingKeys = true
         apply(edits)
@@ -686,6 +687,7 @@ extension KeyboardView {
         }
         item.0.accessibilityIdentifier = "vime.key.delete"
         item.0.repeats = true
+        item.0.isDelete = true
         item.0.canRepeat = { [weak self] in self?.hasDeletableContent ?? false }
         item.0.repeatFeedback = { [weak self] in self?.playFeedback(.repeatDelete) }
         item.0.wordRepeatAction = { [weak self] in self?.deleteWordBackward() }
@@ -695,10 +697,20 @@ extension KeyboardView {
     func deleteWordBackward() {
         guard hasDeletableContent else { return }
         kanaToggle = nil
+        if (session as? ChineseInputSession)?.hasPendingGlide == true {
+            apply(session.perform(.backspace))
+            return
+        }
         if session.isComposing {
             var edits = session.perform(.backspace)
             if session.isComposing { edits += session.perform(.backspace) }
             apply(edits)
+            return
+        }
+        // One host backspace consumes the entire selection. Counting a
+        // word from the left context would then delete unrelated text.
+        if selectedTextProvider?()?.isEmpty == false || learningContextProvider?()?.hasSelection == true {
+            apply(session.perform(.backspace))
             return
         }
         let before = session.leftContextProvider?() ?? ""
@@ -731,45 +743,81 @@ extension KeyboardView {
                 guard hasDeletableContent else { break }
                 kanaToggle = nil
                 if let keys = deleteStepsKeys {
-                    guard !keys.isEmpty else { break }
+                    if (session as? ChineseInputSession)?.hasPendingGlide == true {
+                        // Cancel a pending gesture, never a character in the host.
+                        apply(session.perform(.backspace))
+                        continue
+                    }
+                    guard !keys.isEmpty, session.isComposing else { break }
                     let edits = session.perform(.backspace)
                     let after = session.raw
-                    // Japanese and Korean show the backspace at once; Chinese
-                    // applies it later (raw lags behind several quick steps),
-                    // so its last key is the one taken.
                     let taken: String
-                    if session is ChineseInputSession {
-                        taken = String(keys.last!)
-                    } else if after.count < keys.count, keys.hasPrefix(after) {
+                    if after.count < keys.count, keys.hasPrefix(after) {
+                        // A decoded glide can disappear in a single backspace.
                         taken = String(keys.dropFirst(after.count))
+                        deleteStepsKeys = after
+                    } else if session is ChineseInputSession, after.count < keys.count {
+                        // With a middle caret the removed key is not the last.
+                        let head = keys.commonPrefix(with: after).count
+                        let tail = after.count - head
+                        guard keys.hasSuffix(after.suffix(tail)) else { apply(edits); break }
+                        taken = String(keys.dropFirst(head).dropLast(tail))
+                        deleteStepsKeys = after
+                    } else if session is ChineseInputSession, !session.candidatesAreCurrent {
+                        // Rime queues ordinary end-of-input backspaces.
+                        taken = String(keys.suffix(1))
+                        deleteStepsKeys = String(keys.dropLast())
+                    } else if session is ChineseInputSession {
+                        apply(edits)
+                        break
                     } else {
                         taken = ""
                     }
-                    deleteStepsKeys = String(keys.dropLast(taken.count))
                     deleteStepsTaken.append(.keys(taken))
                     apply(edits)
                 } else {
-                    // Only what the host shows can be given back.
-                    guard let last = session.leftContextProvider?()?.last else { break }
-                    deleteStepsTaken.append(.text(String(last)))
-                    session.noteDeletedBackward(count: 1)
+                    // Backspace takes the whole selection before any prefix.
+                    // A delayed proxy can repeat the same selection.
+                    let removed: String
+                    if let selection = selectedTextProvider?(), !selection.isEmpty {
+                        guard deleteStepsTaken.isEmpty else { break }
+                        removed = selection
+                    } else {
+                        guard let last = session.leftContextProvider?()?.last else { break }
+                        removed = String(last)
+                    }
+                    deleteStepsTaken.append(.text(removed))
+                    session.noteDeletedBackward(count: removed.count)
                     apply([.deleteBackward])
                 }
                 playFeedback(.repeatDelete)
             }
         } else {
             for _ in 0 ..< count {
+                if deleteStepsKeys == nil, selectedTextProvider?()?.isEmpty == false { break }
                 guard let item = deleteStepsTaken.popLast() else { break }
                 switch item {
                 case .keys(let keys):
                     if !keys.isEmpty { apply(session.perform(.type(keys))) }
-                    deleteStepsKeys?.append(contentsOf: keys)
-                case .text(let text): apply(session.perform(.literal(text)))
+                    if let remaining = deleteStepsKeys, session.raw.count == remaining.count + keys.count {
+                        deleteStepsKeys = session.raw
+                    } else {
+                        deleteStepsKeys?.append(contentsOf: keys)
+                    }
+                case .text(let text): apply(session.perform(.literal(restorable(text))))
                 }
                 playFeedback(.cursorTick)
             }
         }
         deletePrompt.stepsCaption = deleteStepsHint
+    }
+
+    /// Text the stepwise swipe gives back. A field whose return key sends
+    /// (or searches, goes…) takes a line feed as that key, so a restored line
+    /// break goes in as a carriage return, as holding Send does.
+    func restorable(_ text: String) -> String {
+        guard returnKeyType != .default, text.contains(where: \.isNewline) else { return text }
+        return String(text.map { $0.isNewline ? "\r" : $0 })
     }
 
     /// The text the stepwise swipe has taken so far, as the document read it.
@@ -783,7 +831,11 @@ extension KeyboardView {
     }
 
     var hasDeletableContent: Bool {
-        session.isComposing || (deletionAvailabilityProvider?() ?? true)
+        hasCompositionToDelete || (deletionAvailabilityProvider?() ?? true)
+    }
+
+    var hasCompositionToDelete: Bool {
+        session.isComposing || (session as? ChineseInputSession)?.hasPendingGlide == true
     }
 
     static let bracketPairs: [String: String] = [
@@ -887,6 +939,8 @@ extension KeyboardView {
         guard padPlan != nil || shuangpinActive == nil else { return }
         let lowercase = padPlan != nil || session.inputTraits.isEnglish
         let upper = !lowercase || (shifted && shiftTypesCapitals)
+        guard displayedUppercase != upper else { return }
+        displayedUppercase = upper
         for key in letterKeys {
             guard let id = key.accessibilityIdentifier, id.hasPrefix("vime.key.") else { continue }
             let letter = String(id.dropFirst("vime.key.".count))

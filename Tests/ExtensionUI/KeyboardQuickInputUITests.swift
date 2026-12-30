@@ -100,6 +100,7 @@ final class KeyboardQuickInputUITests: XCTestCase {
             if previous != enabled {
                 toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
                 if enabled { app.alerts.firstMatch.buttons["了解并开启"].tap() }
+                else { app.buttons["关闭并删除"].tap() }
             }
             return previous
         }
@@ -186,14 +187,14 @@ final class KeyboardQuickInputUITests: XCTestCase {
         let toggle = app.switches["vime.settings.clipboard.enabled"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 3))
         let originallyEnabled = toggle.value as? String == "1"
+        try XCTSkipIf(originallyEnabled, "The consent test requires an empty, opted-out fixture")
         defer {
             if app.alerts.firstMatch.exists { app.alerts.firstMatch.buttons["取消"].tap() }
             if toggle.exists, (toggle.value as? String == "1") != originallyEnabled {
                 toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
-                if originallyEnabled { app.alerts.firstMatch.buttons["了解并开启"].tap() }
+                app.buttons["关闭并删除"].tap()
             }
         }
-        if originallyEnabled { toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap() }
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         let alert = app.alerts["开启自动读取剪贴板？"]
         XCTAssertTrue(alert.waitForExistence(timeout: 3))

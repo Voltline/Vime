@@ -68,7 +68,12 @@ struct KeyboardSettingsView: View {
         .navigationTitle("设置")
         .onAppear { reload() }
         .onChange(of: scenePhase) { _, phase in if phase == .active { reload() } }
-        .task(id: refresh) { if !fixed { counts = await KeyboardSettingsCounts.load() } }
+        .task(id: refresh) {
+            guard !fixed else { return }
+            let next = await KeyboardSettingsCounts.load()
+            guard !Task.isCancelled else { return }
+            counts = next
+        }
         .task {
             // The keyboard may first report while this page is open.
             while !fixed && !Task.isCancelled && summary.status?.fullAccess != true {
@@ -153,24 +158,26 @@ nonisolated struct KeyboardSettingsCounts: Equatable, Sendable {
     var dictionary: Int?
     var learned: Int?
 
+    static func total(_ sources: Int?...) -> Int? {
+        let available = sources.compactMap { $0 }
+        return available.isEmpty ? nil : available.reduce(0, +)
+    }
+
     static func load() async -> Self {
         await Task.detached(priority: .userInitiated) {
-            let added = (try? JapaneseUserDictionaryStore().entries().count)
-                .map { $0 + ((try? ChineseUserDictionaryStore().entries().count) ?? 0) }
-            // Every language's learned words, the same sources as the per-language pages.
-            let japanese = CandidatePreferenceMemory.sharedDirectory.map {
-                CandidatePreferenceMemory(directory: $0).learnedConversionCount
-            }
+            let japaneseAdded = try? JapaneseUserDictionaryStore().entries().count
+            let chineseAdded = try? ChineseUserDictionaryStore().entries().count
+            let requests = KeyboardPreferences().learningResetRequests
+            let japanese = JapaneseWordLibraryPage.learnedCount(requests: requests)
             // Rime keeps learned and imported words together; an imported one
             // that was never chosen counts with the added words.
             let store = ChineseLearnedWords.shared()
-            let words = try? store.words(resetPending: store.isResetPending(KeyboardPreferences().learningResetRequests))
+            let words = try? store.words(resetPending: store.isResetPending(requests))
             let chinese = words.map { $0.count { $0.wasLearned } }
             let imported = words.map { $0.count { !$0.wasLearned } }
             let korean = KoreanPersonalLearningStore.shared.allWords().count
-            let learned = japanese == nil && chinese == nil ? nil : (japanese ?? 0) + (chinese ?? 0) + korean
-            let dictionary = added == nil && imported == nil ? nil : (added ?? 0) + (imported ?? 0)
-            return Self(dictionary: dictionary, learned: learned)
+            return Self(dictionary: total(japaneseAdded, chineseAdded, imported),
+                        learned: total(japanese, chinese, korean))
         }.value
     }
 }
@@ -341,8 +348,9 @@ private struct SettingsQuickToggles: View {
     @AppStorage private var sound: Bool
     @AppStorage private var clipboard: Bool
     @State private var confirmingClipboard = false
-    /// Turning reading off deletes pinned entries too; with some, ask first.
-    @State private var pinnedToDelete = 0
+    @State private var confirmingDisable = false
+    @State private var clearingClipboard = false
+    @State private var clearFailed = false
     let onChange: () -> Void
 
     init(onChange: @escaping () -> Void) {
@@ -362,17 +370,12 @@ private struct SettingsQuickToggles: View {
                 Divider().padding(.leading, 52)
                 toggle("按键声音", "需要允许完全访问", symbol: "speaker.wave.2", isOn: $sound, id: "vime.settings.quick.sound")
                 Divider().padding(.leading, 52)
-                // Same consent as the clipboard page: confirm before reading,
-                // and turning it off deletes the history, pinned entries
-                // included, so with any pinned it asks first.
+                // A cached or failed pin count cannot authorize deleting history.
                 toggle("自动读取剪贴板", "复制的文字出现在候选栏", symbol: "doc.on.clipboard",
                        isOn: Binding(get: { clipboard }, set: { value in
-                           if value { confirmingClipboard = true; return }
-                           Task {
-                               let pinned = (try? await ClipboardHistoryStore().entries().filter(\.isPinned).count) ?? 0
-                               if pinned > 0 { pinnedToDelete = pinned } else { turnClipboardOff() }
-                           }
+                           if value { confirmingClipboard = true } else { confirmingDisable = true }
                        }), id: "vime.settings.quick.clipboard")
+                    .disabled(clearingClipboard)
             }
         }
         .onChange(of: suggestions) { onChange() }
@@ -384,17 +387,26 @@ private struct SettingsQuickToggles: View {
         } message: {
             Text("键盘显示时会读取你复制的文本，可能包含敏感信息。最近 24 小时的记录和你固定的条目仅保存在本机，不上传；你可以清空历史，关闭功能也会删除全部记录。iOS 仍会单独请求粘贴权限。")
         }
-        .confirmationDialog("关闭后将删除全部剪贴板记录", isPresented: Binding(get: { pinnedToDelete > 0 }, set: { if !$0 { pinnedToDelete = 0 } }),
+        .confirmationDialog("关闭后将删除全部剪贴板记录", isPresented: $confirmingDisable,
                             titleVisibility: .visible) {
             Button("关闭并删除", role: .destructive) { turnClipboardOff() }
         } message: {
-            Text("包括 \(pinnedToDelete) 条固定的条目。")
+            Text("固定的条目也会删除。")
+        }
+        .alert("清空失败，请稍后重试", isPresented: $clearFailed) {
+            Button("取消", role: .cancel) {}
+            Button("重试") { turnClipboardOff() }
         }
     }
 
     private func turnClipboardOff() {
         clipboard = false
-        Task { try? await ClipboardHistoryStore().clear(includingReadState: true) }
+        clearingClipboard = true
+        Task {
+            defer { clearingClipboard = false }
+            do { try await ClipboardHistoryStore().clear(includingReadState: true) }
+            catch { clearFailed = true }
+        }
     }
 
     private func toggle(_ title: LocalizedStringResource, _ subtitle: LocalizedStringResource, symbol: String,
@@ -614,10 +626,12 @@ struct KeyboardInputSettingsView: View {
                 } header: { LanguageHeader(glyph: "한", title: "韩语") }
             }
             Section {
+                Toggle(isOn: $glideTyping) { Text("滑行输入"); Text("英文和中文全拼可划过字母输入，字母键横划不再移动光标") }
+                    .accessibilityIdentifier("vime.settings.glideTyping")
+            }
+            Section {
                 Toggle(isOn: $englishCompletion) { Text("单词补全"); Text("点按候选替换当前单词") }
                     .accessibilityIdentifier("vime.settings.englishCompletion")
-                Toggle(isOn: $glideTyping) { Text("滑行输入"); Text("划过字母输入单词，字母键横划不再移动光标") }
-                    .accessibilityIdentifier("vime.settings.glideTyping")
                 Toggle(isOn: $autoCapitalize) { Text("自动大写"); Text("按输入框的要求在句首或词首大写") }
                     .accessibilityIdentifier("vime.settings.autoCapitalize")
                 Toggle(isOn: $doubleSpacePeriod) { Text("连按两下空格输入句号"); Text("在单词后输入句号和空格") }
@@ -886,18 +900,28 @@ private struct AppHapticScale: UIViewRepresentable {
 
 struct KeyboardDataPrivacyView: View {
     @State private var confirmLearningReset = false
+    @State private var resetting = false
+    @State private var resetFailed = false
+    @AppStorage private var chineseCompleted: String
     @AppStorage private var resetRequest: String
     @AppStorage private var resetCompleted: String
     init() {
         let store = KeyboardPreferences().store
+        _chineseCompleted = AppStorage(wrappedValue: "", "vime.learningReset.completed.rime.Rime", store: store)
         _resetRequest = AppStorage(wrappedValue: "", "vime.learningReset.request", store: store)
         _resetCompleted = AppStorage(wrappedValue: "", "vime.learningReset.completed", store: store)
     }
-    private var learningResetMessage: String {
-        if resetRequest.isEmpty { return String(localized: "清空后将重新学习输入习惯，导入的词也会清空。你添加的词、剪贴板历史和皮肤会保留。") }
-        if resetRequest != resetCompleted { return String(localized: "清空请求已保存，下次打开键盘时执行；完成前可再次打开键盘重试。") }
-        return String(localized: "上次清空已完成。键盘会重新学习输入习惯；你添加的词、剪贴板历史和皮肤保留。")
+    static func resetMessage(request: String, japanese: String, chinese: String) -> String {
+        if request.isEmpty { return String(localized: "清空后将重新学习输入习惯，导入的词也会清空。你添加的词、剪贴板历史和皮肤会保留。") }
+        // Japanese and Chinese acknowledge the same request independently.
+        switch (japanese == request, chinese == request) {
+        case (true, false): return String(localized: "请打开中文键盘完成清空。")
+        case (false, true): return String(localized: "请打开日语键盘完成清空。")
+        case (false, false): return String(localized: "清空请求已保存，中文和日语键盘会在各自下次打开时执行。")
+        case (true, true): return String(localized: "上次清空已完成。键盘会重新学习输入习惯；你添加的词、剪贴板历史和皮肤保留。")
+        }
     }
+
     var body: some View {
         AppSettingsPage {
             AppSettingsActionGroup {
@@ -912,9 +936,10 @@ struct KeyboardDataPrivacyView: View {
                 AppSettingsActionGroup {
                     Button { confirmLearningReset = true } label: {
                         AppSettingsActionRow(title: "清空全部学习记录", subtitle: "重置所有语言的词语偏好与转换学习", symbol: "arrow.counterclockwise")
-                    }.accessibilityIdentifier("vime.privacy.resetLearning")
+                    }.disabled(resetting)
+                    .accessibilityIdentifier("vime.privacy.resetLearning")
                 }
-                Text(learningResetMessage)
+                Text(Self.resetMessage(request: resetRequest, japanese: resetCompleted, chinese: chineseCompleted))
                     .font(.footnote).foregroundStyle(.secondary)
             }
 
@@ -942,7 +967,7 @@ struct KeyboardDataPrivacyView: View {
                         Text("确认的词语、读音和使用情况用于本地学习，帮助调整候选。关闭智能排序或下一词联想会保留已有学习数据。")
                     }
                     AppInformationSection("存储与备份") {
-                        Text("App 与键盘在本机共享设置、皮肤、字体、词库和学习文件。系统备份可能包含这些数据，恢复备份时也可能恢复。剪贴板历史仅保留最近 24 小时，并排除在备份之外。")
+                        Text("App 与键盘在本机共享设置、皮肤、字体、词库和学习文件。系统备份可能包含这些数据，恢复备份时也可能恢复。普通剪贴板记录保留 24 小时，固定的条目不会过期。两者均不备份。")
                     }
                     AppInformationSection("管理与删除") {
                         Text("自定义皮肤可在“定制”页编辑、导出和删除，自定义字体也可在那里删除。每种语言的词可在“设置 › 词库”中分别清空；删除你添加的词不会同时删除已有学习记录。")
@@ -955,9 +980,29 @@ struct KeyboardDataPrivacyView: View {
             .font(.subheadline)
         }
         .navigationTitle("学习与隐私").navigationBarTitleDisplayMode(.inline)
+        .alert("清空未完成", isPresented: $resetFailed) {
+            Button("好", role: .cancel) {}
+        } message: {
+            Text("部分记录可能已删除，请稍后重试。")
+        }
         .confirmationDialog("清空全部学习记录？", isPresented: $confirmLearningReset, titleVisibility: .visible) {
             Button("清空全部学习记录", role: .destructive) {
-                ChineseLearnedWords.shared().discardPending(); KoreanPersonalLearningStore.shared.reset(); KeyboardPreferences().learningResetRequests.request()
+                resetting = true
+                Task {
+                    let cleared = await Task.detached(priority: .userInitiated) {
+                        let chinese = ChineseLearnedWords.shared()
+                        chinese.discardPending()
+                        // Inspect only the waiting batches, without copying the active database.
+                        guard (try? chinese.words(resetPending: true).isEmpty) == true else { return false }
+                        let korean = KoreanPersonalLearningStore.shared
+                        korean.clearAllAndPersist()
+                        guard korean.allWords().isEmpty else { return false }
+                        KeyboardPreferences().learningResetRequests.request()
+                        return true
+                    }.value
+                    resetting = false
+                    resetFailed = !cleared
+                }
             }
             Button("取消", role: .cancel) {}
         } message: {

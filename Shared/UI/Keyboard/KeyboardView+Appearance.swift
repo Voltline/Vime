@@ -89,6 +89,8 @@ extension KeyboardView {
     }
 
     func applyTheme() {
+        displayedSyllables = nil
+        displayedToolbar = nil
         // Font choices bump the skin revision, which brings the keyboard here.
         KeyboardCustomFonts.shared.sync()
         KeyboardPalette.theme = preferences.theme

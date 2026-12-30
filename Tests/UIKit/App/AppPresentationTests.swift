@@ -165,7 +165,7 @@ final class AppPresentationTests: XCTestCase {
         let resources = Bundle.keyboardResources
         XCTAssertEqual(resources.bundleURL.lastPathComponent, "VimeKeyboard.appex")
         for (name, ext) in [(AzooKeyResources.bundleName, "bundle"), ("RimeData", "bundle"),
-                            ("KoreanLexicon", "bin"), ("EnglishGlideLexicon", "txt")] {
+                            ("KoreanLexicon", "bin"), ("EnglishGlideLexicon", "txt"), ("PinyinGlideLexicon", "txt")] {
             XCTAssertNotNil(resources.url(forResource: name, withExtension: ext), name)
             XCTAssertNil(Bundle.main.url(forResource: name, withExtension: ext), name)
         }
@@ -553,5 +553,205 @@ final class AppPresentationTests: XCTestCase {
             let attachment = XCTAttachment(image: image)
             attachment.name = name; attachment.lifetime = .keepAlways; add(attachment)
         }
+    }
+}
+
+extension AppPresentationTests {
+    func testLongSkinNamesSurviveReopeningAndDuplicateLookup() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = Vime.KeyboardSkinStore(directory: directory)
+        var last = Vime.KeyboardSkinDocument()
+        for i in 1...30 {
+            var skin = Vime.KeyboardSkinDocument()
+            skin.name = String(repeating: "👨‍👩‍👧‍👦", count: 58) + String(i)
+            skin.palette.key = String(format: "#%06x", i)
+            try store.save(skin)
+            last = skin
+        }
+        let reopened = Vime.KeyboardSkinStore(directory: directory)
+        XCTAssertEqual(reopened.summaries().count, 30)
+        let hash = try XCTUnwrap(last.contentHash)
+        XCTAssertEqual(Vime.KeyboardSkinStore.skin(matching: hash, in: directory)?.id, last.id)
+        XCTAssertThrowsError(try reopened.save(Vime.KeyboardSkinDocument()))
+    }
+
+    func testUnreadableSkinIndexIsNeverReplacedWithAnEmptyList() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = Vime.KeyboardSkinStore(directory: directory)
+        let saved = Vime.KeyboardSkinDocument()
+        try store.save(saved)
+        let index = directory.appendingPathComponent("index.json")
+        let broken = Data("incomplete".utf8)
+        try broken.write(to: index)
+        XCTAssertThrowsError(try store.save(Vime.KeyboardSkinDocument()))
+        XCTAssertThrowsError(try store.remove(saved.id))
+        XCTAssertEqual(try Data(contentsOf: index), broken)
+        XCTAssertEqual(try store.load(saved.id).id, saved.id)
+    }
+}
+
+extension AppPresentationTests {
+    func testCustomKeyboardDuplicateSuffixSurvivesNormalization() throws {
+        let long = String(repeating: "春", count: VimeCore.KeyboardCustomKeyboard.maximumNameLength)
+        var keyboards = [VimeCore.KeyboardCustomKeyboard.blank(name: long)]
+        for number in 2...4 {
+            let next = Vime.KeyboardCustomKeyboardsView.uniqueName(long, among: keyboards)
+            let stored = try XCTUnwrap(VimeCore.KeyboardCustomKeyboard.blank(name: next).normalized)
+            XCTAssertEqual(stored.name, next)
+            XCTAssertTrue(stored.name.hasSuffix(" \(number)"))
+            keyboards.append(stored)
+        }
+    }
+
+    func testSharedFileNameKeepsWholeCharactersWithinByteLimit() throws {
+        let cluster = "a" + String(repeating: "\u{301}", count: 10)
+        let original = String(repeating: cluster, count: 60)
+        let stem = Vime.KeyboardSkinShareItem.fileName(original)
+        XCTAssertFalse(stem.isEmpty)
+        XCTAssertTrue(original.hasPrefix(stem))
+        XCTAssertLessThanOrEqual(stem.utf8.count, 240)
+        let url = try Vime.KeyboardSkinShareItem(name: original, source: .document(.init())).writeTemporaryFile()
+        defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+        XCTAssertEqual(url.pathExtension, "vimeskin")
+    }
+
+    func testSelfSharedKeyboardUsesRecentExportAndExpiresOldCopies() throws {
+        let item = Vime.KeyboardCustomKeyboardShareItem(keyboard: .blank(name: UUID().uuidString.prefix(12).description))
+        let file = try item.writeTemporaryFile()
+        let parent = file.deletingLastPathComponent()
+        defer { try? FileManager.default.removeItem(at: parent) }
+        let missing = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            .appendingPathComponent(file.lastPathComponent)
+        let located = try XCTUnwrap(Vime.AppRouter.selfSharedSource(missing))
+        XCTAssertEqual(located.resolvingSymlinksInPath(), file.resolvingSymlinksInPath())
+        for url in [file, parent] {
+            try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -3600)], ofItemAtPath: url.path)
+        }
+        XCTAssertNil(Vime.AppRouter.selfSharedSource(missing))
+        let recent = try item.writeTemporaryFile()
+        defer { try? FileManager.default.removeItem(at: recent.deletingLastPathComponent()) }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: parent.path))
+        XCTAssertEqual(try VimeCore.KeyboardCustomKeyboard.readImportFile(recent).name, item.keyboard.name)
+    }
+
+    func testKeyboardImportRetainsOriginalByteBoundary() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        var data = try XCTUnwrap(VimeCore.KeyboardCustomKeyboard.blank().fileData())
+        data.append(Data(repeating: 32, count: 999_999 - data.count))
+        try data.write(to: file)
+        XCTAssertNoThrow(try VimeCore.KeyboardCustomKeyboard.readImportFile(file))
+        data.append(32)
+        try data.write(to: file)
+        XCTAssertThrowsError(try VimeCore.KeyboardCustomKeyboard.readImportFile(file))
+    }
+}
+
+extension AppPresentationTests {
+    func testOversizedKeyboardWaitsForDraftAndUsesKeyboardNotice() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            .appendingPathExtension("vimekeyboard")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try Data(repeating: 32, count: 1_000_000).write(to: file)
+        let router = Vime.AppRouter()
+        router.present(.height)
+        router.openURL(file)
+        router.openURL(file)
+        XCTAssertNil(router.keyboardImportMessage)
+        XCTAssertNil(router.error)
+        router.sheet = nil
+        router.sheetDismissed()
+        XCTAssertNotNil(router.keyboardImportMessage)
+        router.acknowledgeKeyboardImport()
+        XCTAssertNotNil(router.keyboardImportMessage)
+        router.acknowledgeKeyboardImport()
+        XCTAssertNil(router.keyboardImportMessage)
+        XCTAssertNil(router.error)
+    }
+}
+
+extension AppPresentationTests {
+    func testWordEditorRejectsStaleValuesButRetainsOtherChanges() throws {
+        let original = VimeCore.ChineseUserPhrase(pinyin: "cha", text: "茶")
+        let draft = VimeCore.ChineseUserPhrase(id: original.id, pinyin: "lv cha", text: "绿茶")
+        let external = VimeCore.ChineseUserPhrase(id: original.id, pinyin: "hong cha", text: "红茶")
+        let other = VimeCore.ChineseUserPhrase(pinyin: "shui", text: "水")
+        XCTAssertThrowsError(try Vime.WordLibraryEdit.saving(draft, original: original, in: []))
+        XCTAssertThrowsError(try Vime.WordLibraryEdit.saving(draft, original: original, in: [external]))
+        XCTAssertEqual(try Vime.WordLibraryEdit.saving(draft, original: original, in: [original, other]), [draft, other])
+        XCTAssertEqual(try Vime.WordLibraryEdit.saving(other, original: nil, in: [original]), [original, other])
+    }
+
+    func testDeletionCannotRemoveAnEntryEditedElsewhere() throws {
+        let original = VimeCore.JapaneseUserDictionaryEntry(reading: "チャ", surface: "茶")
+        var updated = original
+        updated.kind = .shortcut
+        let other = VimeCore.JapaneseUserDictionaryEntry(reading: "ミズ", surface: "水")
+        XCTAssertThrowsError(try Vime.WordLibraryEdit.removing([original], from: [updated, other]))
+        XCTAssertEqual(try Vime.WordLibraryEdit.removing([original], from: [original, other]), [other])
+    }
+}
+
+extension AppPresentationTests {
+    func testWordCountsRetainEachAvailableLanguage() {
+        XCTAssertEqual(Vime.KeyboardSettingsCounts.total(nil, 8, 2), 10)
+        XCTAssertEqual(Vime.KeyboardSettingsCounts.total(nil, nil, 4), 4)
+        XCTAssertEqual(Vime.KeyboardSettingsCounts.total(0, nil, nil), 0)
+        XCTAssertNil(Vime.KeyboardSettingsCounts.total(nil, nil, nil))
+    }
+
+    func testResetMessagesDistinguishWhichLanguageStillHasWork() {
+        typealias Privacy = Vime.KeyboardDataPrivacyView
+        let messages = [
+            Privacy.resetMessage(request: "", japanese: "", chinese: ""),
+            Privacy.resetMessage(request: "new", japanese: "old", chinese: "old"),
+            Privacy.resetMessage(request: "new", japanese: "new", chinese: "old"),
+            Privacy.resetMessage(request: "new", japanese: "old", chinese: "new"),
+            Privacy.resetMessage(request: "new", japanese: "new", chinese: "new")
+        ]
+        XCTAssertEqual(Set(messages).count, 5)
+    }
+}
+
+extension AppPresentationTests {
+    func testSkinImportRecognizesCaseVariantsOfTheSameFile() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = Vime.KeyboardSkinStore(directory: directory)
+        let router = Vime.AppRouter(store: store)
+        var skin = Vime.KeyboardSkinDocument()
+        skin.id = "ABCDEF00-BBBB-CCCC-DDDD-123456789012"
+        try store.save(skin)
+        var incoming = skin
+        incoming.id = skin.id.lowercased()
+        incoming.name = "Coffee"
+        incoming.style.cornerRadius = 9
+        XCTAssertTrue(router.hasSkin(incoming.id))
+        XCTAssertThrowsError(try store.save(incoming))
+        XCTAssertEqual(try store.load(skin.id), skin)
+        try router.addImported(incoming, keepingBoth: false, select: false)
+        XCTAssertEqual(store.summaries().map(\.id), [skin.id])
+        XCTAssertEqual(try store.load(skin.id).name, incoming.name)
+        try router.addImported(incoming, keepingBoth: true, select: false)
+        XCTAssertEqual(store.summaries().count, 2)
+        try store.remove(incoming.id)
+        XCTAssertEqual(store.summaries().count, 1)
+        XCTAssertNoThrow(try store.load(XCTUnwrap(store.summaries().first).id))
+    }
+
+    func testMissingSkinCanBeImportedAgainDespiteCachedHash() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = Vime.KeyboardSkinStore(directory: directory)
+        let skin = Vime.KeyboardSkinDocument()
+        try store.save(skin)
+        let file = try XCTUnwrap(store.file(skin.id))
+        let hash = try XCTUnwrap(skin.contentHash)
+        try FileManager.default.removeItem(at: file)
+        XCTAssertNil(Vime.KeyboardSkinStore.skin(matching: hash, in: directory))
+        try Data("incomplete".utf8).write(to: file)
+        XCTAssertNil(Vime.KeyboardSkinStore.skin(matching: hash, in: directory))
     }
 }

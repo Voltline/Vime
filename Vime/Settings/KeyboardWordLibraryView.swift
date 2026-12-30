@@ -241,3 +241,29 @@ func readImport(_ result: Result<URL, Error>, limit: Int) throws -> Data {
     let handle = try FileHandle(forReadingFrom: url); defer { try? handle.close() }
     return try handle.read(upToCount: limit + 1) ?? Data()
 }
+
+/// Reject stale edits, but keep changes to other entries made while the editor was open.
+enum WordLibraryEdit {
+    static func saving<T: Identifiable & Equatable>(_ value: T, original: T?, in current: [T]) throws -> [T] {
+        var values = current
+        if let original {
+            guard let index = values.firstIndex(where: { $0.id == value.id }), values[index] == original
+            else { throw conflict }
+            values[index] = value
+        } else {
+            guard !values.contains(where: { $0.id == value.id }) else { throw conflict }
+            values.append(value)
+        }
+        return values
+    }
+
+    static func removing<T: Identifiable & Equatable>(_ removed: [T], from current: [T]) throws -> [T] {
+        let ids = Set(removed.map(\.id))
+        guard current.allSatisfy({ !ids.contains($0.id) || removed.contains($0) }) else { throw conflict }
+        return current.filter { !ids.contains($0.id) }
+    }
+
+    private static var conflict: LearnedWordsError {
+        LearnedWordsError(errorDescription: String(localized: "词条已在其他地方更改，请重新打开词库后再试。"))
+    }
+}

@@ -41,11 +41,31 @@ final class KeyboardFontLibrary {
     }
     private var indexURL: URL { directory.appendingPathComponent("index.json") }
 
-    func entries() -> [KeyboardCustomFontEntry] {
-        guard let data = try? Data(contentsOf: indexURL), data.count < 64 * 1024,
-              let values = try? JSONDecoder().decode([KeyboardCustomFontEntry].self, from: data) else { return [] }
-        return Array(values.filter { UUID(uuidString: $0.id) != nil && fileURL($0) != nil }.prefix(Self.maximumFonts))
+    private static let indexLimit = 64 * 1024
+    // The app imports on a worker and removes on the main thread. Serialize
+    // only index transactions across its library instances, not font parsing.
+    private static let mutationLock = NSLock()
+
+    private func readIndex() throws -> [KeyboardCustomFontEntry] {
+        let handle: FileHandle
+        do { handle = try FileHandle(forReadingFrom: indexURL) }
+        catch CocoaError.fileNoSuchFile, CocoaError.fileReadNoSuchFile { return [] }
+        defer { try? handle.close() }
+        let data = try handle.read(upToCount: Self.indexLimit) ?? Data()
+        guard data.count < Self.indexLimit else { throw CocoaError(.fileReadTooLarge) }
+        let values = try JSONDecoder().decode([KeyboardCustomFontEntry].self, from: data)
+        guard values.count <= Self.maximumFonts, Set(values.compactMap { UUID(uuidString: $0.id) }).count == values.count,
+              values.allSatisfy({ fileURL($0) != nil }) else { throw CocoaError(.fileReadCorruptFile) }
+        return values
     }
+
+    private func writeIndex(_ values: [KeyboardCustomFontEntry]) throws {
+        let data = try JSONEncoder().encode(values)
+        guard data.count < Self.indexLimit else { throw CocoaError(.fileReadTooLarge) }
+        try data.write(to: indexURL, options: .atomic)
+    }
+
+    func entries() -> [KeyboardCustomFontEntry] { (try? readIndex()) ?? [] }
     func entry(_ id: String) -> KeyboardCustomFontEntry? { entries().first { $0.id == id } }
     func fileURL(_ entry: KeyboardCustomFontEntry) -> URL? {
         let ext = (entry.fileName as NSString).pathExtension.lowercased()
@@ -64,37 +84,53 @@ final class KeyboardFontLibrary {
         defaults.set(defaults.integer(forKey: "vime.skinRevision") + 1, forKey: "vime.skinRevision")
     }
 
-    /// Reads the face names first, so a file Core Text cannot open is never kept.
+    /// Publish the copied font only after Core Text has read its face names.
     func importFont(from url: URL) throws -> KeyboardCustomFontEntry {
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
         let ext = url.pathExtension.lowercased()
         guard ["ttf", "otf", "ttc"].contains(ext) else { throw FontError.unsupported }
-        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        let info = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+        guard info.isRegularFile == true, let size = info.fileSize, size > 0 else { throw FontError.unsupported }
         guard size <= Self.maximumFileBytes else { throw FontError.tooLarge }
-        var index = entries()
-        guard index.count < Self.maximumFonts else { throw FontError.full }
-        guard let face = Self.firstFace(at: url) else { throw FontError.unsupported }
+        guard try Self.mutationLock.withLock({ try readIndex().count }) < Self.maximumFonts else { throw FontError.full }
         let id = UUID().uuidString
-        let entry = KeyboardCustomFontEntry(id: id, fileName: id + "." + ext, postScriptName: face.postScriptName,
-                                            displayName: face.displayName, bytes: size)
-        guard let destination = fileURL(entry) else { throw FontError.unsupported }
+        let name = id + "." + ext
+        let destination = directory.appendingPathComponent(name)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: url, to: destination)
-        index.append(entry)
-        do { try JSONEncoder().encode(index).write(to: indexURL, options: .atomic) } catch {
+        do {
+            // Inspect the actual local copy, even when a file provider changed
+            // the original while it was being downloaded.
+            let copy = try destination.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+            guard copy.isRegularFile == true, let bytes = copy.fileSize, bytes > 0 else { throw FontError.unsupported }
+            guard bytes <= Self.maximumFileBytes else { throw FontError.tooLarge }
+            guard let face = Self.firstFace(at: destination) else { throw FontError.unsupported }
+            let entry = KeyboardCustomFontEntry(id: id, fileName: name, postScriptName: face.postScriptName,
+                                                displayName: face.displayName, bytes: bytes)
+            try Self.mutationLock.withLock {
+                var index = try readIndex()
+                guard index.count < Self.maximumFonts else { throw FontError.full }
+                index.append(entry)
+                try writeIndex(index)
+            }
+            return entry
+        } catch {
             try? FileManager.default.removeItem(at: destination)
             throw error
         }
-        return entry
     }
 
     func remove(_ id: String) throws {
-        let all = entries()
-        guard let entry = all.first(where: { $0.id == id }), let file = fileURL(entry) else { return }
+        let removed: URL? = try Self.mutationLock.withLock {
+            let all = try readIndex()
+            guard let entry = all.first(where: { $0.id == id }), let file = fileURL(entry) else { return nil }
+            try writeIndex(all.filter { $0.id != id })
+            return file
+        }
+        guard let removed else { return }
         for role in KeyboardFontRole.allCases where selection(for: role) == id { select(nil, for: role) }
-        try JSONEncoder().encode(all.filter { $0.id != id }).write(to: indexURL, options: .atomic)
-        try? FileManager.default.removeItem(at: file)
+        try? FileManager.default.removeItem(at: removed)
     }
 
     static func firstFace(at url: URL) -> (postScriptName: String, displayName: String)? {

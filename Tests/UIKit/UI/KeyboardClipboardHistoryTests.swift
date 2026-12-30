@@ -406,3 +406,154 @@ final class KeyboardClipboardHistoryTests: XCTestCase {
         XCTAssertFalse(clipboard.isLoading)
     }
 }
+
+extension KeyboardClipboardHistoryTests {
+    func testExpiredItemCannotBePinnedFromAnOldPanel() async throws {
+        let store = ClipboardHistoryStore(inMemory: true)
+        _ = try await record("茶", version: 1, in: store, at: date)
+        let initial = try await store.entries(at: date)
+        let expired = date.addingTimeInterval(ClipboardHistoryStore.lifetime)
+        try await store.setPinned(true, id: try XCTUnwrap(initial.first).id, at: expired)
+        let remaining = try await store.entries(at: expired)
+        XCTAssertTrue(remaining.isEmpty)
+    }
+
+    func testClearRejectsLateReadFromAnotherConnection() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let keyboard = ClipboardHistoryStore(directory: directory)
+        let app = ClipboardHistoryStore(directory: directory)
+        _ = try await keyboard.beginRead(version: 1, boot: "test-boot", at: date)
+        try await app.clear()
+        let offered = try await keyboard.record("茶", version: 1, boot: "test-boot", at: date)
+        let remaining = try await app.entries(at: date)
+        let claimed = try await keyboard.beginRead(version: 1, boot: "test-boot", at: date)
+        XCTAssertFalse(offered)
+        XCTAssertTrue(remaining.isEmpty)
+        XCTAssertFalse(claimed)
+    }
+
+    func testOneClaimCannotRecordTwoDifferentResults() async throws {
+        let store = ClipboardHistoryStore(inMemory: true)
+        _ = try await record("茶", version: 1, in: store, at: date)
+        let second = try await store.record("水", version: 1, boot: "test-boot", at: date)
+        let entries = try await store.entries(at: date)
+        XCTAssertFalse(second)
+        XCTAssertEqual(entries.map(\.text), ["茶"])
+    }
+
+    func testUnrecognizedSchemaIsLeftAlone() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let file = directory.appendingPathComponent("history.sqlite")
+        var handle: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(file.path, &handle), SQLITE_OK)
+        XCTAssertEqual(sqlite3_exec(handle, "PRAGMA user_version=99", nil, nil, nil), SQLITE_OK)
+        sqlite3_close(handle)
+        let data = try Data(contentsOf: file)
+        do {
+            _ = try await ClipboardHistoryStore(directory: directory).entries(at: date)
+            XCTFail("Unknown schema")
+        } catch {}
+        XCTAssertEqual(try Data(contentsOf: file), data)
+    }
+
+    func testDeletePinsDoesNotDeleteRowsAlreadyUnpinnedElsewhere() async throws {
+        let store = ClipboardHistoryStore(inMemory: true)
+        _ = try await record("茶", version: 1, in: store, at: date)
+        _ = try await record("水", version: 2, in: store, at: date)
+        let initial = try await store.entries(at: date)
+        let ids = initial.map(\.id)
+        for id in ids { try await store.setPinned(true, id: id, at: date) }
+        try await store.setPinned(false, id: try XCTUnwrap(ids.first), at: date)
+        try await store.removePinned(ids)
+        let remaining = try await store.entries(at: date)
+        XCTAssertEqual(remaining.map(\.id), Array(ids.prefix(1)))
+    }
+
+    func testLegacyPinsSurviveWithoutReopeningCompletedReads() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        var handle: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(directory.appendingPathComponent("history.sqlite").path, &handle), SQLITE_OK)
+        let legacy = """
+            CREATE TABLE state(id INTEGER PRIMARY KEY, attempt_version INTEGER, boot TEXT, fingerprint TEXT);
+            CREATE TABLE history(id INTEGER PRIMARY KEY, fingerprint TEXT UNIQUE, text TEXT, bytes INTEGER, captured REAL, pin_order INTEGER);
+            INSERT INTO state VALUES(1, 7, 'test-boot', 'old');
+            INSERT INTO history VALUES(1, 'old', 'tea', 3, 0, -1);
+            PRAGMA user_version=1;
+            """
+        XCTAssertEqual(sqlite3_exec(handle, legacy, nil, nil, nil), SQLITE_OK)
+        sqlite3_close(handle)
+        let store = ClipboardHistoryStore(directory: directory)
+        let late = try await store.record("水", version: 7, boot: "test-boot", at: date)
+        XCTAssertFalse(late)
+        let items = try await store.entries(at: date)
+        XCTAssertEqual(items.map(\.text), ["tea"])
+        XCTAssertTrue(try XCTUnwrap(items.first).isPinned)
+        let fresh = try await record("水", version: 8, in: store, at: date)
+        XCTAssertTrue(fresh)
+    }
+
+    func testReorderUsesFirstOccurrenceAndSkipsMissingPins() async throws {
+        let store = ClipboardHistoryStore(inMemory: true)
+        for version in 1...3 { _ = try await record(String(version), version: version, in: store, at: date) }
+        let rows = try await store.entries(at: date)
+        XCTAssertEqual(rows.count, 3)
+        guard rows.count == 3 else { return }
+        for row in rows { try await store.setPinned(true, id: row.id, at: date) }
+        try await store.reorderPinned([rows[0].id, -1, rows[1].id, rows[0].id])
+        let result = try await store.entries(at: date)
+        XCTAssertEqual(result.map(\.id), rows.map(\.id))
+    }
+}
+
+extension KeyboardClipboardHistoryTests {
+    func testFailedClaimDoesNotReadAndRetriesAfterStorageRecovers() async throws {
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try Data().write(to: path)
+        defer { try? FileManager.default.removeItem(at: path) }
+        let history = ClipboardHistoryStore(directory: path)
+        var reads = 0
+        let monitor = KeyboardClipboard(changeCount: { 1 }, readText: { reads += 1; return "茶" }, history: history)
+        monitor.checkForChanges(enabled: true, hasFullAccess: true)
+        await settle(monitor)
+        XCTAssertEqual(reads, 0)
+        XCTAssertNil(monitor.text)
+        try FileManager.default.removeItem(at: path)
+        monitor.checkForChanges(enabled: true, hasFullAccess: true)
+        await settle(monitor)
+        XCTAssertEqual(reads, 1)
+        let entries = try await history.entries()
+        XCTAssertEqual(entries.map(\.text), ["茶"])
+    }
+
+    func testCleanupUsesTheSameClockAsRecording() async throws {
+        let history = ClipboardHistoryStore(inMemory: true)
+        let past = Date(timeIntervalSince1970: 1000)
+        _ = try await record("茶", version: 1, in: history, at: past)
+        let monitor = KeyboardClipboard(changeCount: { 2 }, loadText: { complete in complete("水"); return nil },
+                                        history: history, boot: "test-boot", now: { past })
+        monitor.checkForChanges(enabled: true, hasFullAccess: true)
+        await settle(monitor)
+        let entries = try await history.entries(at: past)
+        XCTAssertEqual(entries.map(\.text), ["水", "茶"])
+    }
+
+    func testProviderMarkedPrivateIsNotLoaded() async {
+        let provider = NSItemProvider(object: "茶" as NSString)
+        provider.registerDataRepresentation(forTypeIdentifier: "org.nspasteboard.ConcealedType", visibility: .all) { reply in
+            reply(Data(), nil)
+            return nil
+        }
+        let done = expectation(description: "Provider declined")
+        let progress = KeyboardClipboard.loadText(from: provider) { value in
+            XCTAssertNil(value)
+            done.fulfill()
+        }
+        await fulfillment(of: [done], timeout: 3)
+        withExtendedLifetime(progress) {}
+    }
+}

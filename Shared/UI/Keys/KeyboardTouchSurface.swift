@@ -141,9 +141,9 @@ final class KeyboardTouchSurface: UIView {
         resolvedRegion(at: point)?.key
     }
 
-    private func resolvedRegion(
-        at point: CGPoint
-    ) -> (key: KeyboardKey, rawKey: KeyboardKey, body: CGRect, calibrated: Bool)? {
+    func containsKey(at point: CGPoint) -> Bool { rawRegion(at: point) != nil }
+
+    private func rawRegion(at point: CGPoint) -> Region? {
         // Visible key bodies are always anchored to their own key. Disjoint
         // cells split only the blank gaps at the adjacent edge midpoints.
         var bodyMatch: Region?
@@ -157,7 +157,13 @@ final class KeyboardTouchSurface: UIView {
                 cellMatch = region
             }
         }
-        guard let raw = bodyMatch ?? cellMatch else { return nil }
+        return bodyMatch ?? cellMatch
+    }
+
+    private func resolvedRegion(
+        at point: CGPoint
+    ) -> (key: KeyboardKey, rawKey: KeyboardKey, body: CGRect, calibrated: Bool)? {
+        guard let raw = rawRegion(at: point) else { return nil }
         guard raw.key.correctionLetter != nil, let letterModel else {
             return (raw.key, raw.key, raw.body, false)
         }
@@ -200,7 +206,9 @@ final class KeyboardTouchSurface: UIView {
             KeyboardTouchDiagnostics.record("container.hitTest", point: point, view: self, detail: "outside/hidden/disabled")
             return nil
         }
-        let key = resolvedKey(at: point)
+        // UIKit needs only membership here. Calibration can change the
+        // letter but never whether this surface owns the touch.
+        let key = KeyboardTouchDiagnostics.isRecording ? resolvedKey(at: point) : rawRegion(at: point)?.key
         KeyboardTouchDiagnostics.record("container.hitTest", point: point, view: self, result: key)
         return key == nil ? nil : self
     }
@@ -228,9 +236,9 @@ final class KeyboardTouchSurface: UIView {
             iki = nil
             lastLetterDownAt = nil
         }
-        let key = correctedKey(touched, at: point, interKeyInterval: iki)
+        let key = correctedKey(touched, body: resolved.body, at: point, interKeyInterval: iki)
         let langCorrected = key !== touched
-        let finalBody = regions.first(where: { $0.key === key })?.body ?? resolved.body
+        let finalBody = langCorrected ? (regions.first(where: { $0.key === key })?.body ?? resolved.body) : resolved.body
         KeyboardTouchDiagnostics.record("surface.touchDown", point: point, view: self, result: key,
             detail: key === resolved.rawKey ? "" : "corrected from \(resolved.rawKey.correctionLetter.map(String.init) ?? "?")")
         presses[id] = Press(
@@ -247,7 +255,7 @@ final class KeyboardTouchSurface: UIView {
         nextSequence += 1
         key.beginResolvedPress(deferRepeatingAction: key.repeats)
         if key !== resolved.rawKey { scheduleCorrectedHold(id: id, corrected: key, touched: resolved.rawKey) }
-        if key.repeats { onDeleteArmedChange?(false) }
+        if key.isDelete { onDeleteArmedChange?(false) }
         spaceTimer?.invalidate(); spaceTimer = nil
         recordLanguageGuardTouchDown(id: id, key: key, at: point)
         if key.accessibilityIdentifier == "vime.key.space", presses.count == 1 {
@@ -262,9 +270,8 @@ final class KeyboardTouchSurface: UIView {
     }
 
     /// A letter tap near a neighbour that continues the input better.
-    private func correctedKey(_ key: KeyboardKey, at point: CGPoint, interKeyInterval: TimeInterval? = nil) -> KeyboardKey {
-        guard let letter = key.correctionLetter, let letterPrior,
-              let body = regions.first(where: { $0.key === key })?.body else { return key }
+    private func correctedKey(_ key: KeyboardKey, body: CGRect, at point: CGPoint, interKeyInterval: TimeInterval? = nil) -> KeyboardKey {
+        guard let letter = key.correctionLetter, let letterPrior else { return key }
         // A tap well inside the painted keycap is what the user meant, whatever
         // the language prior says (e.g. "hi" typed in Chinese mode).
         if KeyHitCalibration.isInRawKeyAnchorZone(point: point, body: body) { return key }
@@ -272,19 +279,31 @@ final class KeyboardTouchSurface: UIView {
             guard let model = self.letterModel?(ch), model.weight > 0 else { return rect }
             return rect.offsetBy(dx: CGFloat(model.dx) * rect.width, dy: CGFloat(model.dy) * rect.height)
         }
-        let neighbours = regions.filter {
-            $0.key !== key && $0.key.correctionLetter != nil && $0.key.isEnabled && !$0.key.isHidden
-        }
         let touched = KeyHitCorrection.Key(letter: letter, body: adjustedBody(letter, body))
-        let nearby = neighbours.map { KeyHitCorrection.Key(letter: $0.key.correctionLetter!, body: adjustedBody($0.key.correctionLetter!, $0.body)) }
+        var nearby: [KeyHitCorrection.Key] = []
+        nearby.reserveCapacity(9)
+        for region in regions {
+            // A whole extra key on each side exceeds the largest calibrated
+            // offset plus fast-tap reach (0.28 + 0.45 * 1.12 horizontally,
+            // 0.22 + 0.35 * 1.12 vertically). Keep the engine's exact check.
+            let rect = region.body
+            guard abs(point.x - rect.midX) <= 1.5 * rect.width,
+                  abs(point.y - rect.midY) <= 1.5 * rect.height else { continue }
+            let other = region.key
+            guard other !== key, let ch = other.correctionLetter, other.isEnabled, !other.isHidden else { continue }
+            nearby.append(.init(letter: ch, body: adjustedBody(ch, region.body)))
+        }
         var held = ""
         let choice = KeyHitCorrection.replacement(at: point, touched: touched, neighbours: nearby, interKeyInterval: interKeyInterval) {
-            held = String(self.presses.values.sorted { $0.sequence < $1.sequence }.compactMap(\.key.correctionLetter))
+            if !self.presses.isEmpty {
+                held = String(self.presses.values.sorted { $0.sequence < $1.sequence }.compactMap(\.key.correctionLetter))
+            }
             return letterPrior(held)
         }
-        guard let index = nearby.firstIndex(where: { $0.letter == choice }) else { return key }
-        if keepsTouched?(touched, nearby[index], point, held) == true { return key }
-        return neighbours[index].key
+        guard let choice, let replacement = nearby.first(where: { $0.letter == choice }),
+              keepsTouched?(touched, replacement, point, held) != true else { return key }
+        return regions.first { $0.key !== key && $0.key.correctionLetter == choice
+            && $0.key.isEnabled && !$0.key.isHidden }?.key ?? key
     }
 
     func movePress(id: AnyHashable, to point: CGPoint) {
@@ -317,7 +336,8 @@ final class KeyboardTouchSurface: UIView {
                 return
             }
             let x = Int((point.x - cursorPoint.x) / (8 * scale))
-            let y = gesture == .spaceCursor ? Int((point.y - cursorPoint.y) / (24 * scale)) : 0
+            // Both caret gestures move up and down too, once started.
+            let y = Int((point.y - cursorPoint.y) / (24 * scale))
             if x != 0 || y != 0 {
                 cursorPoint.x += CGFloat(x) * 8 * scale
                 cursorPoint.y += CGFloat(y) * 24 * scale
@@ -364,12 +384,12 @@ final class KeyboardTouchSurface: UIView {
         if allowsActivation, presses.count == 1 {
             // The delete key: one direction steps through characters, the
             // other clears the composition or the line.
-            if press.key.repeats, delta.y <= -30 * scale, abs(delta.x) < 30 * scale {
+            if press.key.isDelete, delta.y <= -30 * scale, abs(delta.x) < 30 * scale {
                 let swapped = deleteSwipeSwapped()
                 deleteLineLeftward = false
                 startGesture(swapped ? .deleteSteps : .deleteLine, owner: id, at: point); return
             }
-            if press.key.repeats, delta.x <= -20 * scale, abs(delta.x) > abs(delta.y) * 1.2 {
+            if press.key.isDelete, delta.x <= -20 * scale, abs(delta.x) > abs(delta.y) * 1.2 {
                 let swapped = deleteSwipeSwapped()
                 deleteLineLeftward = swapped
                 startGesture(swapped ? .deleteLine : .deleteSteps, owner: id, at: point)
@@ -455,7 +475,7 @@ final class KeyboardTouchSurface: UIView {
         }
         correctedHoldTimers.removeValue(forKey: id)?.invalidate()
         guard let press = presses.removeValue(forKey: id) else { return }
-        if press.key.repeats { onDeletePressChange?(presses.values.contains { $0.key.repeats }) }
+        if press.key.isDelete { onDeletePressChange?(presses.values.contains { $0.key.isDelete }) }
         // Remove ownership before invoking an action: switching layouts may
         // cancel the remaining touches and remove these same key objects.
         let draggedAway = !press.alternateLocked && press.flick == .center

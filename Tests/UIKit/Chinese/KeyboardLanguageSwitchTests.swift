@@ -408,3 +408,52 @@ private final class ModelHoldingSession: KeyboardInputSession {
     func invalidateLearningFeedback() {}
     func takeInputTiming() -> TimeInterval? { nil }
 }
+
+extension KeyboardLanguageSwitchTests {
+    func testRetiredSessionCannotCommitOrRefreshAnotherBinding() throws {
+        let preferences = KeyboardPreferences(defaults: try XCTUnwrap(UserDefaults(suiteName: suite)))
+        let first = ModelHoldingSession()
+        let second = ModelHoldingSession()
+        let keyboard = KeyboardView(frame: .zero, session: first, preferences: preferences)
+        let commit = try XCTUnwrap(first.onCommittedEdits)
+        let refresh = try XCTUnwrap(first.onCandidatesChange)
+        var writes: [KeyboardEdit] = []
+        var publications = 0
+        keyboard.onEdit = { writes += $0 }
+        keyboard.onPreeditChange = { _ in publications += 1 }
+        for next in [second, first] {
+            keyboard.switchSession(to: next)
+            writes = []
+            publications = 0
+            commit(.init(hostEpoch: next.hostEpoch, edits: [.insert("茶")]))
+            refresh()
+            XCTAssertTrue(writes.isEmpty)
+            XCTAssertEqual(publications, 0)
+            next.onCommittedEdits?(.init(hostEpoch: next.hostEpoch, edits: [.insert("水")]))
+            XCTAssertEqual(writes, [.insert("水")])
+        }
+    }
+
+    func testSwitchClearsShortcutsOwnedByPreviousLanguage() throws {
+        let preferences = KeyboardPreferences(defaults: try XCTUnwrap(UserDefaults(suiteName: suite)))
+        let keyboard = KeyboardView(frame: .zero, session: ModelHoldingSession(), preferences: preferences)
+        keyboard.glideCommit = GlideCommit(inserted: "tea ", alternatives: ["ten"])
+        keyboard.autoPairs = [(")", "(")]
+        keyboard.contractionFix = ("dont", "don't")
+        keyboard.contractionKept = "dont"
+        keyboard.lastSpaceTap = 10
+        keyboard.lastShiftTap = 11
+        keyboard.switchSession(to: ModelHoldingSession())
+        XCTAssertNil(keyboard.glideCommit)
+        // Brackets closed before the switch can still be stepped over after it.
+        XCTAssertEqual(keyboard.autoPairs.map(\.closing), [")"])
+        XCTAssertNil(keyboard.contractionFix)
+        XCTAssertNil(keyboard.contractionKept)
+        XCTAssertEqual(keyboard.lastSpaceTap, 0)
+        XCTAssertEqual(keyboard.lastShiftTap, 0)
+        keyboard.kanaToggle = (0, "あ", 10)
+        keyboard.resetComposition()
+        XCTAssertNil(keyboard.kanaToggle)
+        XCTAssertTrue(keyboard.autoPairs.isEmpty)
+    }
+}

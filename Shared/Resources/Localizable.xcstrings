@@ -116,30 +116,30 @@
         }
       }
     },
-    "App 与键盘在本机共享设置、皮肤、字体、词库和学习文件。系统备份可能包含这些数据，恢复备份时也可能恢复。剪贴板历史仅保留最近 24 小时，并排除在备份之外。" : {
+    "App 与键盘在本机共享设置、皮肤、字体、词库和学习文件。系统备份可能包含这些数据，恢复备份时也可能恢复。普通剪贴板记录保留 24 小时，固定的条目不会过期。两者均不备份。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The app and keyboard share settings, skins, fonts, your dictionary and learning files on this device. System backups may include this data and restore it. Clipboard history keeps only the last 24 hours and is excluded from backups."
+            "value" : "The app and keyboard share settings, skins, fonts, your dictionary and learning files on this device. System backups may include this data and restore it. Clipboard entries expire after 24 hours unless pinned. Both are excluded from backups."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App とキーボードは、設定・スキン・フォント・辞書・学習ファイルを端末内で共有します。これらはシステムのバックアップに含まれ、復元時に戻る場合があります。クリップボード履歴は直近 24 時間分のみ保持し、バックアップから除外されます。"
+            "value" : "App とキーボードは、設定・スキン・フォント・辞書・学習ファイルを端末内で共有します。これらはシステムのバックアップに含まれ、復元時に戻る場合があります。クリップボードの履歴は固定した項目を除き 24 時間で期限切れになります。いずれもバックアップの対象外です。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "앱과 키보드는 이 기기에서 설정, 스킨, 글꼴, 사전 및 학습 파일을 공유합니다. 시스템 백업에 이 데이터가 포함되어 복원될 수 있습니다. 클립보드 기록은 최근 24시간 분량만 보관하며 백업에서 제외됩니다."
+            "value" : "앱과 키보드는 이 기기에서 설정, 스킨, 글꼴, 사전 및 학습 파일을 공유합니다. 시스템 백업에 이 데이터가 포함되어 복원될 수 있습니다. 클립보드 기록은 고정된 항목을 제외하고 24시간 동안 보관됩니다. 모든 기록은 백업에서 제외됩니다."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "App 與鍵盤在本機共用設定、主題、字體、詞庫和學習檔案。系統備份可能包含這些資料，回復備份時也可能一併回復。剪貼簿歷史記錄僅保留最近 24 小時，並排除在備份之外。"
+            "value" : "App 與鍵盤在本機共用設定、主題、字體、詞庫和學習檔案。系統備份可能包含這些資料，回復備份時也可能一併回復。一般剪貼簿記錄保留 24 小時，釘選的項目不會過期。兩者均不備份。"
           }
         }
       }
@@ -1637,6 +1637,34 @@
         }
       }
     },
+    "上下移动光标" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move the Cursor Up and Down"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カーソルを上下に移動"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "커서를 위아래로 이동"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上下移動游標"
+          }
+        }
+      }
+    },
     "上次清空已完成。键盘会重新学习输入习惯；你添加的词、剪贴板历史和皮肤保留。" : {
       "localizations" : {
         "en" : {
@@ -2334,6 +2362,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中文拼音輸入引擎"
+          }
+        }
+      }
+    },
+    "中文滑行输入" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide to Type for Chinese"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中国語でスライド入力"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "중국어 밀어서 입력"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中文滑動輸入"
           }
         }
       }
@@ -4032,30 +4088,30 @@
         }
       }
     },
-    "包括 %lld 条固定的条目。" : {
+    "固定的条目也会删除。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This includes %lld pinned items."
+            "value" : "Pinned items will also be deleted."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "固定した %lld 件の項目も含まれます。"
+            "value" : "固定した項目も削除されます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "고정한 항목 %lld개도 포함됩니다."
+            "value" : "고정된 항목도 삭제됩니다."
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "包括 %lld 筆釘選的項目。"
+            "value" : "釘選的項目也會刪除。"
           }
         }
       }
@@ -5292,6 +5348,62 @@
         }
       }
     },
+    "数据已更改，请重新读取后再试。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The data has changed. Reload it and try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "データが変更されました。読み込み直してからもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "데이터가 변경되었습니다. 다시 불러온 후 시도해 주세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料已變更，請重新讀取後再試。"
+          }
+        }
+      }
+    },
+    "无法读取学习记录，请稍后再试。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't read the learning records. Try again later."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "学習記録を読み込めませんでした。しばらくしてからもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "학습 기록을 읽을 수 없습니다. 잠시 후 다시 시도해 주세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取學習記錄，請稍後再試。"
+          }
+        }
+      }
+    },
     "正在清空" : {
       "localizations" : {
         "en" : {
@@ -5456,6 +5568,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清除後將重新學習輸入習慣，匯入的詞也會清除。你新增的詞、剪貼簿歷史記錄和主題會保留。"
+          }
+        }
+      }
+    },
+    "清空未完成" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clearing Didn't Finish"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "消去が完了しませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지우기가 완료되지 않음"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空未完成"
+          }
+        }
+      }
+    },
+    "清空请求已保存，中文和日语键盘会在各自下次打开时执行。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The request is saved. The Chinese and Japanese keyboards each clear the next time they open."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "消去のリクエストを保存しました。中国語と日本語のキーボードは、それぞれ次に開いたときに消去します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "지우기 요청을 저장했습니다. 중국어와 일본어 키보드는 각각 다음에 열 때 지웁니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空要求已儲存，中文和日語鍵盤會在各自下次開啟時執行。"
           }
         }
       }
@@ -5988,6 +6156,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "詞庫合為一頁"
+          }
+        }
+      }
+    },
+    "词条已在其他地方更改，请重新打开词库后再试。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This entry was changed elsewhere. Reopen the dictionary and try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この単語はほかの場所で変更されました。辞書を開き直してからもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 단어는 다른 곳에서 변경되었습니다. 사전을 다시 연 후 시도해 주세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詞條已在其他地方變更，請重新開啟詞庫後再試。"
+          }
+        }
+      }
+    },
+    "请打开中文键盘完成清空。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the Chinese keyboard to finish clearing."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中国語キーボードを開くと消去が完了します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "중국어 키보드를 열면 지우기가 완료됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請開啟中文鍵盤完成清空。"
+          }
+        }
+      }
+    },
+    "请打开日语键盘完成清空。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the Japanese keyboard to finish clearing."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日本語キーボードを開くと消去が完了します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일본어 키보드를 열면 지우기가 완료됩니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請開啟日語鍵盤完成清空。"
           }
         }
       }
@@ -7196,6 +7448,62 @@
         }
       }
     },
+    "备份超过 32 MB，无法导出。请分开导出词库和设置。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The backup is larger than 32 MB and can't be exported. Export the dictionaries and settings separately."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バックアップが 32 MB を超えるため書き出せません。辞書と設定を分けて書き出してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "백업이 32MB를 넘어 내보낼 수 없습니다. 사전과 설정을 따로 내보내세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "備份超過 32 MB，無法匯出。請分開匯出詞庫和設定。"
+          }
+        }
+      }
+    },
+    "恢复未完成，部分记录可能已经合并。请保留备份，稍后重试。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The restore didn't finish, and some records may already be merged. Keep the backup and try again later."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "復元が完了しませんでした。一部の記録はすでに統合されている可能性があります。バックアップを残して、あとでもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "복원이 완료되지 않았습니다. 일부 기록은 이미 병합되었을 수 있습니다. 백업을 보관하고 나중에 다시 시도하세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "復原未完成，部分記錄可能已經合併。請保留備份，稍後再試。"
+          }
+        }
+      }
+    },
     "智能 ABC" : {
       "localizations" : {
         "en" : {
@@ -8372,6 +8680,34 @@
         }
       }
     },
+    "部分记录可能已删除，请稍后重试。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some records may already be deleted. Try again later."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一部の記録はすでに削除されている可能性があります。しばらくしてからもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일부 기록이 이미 삭제되었을 수 있습니다. 잠시 후 다시 시도해 주세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分記錄可能已刪除，請稍後重試。"
+          }
+        }
+      }
+    },
     "键位" : {
       "localizations" : {
         "en" : {
@@ -9266,6 +9602,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開始"
+          }
+        }
+      }
+    },
+    "打字更流畅，候选首位更可靠，并修复若干问题。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typing is smoother, the first candidate is more reliable, and several issues are fixed."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入力がよりスムーズになり、最上位の候補がより信頼できるようになりました。いくつかの問題も修正しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "입력이 더 매끄러워지고 첫 번째 후보를 더 믿을 수 있으며, 여러 문제를 고쳤습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打字更流暢，首選字詞更可靠，並修正若干問題。"
           }
         }
       }
@@ -11177,30 +11541,30 @@
         }
       }
     },
-    "划过字母输入单词，字母键横划不再移动光标" : {
+    "英文和中文全拼可划过字母输入，字母键横划不再移动光标" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slide across the letters to type a word; swiping sideways on a letter no longer moves the cursor"
+            "value" : "Glide to type English or full Pinyin. Swiping sideways on letters no longer moves the cursor."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文字をなぞって単語を入力。文字キーの横スワイプでカーソルは移動しなくなります"
+            "value" : "英語と中国語の全拼で文字をなぞって入力。文字キーの横スワイプでカーソルは移動しなくなります"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "글자 위를 밀어서 단어를 입력합니다. 글자 키를 옆으로 밀어도 커서가 움직이지 않습니다"
+            "value" : "영어와 중국어 전체 병음에서 밀어서 입력합니다. 글자 키를 옆으로 밀어도 커서가 움직이지 않습니다"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在字母上滑過以輸入單字，字母鍵橫滑不再移動游標"
+            "value" : "英文和中文全拼可滑過字母輸入，字母鍵橫滑不再移動游標"
           }
         }
       }
@@ -12604,6 +12968,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "取 phrase-pinyin-data 轉換的詞語讀音，編入拼音詞庫"
+          }
+        }
+      }
+    },
+    "重试" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retry"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再試行"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 시도"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重試"
           }
         }
       }
@@ -14518,34 +14910,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "左上角設定"
-          }
-        }
-      }
-    },
-    "左右移动光标" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move cursor left or right"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "左右にカーソル移動"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "커서를 좌우로 이동"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "左右移動游標"
           }
         }
       }
@@ -18071,6 +18435,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "更新日期：%@\n生效日期：%@"
+          }
+        }
+      }
+    },
+    "更流畅、更可靠" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smoother and More Reliable"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "よりスムーズで確かに"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더 매끄럽고 믿을 수 있게"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更流暢、更可靠"
           }
         }
       }
@@ -27028,6 +27420,34 @@
         }
       }
     },
+    "中文全拼也能滑行输入，在设置中打开「滑行输入」。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chinese full Pinyin now supports Slide to Type. Turn on Slide to Type in Settings."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中国語の全拼でもスライドで入力できます。設定で「スライドで入力」をオンにしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "중국어 전체 병음에서도 밀어서 입력할 수 있습니다. 설정에서 '밀어서 입력'을 켜세요."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中文全拼也能滑動輸入，可在設定中開啟「滑動輸入」。"
+          }
+        }
+      }
+    },
     "中文扩展单字与行政区划、名人、艺人领域词库" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -28326,6 +28746,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除「%@」？"
+          }
+        }
+      }
+    },
+    "在按键上横划移动光标时，也能上下换行。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you swipe across a key to move the cursor, you can also move it between lines."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キーを横にスライドしてカーソルを動かすとき、上下の行にも移動できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "키를 가로로 밀어 커서를 옮길 때 위아래 줄로도 이동할 수 있습니다."
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在按鍵上橫滑移動游標時，也能上下換行。"
           }
         }
       }
