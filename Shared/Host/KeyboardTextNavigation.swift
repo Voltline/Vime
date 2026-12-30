@@ -134,6 +134,14 @@ final class KeyboardProxyCursorLayout {
         gestureCaret = before.utf16.count
         gestureX = nil
     }
+    /// Whether the caret stands at the end of the recorded text. A proxy's
+    /// after-context stops at the line break, so this is often a line end.
+    var isAtRecordedEnd: Bool { gestureCaret == text.utf16.count }
+    /// Context read after stepping past the recorded end still shows the old
+    /// place: nothing after the caret and the text before it unchanged.
+    func isUnchanged(before: String, after: String) -> Bool {
+        after.isEmpty && (before.isEmpty ? text.isEmpty : text.hasSuffix(before))
+    }
     func endGesture() {
         text = ""
         if laidOut { layout.text = "" }

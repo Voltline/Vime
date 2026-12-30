@@ -66,6 +66,9 @@ class KeyboardViewController: UIInputViewController {
     /// leaves a selection for the first step to place the caret in.
     private var cursorSwipeStarting = false
     private var selectionSwipe = KeyboardSelectionSwipe()
+    /// Set after a cursor swipe stepped past the end of the known text: the
+    /// next step reads the proxy again for the line the caret moved into.
+    private var cursorPassedKnownEnd = false
     // The host already deduplicates marks (including their selected range).
     // Count actual writes so a candidate-only delivery needs no proxy readback.
     private var markWrites: UInt = 0
@@ -339,6 +342,7 @@ class KeyboardViewController: UIInputViewController {
 
     private func finishCursorGesture() {
         cursorSwipeStarting = false
+        cursorPassedKnownEnd = false
         selectionSwipe.cancel()
         cursorLayout.endGesture()
     }
@@ -628,14 +632,35 @@ class KeyboardViewController: UIInputViewController {
                 // The edit panel's arrows count from the selection's right edge.
                 collapseSelectionToEnd(selected)
             }
+            cursorPassedKnownEnd = false
             cursorLayout.beginGesture(before: before + selected, after: after, width: width)
             return
+        }
+        if cursorPassedKnownEnd {
+            let before = proxy.documentContextBeforeInput ?? ""
+            let after = proxy.documentContextAfterInput ?? ""
+            if cursorLayout.isUnchanged(before: before, after: after) {
+                // The host has not moved yet, or the document ends here: a
+                // further right step waits; any other keeps the known text.
+                if vertical == 0, horizontal > 0 { return }
+                cursorPassedKnownEnd = false
+            } else {
+                cursorPassedKnownEnd = false
+                cursorLayout.beginGesture(before: before, after: after, width: width)
+            }
         }
         if let placement = selectionSwipe.place(horizontal: horizontal, vertical: vertical) {
             collapseSelectionToEnd(placement.selected)
             if placement.backFromEnd > 0 { proxy.adjustTextPosition(byCharacterOffset: -placement.backFromEnd) }
             cursorLayout.beginGesture(before: placement.before, after: placement.after, width: width)
             if placement.consumesStep { return }
+        }
+        if vertical == 0, horizontal > 0, cursorLayout.isAtRecordedEnd {
+            // The proxy's after-context ends at the line break: step over it
+            // and read the next line on the following step.
+            proxy.adjustTextPosition(byCharacterOffset: 1)
+            cursorPassedKnownEnd = true
+            return
         }
         let offset = cursorLayout.moveInGesture(horizontal: horizontal, vertical: vertical)
         if offset != 0 { proxy.adjustTextPosition(byCharacterOffset: offset) }
