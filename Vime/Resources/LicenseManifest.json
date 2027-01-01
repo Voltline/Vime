@@ -199,7 +199,7 @@
     "license": "MIT",
     "copyright": "mozillazg",
     "source": "https://github.com/mozillazg/phrase-pinyin-data",
-    "revision": "4afa3226ce53c9138b939e83c3bb294dbe0da511",
+    "revision": "99b9fa87503f6598c94dd7c083c170b71675410b",
     "modified": "取词语读音，让多音字按所在词语的读音输入",
     "noticeFile": "phrasepinyindata"
   },
@@ -211,7 +211,7 @@
     "license": "CC BY-SA 4.0",
     "copyright": "MDBG",
     "source": "https://cc-cedict.org/wiki/",
-    "revision": "phrase-pinyin-data 4afa3226ce53c9138b939e83c3bb294dbe0da511",
+    "revision": "phrase-pinyin-data 99b9fa87503f6598c94dd7c083c170b71675410b",
     "modified": "取 phrase-pinyin-data 转换的词语读音，编入拼音词库",
     "noticeFile": "cedict"
   },
@@ -367,7 +367,7 @@
     "license": "CC BY 4.0",
     "copyright": "CanCLID and contributors",
     "source": "https://github.com/rime/rime-cantonese",
-    "revision": "259f0e48bba840c3a2e0d117539e96937f3d89bc",
+    "revision": "7c38d08310ffafe8d408942cc3d1bd6719e7a9d1",
     "modified": "取单字、词语、含字母词及有词频的短语，不含 OpenStreetMap 地名（ODbL）；经 Scripts/build_rime_cantonese.py 编译，以 OpenCC 转为港式字形",
     "noticeFile": "rimecantonese"
   },
@@ -511,7 +511,7 @@
     "license": "LGPL-3.0",
     "copyright": "RIME Developers",
     "source": "https://github.com/rime/rime-essay",
-    "revision": "d95eeae056df429ecf993038c325a216f0b28c5b",
+    "revision": "231c194e114d0cdd33cb8efb436d31faac55b8bc",
     "modified": "僅於構建期提取繁體單字詞頻寫入倉頡五代與速成碼表，不打包多字詞表",
     "noticeFile": "rimeessay"
   },

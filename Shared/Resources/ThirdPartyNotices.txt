@@ -2379,7 +2379,7 @@ SOFTWARE.
 
 phrase-pinyin-data (MIT)
 Source: https://github.com/mozillazg/phrase-pinyin-data
-Revision: 4afa3226ce53c9138b939e83c3bb294dbe0da511
+Revision: 99b9fa87503f6598c94dd7c083c170b71675410b
 Files: pinyin.txt (word readings)
 Vime modifications: generated, with the other sources listed in Dependencies/VimeRime/UPSTREAM.md,
 into Vime's Rime pinyin dictionary by Scripts/build_rime_dicts.py.
@@ -2411,7 +2411,7 @@ CC-CEDICT (CC BY-SA 4.0)
 Copyright MDBG and the CC-CEDICT contributors.
 Project: https://cc-cedict.org/wiki/
 Source: cc_cedict.txt in https://github.com/mozillazg/phrase-pinyin-data at revision
-4afa3226ce53c9138b939e83c3bb294dbe0da511, the CC-CEDICT words with their readings converted by phrase-pinyin-data.
+99b9fa87503f6598c94dd7c083c170b71675410b, the CC-CEDICT words with their readings converted by phrase-pinyin-data.
 License: CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
 Vime modifications: generated, with the other sources listed in Dependencies/VimeRime/UPSTREAM.md,
 into Vime's Rime pinyin dictionary by Scripts/build_rime_dicts.py.
@@ -2836,7 +2836,7 @@ dictionary by Scripts/build_rime_dicts.py.
 rime-cantonese / 粵語拼音 (CC BY 4.0)
 Author: Cantonese Computational Linguistics Infrastructure Development Workgroup (CanCLID) and contributors
 Project: https://github.com/rime/rime-cantonese
-Source: https://github.com/rime/rime-cantonese at commit 259f0e48bba840c3a2e0d117539e96937f3d89bc
+Source: https://github.com/rime/rime-cantonese at commit 7c38d08310ffafe8d408942cc3d1bd6719e7a9d1
 (jyut6ping3.chars.dict.yaml, jyut6ping3.words.dict.yaml, jyut6ping3.lettered.dict.yaml,
 jyut6ping3.phrase.dict.yaml, essay-cantonese.txt, and the spelling rules of jyut6ping3.schema.yaml)
 License: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
@@ -4174,7 +4174,7 @@ Vime modifications: renamed the dictionary to vime_radical via Scripts/build_rim
 
 rime-essay (LGPL-3.0)
 Copyright the RIME Developers.
-Source: https://github.com/rime/rime-essay at revision d95eeae056df429ecf993038c325a216f0b28c5b
+Source: https://github.com/rime/rime-essay at revision 231c194e114d0cdd33cb8efb436d31faac55b8bc
 Files: essay.txt (Traditional Chinese single-character frequencies)
 Vime modifications: extracted single-character frequencies at build time to weight vime_cangjie5 and vime_quick5 via Scripts/build_rime_cangjie.py. The GNU General Public License version 3, which this license supplements, is included in Vime's own notice.
 
