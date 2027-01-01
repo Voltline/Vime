@@ -90,11 +90,11 @@
 				Resources/PinyinKanjiLookupSource.json,
 				Resources/RimeData.bundle,
 				Resources/TinyChineseV3KVBatchV5FP32KVINT8.mlmodelc,
-				Resources/TinyJapaneseV6KVBatchV4FP32KVINT8.mlmodelc,
+				Resources/TinyJapaneseV7M8D384S1KVBatchV5FP32KVINT8.mlmodelc,
 				Resources/VimeChineseTokenizerV1.model,
 				Resources/VimeJapaneseKanaIndexV6.json,
 				Resources/VimeJapaneseTokenizerV6.model,
-				Resources/VimeLMManifestJaKVBatchV4-fp32kv.json,
+				Resources/VimeLMManifestJaV7KVBatchV5-fp32kv.json,
 				Resources/VimeLMManifestZhV3KVBatchV5-fp32kv.json,
 			);
 			target = B2ED4C073071EF7600C73DB0 /* Vime */;
@@ -114,11 +114,11 @@
 				Resources/EnglishGlideLexicon.txt,
 				Resources/PinyinGlideLexicon.txt,
 				Resources/TinyChineseV3KVBatchV5FP32KVINT8.mlmodelc,
-				Resources/TinyJapaneseV6KVBatchV4FP32KVINT8.mlmodelc,
+				Resources/TinyJapaneseV7M8D384S1KVBatchV5FP32KVINT8.mlmodelc,
 				Resources/VimeChineseTokenizerV1.model,
 				Resources/VimeJapaneseKanaIndexV6.json,
 				Resources/VimeJapaneseTokenizerV6.model,
-				Resources/VimeLMManifestJaKVBatchV4-fp32kv.json,
+				Resources/VimeLMManifestJaV7KVBatchV5-fp32kv.json,
 				Resources/VimeLMManifestZhV3KVBatchV5-fp32kv.json,
 			);
 			target = D10000000000000000000004 /* VimeKeyboardTests */;
@@ -840,7 +840,7 @@
 			repositoryURL = "https://github.com/Voltline/Vime-Engine.git";
 			requirement = {
 				kind = revision;
-				revision = df018d16fc7a1873afcd919af2f3a73160d641f9;
+				revision = 88ff102a2150982c786df6e12290d8a5ba96bf01;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
