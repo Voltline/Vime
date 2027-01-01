@@ -200,8 +200,8 @@
       "networking code in the engine"
     ],
     "stat_values": [
-      "20.04 M",
-      "23.3 MB",
+      "16.3–17.8 M",
+      "19.6–21.4 MB",
       "60 ms",
       "None"
     ],
@@ -278,16 +278,16 @@
       "Context"
     ],
     "model_values": [
-      "",
-      "9-layer transformer decoder, 6 heads, width 384",
+      "Chinese 17,776,896 · Japanese 16,326,016",
+      "Fused MQA (Q=6 / KV=1, RoPE + QK-norm), width 384; 9 layers (zh), 8 layers (ja)",
       "12,288 tokens / 128 tokens",
-      "INT8, 23.3 MB",
-      "Core ML, CPU only, with a KV cache",
-      "Beam width 16, constrained by reading",
+      "INT8 (block-32), 21.4 MB (zh) · 19.6 MB (ja)",
+      "Core ML, CPU only, unified kvbatch-v5 FP32 KV cache",
+      "Reading-constrained decoding (zh sliding beam 12, ja beam 16)",
       "Up to 64 characters before the cursor"
     ],
     "result_title": "Measurements",
-    "quality_note": "Accuracy of the first candidate. The Japanese baseline is azooKey's own order, and another spelling of the same word counts as right. In Chinese the model writes the whole sentence from the keys alone and must match exactly. The two standards differ, so the languages can't be compared.",
+    "quality_note": "Top-1 accuracy. Japanese reports vimeml-ja-v7-20m lenient accuracy against azooKey's original order (alternate spellings of the same word count as right). Chinese reports vimeml-zh-v3-20m self-rescored Top-1 on ime-pinyin-zh-v1-r2 (exact character match). The two standards differ, so the languages can't be compared.",
     "quality_head": [
       "Test",
       "Inputs",
@@ -315,10 +315,10 @@
       "Nine-key, 11 keys, key to candidates, P95",
       "Romaji, 19 keys, key to candidates, P95"
     ],
-    "latency_note": "The first three rows are model steps, measured in the client when the models were released. The last three are full sessions of the shared engine, without keyboard drawing. The builds differ, so don't subtract one from the other. We have no figures from Android phones.",
+    "latency_note": "The first three rows are model steps: iPhone 13 Pro Chinese generation P50 (57 ms) and Japanese rerank of 20 P95 (32.9 ms) are measured on the 1.8 models; un-remeasured iPhone 16 Pro Max and first-rerank cells retain the prior baseline. The last three rows are full sessions of the shared engine, without keyboard drawing. We have no figures from Android phones.",
     "research_title": "Research",
     "badge": "In development",
-    "research_text": "These improvements are on the engine's development branch and not in a release yet. The results come from replays on a Mac and synthetic data, not from people typing.",
+    "research_text": "These improvements are merged into Vime-Engine and shipped in Vime 1.7 / 1.8. Results come from Mac replays, synthetic benchmarks, and on-device evaluations.",
     "research": [
       [
         "Initials protection",
@@ -343,6 +343,18 @@
         "A learned word gives up first place when the text clearly points to another.",
         "Kept when wanted: 99%",
         "2,209 natural contexts, similar policy"
+      ],
+      [
+        "Unified fused MQA runtime",
+        "Both mobile models moved to kvbatch-v5 / VML2 with no short-conv state.",
+        "ja rerank P50 -14%, peak delta -27%",
+        "iPhone 13 Pro; zh-v3 flips -1.8 pt"
+      ],
+      [
+        "Chinese full-Pinyin glide",
+        "Balances swipe geometry against word frequency for 26-key full Pinyin.",
+        "Top-1: 809/990 → 855/990",
+        "99 distinct spellings, medium noise"
       ]
     ],
     "research_more": "Formulas, confidence intervals, costs and the ideas that failed are in the technical report.",
@@ -369,9 +381,9 @@
       "简体中文"
     ],
     "report_source": "LaTeX source",
-    "report_meta": "PDF · 9 pages · 2026-12-22",
+    "report_meta": "PDF · 9 pages · 2026-12-22 (initial baseline)",
     "status_title": "Where it's used",
-    "status": "The models shipped with Vime iOS 1.6. The engine began inside the iOS app and became its own repository after 1.6. The Android app already uses it; the iOS app will switch in a later version.",
+    "status": "Both iOS (from 1.7/1.8) and Android now run on the standalone Vime-Engine repository, unifying Chinese vimeml-zh-v3 and Japanese vimeml-ja-v7 on the kvbatch-v5 / VML2 runtime in 1.8.",
     "thanks_title": "Built on",
     "can": [
       {
@@ -449,7 +461,7 @@
           "tab": "Model",
           "title": "The model reads what came before",
           "text": "Same keys, different sentence, different first choice. Tap the two sentences to switch between them.",
-          "tech": "20.04 M parameters, 23.3 MB of INT8 weights. Waits 60 ms at most; reranking 20 Japanese candidates takes 21.7 ms at P95 (iPhone 16 Pro Max)"
+          "tech": "Chinese 17.8M / 21.4 MB, Japanese 16.3M / 19.6 MB (INT8). Waits 60 ms at most; reranking 20 Japanese candidates takes 32.9 ms at P95 (iPhone 13 Pro)"
         },
         {
           "tab": "Habits",
@@ -525,11 +537,11 @@
         "rows": [
           [
             "Parameters",
-            "20,036,736"
+            "zh 17,776,896 · ja 16,326,016"
           ],
           [
             "Weights",
-            "INT8, 23.3 MB"
+            "INT8, 21.4 MB / 19.6 MB"
           ],
           [
             "Longest wait",
@@ -556,8 +568,8 @@
         ]
       }
     ],
-    "model_caption": "VimeML Chinese v2 and Japanese v6, which share one specification",
-    "model_note": "The Chinese and Japanese models are never in memory at the same time.",
+    "model_caption": "VimeML Chinese v3 and Japanese v7 (fused MQA + RoPE, kvbatch-v5)",
+    "model_note": "Chinese and Japanese models are never held in memory together. The desktop 200M Japanese model remains on vimeml-ja-v6.",
     "quality_caption": "Accuracy of the first candidate (%). Each row gives its number of inputs; tests without a baseline show the model alone.",
     "lang_title": "Four languages",
     "lang_caption": "Input methods and conversion by language",
