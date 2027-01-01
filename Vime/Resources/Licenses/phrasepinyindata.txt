@@ -1,6 +1,6 @@
 phrase-pinyin-data (MIT)
 Source: https://github.com/mozillazg/phrase-pinyin-data
-Revision: 4afa3226ce53c9138b939e83c3bb294dbe0da511
+Revision: 99b9fa87503f6598c94dd7c083c170b71675410b
 Files: pinyin.txt (word readings)
 Vime modifications: generated, with the other sources listed in Dependencies/VimeRime/UPSTREAM.md,
 into Vime's Rime pinyin dictionary by Scripts/build_rime_dicts.py.

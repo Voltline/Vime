@@ -84,7 +84,7 @@ from pathlib import Path
 GITHUB = "https://raw.githubusercontent.com"
 SOURCES = {
     "pinyin-data": ("mozillazg/pinyin-data", "fe29ad32bdf352b31a02b9936e537f575432e9a6", "2026-11-01", "MIT"),
-    "phrase-pinyin-data": ("mozillazg/phrase-pinyin-data", "4afa3226ce53c9138b939e83c3bb294dbe0da511", "2026-11-01",
+    "phrase-pinyin-data": ("mozillazg/phrase-pinyin-data", "99b9fa87503f6598c94dd7c083c170b71675410b", "2026-11-22",
                            "MIT; cc_cedict.txt CC BY-SA 4.0"),
     "essay": ("rime/rime-essay-simp", "dc06d4c96ae72ad46b29e3aa824a5d1e8f721fd0", "2022-01-14", "LGPL-3.0"),
     "wordfreq": ("rspeer/wordfreq", "912caf64b657478d1dff1138efdc078947d54bb1", "2025-01-04", "data CC BY-SA 4.0"),

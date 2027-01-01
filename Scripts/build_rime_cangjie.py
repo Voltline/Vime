@@ -46,8 +46,8 @@ SOURCES = {
     ),
     "rime-essay": (
         "rime/rime-essay",
-        "d95eeae056df429ecf993038c325a216f0b28c5b",
-        "2026-11-12",
+        "231c194e114d0cdd33cb8efb436d31faac55b8bc",
+        "2026-12-16",
         "LGPL-3.0",
     ),
 }
@@ -71,7 +71,7 @@ FILES = {
     "essay_hant": (
         "rime-essay",
         "essay.txt",
-        "e7068093fad10a6d86b3a68f1067df474a01383b212bfa9836c6b99adac26ecb",
+        "ac9888ed1c3f874b07b1f7e2da1097cc31ad7bfc8b06a6fdf595a62db1f8b72b",
     ),
 }
 
