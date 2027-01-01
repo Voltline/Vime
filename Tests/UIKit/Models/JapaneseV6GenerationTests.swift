@@ -61,8 +61,8 @@ final class JapaneseV6GenerationTests: XCTestCase {
     }
 
     private func loadFixtures() throws -> Fixtures {
-        guard let url = Bundle(for: Self.self).url(forResource: "VimeMLGenerationFixturesJaV6", withExtension: "json") else {
-            throw XCTSkip("VimeMLGenerationFixturesJaV6.json is not bundled")
+        guard let url = Bundle(for: Self.self).url(forResource: "VimeMLGenerationFixturesJaV7", withExtension: "json") else {
+            throw XCTSkip("VimeMLGenerationFixturesJaV7.json is not bundled")
         }
         let fixtures = try JSONDecoder().decode(Fixtures.self, from: Data(contentsOf: url))
         XCTAssertEqual(fixtures.search.beam, JapaneseLanguageModelV6.defaultBeam)
@@ -90,10 +90,10 @@ final class JapaneseV6GenerationTests: XCTestCase {
     }
 
     func testDefaultVersionAndSwitch() throws {
-        XCTAssertEqual(JapaneseLanguageModelV6.defaultVersion, .v6)
-        XCTAssertEqual(JapaneseLanguageModelV6.configuredVersion.displayVersion, "6")
+        XCTAssertEqual(JapaneseLanguageModelV6.defaultVersion, .v7)
+        XCTAssertEqual(JapaneseLanguageModelV6.configuredVersion.displayVersion, "7")
         let v6 = try setupV6()
-        XCTAssertTrue(v6.modelVersion.hasPrefix("vimeml-ja-v6-20m-kvbatch-v4-"))
+        XCTAssertTrue(v6.modelVersion.hasPrefix("vimeml-ja-v7-20m-kvbatch-v5-"))
     }
 
     func testPausePolicyAndContinuityAntiJumpRules() throws {

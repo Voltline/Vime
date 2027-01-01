@@ -1,0 +1,170 @@
+{
+  "format": "vime_ios_lm_ja_v7_kv_batch_v5",
+  "bundle_manifest_sha256": "96047a5a770037e14dcc1b2f69e57634fa469b3c9a39d59c23d481d1c62687c5",
+  "tokenizer_sha256": "61d71460606eed32f0a976611e5fde0dca12efeecb413c516838911a49d3aa53",
+  "kv_batch_v5": {
+    "arm": "jv7_m8_d384_s1",
+    "resource": "TinyJapaneseV7M8D384S1KVBatchV5FP32KVINT8.mlmodelc",
+    "variant": {
+      "name": "fp32kv",
+      "kv": "fp32",
+      "compute": "fp32",
+      "tolerance": 0.0003,
+      "sum_tolerance": 0.001
+    },
+    "source_manifest_sha256": "56f019c98741849a27ebbc9d159afdf41596e7941ddd8b230edd54a1429b1013",
+    "compiled_bytes": 19647544,
+    "compiled_files_sha256": {
+      "analytics/coremldata.bin": "3458b61f7e13fc750140f1cac7dddf77357aaa80b17f920d8033c6ee71b88435",
+      "coremldata.bin": "7573219141da2bc5b6fef02fe391a292d3e89e517a77f2f4f02907e9a7cdc64a",
+      "metadata.json": "76d93ee2bc7645370e44480076f42b5ee7a56fdcaa294e047515be6f4fa3c5ba",
+      "model.mil": "9db63328b8106b516b68195139211a0888c697c8e603cd8f3a88458c68eed459",
+      "weights/weight.bin": "24e9c8394790c176ac06780c2aee73053f152315392890cc334e8edb6120ddfb"
+    },
+    "v3_state_shape": {
+      "kv_layers": 8,
+      "kv_heads": 1,
+      "head_dim": 64,
+      "conv_layers": 0,
+      "conv_window": 0,
+      "d_model": 384,
+      "has_qkv_conv": false,
+      "attn_layers": 8,
+      "qkv_window": 0,
+      "qkv_width": 512,
+      "vocab": 12288,
+      "context": 128
+    },
+    "functions": {
+      "logits": {
+        "source_manifest_sha256": "a76d80bba0fcbf493625e349667a819fe97766a611212b45554291ab22a2ec0a",
+        "batch_range": [
+          1,
+          16
+        ],
+        "input_names": [
+          "input_ids",
+          "position",
+          "key_cache",
+          "value_cache",
+          "prefix_length",
+          "prefix_key",
+          "prefix_value"
+        ],
+        "output_names": [
+          "logits",
+          "new_key",
+          "new_value"
+        ]
+      },
+      "scored": {
+        "source_manifest_sha256": "d241b0b4673141ab8fd00bff94b3277b8723b058e35ce1eafe2578f09f36b8d3",
+        "batch_range": [
+          1,
+          16
+        ],
+        "input_names": [
+          "input_ids",
+          "position",
+          "key_cache",
+          "value_cache",
+          "prefix_length",
+          "prefix_key",
+          "prefix_value",
+          "allowed"
+        ],
+        "output_names": [
+          "logsumexp",
+          "allowed_logits",
+          "new_key",
+          "new_value"
+        ]
+      },
+      "score": {
+        "source_manifest_sha256": "e6ccb9dc66714ed7c9c83a0499ba76833da5828cda4fd1083696785f77c482f8",
+        "batch_range": [
+          1,
+          16
+        ],
+        "input_names": [
+          "input_ids",
+          "targets",
+          "prefix_length",
+          "prefix_key",
+          "prefix_value"
+        ],
+        "output_names": [
+          "target_logprobs"
+        ]
+      },
+      "prefix": {
+        "source_manifest_sha256": "a5557e0f790983af55269bdeed4e4854d5991f56e4dba787825efee981a94788",
+        "batch_range": [
+          1,
+          1
+        ],
+        "input_names": [
+          "input_ids",
+          "prefix_length",
+          "prefix_key",
+          "prefix_value"
+        ],
+        "output_names": [
+          "new_key",
+          "new_value"
+        ]
+      }
+    },
+    "loading": "MLModelConfiguration.functionName = \"logits\" | \"scored\" | \"score\" | \"prefix\" (iOS 18)",
+    "alignment_tolerance": {
+      "atol": 0.0003,
+      "rtol": 0.0003,
+      "per_sum": 0.001
+    },
+    "alignment_sha256": "def4dd19c699102cec36a664292467098bde599f75470dcd801e5c9106730830",
+    "search_check": {
+      "cases": 125,
+      "generation": {
+        "exact": 41,
+        "top1_equal": 124,
+        "set_equal": 93,
+        "max_common_score_diff": 0.64297
+      },
+      "scores": {
+        "max_gen_diff": 0.95525,
+        "max_lm_diff": 0.84078,
+        "max_final_diff": 1.72424,
+        "shown_top1_equal": 124,
+        "shown_exact": 56
+      },
+      "pipeline": {
+        "shown_top1_equal": 124,
+        "rescored_top1_equal": 122
+      },
+      "search_fallbacks": 0,
+      "p50_search_ms": 60.1,
+      "p50_score_ms": 27.6,
+      "differing_cases": {
+        "generation_top1": [
+          "ajimee:ime-kana-ja-v1-development-wrime-0327"
+        ],
+        "scores_shown_top1": [
+          "ajimee:ime-kana-ja-v1-development-jmultiwoz-0114"
+        ],
+        "pipeline_shown_top1": [
+          "ajimee:ime-kana-ja-v1-development-jmultiwoz-0114"
+        ],
+        "pipeline_rescored_top1": [
+          "ajimee:ime-kana-ja-v1-development-jmultiwoz-0114",
+          "ajimee:ime-kana-ja-v1-development-wrime-0288",
+          "ajimee:ime-kana-ja-v1-development-wrime-0326"
+        ]
+      },
+      "generation_vs_reference": {
+        "exact": 41,
+        "top1_equal": 124,
+        "set_equal": 93
+      }
+    }
+  }
+}
