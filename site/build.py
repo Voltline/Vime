@@ -338,9 +338,9 @@ SKINS = [
 # Figures on the engine page, from the VimeML model cards and the engine's
 # Docs/Research/Studies/M4Device.md. Labels are in site/content.
 # Inputs, baseline and model accuracy in percent.
-ENGINE_QUALITY = [(600, 74.83, 88.00), (600, 72.50, 89.50), (564, None, 86.7), (2244, None, 52.6), (564, None, 28.9)]
+ENGINE_QUALITY = [(600, 74.83, 87.67), (600, 72.50, 89.67), (564, None, 85.3), (2244, None, 51.6), (564, None, 26.8)]
 # iPhone 13 Pro and iPhone 16 Pro Max.
-ENGINE_LATENCY = [("4.1 ms", "2.7 ms"), ("91 ms", "57 ms"), ("35.9 ms", "21.7 ms"),
+ENGINE_LATENCY = [("4.1 ms", "2.7 ms"), ("57 ms", "57 ms"), ("32.9 ms", "21.7 ms"),
                   ("—", "34.1 ms"), ("—", "26.7 ms"), ("—", "55.7 ms")]
 # The opening of the engine page follows one input. Each list is what the engine
 # (Vime-Engine 3366128, with the models of iOS 1.6) shows first for these keys,
@@ -906,7 +906,7 @@ class Site:
             + "".join(f"<div><dt>{esc(name)}</dt><dd>{esc(value)}</dd></div>" for name, value in layer["rows"])
             + "</dl></article>" for index, layer in enumerate(text["layers"]))
 
-        values = ["20,036,736", *text["model_values"][1:]]
+        values = text["model_values"]
         spec = (f'<p class="caption">{caption(table_name, 1, text["model_caption"])}</p><dl class="spec">'
                 + "".join(f"<div><dt>{esc(name)}</dt><dd>{esc(value)}</dd></div>"
                           for name, value in zip(text["model_rows"], values)) + "</dl>")
@@ -931,7 +931,7 @@ class Site:
                            f"<small>{esc(basis)}</small></p></li>" for title, body, result, basis in text["research"])
         links = "".join(f'<a href="{docs}/{path}" rel="noopener">{esc(label)}</a>' for label, path in text["dev_links"])
         models = "".join(f'<a href="https://huggingface.co/Voltline/{name}" rel="noopener">{name}</a>'
-                         for name in ("vimeml-zh-v2", "vimeml-ja-v6"))
+                         for name in ("vimeml-zh-v3", "vimeml-ja-v7"))
         downloads = "".join(f'<a class="button{" primary" if index == 0 else ""}" href="{reports[lang]}" hreflang="{lang}">{esc(label)}</a>'
                             for index, (lang, label) in enumerate(zip(order, text["report_langs"])))
         parts = "".join((
@@ -945,7 +945,7 @@ class Site:
                  f'<figure class="token"><div>{token}</div><figcaption>{caption(figure, 3, text["token_caption"])}</figcaption></figure>'
                  f'<dl class="rules">{consistency}</dl>', f'<p>{esc(text["consistency_note"])}</p>'),
             part(5, "research", text["research_title"], f'<p>{esc(text["research_text"])}</p><ul class="ledger">{research}</ul>',
-                 f'<p>{esc(text["research_more"])}</p>', text["badge"]),
+                 f'<p>{esc(text["research_more"])}</p>'),
             part(6, "integrate", text["dev_title"], f'<p>{inline(text["dev"])}</p>'
                  f'<pre class="code" tabindex="0" lang="en"><code>{esc(ENGINE_SAMPLE)}</code></pre>', f'<p class="links">{links}</p>'),
         ))

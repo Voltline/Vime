@@ -2,7 +2,7 @@
 
 rime-essay (LGPL-3.0)
 Copyright the RIME Developers.
-Source: https://github.com/rime/rime-essay at revision d95eeae056df429ecf993038c325a216f0b28c5b
+Source: https://github.com/rime/rime-essay at revision 231c194e114d0cdd33cb8efb436d31faac55b8bc
 Files: essay.txt (Traditional Chinese single-character frequencies)
 Vime modifications: extracted single-character frequencies at build time to weight vime_cangjie5 and vime_quick5 via Scripts/build_rime_cangjie.py. The GNU General Public License version 3, which this license supplements, is included in Vime's own notice.
 

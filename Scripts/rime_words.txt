@@ -295,6 +295,7 @@
 嚯嚯	huo huo	yield
 四儿子店	si er zi dian
 四爱	si ai
+回笼觉	hui long jiao
 回笼觉	hui long jue
 回聊	hui liao
 囧态	jiong tai
@@ -6422,6 +6423,7 @@
 识图	shi tu
 说课	shuo ke
 课标	ke biao
+调校	tiao jiao
 调校	tiao xiao
 贝叶斯	bei ye si
 负债率	fu zhai lv
