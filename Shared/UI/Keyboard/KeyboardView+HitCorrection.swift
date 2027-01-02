@@ -55,6 +55,27 @@ extension KeyboardView {
         return Self.pinyinIntent.keeps(touched, over: neighbour, at: point, after: session.raw + held) { self.beginsEnglishWord($0) }
     }
 
+    /// Trial: the touch of a full-pinyin letter, for spelling correction.
+    /// For every letter key, how much likelier the touch was meant for it
+    /// than for the letter typed, by the same per-letter touch models hit
+    /// correction uses. The Chinese session takes it with the next letter.
+    func notePinyinTouch(_ outcome: KeyboardTouchSurface.LetterTapOutcome) {
+        guard session.inputTraits.language == .chinese, typesFullPinyin,
+              let chinese = session as? ChineseInputSession else { return }
+        let typed = outcome.letter
+        let own = KeyHitCalibration.spatialLogLikelihood(point: outcome.point, body: outcome.body,
+                                                          model: hitCalibrationModel(for: typed))
+        var odds: [Character: Double] = [:]
+        for region in keysContainer.regions {
+            guard let letter = region.key.correctionLetter, letter != typed, region.body.width > 0,
+                  abs(region.body.midX - outcome.body.midX) <= region.body.width * 1.6,
+                  abs(region.body.midY - outcome.body.midY) <= region.body.height * 1.6 else { continue }
+            odds[letter] = KeyHitCalibration.spatialLogLikelihood(point: outcome.point, body: region.body,
+                                                                   model: hitCalibrationModel(for: letter)) - own
+        }
+        chinese.pendingTouch = (typed, odds)
+    }
+
     /// Letters that keep the word a prefix of some English word. Only when the
     /// word so far is one, so names and slang are left alone.
     func englishPrior(after word: String) -> KeyHitCorrection.Prior? {
