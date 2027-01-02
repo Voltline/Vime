@@ -160,10 +160,30 @@ final class KeyboardTouchSurface: UIView {
         return bodyMatch ?? cellMatch
     }
 
+    /// How much of the emoji key, from its top, types the letter above.
+    static let emojiKeyLetterShare: CGFloat = 0.45
+
+    /// The emoji key sits under Z and X, and a first letter often lands low.
+    /// Its top 45%, like the gap above it, types the letter right above; the
+    /// rest, a little more than half, opens emoji.
+    private func letterAboveEmojiKey(_ raw: Region, at point: CGPoint) -> Region? {
+        guard raw.key.accessibilityIdentifier == "vime.key.emoji",
+              point.y < raw.body.minY + raw.body.height * Self.emojiKeyLetterShare else { return nil }
+        let above = regions.filter {
+            $0.key.correctionLetter != nil && $0.key.isEnabled && !$0.key.isHidden && $0.key.isUserInteractionEnabled
+                && $0.body.maxY <= raw.body.minY + 1 && raw.body.minY - $0.body.maxY < raw.body.height
+        }
+        // The row right above, then the key nearest the finger in it.
+        guard let rowBottom = above.map(\.body.maxY).max() else { return nil }
+        return above.filter { abs($0.body.maxY - rowBottom) < 1 }
+            .min { abs($0.body.midX - point.x) < abs($1.body.midX - point.x) }
+    }
+
     private func resolvedRegion(
         at point: CGPoint
     ) -> (key: KeyboardKey, rawKey: KeyboardKey, body: CGRect, calibrated: Bool)? {
         guard let raw = rawRegion(at: point) else { return nil }
+        if let letter = letterAboveEmojiKey(raw, at: point) { return (letter.key, letter.key, letter.body, false) }
         guard raw.key.correctionLetter != nil, let letterModel else {
             return (raw.key, raw.key, raw.body, false)
         }

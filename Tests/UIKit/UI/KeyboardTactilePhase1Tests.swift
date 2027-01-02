@@ -238,7 +238,7 @@ final class KeyboardTactilePhase1Tests: XCTestCase {
         XCTAssertFalse(decide(dx: 0.2, dy: -0.1, iki: 0.25, at: 160.3).shouldToggleLanguage)
     }
 
-    func testEmojiKeyIgnoresAGrazeWhileTypingButOpensOnRetryOrACalmTap() throws {
+    func testEmojiKeyUpperHalfTypesTheLetterAboveAndItsLowerHalfOpensEmoji() throws {
         let keyboard = KeyboardView(frame: CGRect(x: 0, y: 0, width: 390, height: 260),
                                     session: KeyboardSession(),
                                     preferences: KeyboardPreferences())
@@ -253,13 +253,25 @@ final class KeyboardTactilePhase1Tests: XCTestCase {
         let graze = CGPoint(x: emoji.body.midX, y: emoji.body.minY + 2)
         func tap(_ id: Int, _ point: CGPoint) { XCTAssertTrue(surface.beginPress(id: id, at: point)); surface.endPress(id: id, at: point) }
 
-        // Its top edge right after a letter: a graze from the row above.
-        tap(1, letter); clock += 0.12
-        tap(2, graze)
-        XCTAssertNotEqual(keyboard.panel, .symbols)
-        // Tapping again once the burst is over opens it.
-        clock += 0.4
+        var typed = ""
+        let report = surface.onLetterTapComplete
+        surface.onLetterTapComplete = { typed.append($0.letter); report?($0) }
+        let z = try XCTUnwrap(surface.regions.first { $0.key.accessibilityIdentifier == "vime.key.z" })
+        let nearest = abs(z.body.midX - emoji.body.midX) <= abs(x.body.midX - emoji.body.midX) ? "z" : "x"
+
+        // Its top 45% types the letter right above, as the very first
+        // tap, right after a letter, and after a pause alike.
+        tap(1, graze)
+        tap(2, letter); clock += 0.12
         tap(3, graze)
+        clock += 5
+        tap(8, CGPoint(x: emoji.body.midX, y: emoji.body.minY + emoji.body.height * 0.4))
+        XCTAssertNotEqual(keyboard.panel, .symbols)
+        XCTAssertEqual(typed.lowercased(), nearest + "x" + nearest + nearest)
+        // The rest opens emoji, once past the burst guard: just below 45%
+        // already does.
+        clock += 0.6
+        tap(9, CGPoint(x: emoji.body.midX, y: emoji.body.minY + emoji.body.height * 0.5))
         XCTAssertEqual(keyboard.panel, .symbols)
 
         // A calm tap after typing opens it the first time.
