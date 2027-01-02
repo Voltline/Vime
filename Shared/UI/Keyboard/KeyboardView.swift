@@ -987,7 +987,10 @@ final class KeyboardView: UIView, UIInputViewAudioFeedback, UIScrollViewDelegate
             self?.hitCalibrationModel(for: letter)
                 ?? .init(dx: 0, dy: 0, varX: KeyHitCalibration.defaultVarX, varY: KeyHitCalibration.defaultVarY, weight: 0, count: 0)
         }
-        keysContainer.onLetterTapComplete = { [weak self] outcome in self?.recordCalibratedLetterTap(outcome) }
+        keysContainer.onLetterTapComplete = { [weak self] outcome in
+            self?.recordCalibratedLetterTap(outcome)
+            self?.notePinyinTouch(outcome)
+        }
         keysContainer.allowsSwipeCursor = { [weak self] in !(self?.session.isComposing ?? false) }
         keysContainer.allowsGlide = { [weak self] in self?.glideTypingActive ?? false }
         keysContainer.onGlide = { [weak self] in self?.handleGlide($0) }
